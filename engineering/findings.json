@@ -320,6 +320,78 @@
       ],
       "status": "RESOLVED",
       "milestone": "Phase 5C"
+    },
+    {
+      "id": "LF-019",
+      "title": "Cross-instance 500ms SSE polling fallback replaced by optional RunEventBus / Redis RESP2 pub-sub",
+      "category": "Scalability & Streaming",
+      "priority": "P1",
+      "severity": "Medium",
+      "confidence": "High",
+      "evidence_classification": "Architectural scaling enhancement",
+      "files": [
+        "internal/engine/run_event_bus.go",
+        "internal/engine/run_event_bus_redis.go",
+        "internal/engine/engine.go",
+        "internal/engine/run_state.go",
+        "cmd/agentflow/main.go"
+      ],
+      "symbols": [
+        "RunEventBus",
+        "MemoryRunEventBus",
+        "RedisRunEventBus",
+        "ConfigureEventBus",
+        "handleRemoteRunUpdate"
+      ],
+      "status": "RESOLVED",
+      "milestone": "Phase 6A"
+    },
+    {
+      "id": "LF-020",
+      "title": "Multi-worker MySQL 8.0 load benchmark at 1,000+ active concurrent runs",
+      "category": "Scalability & Benchmarking",
+      "priority": "P1",
+      "severity": "Medium",
+      "confidence": "High",
+      "evidence_classification": "Load validation & capacity harness",
+      "files": [
+        "internal/engine/mysql_capacity_benchmark_test.go",
+        "Makefile"
+      ],
+      "symbols": [
+        "TestMySQLCapacity1000ConcurrentRunsMultiWorker",
+        "BenchmarkMySQLCapacity1000RunsConcurrentUpdate"
+      ],
+      "status": "RESOLVED",
+      "milestone": "Phase 6B"
+    },
+    {
+      "id": "LF-021",
+      "title": "Out-of-process sandbox daemon extraction (agentflow-sandboxd) for zero-disruption worker restarts",
+      "category": "Architecture & Availability",
+      "priority": "P2",
+      "severity": "Medium",
+      "confidence": "High",
+      "evidence_classification": "Architectural boundary extraction",
+      "files": [
+        "internal/runtime/sandbox_daemon.go",
+        "internal/runtime/sandbox_daemon_client.go",
+        "internal/runtime/sandbox_manager.go",
+        "internal/runtime/sandbox_dependency_cache.go",
+        "internal/runtime/sandbox_docker_orphans.go",
+        "internal/engine/run_environment.go",
+        "cmd/agentflow-sandboxd/main.go",
+        "cmd/agentflow/main.go"
+      ],
+      "symbols": [
+        "SandboxDaemon",
+        "SandboxDaemonClient",
+        "ConfigureDaemon",
+        "DetachAllEnvironments",
+        "UsingSandboxDaemon"
+      ],
+      "status": "RESOLVED",
+      "milestone": "Phase 6C"
     }
   ]
 }

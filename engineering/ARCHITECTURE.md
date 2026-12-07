@@ -2,7 +2,7 @@
 
 - **Module**: `agentflow` (Go 1.26.11)
 - **Persistence**: GORM (`MySQL` in prod, `SQLite` via `repo.OpenTest()` in tests). Strict domain Repo ownership under `internal/repo` (`RunsRepo`, `IssuesRepo`, `TasksRepo`, `CatalogRepo`, etc.) per `AGENTS.md`.
-- **Execution Engine**: `Engine` (`internal/engine`) manages run scheduling (`executeRun`), lease ownership (`TryAcquireRunLease` / `RenewRunLease` with `Generation` fencing), per-run observation buffering (`obsPending` map), shared SSE subscription fan-out (`runSubscription` hub), and environment lifecycle (`RunEnvironmentLifecycle`).
+- **Execution Engine**: `Engine` (`internal/engine`) manages run scheduling (`executeRun`), lease ownership (`TryAcquireRunLease` / `RenewRunLease` with `Generation` fencing), per-run observation buffering (`obsPending` map), shared SSE subscription fan-out (`runSubscription` hub + optional cross-instance `RunEventBus` / `RedisRunEventBus`), and environment lifecycle (`RunEnvironmentLifecycle` + optional out-of-process `agentflow-sandboxd` daemon).
 
 ## Concurrency & Lock Hierarchy
 
@@ -16,24 +16,23 @@
 
 ## Boundaries & State Machine
 
-- **Orchestration vs Sandbox/Workspace Lifecycle (`LF-006`)**: `RunEnvironmentLifecycle` ([run_environment.go](../internal/engine/run_environment.go)) encapsulates environment registry access (`getRunEnvironment`, `putRunEnvironment`, `hasRunEnvironment`, `takeRunEnvironment`, `activeRunEnvironmentIDs`) and execution-machine workspace facts, keeping `runEnvMu` strictly a leaf map guard.
+- **Orchestration vs Sandbox/Workspace Lifecycle (`LF-006`, `LF-021`)**: `RunEnvironmentLifecycle` ([run_environment.go](../internal/engine/run_environment.go)) encapsulates environment registry access (`getRunEnvironment`, `putRunEnvironment`, `hasRunEnvironment`, `takeRunEnvironment`, `activeRunEnvironmentIDs`), rolling-restart detachment (`DetachAllEnvironments`, `UsingSandboxDaemon`), and execution-machine workspace facts, keeping `runEnvMu` strictly a leaf map guard. When `AGENTFLOW_SANDBOX_DAEMON_ADDR` is configured, [sandbox_daemon_client.go](../internal/runtime/sandbox_daemon_client.go) delegates sandbox creation, NDJSON-streamed `Exec`, and reclamation to [agentflow-sandboxd](../cmd/agentflow-sandboxd/main.go) ([sandbox_daemon.go](../internal/runtime/sandbox_daemon.go)).
 - **Deterministic Node Outcome Transitions (`LF-007`)**: `decideNodeFailure` ([node_outcome.go](../internal/engine/node_outcome.go)) isolates retry/recovery/escalation/failure classification from persistence and side effects, verified with table tests and `FuzzDecideNodeFailure`.
 
 ## Evaluation of Architectural Directions (7.1–7.8)
 
-| Direction | Status After Phase 4 | Evidence & Remaining Scale Boundary |
+| Direction | Status After Phase 6 | Evidence & Remaining Scale Boundary |
 | --- | --- | --- |
-| **7.1 Event-Driven State & Observation** | Implemented in-process | `observe()` has 0 DB reads (`LF-012`); `obsPending` is $O(1)$ per run (`LF-015`) with run-scoped flushes and 4-worker parallel `flushAllObservations()`. Remaining multi-instance gap: cross-process poll fallback (500ms batched `RunRevisions`) still polls DB once per tick. |
-| **7.2 Write Amplification & Indexed Persistence** | Implemented | `PutRun` uses minimal header diffing, dirty-node diffing, conditional `MAX(seq)` subqueries, and batched `run_telemetry`/`run_logs` (`LF-002`: `-81.1%` SQL stmts, `5.5x` faster). All production `Runs()` and `Tasks()` N+1 paths eliminated (`LF-010`, `LF-013`, `LF-014`). |
-| **7.3 Shared SSE Fan-Out & Durable Replay** | Implemented | `runSubscription` hub serves 500 subscribers / 100 runs with `1` hub goroutine (`-99.8%` vs 1:1 polling), `2` batched `RunRevisions` queries per 1.1s, `0` child reads (`LF-003`, `LF-011`). `Last-Event-ID` & `?eventsAfter` replay missed run events deterministically (`LF-008`). |
+| **7.1 Event-Driven State & Observation** | Implemented (in-process + cross-instance) | `observe()` has 0 DB reads (`LF-012`); `obsPending` is $O(1)$ per run (`LF-015`) with run-scoped flushes and 4-worker parallel `flushAllObservations()`. Cross-instance `RunEventBus` / stdlib RESP2 `RedisRunEventBus` (`LF-019`) eliminates the 500ms `RunRevisions` poll while healthy (`~19ms` cross-instance push) and automatically falls back to polling on disconnect. |
+| **7.2 Write Amplification & Indexed Persistence** | Implemented | `PutRun` uses minimal header diffing, dirty-node diffing, conditional `MAX(seq)` subqueries, and batched `run_telemetry`/`run_logs` (`LF-002`: `-81.1%` SQL stmts, `5.5x` faster). All production `Runs()`, `Issues()` (in `httpapi`), and single-entity `Tasks()` N+1 paths eliminated (`LF-010`, `LF-013`, `LF-014`, `LF-016`–`LF-018`). |
+| **7.3 Shared SSE Fan-Out & Durable Replay** | Implemented | `runSubscription` hub serves 500 subscribers / 100 runs with `1` hub goroutine (`-99.8%` vs 1:1 polling), `0` idle DB polls when `RunEventBus` is healthy (`LF-019`), and `2` batched `RunRevisions` queries per 1.1s in fallback mode (`LF-003`, `LF-011`). `Last-Event-ID` & `?eventsAfter` replay missed run events deterministically (`LF-008`). |
 | **7.4 Low-Allocation Frame Encoding** | Implemented | `clipRunText` zero-alloc fast path (`40.5x`), `liveRunCache` (bounded 512 entries), and `sseFrameBufPool` cut 20-subscriber allocations by `-90.0%` (`LF-004`). |
 | **7.5 Bounded Background Sweeps** | Implemented | `TerminalWorkspaceCleanupRuns` uses composite index `idx_runs_status_cleaned` + `LIMIT` (`LF-005`: `526 -> 28` queries). |
-| **7.6 Sandbox Decoupling** | Incremental seam added | `RunEnvironmentLifecycle` + `lockRunEnv` decouple acquisition and registry bookkeeping (`LF-006`, `LF-009`). Full out-of-process sandbox daemon extraction remains optional future work requiring deployment changes. |
+| **7.6 Sandbox Decoupling** | Implemented (`agentflow-sandboxd`) | `RunEnvironmentLifecycle` + `lockRunEnv` (`LF-006`, `LF-009`) plus out-of-process `SandboxDaemon` / `agentflow-sandboxd` (`LF-021`) keep local sandboxes and workspace locks alive across rolling worker restarts. |
 | **7.7 Testability & State Machine Determinism** | Implemented | Pure `decideNodeFailure` + property/fuzz testing (`32,092` execs) + `-race` suites (`LF-007`). |
-| **7.8 Thousands-Scale Capacity Envelope** | Benchmarked (100 runs / 500 subs) | On single-connection SQLite: 100 concurrent runs `updateRun` in `32.7ms`; 100-run observation pipeline in `66.0ms`; 500-subscriber hub fan-out in `51.5us` (`0 allocs/op`). |
+| **7.8 Thousands-Scale Capacity Envelope** | Verified at 1,000 runs on MySQL 8.0 | MySQL 8.0 multi-worker (`4` workers, `32` goroutines, `500` API subs): `1,000` concurrent runs updated in `4.338s` (`230.5 runs/s`, `p50=126.9ms`, `p95=217.5ms`, `p99=275.0ms`, `0` errors, `0` API polls) (`LF-020`). SQLite baseline: 100 runs `updateRun` in `32.7ms`; 500-subscriber hub fan-out in `51.5us` (`0 allocs/op`). |
 
-## Scaling Envelope & Next Saturation Points (requires approval before infra changes)
+## Scaling Envelope & Next Saturation Points
 
-1. **Multi-Instance Cross-Node SSE Push**: `runSubscription` hub reduces per-instance polling to 1 batched `RunRevisions` query every 500ms regardless of client count, but cross-instance writes still wait up to 500ms unless backed by Redis Pub/Sub or NATS.
-2. **MySQL Connection Pool & Write Throughput**: Eliminating global locks (`LF-001`, `LF-009`) and `PutRun` amplification (`LF-002`) shifts the bottleneck to MySQL `UPDATE runs` / `INSERT run_telemetry` IOPS when scaling past ~500 concurrent active nodes per MySQL primary (horizontal DB sharding or append-only async telemetry writer is the next lever).
-3. **Out-of-Process Sandbox Daemon**: Currently `runEnvs` and `bwrap`/Docker handles live in the worker OS process (`LF-006` clean seam prepared); extracting a separate sandbox daemon allows zero-downtime worker restarts without terminating running local sandboxes.
+1. **MySQL Primary Write IOPS Past ~500 Concurrent Hot Nodes**: On single-primary MySQL 8.0 (`--innodb-flush-log-at-trx-commit=2`), 4 workers sustain ~`220–230 runs/s` across 1,000 concurrent runs (`p99=275.0ms`). Scaling to 5,000+ simultaneous active runs on a single primary will saturate MySQL `runs`/`run_telemetry` row locks and transaction log IOPS (next lever: horizontal DB sharding or async batched telemetry ingestion).
+2. **Optional External Redis High Availability**: `RedisRunEventBus` defaults to safe 500ms `RunRevisions` polling whenever Redis is unconfigured or unreachable, so Redis Sentinel/Cluster is an operational HA choice rather than a correctness dependency.

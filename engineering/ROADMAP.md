@@ -19,10 +19,12 @@
   - LF-015: Per-run `obsPending` map & bounded parallel `flushAllObservations`
   - LF-006: `RunEnvironmentLifecycle` boundary & conversation `lockRunEnv`
   - Direction 7.8 synthetic capacity benchmarks (`capacity_benchmark_test.go`)
-- **Phase 5 (Completed — `b573d995`, `021c52ba`, `1b260541` + 5D)**:
+- **Phase 5 (Completed — `b573d995`, `021c52ba`, `1b260541`, `70d989bc`)**:
   - LF-016: Indexed `TasksByIssueID` & `TasksByRunID` replacing single-issue/run `Tasks()` scans
   - LF-017: Column-projected `TaskSyncViews` & `IssueSyncViewsByIDs` in `syncTasks()`
   - LF-018: Indexed `IssuesRepo` projections & `ListIssues` SQL pushdown across HTTP & schedule callers
   - Normalized portable relative links and synchronized `engineering/` records
-- **Next Horizon (Requires Explicit Infrastructure Approval)**:
-  - Cross-instance Redis/NATS SSE pub-sub, MySQL multi-worker load harness (`AGENTFLOW_TEST_MYSQL_DSN`), and out-of-process sandbox daemon extraction.
+- **Phase 6 (Completed — `fa70d0bf`, `c9b2d733`, `8658a6e4` + 6D)**:
+  - LF-019: Cross-instance `RunEventBus` & stdlib RESP2 `RedisRunEventBus` for zero-poll SSE push
+  - LF-020: Multi-worker MySQL 8.0 1,000-concurrent-run benchmark harness (`make bench-mysql`)
+  - LF-021: Out-of-process `agentflow-sandboxd` daemon behind `runtime.Manager` & `RunEnvironmentLifecycle`

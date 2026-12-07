@@ -1,6 +1,6 @@
 # Engineering Backlog
 
-Canonical details live in [FINDINGS.md](./FINDINGS.md) and [findings.json](./findings.json). All 18 findings (**LF-001** through **LF-018**) are `RESOLVED`.
+Canonical details live in [FINDINGS.md](./FINDINGS.md) and [findings.json](./findings.json). All 21 findings (**LF-001** through **LF-021**) are `RESOLVED`.
 
 ## Completed (Phase 1)
 1. **LF-003 + LF-011** (P0/P1, `RESOLVED`): Replaced per-subscriber `pollRun` goroutines with a shared `runSubscription` hub + batched `RunRevisions` poller; gated `RunStreamView`/`RunState` on `hasSubscribers(id)`.
@@ -27,3 +27,8 @@ Canonical details live in [FINDINGS.md](./FINDINGS.md) and [findings.json](./fin
 14. **LF-016** (P1, `RESOLVED`): Replaced single-issue/single-run `Tasks()` scans in `settleDeletedRunTasks`, `IssueHasTaskForWorkflow`, `RequirementSnapshot`, and `settleIssueTasks` with indexed `TasksByIssueID` & `TasksByRunID`.
 15. **LF-017** (P1, `RESOLVED`): Replaced full-payload `Tasks()`/`Issues()` hydration in `syncTasks()` & `syncIssuesToLatestTask` with column-projected `TaskSyncViews` & `IssueSyncViewsByIDs`.
 16. **LF-018** (P1, `RESOLVED`): Replaced remaining HTTP & project-scoped schedule `Issues()` scans with indexed `IssueProjectIDs`, `IssueReferenceViews`, `IssuesByProject`, `IssueIDsByClarificationStatus`, `HasOpenIssueUsingWorkflow`, and `ListIssues`.
+
+## Completed (Phase 6)
+17. **LF-019** (P1, `RESOLVED`): Added cross-instance `RunEventBus` (`MemoryRunEventBus` & stdlib RESP2 `RedisRunEventBus`) for zero-poll SSE push with automatic 500ms fallback and reconnect catch-up.
+18. **LF-020** (P1, `RESOLVED`): Built & executed 1,000-run multi-worker MySQL 8.0 capacity test & benchmark (`make bench-mysql`).
+19. **LF-021** (P2, `RESOLVED`): Extracted out-of-process `agentflow-sandboxd` daemon behind `runtime.Manager` and `RunEnvironmentLifecycle` for rolling worker restarts.

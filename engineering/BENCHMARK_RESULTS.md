@@ -125,4 +125,29 @@ Scenario: 300 issues (each with ~16KB description, clarification history, and au
 - `TestPhase5LF016TasksByIssueAndRunID` & `TestPhase5LF016SettleDeletedRunTasksUsesIndexedLookup`: `0` unfiltered `tasks` table scans across 300 seeded tasks.
 - `TestPhase5LF018RestrictedRunsAndTasksUseIssueProjectIDs`, `TestPhase5LF018WorkbenchIssueReferences`, & `TestPhase5LF018ListIssuesSQLPushdownAndVisibility`: `0` unfiltered `issues` scans and `0` full-payload reads on restricted runs/tasks/references paths.
 
+---
+
+## Phase 6: LF-019, LF-020, LF-021
+
+Environment: macOS (`darwin/arm64`, `Apple M4`, Go `1.26.11`), Docker `mysql:8.0` (`--max-connections=500 --innodb-flush-log-at-trx-commit=2`) for MySQL benchmarks.
+
+### 1. Cross-Instance Zero-Poll SSE Push (`LF-019`)
+| Measurement | Observed Value | Notes |
+| --- | --- | --- |
+| `TestPhase6LF019MemoryEventBusZeroPollCrossInstancePush` | `19.67ms` push latency | `0` idle DB `runs` poll reads over 1.2s; seamless 500ms fallback + `onReconnect` catch-up |
+| `TestPhase6LF019RedisRESP2EventBusAndReconnect` | `19.33ms` push latency | Stdlib RESP2 TCP pub-sub (`AUTH` + `SUBSCRIBE` + `PUBLISH`), `0` idle DB polls, auto-reconnect verified |
+
+### 2. MySQL 8.0 Multi-Worker 1,000 Concurrent Runs (`LF-020`)
+Scenario: 4 worker `Engine` instances (32 concurrent goroutines, 24 max open conns/store) + 1 API `Engine` (`executeRuns=false`, 500 SSE subscribers across 100 runs via `RunEventBus`), driving **1,000 active runs** simultaneously.
+
+| Measurement | Observed Value | Notes |
+| --- | --- | --- |
+| `TestMySQLCapacity1000ConcurrentRunsMultiWorker` (`-race`) | `4.338s` (`230.5 runs/s`) | 1,000 runs x (3 telemetry observations + `updateRun`), `0` errors, `0` API `RunRevisions` polls |
+| Commit latency percentiles (`updateRunAtErr`) | `p50=126.9ms`, `p95=217.5ms`, `p99=275.0ms` | Under `-race` with 500 live SSE subscribers |
+| `BenchmarkMySQLCapacity1000RunsConcurrentUpdate-10` | `4,532,803,319 ns/op` (`220.6 runs/s`) | `126,924,885 B/op`, `2,179,918 allocs/op` across 1,000 concurrent runs/iter (`3x`) |
+
+### 3. Out-of-Process Sandbox Daemon (`LF-021`)
+- `TestSandboxDaemonUnixSocketExecStreamingAuthAndCancel`: `0.25s` (`-race`), bearer auth enforcement, `Stdin` + live NDJSON telemetry/output streaming, prompt `ctx` cancellation, and `DestroyRun` cleanup.
+- `TestPhase6LF021WorkerRollingRestartReattachesActiveSandboxDaemon`: `0.65s` (`-race`), worker 1 detaches without destroying workspace, worker 2 reattaches warm daemon session with refreshed credentials and preserved files.
+
 

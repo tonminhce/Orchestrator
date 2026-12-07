@@ -121,4 +121,24 @@
   - `HasOpenIssueUsingWorkflow` uses `instr(CAST(payload AS TEXT), ...)` / `INSTR(CAST(payload AS CHAR), ...)` for `sopBindings` matching across SQLite JSON blobs and MySQL.
   - Zero remaining `.Issues()` callers in `internal/httpapi/` and zero hardcoded Windows paths in `engineering/`.
 
+## Review 10 — Phase 6 (LF-019, LF-020, LF-021, Final Architecture & Benchmark Docs)
+- **Date**: 2026-12-07
+- **Commit Scope**: `fa70d0bf` (LF-019), `c9b2d733` (LF-020), `8658a6e4` (LF-021), and working tree Phase 6D docs
+- **Verdict**: `APPROVED`
+- **Scope Inspected**:
+  - LF-019: [run_event_bus.go](../internal/engine/run_event_bus.go), [run_event_bus_redis.go](../internal/engine/run_event_bus_redis.go), [engine.go](../internal/engine/engine.go), [run_state.go](../internal/engine/run_state.go), [main.go](../cmd/agentflow/main.go), [phase6_event_bus_test.go](../internal/engine/phase6_event_bus_test.go)
+  - LF-020: [mysql_capacity_benchmark_test.go](../internal/engine/mysql_capacity_benchmark_test.go), [Makefile](../Makefile)
+  - LF-021: [sandbox_daemon.go](../internal/runtime/sandbox_daemon.go), [sandbox_daemon_client.go](../internal/runtime/sandbox_daemon_client.go), [sandbox_manager.go](../internal/runtime/sandbox_manager.go), [sandbox_dependency_cache.go](../internal/runtime/sandbox_dependency_cache.go), [sandbox_docker_orphans.go](../internal/runtime/sandbox_docker_orphans.go), [run_environment.go](../internal/engine/run_environment.go), [main.go](../cmd/agentflow-sandboxd/main.go), [main.go](../cmd/agentflow/main.go), [sandbox_daemon_test.go](../internal/runtime/sandbox_daemon_test.go), [phase6_sandbox_daemon_test.go](../internal/engine/phase6_sandbox_daemon_test.go)
+- **Verification Evidence (macOS `darwin/arm64`, Go `1.26.11`, Apple M4)**:
+  - `go vet ./cmd/... ./internal/repo ./internal/runtime ./internal/engine ./internal/httpapi ./internal/schedule` passed.
+  - `go test -race -count=1 ./internal/runtime -run 'TestSandboxDaemon|TestManager'` passed (`1.350s`).
+  - `go test -race -count=1 ./internal/engine -run 'TestPhase|TestCapacity|TestMySQLCapacity'` passed (`18.459s`, including LF-019 `19.67ms` memory / `19.33ms` TCP RESP2 push, LF-021 rolling restart reattach, and clean `SKIP` on MySQL test when DSN unset).
+  - Live Docker `mysql:8.0` run (`agentflow-test-mysql`, removed cleanly): `TestMySQLCapacity1000ConcurrentRunsMultiWorker` passed (`67.96s` pkg / `4.338s` for 1,000 runs = `230.5 runs/s`, `p50=126.9ms`, `p95=217.5ms`, `p99=275.0ms`, `0` API polls) and `BenchmarkMySQLCapacity1000RunsConcurrentUpdate-10` achieved `220.6 runs/s`.
+  - `go test -race -count=1 ./internal/httpapi -run 'TestPhase|TestStream'` passed (`28.344s`).
+  - `go build` of `./cmd/agentflow-sandboxd` succeeded.
+- **Invariants & Findings**:
+  - Zero new external dependencies in `go.mod` (`RedisRunEventBus` and `SandboxDaemon` use pure Go stdlib).
+  - `Engine.pollSubscriptions` cleanly resumes 500ms `RunRevisions` polling whenever `RunEventBus.Healthy()` is false and executes immediate `pollSubscriptionsOnce` catch-up on reconnect.
+  - `cmd/agentflow` preserves active daemon-hosted sandboxes on shutdown via `DetachAllEnvironments()` when `UsingSandboxDaemon()` is true.
+
 
