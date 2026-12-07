@@ -28,3 +28,8 @@
   - LF-019: Cross-instance `RunEventBus` & stdlib RESP2 `RedisRunEventBus` for zero-poll SSE push
   - LF-020: Multi-worker MySQL 8.0 1,000-concurrent-run benchmark harness (`make bench-mysql`)
   - LF-021: Out-of-process `agentflow-sandboxd` daemon behind `runtime.Manager` & `RunEnvironmentLifecycle`
+- **Phase 7 (Completed — `e2af2664`, `86763cf8`, `1ec15d35` + 7D)**:
+  - LF-022: Non-blocking coalesced `RedisRunEventBus.PublishRunUpdate` + context-aware `rediss://` TLS dialing
+  - LF-023: Mandatory TCP bearer auth, `32MiB` cap, live `io.Pipe()` `Stdin` streaming, and runtime helper delegation for `agentflow-sandboxd`
+  - LF-024: Resolved `dialExecPort` stderr race, `clarify_jobs_test` `flushRecorder` race, and macOS full-suite `-race` test blockers
+  - LF-025: Added operator deployment docs (`docs/deployment.md`) and audit-accurate Phase 7 engineering records

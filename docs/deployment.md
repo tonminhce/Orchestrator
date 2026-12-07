@@ -450,3 +450,21 @@ Asset evolution adds optional manual DDL and a separately applied product-templa
 Run `python3 scripts/test-install.py -v` for installer regression tests covering sudo selection, direct Docker access, unattended permission failures, repeated installation, image mode and access URLs. With a locally built platform image, `LOOPFORGE_INSTALL_TEST_IMAGE=your-image bash scripts/test-install-live.sh` verifies real root and UID 65534 installations, non-loopback HTTP access, first-account creation and repeated installation in isolated Compose projects on random ports. This live test requires a Linux root test runner to drop privileges; it removes its own containers and volumes afterwards. To also exercise real sudo inside a disposable UID 1000 installer container, build `scripts/testdata/install-sudo.Dockerfile` with `--build-arg LOOPFORGE_TEST_BASE=your-image`, then pass that test image as `LOOPFORGE_INSTALL_SUDO_TEST_IMAGE`. The production installer itself does not require root.
 
 From the repository root, run `bash scripts/test-container.sh` after installing `e2e/` dependencies and Chromium. It builds the production image, creates an isolated Compose project and database on ports 8093/33317, provisions test accounts, explicitly applies the observability baseline and public catalog, checks bundled CLIs and cross-platform runner/gate binaries, and runs the public browser suite. Its containers and volumes are removed afterwards. Override `LOOPFORGE_CONTAINER_TEST_PORT` and `LOOPFORGE_CONTAINER_MYSQL_PORT` when those ports are in use. Model calls are disabled for this clean-install check.
+
+## Multi-instance SSE push and out-of-process sandbox daemon
+
+For multi-instance deployments or zero-disruption worker restarts, LoopForge provides two opt-in capabilities:
+
+### Zero-poll cross-instance SSE (`AGENTFLOW_SSE_REDIS_URL`)
+
+- Set `AGENTFLOW_SSE_REDIS_URL` (or fallback `AGENTFLOW_REDIS_URL`) on API and worker processes using `redis://[username:password@]host:port[/db]` or TLS `rediss://[username:password@]host:port[/db]`. Optionally set `AGENTFLOW_INSTANCE_ID` to identify each instance on the bus.
+- `RedisRunEventBus` pushes run updates asynchronously via a bounded per-run coalescing queue (`8192` run cap) so stalled or slow Redis links never block `updateRun` state commits.
+- When `AGENTFLOW_SSE_REDIS_URL` is unset or Redis becomes unreachable, `Engine` automatically falls back to batched `500ms` `RunRevisions` polling and triggers an immediate catch-up poll on reconnect.
+
+### Out-of-process sandbox daemon (`agentflow-sandboxd`)
+
+- Start `agentflow-sandboxd` separately from `agentflow` workers so warm sandboxes and workspace locks survive rolling worker restarts:
+  - Local Unix socket: `agentflow-sandboxd -listen unix:///var/run/agentflow/sandboxd.sock -workspaces /var/lib/agentflow/workspaces` (or configure via `AGENTFLOW_SANDBOX_DAEMON_ADDR` and `AGENTFLOW_WORKSPACES`).
+  - TCP listener: `-listen 127.0.0.1:9091` requires a non-empty `-token` or `AGENTFLOW_SANDBOX_DAEMON_TOKEN`; `ValidateSandboxDaemonListen` rejects unauthenticated non-Unix TCP listeners on startup. Optional flags include `-concurrency` (default `8`) and `-db-cache-key` (`AGENTFLOW_SANDBOX_DB_CACHE_KEY`).
+- Point `agentflow` workers at the daemon by setting `AGENTFLOW_SANDBOX_DAEMON_ADDR` (and `AGENTFLOW_SANDBOX_DAEMON_TOKEN` if bearer authentication is configured).
+- When `AGENTFLOW_SANDBOX_DAEMON_ADDR` is active, graceful `agentflow` shutdown calls `DetachAllEnvironments` to leave warm sandboxes alive for the replacement worker to reattach. Interactive WebSocket PTY sessions (`TerminalPool`) are not supported over the remote HTTP+NDJSON daemon and fail fast with an explicit error unless using local sandboxes.

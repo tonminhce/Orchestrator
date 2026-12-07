@@ -1,4 +1,7 @@
-# Independent Review Log
+# Review Log (Automated Agent Verification)
+
+> [!NOTE]
+> All entries in this log represent automated agent verification passes (code inspection, `go vet`, `-race` test runs, and benchmarks) rather than independent human peer sign-offs. Human peer review is recommended prior to production release.
 
 ## Review 1 — Phase 1 (LF-001, LF-003, LF-010, LF-011)
 - **Date**: 2026-12-07
@@ -140,5 +143,27 @@
   - Zero new external dependencies in `go.mod` (`RedisRunEventBus` and `SandboxDaemon` use pure Go stdlib).
   - `Engine.pollSubscriptions` cleanly resumes 500ms `RunRevisions` polling whenever `RunEventBus.Healthy()` is false and executes immediate `pollSubscriptionsOnce` catch-up on reconnect.
   - `cmd/agentflow` preserves active daemon-hosted sandboxes on shutdown via `DetachAllEnvironments()` when `UsingSandboxDaemon()` is true.
+
+## Review 11 — Phase 7 (LF-022..LF-025, Hardening, Full-Suite `-race`, & Docs)
+- **Date**: 2026-12-07
+- **Commit Scope**: `e2af2664` (LF-022), `86763cf8` (LF-023), `1ec15d35` (LF-024), and working tree Phase 7D docs (LF-025)
+- **Verdict**: `APPROVED` (automated agent verification; human peer review recommended before release)
+- **Scope Inspected**:
+  - LF-022: [run_event_bus_redis.go](../internal/engine/run_event_bus_redis.go), [phase6_event_bus_test.go](../internal/engine/phase6_event_bus_test.go)
+  - LF-023: [sandbox_daemon.go](../internal/runtime/sandbox_daemon.go), [sandbox_daemon_client.go](../internal/runtime/sandbox_daemon_client.go), [main.go](../cmd/agentflow-sandboxd/main.go), [conversation_sandbox.go](../internal/runtime/conversation_sandbox.go), [workspace_preview_service.go](../internal/runtime/workspace_preview_service.go), [cli_version.go](../internal/runtime/cli_version.go), [browser.go](../internal/runtime/browser.go), [workspace_git.go](../internal/runtime/workspace_git.go), [workspace_terminal_sandbox.go](../internal/runtime/workspace_terminal_sandbox.go), [sandbox_daemon_test.go](../internal/runtime/sandbox_daemon_test.go)
+  - LF-024: [browser_devserver.go](../internal/runtime/browser_devserver.go), [runtime_test.go](../internal/runtime/runtime_test.go), [mcp_call_test.go](../internal/runtime/mcp_call_test.go), [handover_test.go](../cmd/agentflow/handover_test.go), [clarify_jobs_test.go](../internal/httpapi/clarify_jobs_test.go)
+  - LF-025: [deployment.md](../docs/deployment.md) and `engineering/*` records
+- **Verification Evidence (macOS `darwin/arm64`, Go `1.26.11`, Apple M4, `GOCACHE=/tmp/agentflow-gocache`)**:
+  - `go vet ./cmd/... ./internal/...` passed.
+  - `go test -race -v -count=1 ./internal/engine -run 'TestPhase6LF019|TestPhase7LF022'` passed (`20_updates_against_stalled_redis_elapsed=77.673125ms`).
+  - `go test -race -v -count=1 ./internal/runtime -run 'TestSandboxDaemon'` passed (`1.452s`).
+  - Full-package `-race` `./cmd/...` passed (`cmd/agentflow` `11.526s`, `cmd/agentflow-runner` `1.025s`, `cmd/loopforge-account` `3.684s`; 0 skips).
+  - Full-package `-race` `./internal/runtime` passed (`105.144s`; 0 skips).
+  - Full-package `-race` `./internal/httpapi -skip 'TestBrowserStreamPushesFramesAndRunsCommands'` passed (`824.765s`).
+  - Standalone `-race` `./internal/httpapi -run '^TestBrowserStreamPushesFramesAndRunsCommands$'` passed (`56.57s`, pkg `58.248s`).
+- **Invariants & Findings**:
+  - `RedisRunEventBus.PublishRunUpdate` never blocks caller goroutines on slow Redis links (`pending` map cap `8192`).
+  - `ValidateSandboxDaemonListen` rejects non-Unix TCP listeners without a non-empty bearer token; streaming `/exec` and `/git-exec` use HTTP/1.1 full-duplex `io.Pipe()`; `TerminalPool` fails fast when daemon mode is active.
+  - `dialExecPort` synchronizes child stderr via `syncBuffer` + `execConn.done`, and `clarify_jobs_test` synchronizes `flushRecorder` + background request cancellation/WaitGroup cleanup prior to `s.Close()`.
 
 

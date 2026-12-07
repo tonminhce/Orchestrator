@@ -392,6 +392,103 @@
       ],
       "status": "RESOLVED",
       "milestone": "Phase 6C"
+    },
+    {
+      "id": "LF-022",
+      "title": "Non-blocking coalesced RedisRunEventBus.PublishRunUpdate and rediss:// TLS context dial",
+      "category": "Reliability & Streaming",
+      "priority": "P1",
+      "severity": "High",
+      "confidence": "High",
+      "evidence_classification": "Reliability & latency hardening",
+      "files": [
+        "internal/engine/run_event_bus_redis.go",
+        "internal/engine/phase6_event_bus_test.go"
+      ],
+      "symbols": [
+        "RedisRunEventBus",
+        "PublishRunUpdate",
+        "publishLoop",
+        "flushPublishBatch"
+      ],
+      "status": "RESOLVED",
+      "milestone": "Phase 7A"
+    },
+    {
+      "id": "LF-023",
+      "title": "agentflow-sandboxd TCP bearer auth, full-duplex Stdin streaming, and runtime helper delegation",
+      "category": "Security & Runtime Completeness",
+      "priority": "P1",
+      "severity": "High",
+      "confidence": "High",
+      "evidence_classification": "Security & runtime completeness",
+      "files": [
+        "internal/runtime/sandbox_daemon.go",
+        "internal/runtime/sandbox_daemon_client.go",
+        "cmd/agentflow-sandboxd/main.go",
+        "internal/runtime/conversation_sandbox.go",
+        "internal/runtime/workspace_preview_service.go",
+        "internal/runtime/cli_version.go",
+        "internal/runtime/browser.go",
+        "internal/runtime/workspace_git.go",
+        "internal/runtime/workspace_terminal_sandbox.go"
+      ],
+      "symbols": [
+        "ValidateSandboxDaemonListen",
+        "doNDJSONStream",
+        "TerminalPool"
+      ],
+      "status": "RESOLVED",
+      "milestone": "Phase 7B"
+    },
+    {
+      "id": "LF-024",
+      "title": "dialExecPort stderr race, clarify flushRecorder race, and macOS full-suite -race fixes",
+      "category": "Concurrency & Test Hygiene",
+      "priority": "P1",
+      "severity": "High",
+      "confidence": "High",
+      "evidence_classification": "Concurrency defect & test-suite hygiene",
+      "files": [
+        "internal/runtime/browser_devserver.go",
+        "internal/runtime/runtime_test.go",
+        "internal/runtime/mcp_call_test.go",
+        "cmd/agentflow/handover_test.go",
+        "internal/httpapi/clarify_jobs_test.go"
+      ],
+      "symbols": [
+        "dialExecPort",
+        "syncBuffer",
+        "execConn",
+        "flushRecorder"
+      ],
+      "status": "RESOLVED",
+      "milestone": "Phase 7C"
+    },
+    {
+      "id": "LF-025",
+      "title": "Operator deployment documentation and audit-accurate engineering records",
+      "category": "Documentation & Audit Accuracy",
+      "priority": "P2",
+      "severity": "Low",
+      "confidence": "High",
+      "evidence_classification": "Documentation & verification accuracy",
+      "files": [
+        "docs/deployment.md",
+        "engineering/FINDINGS.md",
+        "engineering/findings.json",
+        "engineering/ARCHITECTURE.md",
+        "engineering/BENCHMARK_RESULTS.md",
+        "engineering/REVIEW_LOG.md",
+        "engineering/PROGRESS.md",
+        "engineering/PROJECT_STATE.md",
+        "engineering/ROADMAP.md",
+        "engineering/BACKLOG.md",
+        "engineering/NEXT_ACTION.md"
+      ],
+      "symbols": [],
+      "status": "RESOLVED",
+      "milestone": "Phase 7D"
     }
   ]
 }

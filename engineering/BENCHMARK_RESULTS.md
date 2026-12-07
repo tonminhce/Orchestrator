@@ -150,4 +150,23 @@ Scenario: 4 worker `Engine` instances (32 concurrent goroutines, 24 max open con
 - `TestSandboxDaemonUnixSocketExecStreamingAuthAndCancel`: `0.25s` (`-race`), bearer auth enforcement, `Stdin` + live NDJSON telemetry/output streaming, prompt `ctx` cancellation, and `DestroyRun` cleanup.
 - `TestPhase6LF021WorkerRollingRestartReattachesActiveSandboxDaemon`: `0.65s` (`-race`), worker 1 detaches without destroying workspace, worker 2 reattaches warm daemon session with refreshed credentials and preserved files.
 
+---
+
+## Phase 7: LF-022, LF-023, LF-024, LF-025
+
+Environment: macOS (`darwin/arm64`, `Apple M4`, Go `1.26.11`, `GOCACHE=/tmp/agentflow-gocache`).
+
+### 1. Non-Blocking Coalesced Redis Event Bus (`LF-022`)
+- `TestPhase7LF022RedisPublishNeverBlocksUpdateRunOnStalledBroker` (`-race`): 20 `PublishRunUpdate` calls against a stalled TCP broker reading zero bytes completed in `77.673125ms`, confirming `updateRun` never blocks behind Redis backpressure.
+
+### 2. Sandbox Daemon Hardening & Streaming (`LF-023`)
+- `TestSandboxDaemon*` (`-race`): `1.452s` total, covering `ValidateSandboxDaemonListen` mandatory TCP bearer token enforcement vs Unix socket allowlist, live bidirectional `io.Pipe()` `Stdin` streaming, and `*daemonSandbox` delegation for conversation, preview, CLI-version, browser, and Git helpers plus fail-fast `TerminalPool`.
+
+### 3. Full-Package Sequential `-race` Verification (`LF-024`)
+- `./cmd/...`: PASS (`cmd/agentflow` `11.526s`, `cmd/agentflow-runner` `1.025s`, `cmd/loopforge-account` `3.684s`; 0 skips).
+- `./internal/runtime`: PASS (`105.144s`; 0 skips) after fixing `dialExecPort` stderr race (`browser_devserver.go`), macOS `/private/var` symlink check (`runtime_test.go`), and `GIT_TERMINAL_PROMPT=0` (`mcp_call_test.go`).
+- `./internal/httpapi` (excluding `TestBrowserStreamPushesFramesAndRunsCommands`): PASS (`824.765s`) after fixing concurrent `flushRecorder` race (`clarify_jobs_test.go`).
+- `TestBrowserStreamPushesFramesAndRunsCommands` (`./internal/httpapi`, standalone `-race` with local Chromium): PASS (`56.57s`, pkg `58.248s`).
+
+
 
