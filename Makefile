@@ -1,4 +1,4 @@
-.PHONY: run test test-mysql clean-mysql build build-chatbot build-gate-mcp coverage coverage-go coverage-chatbot coverage-web coverage-e2e
+.PHONY: run test test-mysql bench-mysql clean-mysql build build-chatbot build-gate-mcp coverage coverage-go coverage-chatbot coverage-web coverage-e2e
 
 GOCACHE ?= /tmp/agentflow-gocache
 # Use the local toolchain; go.mod requires go >= 1.26.11.
@@ -49,6 +49,21 @@ test-mysql:
 	@sleep 3
 	AGENTFLOW_TEST_MYSQL_DSN="root:root@tcp(127.0.0.1:$(MYSQL_PORT))/$(MYSQL_TEST_DB)" \
 		GOCACHE=$(GOCACHE) go test -p=1 ./internal/repo/ -count=1 -timeout=180s
+	$(MAKE) clean-mysql
+
+bench-mysql:
+	@docker rm -f $(MYSQL_CONTAINER) >/dev/null 2>&1 || true
+	docker run -d --name $(MYSQL_CONTAINER) -p 127.0.0.1:$(MYSQL_PORT):3306 \
+		-e MYSQL_ROOT_PASSWORD=root -e MYSQL_DATABASE=$(MYSQL_TEST_DB) $(MYSQL_IMAGE) \
+		--max-connections=500 --innodb-flush-log-at-trx-commit=2
+	@echo "waiting for MySQL to become ready..."
+	@until docker exec $(MYSQL_CONTAINER) mysqladmin ping -uroot -proot --silent >/dev/null 2>&1; do sleep 1; done
+	@until docker exec $(MYSQL_CONTAINER) mysql -uroot -proot -e "SELECT 1" >/dev/null 2>&1; do sleep 1; done
+	@sleep 3
+	AGENTFLOW_TEST_MYSQL_DSN="root:root@tcp(127.0.0.1:$(MYSQL_PORT))/$(MYSQL_TEST_DB)" \
+		GOCACHE=$(GOCACHE) go test -race -v -count=1 -timeout=300s ./internal/engine -run 'TestMySQLCapacity1000ConcurrentRunsMultiWorker'
+	AGENTFLOW_TEST_MYSQL_DSN="root:root@tcp(127.0.0.1:$(MYSQL_PORT))/$(MYSQL_TEST_DB)" \
+		GOCACHE=$(GOCACHE) go test -v -count=1 -timeout=300s ./internal/engine -run '^$$' -bench 'BenchmarkMySQLCapacity1000RunsConcurrentUpdate' -benchmem -benchtime=3x
 	$(MAKE) clean-mysql
 
 clean-mysql:
