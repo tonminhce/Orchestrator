@@ -41,6 +41,9 @@ type Engine struct {
 	subs           map[string]*runSubscription
 	subPollRunning bool
 	subPollStop    chan struct{}
+	eventBusMu     sync.RWMutex
+	eventBus       RunEventBus
+	eventBusCancel context.CancelFunc
 	runnerTaskMu   sync.Mutex
 	runnerTaskSubs map[string]map[chan struct{}]struct{}
 	instanceID     string

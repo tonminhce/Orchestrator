@@ -206,6 +206,23 @@ func main() {
 	log.Printf("engine instance=%s role=%s execute_runs=%t run_lease_ttl=%s", instanceID, role, executeRuns, leaseTTL)
 	claimCtx, stopClaim := context.WithCancel(context.Background())
 	defer stopClaim()
+	redisURL := strings.TrimSpace(os.Getenv("AGENTFLOW_SSE_REDIS_URL"))
+	if redisURL == "" {
+		redisURL = strings.TrimSpace(os.Getenv("AGENTFLOW_REDIS_URL"))
+	}
+	if redisURL != "" {
+		redisChannel := strings.TrimSpace(os.Getenv("AGENTFLOW_SSE_REDIS_CHANNEL"))
+		bus, busErr := engine.NewRedisRunEventBus(redisURL, redisChannel)
+		if busErr != nil {
+			log.Fatalf("configure SSE Redis event bus: %v", busErr)
+		}
+		e.ConfigureEventBus(claimCtx, bus)
+		defer bus.Close()
+		if redisChannel == "" {
+			redisChannel = "agentflow:run_updates"
+		}
+		log.Printf("sse event bus enabled driver=redis channel=%s", redisChannel)
+	}
 	endpoints, err := config.LoadEndpoints(role, strings.TrimSpace(*addr))
 	if err != nil {
 		log.Fatal(err)

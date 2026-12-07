@@ -89,11 +89,16 @@ func (e *Engine) updateRunAfterCheck(id string, allowExpiredLease bool, check fu
 		return false, err
 	}
 	unlock()
+	committedRev := r.Revision + 1
 	if e.hasSubscribers(id) {
 		if current, ok := e.repo.RunStreamView(id); ok {
+			if current.Revision > committedRev {
+				committedRev = current.Revision
+			}
 			e.publishRun(current)
 		}
 	}
+	e.notifyEventBus(id, committedRev)
 	if !wasSucceeded && r.Status == "succeeded" && r.ExecutionContext.ParentRunID == "" && !r.IsWorkspace() {
 		e.wakeRunClaimLoop()
 	}
@@ -175,6 +180,9 @@ func (e *Engine) pollSubscriptions(stop <-chan struct{}) {
 		case <-stop:
 			return
 		case <-ticker.C:
+			if e.eventBusHealthy() {
+				continue
+			}
 			e.pollSubscriptionsOnce()
 		}
 	}
@@ -267,6 +275,7 @@ func (e *Engine) wakeRunClaimLoop() {
 
 func (e *Engine) publish(runID string) {
 	if !e.hasSubscribers(runID) {
+		e.notifyEventBus(runID, 0)
 		return
 	}
 	current, ok := e.repo.RunStreamView(runID)
@@ -274,6 +283,84 @@ func (e *Engine) publish(runID string) {
 		return
 	}
 	e.publishRun(current)
+	e.notifyEventBus(runID, current.Revision)
+}
+
+// ConfigureEventBus attaches an optional cross-instance RunEventBus for
+// zero-poll SSE push across API and worker Engine processes.
+func (e *Engine) ConfigureEventBus(ctx context.Context, bus RunEventBus) {
+	if e == nil {
+		return
+	}
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	e.eventBusMu.Lock()
+	if e.eventBusCancel != nil {
+		e.eventBusCancel()
+		e.eventBusCancel = nil
+	}
+	e.eventBus = bus
+	if bus == nil {
+		e.eventBusMu.Unlock()
+		return
+	}
+	busCtx, cancel := context.WithCancel(ctx)
+	e.eventBusCancel = cancel
+	e.eventBusMu.Unlock()
+	go func() {
+		_ = bus.SubscribeRunUpdates(busCtx, e.handleRemoteRunUpdate, e.pollSubscriptionsOnce)
+	}()
+}
+
+func (e *Engine) currentInstanceID() string {
+	e.mu.Lock()
+	id := e.instanceID
+	e.mu.Unlock()
+	return id
+}
+
+func (e *Engine) eventBusHealthy() bool {
+	e.eventBusMu.RLock()
+	bus := e.eventBus
+	e.eventBusMu.RUnlock()
+	return bus != nil && bus.Healthy()
+}
+
+func (e *Engine) notifyEventBus(runID string, revision int) {
+	if runID == "" {
+		return
+	}
+	e.eventBusMu.RLock()
+	bus := e.eventBus
+	e.eventBusMu.RUnlock()
+	if bus == nil {
+		return
+	}
+	_ = bus.PublishRunUpdate(context.Background(), RunUpdateEvent{
+		RunID:      runID,
+		Revision:   revision,
+		InstanceID: e.currentInstanceID(),
+	})
+}
+
+func (e *Engine) handleRemoteRunUpdate(ev RunUpdateEvent) {
+	if ev.RunID == "" {
+		return
+	}
+	if ev.InstanceID != "" && ev.InstanceID == e.currentInstanceID() {
+		return
+	}
+	e.subMu.Lock()
+	sub := e.subs[ev.RunID]
+	shouldFetch := sub != nil && len(sub.subscribers) > 0 && (ev.Revision <= 0 || ev.Revision > sub.lastRevision)
+	e.subMu.Unlock()
+	if !shouldFetch {
+		return
+	}
+	if current, ok := e.repo.RunStreamView(ev.RunID); ok {
+		e.publishPolledRun(current)
+	}
 }
 
 func (e *Engine) publishRun(current domain.Run) {
