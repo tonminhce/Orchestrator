@@ -201,6 +201,33 @@
       ],
       "status": "RESOLVED",
       "milestone": "Phase 4A"
+    },
+    {
+      "id": "LF-015",
+      "title": "Flat Engine.obsPending slice O(R^2) scan and global flushAllObservations head-of-line blocking",
+      "category": "Concurrency & CPU Performance",
+      "priority": "P1",
+      "severity": "Medium",
+      "confidence": "High",
+      "evidence_classification": "Confirmed implementation limitation",
+      "files": [
+        "internal/engine/engine.go",
+        "internal/engine/engine_observe.go",
+        "internal/engine/run_state.go",
+        "internal/engine/node_execute.go",
+        "internal/engine/run_events.go",
+        "internal/engine/runner_dispatch.go"
+      ],
+      "symbols": [
+        "obsPending",
+        "enqueueObservation",
+        "takePendingObservations",
+        "flushRunObservations",
+        "flushAllObservations",
+        "restorePendingObservations"
+      ],
+      "status": "RESOLVED",
+      "milestone": "Phase 4B"
     }
   ]
 }

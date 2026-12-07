@@ -83,4 +83,15 @@ Scenario: `ResumeInterruptedRuns()` with 300 settled historical runs (each with 
 | `BenchmarkResumeInterruptedRuns300Historical-20` (B/op) | `8,876,745 B/op` | `22,212 B/op` | **399.6x less (-99.7%)** |
 | `BenchmarkResumeInterruptedRuns300Historical-20` (allocs/op) | `92,636 allocs/op` | `164 allocs/op` | **564.9x fewer (-99.8%)** |
 
+---
+
+## Phase 4: LF-015 & Synthetic Capacity
+
+### 1. Per-Run Observation Queue (`LF-015`)
+Scenario: 200 active runs x 20 observations/run (4,000 events total) enqueued and drained via `takePendingObservations`.
+
+| Benchmark | ns/op | B/op | allocs/op | Complexity |
+| --- | --- | --- | --- | --- |
+| `BenchmarkTakePendingObservations200Runs-20` | `2,622,180 ns/op` | `12,902,561 B/op` | `1,201 allocs/op` | `O(1)` per run drain (replaced `O(R^2)` slice compact) |
+
 

@@ -864,7 +864,7 @@ func (e *Engine) awaitRunnerTask(ctx context.Context, taskID string, sink runtim
 		reportStatus(current)
 		switch current.Status {
 		case domain.RunnerTaskSuccess, domain.RunnerTaskFailed, domain.RunnerTaskCanceled:
-			e.flushAllObservations()
+			e.flushRunObservations(current.RunID)
 			return current, nil
 		}
 		changed, unsubscribe := e.subscribeRunnerTask(taskID)
@@ -879,7 +879,7 @@ func (e *Engine) awaitRunnerTask(ctx context.Context, taskID string, sink runtim
 		switch current.Status {
 		case domain.RunnerTaskSuccess, domain.RunnerTaskFailed, domain.RunnerTaskCanceled:
 			unsubscribe()
-			e.flushAllObservations()
+			e.flushRunObservations(current.RunID)
 			return current, nil
 		}
 		// Runner events and completion are written through the API process in

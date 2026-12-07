@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"strings"
+	"sync"
 	"time"
 
 	"agentflow/internal/domain"
@@ -16,8 +17,9 @@ type pendingObservation struct {
 }
 
 const (
-	observationFlushInterval = 50 * time.Millisecond
-	observationFlushKickSize = 32
+	observationFlushInterval    = 50 * time.Millisecond
+	observationFlushKickSize    = 32
+	observationFlushConcurrency = 4
 )
 
 func (e *Engine) enqueueObservation(runID, nodeID string, observation domain.TelemetryEvent) {
@@ -25,8 +27,12 @@ func (e *Engine) enqueueObservation(runID, nodeID string, observation domain.Tel
 		return
 	}
 	e.obsMu.Lock()
-	e.obsPending = append(e.obsPending, pendingObservation{runID: runID, nodeID: nodeID, event: observation})
-	n := len(e.obsPending)
+	if e.obsPending == nil {
+		e.obsPending = map[string][]pendingObservation{}
+	}
+	e.obsPending[runID] = append(e.obsPending[runID], pendingObservation{runID: runID, nodeID: nodeID, event: observation})
+	e.obsPendingTotal++
+	n := e.obsPendingTotal
 	e.obsMu.Unlock()
 	if n >= observationFlushKickSize {
 		e.signalObservationFlush()
@@ -62,26 +68,54 @@ func (e *Engine) observationFlushLoop(ctx context.Context) {
 	}
 }
 
+func (e *Engine) flushRunObservations(runID string) {
+	if e == nil || strings.TrimSpace(runID) == "" {
+		return
+	}
+	e.updateRun(runID, nil)
+}
+
 func (e *Engine) flushAllObservations() {
 	if e == nil {
 		return
 	}
-	for _, runID := range e.pendingObservationRunIDs() {
-		e.updateRun(runID, nil)
+	ids := e.pendingObservationRunIDs()
+	switch len(ids) {
+	case 0:
+		return
+	case 1:
+		e.updateRun(ids[0], nil)
+		return
 	}
+	workers := observationFlushConcurrency
+	if len(ids) < workers {
+		workers = len(ids)
+	}
+	sem := make(chan struct{}, workers)
+	var wg sync.WaitGroup
+	for _, runID := range ids {
+		wg.Add(1)
+		sem <- struct{}{}
+		go func(id string) {
+			defer func() {
+				<-sem
+				wg.Done()
+			}()
+			e.updateRun(id, nil)
+		}(runID)
+	}
+	wg.Wait()
 }
 
 func (e *Engine) pendingObservationRunIDs() []string {
 	e.obsMu.Lock()
 	defer e.obsMu.Unlock()
-	seen := make(map[string]struct{}, 4)
-	ids := make([]string, 0, 4)
-	for _, item := range e.obsPending {
-		if _, ok := seen[item.runID]; ok {
-			continue
-		}
-		seen[item.runID] = struct{}{}
-		ids = append(ids, item.runID)
+	if len(e.obsPending) == 0 {
+		return nil
+	}
+	ids := make([]string, 0, len(e.obsPending))
+	for runID := range e.obsPending {
+		ids = append(ids, runID)
 	}
 	return ids
 }
@@ -89,20 +123,29 @@ func (e *Engine) pendingObservationRunIDs() []string {
 func (e *Engine) takePendingObservations(runID string) []pendingObservation {
 	e.obsMu.Lock()
 	defer e.obsMu.Unlock()
-	if len(e.obsPending) == 0 {
+	taken := e.obsPending[runID]
+	if len(taken) == 0 {
 		return nil
 	}
-	taken := make([]pendingObservation, 0, len(e.obsPending))
-	kept := e.obsPending[:0]
-	for _, item := range e.obsPending {
-		if item.runID == runID {
-			taken = append(taken, item)
-			continue
-		}
-		kept = append(kept, item)
+	delete(e.obsPending, runID)
+	e.obsPendingTotal -= len(taken)
+	if e.obsPendingTotal < 0 {
+		e.obsPendingTotal = 0
 	}
-	e.obsPending = kept
 	return taken
+}
+
+func (e *Engine) restorePendingObservations(runID string, pending []pendingObservation) {
+	if e == nil || len(pending) == 0 {
+		return
+	}
+	e.obsMu.Lock()
+	if e.obsPending == nil {
+		e.obsPending = map[string][]pendingObservation{}
+	}
+	e.obsPending[runID] = append(pending, e.obsPending[runID]...)
+	e.obsPendingTotal += len(pending)
+	e.obsMu.Unlock()
 }
 
 func (e *Engine) applyObservation(r *domain.Run, nodeID string, observation domain.TelemetryEvent) {

@@ -187,16 +187,14 @@ func TestObservationQueuesRunStateAndFlushLoopBranches(t *testing.T) {
 	nilEngine.observationFlushLoop(context.Background())
 
 	e, _ := cvEEngine(t)
-	e.obsPending = []pendingObservation{
-		{runID: "one", nodeID: "a"},
-		{runID: "one", nodeID: "b"},
-		{runID: "two", nodeID: "c"},
-	}
+	e.enqueueObservation("one", "a", domain.TelemetryEvent{})
+	e.enqueueObservation("one", "b", domain.TelemetryEvent{})
+	e.enqueueObservation("two", "c", domain.TelemetryEvent{})
 	if ids := e.pendingObservationRunIDs(); len(ids) != 2 {
 		t.Fatalf("pending ids=%v", ids)
 	}
-	if taken := e.takePendingObservations("one"); len(taken) != 2 || len(e.obsPending) != 1 {
-		t.Fatalf("taken=%v kept=%v", taken, e.obsPending)
+	if taken := e.takePendingObservations("one"); len(taken) != 2 || e.obsPendingTotal != 1 {
+		t.Fatalf("taken=%v keptTotal=%d pending=%v", taken, e.obsPendingTotal, e.obsPending)
 	}
 	if taken := e.takePendingObservations("missing"); len(taken) != 0 {
 		t.Fatalf("unexpected observations=%v", taken)

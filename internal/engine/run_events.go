@@ -78,7 +78,7 @@ func (e *Engine) IngestWorkerEnvelope(runID string, envelope domain.WorkerEnvelo
 			}
 		}
 		e.observe(runID, nodeID, *envelope.Observation)
-		e.flushAllObservations()
+		e.flushRunObservations(runID)
 		return nil
 	case "log":
 		if envelope.Log == nil {

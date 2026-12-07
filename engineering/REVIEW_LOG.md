@@ -68,4 +68,15 @@
 - **Invariants & Findings**:
   - Domain methods strictly placed on `RunsRepo` and `IssuesRepo` per `AGENTS.md`. Ordering (`created_at DESC` for runs, `project_id ASC, number DESC` for issues) and `running`/`waiting` semantics match prior loops.
 
+## Review 6 — Phase 4B (LF-015)
+- **Date**: 2026-12-07
+- **Verdict**: `APPROVED`
+- **Scope Inspected**: [engine.go](file:///c:/Users/tonminh123/Documents/GitHub/Orchestrator/internal/engine/engine.go), [engine_observe.go](file:///c:/Users/tonminh123/Documents/GitHub/Orchestrator/internal/engine/engine_observe.go), [run_state.go](file:///c:/Users/tonminh123/Documents/GitHub/Orchestrator/internal/engine/run_state.go), [node_execute.go](file:///c:/Users/tonminh123/Documents/GitHub/Orchestrator/internal/engine/node_execute.go), [run_events.go](file:///c:/Users/tonminh123/Documents/GitHub/Orchestrator/internal/engine/run_events.go), [runner_dispatch.go](file:///c:/Users/tonminh123/Documents/GitHub/Orchestrator/internal/engine/runner_dispatch.go), [phase4_lf015_test.go](file:///c:/Users/tonminh123/Documents/GitHub/Orchestrator/internal/engine/phase4_lf015_test.go)
+- **Verification Evidence**:
+  - `go vet ./internal/engine` passed.
+  - `TestObservationQueuesRunStateAndFlushLoopBranches` and `TestPhase4LF015*` passed (`3.380s`, `-race`).
+  - `BenchmarkTakePendingObservations200Runs-20`: `2,622,180 ns/op`, `1,201 allocs/op` (`1.524s`).
+- **Invariants & Findings**:
+  - `obsMu` remains a strict leaf lock (never calls `lockRunState` or DB). `restorePendingObservations` prepends rolled-back events ahead of newer events for the same `runID` on MySQL retry, keeping `obsPendingTotal` exact. Single-run execution paths (`node_execute.go`, `IngestWorkerEnvelope`, `awaitRunnerTask`) use `flushRunObservations(runID)` without blocking behind unrelated active runs.
+
 

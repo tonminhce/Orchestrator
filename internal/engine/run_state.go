@@ -83,9 +83,7 @@ func (e *Engine) updateRunAfterCheck(id string, allowExpiredLease bool, check fu
 		code := runWriteLockErrorCode(err)
 		if len(pending) > 0 && (code == mysqlLockWaitTimeout || code == mysqlDeadlock) {
 			// Restore the rolled-back observations ahead of newer observations.
-			e.obsMu.Lock()
-			e.obsPending = append(pending, e.obsPending...)
-			e.obsMu.Unlock()
+			e.restorePendingObservations(id, pending)
 		}
 		log.Printf("put run %s: %v", id, err)
 		return false, err

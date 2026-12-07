@@ -24,6 +24,8 @@
     - **LF-008** (`cd95ea13`): Added `RunEventSequence` / `QueryRunEvents` and SSE `Last-Event-ID` / `?eventsAfter` replay + live `eventDelta` delivery.
     - **LF-007** (`f06a66ed`): Extracted pure deterministic `decideNodeFailure` state machine in `node_outcome.go`, verified with table-driven tests (`-race`) and `FuzzDecideNodeFailure` (`32,092` execs).
   - Implemented, verified (`-race`), reviewed (`APPROVED`), committed, and pushed Phase 4A:
-    - **LF-014**: Replaced all 4 remaining non-test `repo.Runs()` callers (and workflow-bound `repo.Issues()` scans) in `assistant_approval.go`, `catalog.go`, and `schedule.go` with targeted indexed queries (`RunsRepo.ActiveWorkflowRunCount`, `RunsRepo.ActiveWorkflowRunIDsForRepository`, `IssuesRepo.OpenIssueIDsByWorkflow`).
+    - **LF-014** (`9ba9d43d`): Replaced all 4 remaining non-test `repo.Runs()` callers (and workflow-bound `repo.Issues()` scans) in `assistant_approval.go`, `catalog.go`, and `schedule.go` with targeted indexed queries (`RunsRepo.ActiveWorkflowRunCount`, `RunsRepo.ActiveWorkflowRunIDsForRepository`, `IssuesRepo.OpenIssueIDsByWorkflow`).
+  - Implemented, verified (`-race` + benchmark), reviewed (`APPROVED`), committed, and pushed Phase 4B:
+    - **LF-015**: Replaced flat `obsPending` slice with per-run `map[string][]pendingObservation`, switched single-run flush callers to `flushRunObservations(runID)`, and added bounded 4-worker parallel flushing in `flushAllObservations()`.
 
 
