@@ -11,3 +11,9 @@
     - **LF-010**: Indexed `TasksRepo.TaskByRunID` replacing full `Tasks()` scan in `observationContext`.
   - Passed `go vet`, `internal/repo -race` (`238.259s`), `internal/engine -race` (`445.280s`), and `internal/httpapi -race` stream/room suite (`31.125s`).
   - Recorded Phase 1 benchmark results and `APPROVED` independent review in `BENCHMARK_RESULTS.md` and `REVIEW_LOG.md`.
+  - Committed & pushed Phase 1 (`3a5ad4b6`).
+  - Captured Phase 2 baselines (`BASELINE.md`), implemented, tested (`-race`), benchmarked, reviewed, committed, and pushed Phase 2:
+    - **LF-005** (`b8ab0bb3`): Bounded/indexed cleanup & preview recovery (`526 -> 28` queries, `-99.4%` allocs).
+    - **LF-002** (`15ec2c83`): Minimal-diff `runs` UPDATE, dirty-node diffing, conditional `MAX(seq)` with exported scan fields, batch `run_telemetry`/`run_logs` inserts (`37 -> 7` SQL stmts, `5.5x` faster, `-92.5%` allocs).
+    - **LF-004**: `clipRunText` zero-alloc fast path (`40.5x` faster), shared `liveRunCache`, typed `runStreamFramePayload`, and `sync.Pool` framing buffer (`-90.0%` allocs across 20 subscribers).
+

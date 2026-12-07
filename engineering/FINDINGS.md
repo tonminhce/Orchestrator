@@ -9,7 +9,7 @@ Audited commit: `ae9f225fb6bd1a1e60010cb2507c75c0165e1f81` (machine-readable ind
 - **Expected**: Unrelated workflow runs synchronize independently via per-run keyed locks (`keyedLocks`), and SSE post-write publishing occurs after releasing the lock.
 
 ## LF-002 — Database Write Amplification in `RunsRepo.persistRun`
-- **Priority / Severity**: P1 / High | **Status**: `VERIFIED` | **Classification**: Confirmed implementation limitation
+- **Priority / Severity**: P1 / High | **Status**: `RESOLVED` (Phase 2, commit `15ec2c83`) | **Classification**: Confirmed implementation limitation
 - **Locations**: [runs.go](file:///c:/Users/tonminh123/Documents/GitHub/Orchestrator/internal/repo/runs.go#L1103-L1312)
 - **Root Cause**: Every `PutRun` re-upserts all `run_nodes`, re-serializes `snapshot` and header columns, queries `MAX(seq)` on 3 tables, upserts telemetry/logs row-by-row, and plucks all `run_artifacts` IDs.
 
@@ -19,12 +19,12 @@ Audited commit: `ae9f225fb6bd1a1e60010cb2507c75c0165e1f81` (machine-readable ind
 - **Root Cause**: Each `Subscribe(runID)` spawns its own 500ms `pollRun` goroutine calling `RunRevision(runID)`. Multiple subscribers to the same run duplicate DB polls and trigger $N$ redundant `RunStreamView` calls and $N^2$ broadcasts on change; `pollRun` never updates its local `revision` on `publishRun`, causing another `RunStreamView` on the next tick after local writes. `RunsRepo.RunRevisions` already exists unused by `Subscribe`.
 
 ## LF-004 — SSE Streaming Serialization & Allocation Overhead
-- **Priority / Severity**: P1 / Medium | **Status**: `VERIFIED` | **Classification**: Confirmed implementation limitation
+- **Priority / Severity**: P1 / Medium | **Status**: `RESOLVED` (Phase 2) | **Classification**: Confirmed implementation limitation
 - **Locations**: [stream.go](file:///c:/Users/tonminh123/Documents/GitHub/Orchestrator/internal/httpapi/stream.go#L43-L98), [runs.go](file:///c:/Users/tonminh123/Documents/GitHub/Orchestrator/internal/httpapi/runs.go#L602-L739)
 - **Root Cause**: Each SSE subscriber independently runs `publicLiveRun`, `slimTelemetryEvent`, `slimLogRecord`, and `json.Marshal` per frame, plus `[]rune` conversions in `clipRunText`.
 
 ## LF-005 — Unbounded Full-History Scan in `TerminalWorkspaceCleanupRuns`
-- **Priority / Severity**: P1 / High | **Status**: `VERIFIED` | **Classification**: Confirmed implementation limitation
+- **Priority / Severity**: P1 / High | **Status**: `RESOLVED` (Phase 2, commit `b8ab0bb3`) | **Classification**: Confirmed implementation limitation
 - **Locations**: [workspace_cleanup.go](file:///c:/Users/tonminh123/Documents/GitHub/Orchestrator/internal/engine/workspace_cleanup.go#L103-L174), [runs.go](file:///c:/Users/tonminh123/Documents/GitHub/Orchestrator/internal/repo/runs.go#L612-L623)
 - **Root Cause**: `TerminalWorkspaceCleanupRuns` queries `WHERE status IN ('succeeded', 'cancelled')` with no `workspace_cleaned_at IS NULL` or admission filter and no `LIMIT`, and is called twice every 20s in `sandboxSweep`.
 

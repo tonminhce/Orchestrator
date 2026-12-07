@@ -32,7 +32,7 @@
       "evidence_classification": "Confirmed implementation limitation",
       "files": ["internal/repo/runs.go"],
       "symbols": ["PutRun", "writeRun", "writeRunOnce", "persistRun", "runRowValues"],
-      "status": "VERIFIED",
+      "status": "RESOLVED",
       "milestone": "Phase 2"
     },
     {
@@ -58,7 +58,7 @@
       "evidence_classification": "Confirmed implementation limitation",
       "files": ["internal/httpapi/stream.go", "internal/httpapi/runs.go"],
       "symbols": ["streamRun", "publicLiveRun", "slimTelemetryEvent", "slimLogRecord", "clipRunText"],
-      "status": "VERIFIED",
+      "status": "RESOLVED",
       "milestone": "Phase 2"
     },
     {
@@ -71,7 +71,7 @@
       "evidence_classification": "Confirmed implementation limitation",
       "files": ["internal/engine/workspace_cleanup.go", "internal/repo/runs.go"],
       "symbols": ["sandboxSweep", "reconcileTerminalWorkspaceCleanup", "recoverMissingPreviewFinalizers", "TerminalWorkspaceCleanupRuns"],
-      "status": "VERIFIED",
+      "status": "RESOLVED",
       "milestone": "Phase 2"
     },
     {

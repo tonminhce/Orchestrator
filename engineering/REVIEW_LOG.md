@@ -18,3 +18,20 @@
   - `TasksRepo.TaskByRunID` respects `AGENTS.md` domain boundaries (`TasksRepo` only) and uses `idx_tasks_run`.
 - **Residual Notes**:
   - `Engine.publish(runID)` switched from `RunState` to `RunStreamView`, which matches `Subscribe` and `updateRunAfterCheck`; all engine/httpapi stream tests pass.
+
+## Review 2 — Phase 2 (LF-005, LF-002, LF-004)
+- **Date**: 2026-12-07
+- **Commit Scope**: `b8ab0bb3` (LF-005), `15ec2c83` (LF-002), and working tree LF-004
+- **Verdict**: `APPROVED`
+- **Scope Inspected**:
+  - LF-005: [models.go](file:///c:/Users/tonminh123/Documents/GitHub/Orchestrator/internal/repo/models.go), [runs.go](file:///c:/Users/tonminh123/Documents/GitHub/Orchestrator/internal/repo/runs.go), [sandbox_dependency_cache.go](file:///c:/Users/tonminh123/Documents/GitHub/Orchestrator/internal/runtime/sandbox_dependency_cache.go), [workspace_cleanup.go](file:///c:/Users/tonminh123/Documents/GitHub/Orchestrator/internal/engine/workspace_cleanup.go)
+  - LF-002: [runs.go](file:///c:/Users/tonminh123/Documents/GitHub/Orchestrator/internal/repo/runs.go) (`persistRun`, `runHeaderDiffUpdates`, `timePtrEqual`)
+  - LF-004: [runs.go](file:///c:/Users/tonminh123/Documents/GitHub/Orchestrator/internal/httpapi/runs.go) (`clipRunText`), [stream.go](file:///c:/Users/tonminh123/Documents/GitHub/Orchestrator/internal/httpapi/stream.go) (`marshalLiveRun`, `writeRunStreamFrame`, `streamRun`)
+- **Verification Evidence**:
+  - LF-005: `go vet ./internal/engine ./internal/repo ./internal/runtime` + all cleanup/preview/SOP reclaim tests (`29.971s`, `-race`) passed; queries dropped `526 -> 28` (`-94.7%`).
+  - LF-002: `internal/repo -race` full suite (excluding 3 Windows CRLF catalog tests) passed (`224.396s`), `TestNodeArtifactCommit*` passed (`24.918s`, `-race`), `TestPutRunSkipsUnchangedNodesAndBatchesTelemetryAndLogs` passed; `PutRun` statements `37 -> 7` (`-81.1%`), `5.5x` faster (`916,519 ns/op`).
+  - LF-004: `go vet ./internal/httpapi` + stream/room/clip tests (`30.118s`, `-race`) passed; 20-subscriber frame encoding allocs `2,637 -> 264` (`-90.0%`), `clipRunText` short-string `421.6 -> 10.42 ns/op` (`0 B/op`).
+- **Invariants & Findings**:
+  - `persistRun` preserves `tx.Statement.Dest.(map[string]any)` on `run_nodes` so GORM test hooks and MySQL error wrapping remain intact; exporting `Logs`/`Telemetry`/`Events` in `cur` fixed silent zero-scan behavior in GORM.
+  - `writeRunStreamFrame` writes pooled `bytes.Buffer` synchronously before returning it to `sseFrameBufPool`, preserves exact `json.Marshal` HTML escaping and `[]` non-null empty arrays, and keeps `liveRunCache` bounded at 512 entries.
+

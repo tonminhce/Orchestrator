@@ -1,11 +1,13 @@
 package httpapi
 
 import (
+	"bytes"
 	"context"
 	"crypto/sha256"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -36,8 +38,114 @@ type streamHandlers struct {
 	clarifyRepoLock map[string]*stdsync.Mutex
 	jobs            *clarifyHub
 	clarifyRun      clarifyExecFunc
+	liveRunMu       stdsync.RWMutex
+	liveRunCache    map[string]encodedLiveRun
 	// predecessor closes when the process this one took over from exits.
 	predecessor <-chan struct{}
+}
+
+var (
+	emptyTelemetryDelta = []domain.TelemetryEvent{}
+	emptyLogDelta       = []domain.LogRecord{}
+	sseFrameBufPool     = stdsync.Pool{
+		New: func() any {
+			return bytes.NewBuffer(make([]byte, 0, 4096))
+		},
+	}
+)
+
+type runStreamFramePayload struct {
+	Run            json.RawMessage         `json:"run"`
+	TelemetryDelta []domain.TelemetryEvent `json:"telemetryDelta"`
+	LogDelta       []domain.LogRecord      `json:"logDelta"`
+}
+
+type encodedLiveRun struct {
+	revision int
+	raw      json.RawMessage
+}
+
+func (h *streamHandlers) marshalLiveRun(run domain.Run) (json.RawMessage, error) {
+	cacheable := run.ID != "" && run.Revision > 0
+	if cacheable {
+		h.liveRunMu.RLock()
+		if entry, ok := h.liveRunCache[run.ID]; ok && entry.revision == run.Revision {
+			h.liveRunMu.RUnlock()
+			return entry.raw, nil
+		}
+		h.liveRunMu.RUnlock()
+	}
+	raw, err := json.Marshal(publicLiveRun(run))
+	if err != nil {
+		return nil, err
+	}
+	if cacheable {
+		h.liveRunMu.Lock()
+		if h.liveRunCache == nil {
+			h.liveRunCache = map[string]encodedLiveRun{}
+		} else if len(h.liveRunCache) >= 512 {
+			clear(h.liveRunCache)
+		}
+		if existing, ok := h.liveRunCache[run.ID]; !ok || run.Revision > existing.revision {
+			h.liveRunCache[run.ID] = encodedLiveRun{revision: run.Revision, raw: raw}
+		}
+		h.liveRunMu.Unlock()
+	}
+	return raw, nil
+}
+
+func (h *streamHandlers) writeRunStreamFrame(w io.Writer, run domain.Run, after, logsAfter int64) (int64, int64, error) {
+	delta := emptyTelemetryDelta
+	for _, event := range run.Telemetry {
+		if event.Sequence > after {
+			if len(delta) == 0 {
+				delta = make([]domain.TelemetryEvent, 0, min(len(run.Telemetry), 80))
+			}
+			delta = append(delta, slimTelemetryEvent(event))
+		}
+	}
+	if len(delta) > 80 {
+		delta = delta[len(delta)-80:]
+	}
+	logDelta := emptyLogDelta
+	for _, record := range run.Logs {
+		if record.Sequence > logsAfter {
+			if len(logDelta) == 0 {
+				logDelta = make([]domain.LogRecord, 0, min(len(run.Logs), 80))
+			}
+			logDelta = append(logDelta, slimLogRecord(record))
+		}
+	}
+	if len(logDelta) > 80 {
+		logDelta = logDelta[len(logDelta)-80:]
+	}
+	rawRun, err := h.marshalLiveRun(run)
+	if err != nil {
+		return run.TelemetrySequence, run.LogSequence, err
+	}
+	buf := sseFrameBufPool.Get().(*bytes.Buffer)
+	buf.Reset()
+	buf.WriteString("id: ")
+	var revScratch [20]byte
+	buf.Write(strconv.AppendInt(revScratch[:0], int64(run.Revision), 10))
+	buf.WriteString("\nevent: run\ndata: ")
+	enc := json.NewEncoder(buf)
+	if err := enc.Encode(runStreamFramePayload{
+		Run:            rawRun,
+		TelemetryDelta: delta,
+		LogDelta:       logDelta,
+	}); err != nil {
+		if buf.Cap() <= 256*1024 {
+			sseFrameBufPool.Put(buf)
+		}
+		return run.TelemetrySequence, run.LogSequence, err
+	}
+	buf.WriteByte('\n')
+	_, writeErr := w.Write(buf.Bytes())
+	if buf.Cap() <= 256*1024 {
+		sseFrameBufPool.Put(buf)
+	}
+	return run.TelemetrySequence, run.LogSequence, writeErr
 }
 
 func (h *streamHandlers) streamRun(c *gin.Context) {
@@ -66,29 +174,7 @@ func (h *streamHandlers) streamRun(c *gin.Context) {
 			if !open {
 				return
 			}
-			delta := make([]domain.TelemetryEvent, 0)
-			logDelta := make([]domain.LogRecord, 0)
-			for _, event := range run.Telemetry {
-				if event.Sequence > after {
-					delta = append(delta, slimTelemetryEvent(event))
-				}
-			}
-			after = run.TelemetrySequence
-			for _, record := range run.Logs {
-				if record.Sequence > logsAfter {
-					logDelta = append(logDelta, slimLogRecord(record))
-				}
-			}
-			logsAfter = run.LogSequence
-			if len(delta) > 80 {
-				delta = delta[len(delta)-80:]
-			}
-			if len(logDelta) > 80 {
-				logDelta = logDelta[len(logDelta)-80:]
-			}
-			run = publicLiveRun(run)
-			raw, _ := json.Marshal(map[string]any{"run": run, "telemetryDelta": delta, "logDelta": logDelta})
-			_, _ = fmt.Fprintf(w, "id: %d\nevent: run\ndata: %s\n\n", run.Revision, raw)
+			after, logsAfter, _ = h.writeRunStreamFrame(w, run, after, logsAfter)
 			c.Writer.Flush()
 		case <-ping.C:
 			_, _ = fmt.Fprint(w, ": heartbeat\n\n")

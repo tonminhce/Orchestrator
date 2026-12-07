@@ -725,11 +725,22 @@ func clipRunText(value string, n int) string {
 	if n <= 0 {
 		return ""
 	}
-	runes := []rune(value)
-	if len(runes) <= n {
+	if len(value) <= n {
 		return value
 	}
-	clipped := string(runes[:n])
+	count := 0
+	cut := len(value)
+	for i := range value {
+		if count == n {
+			cut = i
+			break
+		}
+		count++
+	}
+	if cut == len(value) {
+		return value
+	}
+	clipped := value[:cut]
 	if openIdx := strings.LastIndex(clipped, "[[knowledge:"); openIdx >= 0 {
 		if !strings.Contains(clipped[openIdx:], "]]") {
 			clipped = strings.TrimRight(clipped[:openIdx], " \t")

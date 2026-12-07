@@ -33,3 +33,39 @@ Scenario: `Engine.observationContext` with 500 historical tasks in `tasks` table
 | `BenchmarkObservationContextWith500Tasks-20` (ns/op) | `3,089,318 ns/op` | `101,135 ns/op` | **30.5x faster (-96.7%)** |
 | `BenchmarkObservationContextWith500Tasks-20` (B/op) | `1,463,992 B/op` | `21,332 B/op` | **68.6x less (-98.5%)** |
 | `BenchmarkObservationContextWith500Tasks-20` (allocs/op) | `25,287 allocs/op` | `280 allocs/op` | **90.3x fewer (-98.9%)** |
+
+---
+
+## Phase 2: LF-005, LF-002, LF-004
+
+### 1. Bounded Terminal Workspace Cleanup & Preview Recovery (`LF-005`)
+Scenario: 500 already-cleaned historical `succeeded` runs + 1 uncleaned `succeeded` run.
+
+| Metric | Baseline (Pre-Change) | Phase 2 (Post-Change) | Improvement |
+| --- | --- | --- | --- |
+| `TestPhase2LF005BaselineMeasurements` SELECT queries | `526` | `28` | **-94.7%** ($O(1)$ vs history size) |
+| `BenchmarkReconcileTerminalWorkspaceCleanup500Cleaned-20` (ns/op) | `41,884,496 ns/op` | `34,021,729 ns/op` | **-18.8%** |
+| `BenchmarkReconcileTerminalWorkspaceCleanup500Cleaned-20` (B/op) | `15,379,504 B/op` | `95,710 B/op` | **160.7x less (-99.4%)** |
+| `BenchmarkReconcileTerminalWorkspaceCleanup500Cleaned-20` (allocs/op) | `155,056 allocs/op` | `879 allocs/op` | **176.4x fewer (-99.4%)** |
+
+### 2. Reduced `PutRun` DB Write Amplification (`LF-002`)
+Scenario: Run with 10 nodes (4KB output each), ~18KB workflow snapshot, 1 artifact; observation flush updating 1 node + appending 16 telemetry events + 8 log records.
+
+| Metric | Baseline (Pre-Change) | Phase 2 (Post-Change) | Improvement |
+| --- | --- | --- | --- |
+| SQL statements per `PutRun` | `37` (`35` creates) | `7` (`3` creates, `1` update) | **-81.1%** |
+| `BenchmarkPutRunObservationFlush-20` (ns/op) | `5,060,809 ns/op` | `916,519 ns/op` | **5.5x faster (-81.9%)** |
+| `BenchmarkPutRunObservationFlush-20` (B/op) | `1,241,696 B/op` | `376,105 B/op` | **3.3x less (-69.7%)** |
+| `BenchmarkPutRunObservationFlush-20` (allocs/op) | `73,109 allocs/op` | `5,470 allocs/op` | **13.4x fewer (-92.5%)** |
+
+### 3. SSE Streaming Serialization & `clipRunText` (`LF-004`)
+Scenario: Encoding 1 SSE frame across 20 subscribers (8 nodes, 20 telemetry events, 20 log records) and short-string `clipRunText`.
+
+| Metric | Baseline (Pre-Change) | Phase 2 (Post-Change) | Improvement |
+| --- | --- | --- | --- |
+| `BenchmarkStreamRunFrameEncoding20Subscribers-20` (ns/op) | `1,954,240 ns/op` | `1,213,558 ns/op` | **-37.9%** |
+| `BenchmarkStreamRunFrameEncoding20Subscribers-20` (B/op) | `1,530,885 B/op` | `726,976 B/op` | **-52.5%** |
+| `BenchmarkStreamRunFrameEncoding20Subscribers-20` (allocs/op) | `2,637 allocs/op` | `264 allocs/op` | **10.0x fewer (-90.0%)** |
+| `BenchmarkClipRunTextShortStrings-20` (ns/op) | `421.6 ns/op` | `10.42 ns/op` | **40.5x faster (-97.5%)** |
+| `BenchmarkClipRunTextShortStrings-20` (B/op / allocs) | `192 B/op` / `1 alloc` | `0 B/op` / `0 allocs` | **100% eliminated** |
+

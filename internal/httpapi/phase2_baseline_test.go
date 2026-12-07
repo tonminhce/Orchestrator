@@ -1,7 +1,6 @@
 package httpapi
 
 import (
-	"encoding/json"
 	"fmt"
 	"io"
 	"strings"
@@ -72,27 +71,14 @@ func benchmarkStreamRunFixture() domain.Run {
 
 func BenchmarkStreamRunFrameEncoding20Subscribers(b *testing.B) {
 	run := benchmarkStreamRunFixture()
+	h := &streamHandlers{}
 	b.ReportAllocs()
 	b.ResetTimer()
 	for i := 0; i < b.N; i++ {
 		for sub := 0; sub < 20; sub++ {
-			after := int64(15)
-			logsAfter := int64(15)
-			delta := make([]domain.TelemetryEvent, 0)
-			logDelta := make([]domain.LogRecord, 0)
-			for _, event := range run.Telemetry {
-				if event.Sequence > after {
-					delta = append(delta, slimTelemetryEvent(event))
-				}
+			if _, _, err := h.writeRunStreamFrame(io.Discard, run, 15, 15); err != nil {
+				b.Fatal(err)
 			}
-			for _, record := range run.Logs {
-				if record.Sequence > logsAfter {
-					logDelta = append(logDelta, slimLogRecord(record))
-				}
-			}
-			live := publicLiveRun(run)
-			raw, _ := json.Marshal(map[string]any{"run": live, "telemetryDelta": delta, "logDelta": logDelta})
-			_, _ = fmt.Fprintf(io.Discard, "id: %d\nevent: run\ndata: %s\n\n", live.Revision, raw)
 		}
 	}
 }
