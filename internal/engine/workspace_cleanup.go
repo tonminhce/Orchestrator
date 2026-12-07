@@ -567,11 +567,22 @@ func (e *Engine) settleDeletedRunTasks(run domain.Run) error {
 	if status == "" {
 		return nil
 	}
-	contextTaskID := strings.TrimSpace(run.ExecutionContext.TaskID)
-	for _, task := range e.repo.Tasks() {
-		if task.RunID != run.ID && (contextTaskID == "" || task.ID != contextTaskID) {
-			continue
+	candidates := e.repo.TasksByRunID(run.ID)
+	if contextTaskID := strings.TrimSpace(run.ExecutionContext.TaskID); contextTaskID != "" {
+		found := false
+		for _, task := range candidates {
+			if task.ID == contextTaskID {
+				found = true
+				break
+			}
 		}
+		if !found {
+			if task, ok := e.repo.Task(contextTaskID); ok {
+				candidates = append(candidates, task)
+			}
+		}
+	}
+	for _, task := range candidates {
 		if task.Status == status {
 			continue
 		}

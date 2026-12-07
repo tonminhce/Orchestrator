@@ -20,6 +20,36 @@ func (r *TasksRepo) Tasks() []domain.Task {
 	return out
 }
 
+// TasksByIssueID loads tasks for issueID using the indexed issue_id column,
+// ordered newest first.
+func (r *TasksRepo) TasksByIssueID(issueID string) []domain.Task {
+	issueID = strings.TrimSpace(issueID)
+	if issueID == "" {
+		return nil
+	}
+	out := payloadList[domain.Task](r.DB, "tasks", "issue_id = ?", issueID)
+	if len(out) == 0 {
+		return nil
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].CreatedAt.After(out[j].CreatedAt) })
+	return out
+}
+
+// TasksByRunID loads tasks linked to runID using the indexed run_id column,
+// ordered newest first.
+func (r *TasksRepo) TasksByRunID(runID string) []domain.Task {
+	runID = strings.TrimSpace(runID)
+	if runID == "" {
+		return nil
+	}
+	out := payloadList[domain.Task](r.DB, "tasks", "run_id = ?", runID)
+	if len(out) == 0 {
+		return nil
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].CreatedAt.After(out[j].CreatedAt) })
+	return out
+}
+
 func (r *TasksRepo) Task(id string) (domain.Task, bool) {
 	return payloadOne[domain.Task](r.DB, "tasks", id)
 }

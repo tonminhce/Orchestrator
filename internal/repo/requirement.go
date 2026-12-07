@@ -34,12 +34,7 @@ func (r *AnalyticsRepo) RequirementSnapshot(issueID string) (domain.RequirementS
 	for _, workflow := range r.catalog.Workflows() {
 		workflows[workflow.ID] = workflow
 	}
-	var tasks []domain.Task
-	for _, task := range r.tasks.Tasks() {
-		if task.IssueID == issue.ID {
-			tasks = append(tasks, task)
-		}
-	}
+	tasks := r.tasks.TasksByIssueID(issue.ID)
 	project, _ := r.projects.Project(issue.ProjectID)
 	return BuildRequirementSnapshot(issue, project, runs, tasks, workflows, time.Now().UTC()), true
 }

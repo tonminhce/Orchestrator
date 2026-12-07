@@ -112,8 +112,8 @@ func publicTask(task domain.Task) domain.Task {
 // The periodic sync is throttled, so a close right after a run settles would
 // otherwise still read the Task as running. Issue status is left to syncTasks.
 func (h *tasksHandlers) settleIssueTasks(issueID string) {
-	for _, task := range h.repo.Tasks() {
-		if task.IssueID != issueID || strings.TrimSpace(task.RunID) == "" {
+	for _, task := range h.repo.TasksByIssueID(issueID) {
+		if strings.TrimSpace(task.RunID) == "" {
 			continue
 		}
 		run, ok := h.repo.RunView(task.RunID)

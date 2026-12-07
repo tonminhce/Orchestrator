@@ -442,10 +442,7 @@ func (r *IssuesRepo) IssueHasTaskForWorkflow(issueID, workflowID string) bool {
 		return false
 	}
 	workflowID = strings.TrimSpace(workflowID)
-	for _, task := range r.tasks.Tasks() {
-		if task.IssueID != issueID {
-			continue
-		}
+	for _, task := range r.tasks.TasksByIssueID(issueID) {
 		taskWF := strings.TrimSpace(task.WorkflowID)
 		// 旧 Task 可能没有 workflowId，按「这条需求已经跑过」处理，避免定时任务重复派发。
 		if workflowID == "" || taskWF == "" || taskWF == workflowID {
