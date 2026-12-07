@@ -3,7 +3,6 @@ package engine
 import (
 	"agentflow/internal/domain"
 	"agentflow/internal/observability"
-	"context"
 	"fmt"
 	"strings"
 	"time"
@@ -20,9 +19,6 @@ func (e *Engine) event(r *domain.Run, nodeID, t, msg string) {
 }
 
 func (e *Engine) observe(runID, nodeID string, observation domain.TelemetryEvent) {
-	if status, ok, _ := e.repo.ReadRunStatus(context.Background(), runID); ok && domain.TerminalRunStatus(status) && observation.Name != "sandbox.closed" {
-		return
-	}
 	e.enqueueObservation(runID, nodeID, observation)
 }
 

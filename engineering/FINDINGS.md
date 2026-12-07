@@ -57,7 +57,7 @@ Audited commit: `ae9f225fb6bd1a1e60010cb2507c75c0165e1f81` (machine-readable ind
 - **Root Cause**: `updateRunAfterCheck` and `publish` query `RunStreamView` / `RunState` (7-8 DB queries) even when `e.subs[id]` has zero subscribers.
 
 ## LF-012 — Synchronous `ReadRunStatus` on Every `Engine.observe`
-- **Priority / Severity**: P2 / Low | **Status**: `INVESTIGATED` | **Classification**: Confirmed implementation limitation
+- **Priority / Severity**: P2 / Low | **Status**: `RESOLVED` (Phase 3B) | **Classification**: Confirmed implementation limitation
 - **Locations**: [run_events.go](file:///c:/Users/tonminh123/Documents/GitHub/Orchestrator/internal/engine/run_events.go#L22-L27), [engine_observe.go](file:///c:/Users/tonminh123/Documents/GitHub/Orchestrator/internal/engine/engine_observe.go#L108-L111)
 - **Root Cause**: `observe` performs a synchronous DB query `ReadRunStatus` before enqueueing into `obsPending`, even though `applyObservation` already checks `domain.TerminalRunStatus(r.Status)` when flushing.
 

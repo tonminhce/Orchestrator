@@ -162,8 +162,8 @@
       "evidence_classification": "Confirmed implementation limitation",
       "files": ["internal/engine/run_events.go", "internal/engine/engine_observe.go"],
       "symbols": ["observe", "applyObservation", "ReadRunStatus"],
-      "status": "INVESTIGATED",
-      "milestone": "Phase 2"
+      "status": "RESOLVED",
+      "milestone": "Phase 3B"
     },
     {
       "id": "LF-013",
