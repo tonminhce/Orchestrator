@@ -5,8 +5,18 @@ import (
 	"context"
 	"fmt"
 	"log"
+	"sync"
 	"time"
 )
+
+type runSubscription struct {
+	subscribers  map[chan domain.Run]struct{}
+	lastRevision int
+}
+
+func (e *Engine) lockRunState(runID string) func() {
+	return e.stateLocks.lock(runID)
+}
 
 func (e *Engine) updateRun(id string, mutate func(*domain.Run)) {
 	_ = e.updateRunAt(id, false, mutate)
@@ -38,8 +48,8 @@ func (e *Engine) updateRunAtErr(id string, allowExpiredLease bool, mutate func(*
 // updateRunAfterCheck also allows a caller to handle a snapshot with a
 // guarded header update before taking observations or writing the full run.
 func (e *Engine) updateRunAfterCheck(id string, allowExpiredLease bool, check func(domain.Run) (handled, updated bool, err error), mutate func(*domain.Run)) (bool, error) {
-	e.stateMu.Lock()
-	defer e.stateMu.Unlock()
+	unlock := e.lockRunState(id)
+	defer unlock()
 	r, ok := e.repo.RunProgress(id)
 	if !ok {
 		_ = e.takePendingObservations(id)
@@ -51,6 +61,7 @@ func (e *Engine) updateRunAfterCheck(id string, allowExpiredLease bool, check fu
 	}
 	if check != nil {
 		if handled, updated, err := check(r); handled {
+			unlock()
 			if updated {
 				e.publish(id)
 			}
@@ -79,13 +90,24 @@ func (e *Engine) updateRunAfterCheck(id string, allowExpiredLease bool, check fu
 		log.Printf("put run %s: %v", id, err)
 		return false, err
 	}
-	if current, ok := e.repo.RunStreamView(id); ok {
-		e.publishRun(current)
+	unlock()
+	if e.hasSubscribers(id) {
+		if current, ok := e.repo.RunStreamView(id); ok {
+			e.publishRun(current)
+		}
 	}
 	if !wasSucceeded && r.Status == "succeeded" && r.ExecutionContext.ParentRunID == "" && !r.IsWorkspace() {
 		e.wakeRunClaimLoop()
 	}
 	return true, nil
+}
+
+func (e *Engine) hasSubscribers(runID string) bool {
+	e.subMu.Lock()
+	sub := e.subs[runID]
+	ok := sub != nil && len(sub.subscribers) > 0
+	e.subMu.Unlock()
+	return ok
 }
 
 // Subscribe provides provider-neutral live run snapshots. Slow clients receive
@@ -96,59 +118,120 @@ func (e *Engine) Subscribe(runID string) (<-chan domain.Run, func(), error) {
 		return nil, nil, fmt.Errorf("run not found")
 	}
 	ch := make(chan domain.Run, 1)
-	e.subMu.Lock()
-	if e.subs[runID] == nil {
-		e.subs[runID] = map[chan domain.Run]struct{}{}
-	}
-	e.subs[runID][ch] = struct{}{}
-	e.subMu.Unlock()
 	ch <- current
-	stop := make(chan struct{})
-	go e.pollRun(runID, stop, current.Revision)
+
+	e.subMu.Lock()
+	if e.subs == nil {
+		e.subs = map[string]*runSubscription{}
+	}
+	sub := e.subs[runID]
+	if sub == nil {
+		sub = &runSubscription{
+			subscribers:  map[chan domain.Run]struct{}{},
+			lastRevision: current.Revision,
+		}
+		e.subs[runID] = sub
+	} else if current.Revision > sub.lastRevision {
+		sub.lastRevision = current.Revision
+	}
+	sub.subscribers[ch] = struct{}{}
+	if !e.subPollRunning {
+		stop := make(chan struct{})
+		e.subPollStop = stop
+		e.subPollRunning = true
+		go e.pollSubscriptions(stop)
+	}
+	e.subMu.Unlock()
+
+	var once sync.Once
 	cancel := func() {
-		select {
-		case <-stop:
-		default:
-			close(stop)
-		}
-		e.subMu.Lock()
-		if _, exists := e.subs[runID][ch]; exists {
-			delete(e.subs[runID], ch)
-			close(ch)
-		}
-		if len(e.subs[runID]) == 0 {
-			delete(e.subs, runID)
-		}
-		e.subMu.Unlock()
+		once.Do(func() {
+			e.subMu.Lock()
+			if sub := e.subs[runID]; sub != nil {
+				if _, exists := sub.subscribers[ch]; exists {
+					delete(sub.subscribers, ch)
+					close(ch)
+				}
+				if len(sub.subscribers) == 0 {
+					delete(e.subs, runID)
+				}
+			}
+			if len(e.subs) == 0 && e.subPollRunning {
+				close(e.subPollStop)
+				e.subPollStop = nil
+				e.subPollRunning = false
+			}
+			e.subMu.Unlock()
+		})
 	}
 	return ch, cancel, nil
 }
 
-func (e *Engine) pollRun(runID string, stop <-chan struct{}, revision int) {
-	ticker := time.NewTicker(500 * time.Millisecond)
+const subscriptionPollInterval = 500 * time.Millisecond
+
+func (e *Engine) pollSubscriptions(stop <-chan struct{}) {
+	ticker := time.NewTicker(subscriptionPollInterval)
 	defer ticker.Stop()
 	for {
 		select {
 		case <-stop:
 			return
 		case <-ticker.C:
-			latestRevision, ok := e.repo.RunRevision(runID)
-			if !ok {
-				return
-			}
-			if latestRevision == revision {
-				continue
-			}
-			current, ok := e.repo.RunStreamView(runID)
-			if !ok {
-				return
-			}
-			if current.Revision == revision {
-				continue
-			}
-			revision = current.Revision
-			e.publishRun(current)
+			e.pollSubscriptionsOnce()
 		}
+	}
+}
+
+func (e *Engine) pollSubscriptionsOnce() {
+	e.subMu.Lock()
+	if len(e.subs) == 0 {
+		e.subMu.Unlock()
+		return
+	}
+	watched := make(map[string]int, len(e.subs))
+	ids := make([]string, 0, len(e.subs))
+	for runID, sub := range e.subs {
+		if sub == nil || len(sub.subscribers) == 0 {
+			continue
+		}
+		watched[runID] = sub.lastRevision
+		ids = append(ids, runID)
+	}
+	e.subMu.Unlock()
+	if len(ids) == 0 {
+		return
+	}
+
+	latest := make(map[string]int, len(ids))
+	const batchSize = 500
+	for start := 0; start < len(ids); start += batchSize {
+		end := min(start+batchSize, len(ids))
+		revs := e.repo.RunRevisions(ids[start:end])
+		if revs == nil {
+			continue
+		}
+		for id, rev := range revs {
+			latest[id] = rev
+		}
+	}
+
+	for runID, knownRev := range watched {
+		latestRev, exists := latest[runID]
+		if !exists || latestRev <= knownRev {
+			continue
+		}
+		e.subMu.Lock()
+		sub := e.subs[runID]
+		stillChanged := sub != nil && len(sub.subscribers) > 0 && latestRev > sub.lastRevision
+		e.subMu.Unlock()
+		if !stillChanged {
+			continue
+		}
+		current, ok := e.repo.RunStreamView(runID)
+		if !ok {
+			continue
+		}
+		e.publishPolledRun(current)
 	}
 }
 
@@ -185,7 +268,10 @@ func (e *Engine) wakeRunClaimLoop() {
 }
 
 func (e *Engine) publish(runID string) {
-	current, ok := e.repo.RunState(runID)
+	if !e.hasSubscribers(runID) {
+		return
+	}
+	current, ok := e.repo.RunStreamView(runID)
 	if !ok {
 		return
 	}
@@ -193,9 +279,30 @@ func (e *Engine) publish(runID string) {
 }
 
 func (e *Engine) publishRun(current domain.Run) {
+	e.publishRunSnapshot(current, false)
+}
+
+func (e *Engine) publishPolledRun(current domain.Run) {
+	e.publishRunSnapshot(current, true)
+}
+
+func (e *Engine) publishRunSnapshot(current domain.Run, requireNewer bool) {
 	e.subMu.Lock()
 	defer e.subMu.Unlock()
-	for ch := range e.subs[current.ID] {
+	sub := e.subs[current.ID]
+	if sub == nil || len(sub.subscribers) == 0 {
+		return
+	}
+	if requireNewer && current.Revision <= sub.lastRevision {
+		return
+	}
+	if current.Revision < sub.lastRevision {
+		return
+	}
+	if current.Revision > sub.lastRevision {
+		sub.lastRevision = current.Revision
+	}
+	for ch := range sub.subscribers {
 		select {
 		case ch <- current:
 		default:

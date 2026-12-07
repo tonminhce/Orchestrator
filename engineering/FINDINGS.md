@@ -1,0 +1,62 @@
+# Canonical Finding Registry
+
+Audited commit: `ae9f225fb6bd1a1e60010cb2507c75c0165e1f81` (machine-readable index: [findings.json](file:///c:/Users/tonminh123/Documents/GitHub/Orchestrator/engineering/findings.json)).
+
+## LF-001 — Global `Engine.stateMu` Contention
+- **Priority / Severity**: P1 / High | **Status**: `RESOLVED` (Phase 1) | **Classification**: Confirmed implementation limitation
+- **Locations**: [engine.go](file:///c:/Users/tonminh123/Documents/GitHub/Orchestrator/internal/engine/engine.go#L25), [run_state.go](file:///c:/Users/tonminh123/Documents/GitHub/Orchestrator/internal/engine/run_state.go#L41), [run_ops.go](file:///c:/Users/tonminh123/Documents/GitHub/Orchestrator/internal/engine/run_ops.go), [node_execute.go](file:///c:/Users/tonminh123/Documents/GitHub/Orchestrator/internal/engine/node_execute.go#L257), [node_outcome.go](file:///c:/Users/tonminh123/Documents/GitHub/Orchestrator/internal/engine/node_outcome.go#L390), [run_events.go](file:///c:/Users/tonminh123/Documents/GitHub/Orchestrator/internal/engine/run_events.go#L299), [workspace_cleanup.go](file:///c:/Users/tonminh123/Documents/GitHub/Orchestrator/internal/engine/workspace_cleanup.go#L668)
+- **Root Cause**: A single process-wide `sync.Mutex` (`stateMu`) is held across DB reads (`RunProgress`/`RunState`), JSON decode/encode, DB writes (`PutRun`), `RunStreamView`, and container teardown (`discardIdleRunContainer`).
+- **Expected**: Unrelated workflow runs synchronize independently via per-run keyed locks (`keyedLocks`), and SSE post-write publishing occurs after releasing the lock.
+
+## LF-002 — Database Write Amplification in `RunsRepo.persistRun`
+- **Priority / Severity**: P1 / High | **Status**: `VERIFIED` | **Classification**: Confirmed implementation limitation
+- **Locations**: [runs.go](file:///c:/Users/tonminh123/Documents/GitHub/Orchestrator/internal/repo/runs.go#L1103-L1312)
+- **Root Cause**: Every `PutRun` re-upserts all `run_nodes`, re-serializes `snapshot` and header columns, queries `MAX(seq)` on 3 tables, upserts telemetry/logs row-by-row, and plucks all `run_artifacts` IDs.
+
+## LF-003 — Per-Subscriber SSE Polling & Redundant Refetches
+- **Priority / Severity**: P0 / High | **Status**: `RESOLVED` (Phase 1) | **Classification**: Confirmed implementation limitation
+- **Locations**: [run_state.go](file:///c:/Users/tonminh123/Documents/GitHub/Orchestrator/internal/engine/run_state.go#L93-L212), [stream.go](file:///c:/Users/tonminh123/Documents/GitHub/Orchestrator/internal/httpapi/stream.go#L43-L98), [runs.go](file:///c:/Users/tonminh123/Documents/GitHub/Orchestrator/internal/repo/runs.go#L506-L525)
+- **Root Cause**: Each `Subscribe(runID)` spawns its own 500ms `pollRun` goroutine calling `RunRevision(runID)`. Multiple subscribers to the same run duplicate DB polls and trigger $N$ redundant `RunStreamView` calls and $N^2$ broadcasts on change; `pollRun` never updates its local `revision` on `publishRun`, causing another `RunStreamView` on the next tick after local writes. `RunsRepo.RunRevisions` already exists unused by `Subscribe`.
+
+## LF-004 — SSE Streaming Serialization & Allocation Overhead
+- **Priority / Severity**: P1 / Medium | **Status**: `VERIFIED` | **Classification**: Confirmed implementation limitation
+- **Locations**: [stream.go](file:///c:/Users/tonminh123/Documents/GitHub/Orchestrator/internal/httpapi/stream.go#L43-L98), [runs.go](file:///c:/Users/tonminh123/Documents/GitHub/Orchestrator/internal/httpapi/runs.go#L602-L739)
+- **Root Cause**: Each SSE subscriber independently runs `publicLiveRun`, `slimTelemetryEvent`, `slimLogRecord`, and `json.Marshal` per frame, plus `[]rune` conversions in `clipRunText`.
+
+## LF-005 — Unbounded Full-History Scan in `TerminalWorkspaceCleanupRuns`
+- **Priority / Severity**: P1 / High | **Status**: `VERIFIED` | **Classification**: Confirmed implementation limitation
+- **Locations**: [workspace_cleanup.go](file:///c:/Users/tonminh123/Documents/GitHub/Orchestrator/internal/engine/workspace_cleanup.go#L103-L174), [runs.go](file:///c:/Users/tonminh123/Documents/GitHub/Orchestrator/internal/repo/runs.go#L612-L623)
+- **Root Cause**: `TerminalWorkspaceCleanupRuns` queries `WHERE status IN ('succeeded', 'cancelled')` with no `workspace_cleaned_at IS NULL` or admission filter and no `LIMIT`, and is called twice every 20s in `sandboxSweep`.
+
+## LF-006 — Orchestration / Sandbox Lifecycle Coupling
+- **Priority / Severity**: P2 / Medium | **Status**: `INVESTIGATED` | **Classification**: Architectural improvement opportunity
+- **Locations**: [engine.go](file:///c:/Users/tonminh123/Documents/GitHub/Orchestrator/internal/engine/engine.go), [run_environment.go](file:///c:/Users/tonminh123/Documents/GitHub/Orchestrator/internal/engine/run_environment.go), [workspace_cleanup.go](file:///c:/Users/tonminh123/Documents/GitHub/Orchestrator/internal/engine/workspace_cleanup.go)
+
+## LF-007 — Node Outcome & State Machine Coupling
+- **Priority / Severity**: P2 / Medium | **Status**: `INVESTIGATED` | **Classification**: Architectural improvement opportunity
+- **Locations**: [node_outcome.go](file:///c:/Users/tonminh123/Documents/GitHub/Orchestrator/internal/engine/node_outcome.go)
+
+## LF-008 — Durable Event Delivery & SSE Replay
+- **Priority / Severity**: P1 / High | **Status**: `VERIFIED` | **Classification**: Confirmed implementation limitation
+- **Locations**: [stream.go](file:///c:/Users/tonminh123/Documents/GitHub/Orchestrator/internal/httpapi/stream.go#L43-L98), [run_state.go](file:///c:/Users/tonminh123/Documents/GitHub/Orchestrator/internal/engine/run_state.go#L93-L212)
+- **Root Cause**: `streamRun` writes `id: <Revision>` but ignores `Last-Event-ID`; channel size 1 drops intermediate state transitions (e.g., approval waiting -> finished) on slow clients or burst updates.
+
+## LF-009 — Global `Engine.runEnvMu` Contention During Container/Credential Setup
+- **Priority / Severity**: P1 / Medium | **Status**: `INVESTIGATED` | **Classification**: Strong static-analysis finding
+- **Locations**: [run_environment.go](file:///c:/Users/tonminh123/Documents/GitHub/Orchestrator/internal/engine/run_environment.go#L175-L225)
+- **Root Cause**: `runEnvMu` is held while querying user/Git/MCP credentials, acquiring Docker containers (`AcquireRunIn`), updating DB workspace bindings, and reclaiming orphaned workloads.
+
+## LF-010 — Full `tasks` Table Scan in `Engine.observationContext`
+- **Priority / Severity**: P0 / High | **Status**: `RESOLVED` (Phase 1) | **Classification**: Confirmed implementation limitation
+- **Locations**: [run_events.go](file:///c:/Users/tonminh123/Documents/GitHub/Orchestrator/internal/engine/run_events.go#L237-L247), [tasks.go](file:///c:/Users/tonminh123/Documents/GitHub/Orchestrator/internal/repo/tasks.go#L16-L20)
+- **Root Cause**: On every telemetry observation (while holding `stateMu`!), `observationContext` calls `e.repo.Tasks()` which selects, JSON-unmarshals, and sorts every row in `tasks`, even though `tasks` has `idx_tasks_run` on `run_id`.
+
+## LF-011 — Unconditional `RunStreamView` / `RunState` Hydration with Zero Subscribers
+- **Priority / Severity**: P1 / Medium | **Status**: `RESOLVED` (Phase 1) | **Classification**: Confirmed implementation limitation
+- **Locations**: [run_state.go](file:///c:/Users/tonminh123/Documents/GitHub/Orchestrator/internal/engine/run_state.go#L55,L82-L84,L187-L193)
+- **Root Cause**: `updateRunAfterCheck` and `publish` query `RunStreamView` / `RunState` (7-8 DB queries) even when `e.subs[id]` has zero subscribers.
+
+## LF-012 — Synchronous `ReadRunStatus` on Every `Engine.observe`
+- **Priority / Severity**: P2 / Low | **Status**: `INVESTIGATED` | **Classification**: Confirmed implementation limitation
+- **Locations**: [run_events.go](file:///c:/Users/tonminh123/Documents/GitHub/Orchestrator/internal/engine/run_events.go#L22-L27), [engine_observe.go](file:///c:/Users/tonminh123/Documents/GitHub/Orchestrator/internal/engine/engine_observe.go#L108-L111)
+- **Root Cause**: `observe` performs a synchronous DB query `ReadRunStatus` before enqueueing into `obsPending`, even though `applyObservation` already checks `domain.TerminalRunStatus(r.Status)` when flushing.

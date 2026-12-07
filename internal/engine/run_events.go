@@ -234,15 +234,12 @@ func (e *Engine) observationContext(run domain.Run, nodeID string, nr *domain.No
 			break
 		}
 	}
-	for _, task := range e.repo.Tasks() {
-		if task.RunID == run.ID {
-			ctx.TaskID = task.ID
-			ctx.IssueID = task.IssueID
-			if issue, ok := e.repo.Issue(task.IssueID); ok {
-				ctx.ProjectID = issue.ProjectID
-				ctx.TAPDID = issue.RequirementTAPDID()
-			}
-			break
+	if task, ok := e.repo.TaskByRunID(run.ID); ok {
+		ctx.TaskID = task.ID
+		ctx.IssueID = task.IssueID
+		if issue, ok := e.repo.Issue(task.IssueID); ok {
+			ctx.ProjectID = issue.ProjectID
+			ctx.TAPDID = issue.RequirementTAPDID()
 		}
 	}
 	return ctx
@@ -296,8 +293,8 @@ func (e *Engine) NodeKnowledgeReads(runID, nodeID string, attempt int) []domain.
 	if e == nil || e.repo == nil || runID == "" || nodeID == "" {
 		return nil
 	}
-	e.stateMu.Lock()
-	defer e.stateMu.Unlock()
+	unlock := e.lockRunState(runID)
+	defer unlock()
 	r, ok := e.repo.RunState(runID)
 	if !ok {
 		return nil

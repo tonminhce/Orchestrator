@@ -152,8 +152,8 @@ func (e *Engine) Pause(runID string) error {
 }
 
 func (e *Engine) Approve(runID, nodeID, humanContext string, expected ...NodeExpectation) error {
-	e.stateMu.Lock()
-	defer e.stateMu.Unlock()
+	unlock := e.lockRunState(runID)
+	defer unlock()
 	r, ok := e.repo.RunState(runID)
 	if !ok {
 		return fmt.Errorf("run not found")
@@ -240,8 +240,8 @@ func (e *Engine) Pass(runID, nodeID, humanContext string, expected ...NodeExpect
 }
 
 func (e *Engine) pass(runID, nodeID, humanContext string, expected ...NodeExpectation) error {
-	e.stateMu.Lock()
-	defer e.stateMu.Unlock()
+	unlock := e.lockRunState(runID)
+	defer unlock()
 	r, ok := e.repo.RunState(runID)
 	if !ok {
 		return fmt.Errorf("run not found")
@@ -324,8 +324,8 @@ func (e *Engine) pass(runID, nodeID, humanContext string, expected ...NodeExpect
 }
 
 func (e *Engine) Reject(runID string, req domain.RejectRequest, expected ...NodeExpectation) error {
-	e.stateMu.Lock()
-	defer e.stateMu.Unlock()
+	unlock := e.lockRunState(runID)
+	defer unlock()
 	r, ok := e.repo.RunState(runID)
 	if !ok {
 		return fmt.Errorf("run not found")
@@ -452,8 +452,8 @@ func (e *Engine) ShouldDeferRestoreUntilAdmitted(run domain.Run) bool {
 
 // cancelLiveChildRuns stops child LOOP runs whose parent node was reset and no
 // longer references them, so they neither keep working nor hold a workspace.
-// Callers hold stateMu and Cancel settles through updateRun, which takes it
-// too, so the cancellation runs once the caller has released the lock.
+// Callers hold the per-run state lock and Cancel settles through updateRun,
+// which takes it too, so the cancellation runs once the caller has released the lock.
 func (e *Engine) cancelLiveChildRuns(ids []string) {
 	live := make([]string, 0, len(ids))
 	for _, id := range ids {
@@ -516,8 +516,8 @@ func (e *Engine) resumeParentAfterChildRecoveryContext(ctx context.Context, chil
 }
 
 func (e *Engine) retryContext(ctx context.Context, runID, nodeID, reason, humanContext, keepChildRunID string, expected ...NodeExpectation) error {
-	e.stateMu.Lock()
-	defer e.stateMu.Unlock()
+	unlock := e.lockRunState(runID)
+	defer unlock()
 	r, ok := e.repo.RunState(runID)
 	if !ok {
 		return fmt.Errorf("run not found")
@@ -801,8 +801,8 @@ func childRunIDs(r domain.Run) []string {
 }
 
 func (e *Engine) resumePaused(runID, humanContext string, expected ...NodeExpectation) error {
-	e.stateMu.Lock()
-	defer e.stateMu.Unlock()
+	unlock := e.lockRunState(runID)
+	defer unlock()
 	r, ok := e.repo.RunState(runID)
 	if !ok {
 		return fmt.Errorf("run not found")
@@ -928,8 +928,8 @@ func (e *Engine) resumePaused(runID, humanContext string, expected ...NodeExpect
 // published LOOP. Completed nodes with the same ID keep their outcomes, new
 // nodes start pending, and the already materialised sandbox stays frozen.
 func (e *Engine) RefreshRunSOP(runID string) error {
-	e.stateMu.Lock()
-	defer e.stateMu.Unlock()
+	unlock := e.lockRunState(runID)
+	defer unlock()
 	r, ok := e.repo.RunState(runID)
 	if !ok {
 		return fmt.Errorf("run not found")
@@ -1159,8 +1159,8 @@ func markRunRelationsRunning(st *repo.Store, r domain.Run) {
 }
 
 func (e *Engine) DeclineRetry(runID, nodeID string, expected ...NodeExpectation) error {
-	e.stateMu.Lock()
-	defer e.stateMu.Unlock()
+	unlock := e.lockRunState(runID)
+	defer unlock()
 	r, ok := e.repo.RunState(runID)
 	if !ok {
 		return fmt.Errorf("run not found")

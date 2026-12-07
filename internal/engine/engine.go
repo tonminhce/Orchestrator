@@ -22,7 +22,7 @@ type Engine struct {
 	sandboxes          *runtime.Manager
 	runner             *runtime.ExecutorRunner
 	mu                 sync.Mutex
-	stateMu            sync.Mutex
+	stateLocks         keyedLocks
 	running            map[string]context.CancelFunc
 	runEnvMu           sync.Mutex
 	runEnvs            map[string]*runEnvironment
@@ -38,7 +38,9 @@ type Engine struct {
 	nodeExecMu     sync.Mutex
 	nodeExecs      map[string]map[string]nodeExecution
 	subMu          sync.Mutex
-	subs           map[string]map[chan domain.Run]struct{}
+	subs           map[string]*runSubscription
+	subPollRunning bool
+	subPollStop    chan struct{}
 	runnerTaskMu   sync.Mutex
 	runnerTaskSubs map[string]map[chan struct{}]struct{}
 	instanceID     string
@@ -108,7 +110,7 @@ var ErrExecutionDisabled = errors.New("run execution is disabled on this instanc
 
 func New(s *repo.Store, sm *runtime.Manager) *Engine {
 	host, _ := os.Hostname()
-	e := &Engine{repo: s, sandboxes: sm, runner: runtime.NewExecutorRunner(), running: map[string]context.CancelFunc{}, runEnvs: map[string]*runEnvironment{}, workspaceFacts: map[string]domain.RunnerWorkspaceFacts{}, subs: map[string]map[chan domain.Run]struct{}{}, runnerTaskSubs: map[string]map[chan struct{}]struct{}{}, instanceID: fmt.Sprintf("%s-%d", host, os.Getpid()), workspaceHost: host, leaseTTL: 30 * time.Second, executeRuns: true, claimKick: make(chan struct{}, 1), obsKick: make(chan struct{}, 1)}
+	e := &Engine{repo: s, sandboxes: sm, runner: runtime.NewExecutorRunner(), running: map[string]context.CancelFunc{}, runEnvs: map[string]*runEnvironment{}, workspaceFacts: map[string]domain.RunnerWorkspaceFacts{}, subs: map[string]*runSubscription{}, runnerTaskSubs: map[string]map[chan struct{}]struct{}{}, instanceID: fmt.Sprintf("%s-%d", host, os.Getpid()), workspaceHost: host, leaseTTL: 30 * time.Second, executeRuns: true, claimKick: make(chan struct{}, 1), obsKick: make(chan struct{}, 1)}
 	return e
 }
 

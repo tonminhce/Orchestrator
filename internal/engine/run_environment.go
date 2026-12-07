@@ -163,7 +163,7 @@ func (e *Engine) acquireRunEnvironment(ctx context.Context, run domain.Run, prof
 	if err := e.adoptForeignWorkspace(current); err != nil {
 		return nil, false, err
 	}
-	// Recording a run event takes stateMu, which idle reclamation holds while
+	// Recording a run event takes lockRunState, which idle reclamation holds while
 	// it takes runEnvMu; write it after runEnvMu is released.
 	var reclaimed string
 	defer func() {

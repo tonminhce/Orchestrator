@@ -218,11 +218,11 @@ func TestObservationQueuesRunStateAndFlushLoopBranches(t *testing.T) {
 	}
 	stop := make(chan struct{})
 	close(stop)
-	e.pollRun("missing", stop, 0)
+	e.pollSubscriptions(stop)
 	e.publish("missing")
 	ch := make(chan domain.Run, 1)
 	ch <- domain.Run{ID: "old"}
-	e.subs["stream"] = map[chan domain.Run]struct{}{ch: {}}
+	e.subs["stream"] = &runSubscription{subscribers: map[chan domain.Run]struct{}{ch: {}}}
 	e.publishRun(domain.Run{ID: "stream", Revision: 2})
 	if got := <-ch; got.Revision != 2 {
 		t.Fatalf("published=%+v", got)

@@ -664,9 +664,9 @@ func (e *Engine) discardLocalSandbox(runID string) {
 }
 
 func (e *Engine) discardIdleRunContainer(ctx context.Context, runID string, now time.Time) bool {
-	// Retry and Approve take this lock before resuming a run.
-	e.stateMu.Lock()
-	defer e.stateMu.Unlock()
+	// Retry and Approve take this per-run lock before resuming a run.
+	unlock := e.lockRunState(runID)
+	defer unlock()
 	run, err := e.repo.RunWithNodes(runID)
 	if err != nil || run.ID == "" || !runContainerIdle(run, now) || e.foreignWorkspaceBind(run) {
 		return false
@@ -710,7 +710,7 @@ func runContainerIdle(run domain.Run, now time.Time) bool {
 }
 
 // settleOrphan marks an unowned run and its in-flight nodes as failed.
-// updateRun already serialises on stateMu and publishes the new snapshot.
+// updateRun already serialises on lockRunState and publishes the new snapshot.
 func (e *Engine) settleOrphan(runID, reason string) {
 	e.stopRunScheduler(runID)
 	status := orphanSettleStatus(reason)

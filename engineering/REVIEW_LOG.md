@@ -1,0 +1,20 @@
+# Independent Review Log
+
+## Review 1 — Phase 1 (LF-001, LF-003, LF-010, LF-011)
+- **Date**: 2026-12-07
+- **Commit Scope**: Working tree on `main` from `ae9f225fb6bd1a1e60010cb2507c75c0165e1f81`
+- **Verdict**: `APPROVED`
+- **Scope Inspected**:
+  - [engine.go](file:///c:/Users/tonminh123/Documents/GitHub/Orchestrator/internal/engine/engine.go), [run_state.go](file:///c:/Users/tonminh123/Documents/GitHub/Orchestrator/internal/engine/run_state.go), [run_ops.go](file:///c:/Users/tonminh123/Documents/GitHub/Orchestrator/internal/engine/run_ops.go), [node_execute.go](file:///c:/Users/tonminh123/Documents/GitHub/Orchestrator/internal/engine/node_execute.go), [node_outcome.go](file:///c:/Users/tonminh123/Documents/GitHub/Orchestrator/internal/engine/node_outcome.go), [run_events.go](file:///c:/Users/tonminh123/Documents/GitHub/Orchestrator/internal/engine/run_events.go), [workspace_cleanup.go](file:///c:/Users/tonminh123/Documents/GitHub/Orchestrator/internal/engine/workspace_cleanup.go), [tasks.go](file:///c:/Users/tonminh123/Documents/GitHub/Orchestrator/internal/repo/tasks.go)
+- **Verification Evidence**:
+  - `go vet ./internal/engine ./internal/repo ./internal/httpapi` passed (after building `web/native-chat`).
+  - `go test -race -count=1 ./internal/repo -skip 'TestPublicCatalog|TestPublicCodeSOPs|TestPublicMRGate'` passed (`238.259s`). Skipped 3 tests fail solely on Windows CRLF checkout of `migrations/seed/001_public_catalog.sql`.
+  - `go test -race -parallel=4 -count=1 -timeout=600s ./internal/engine -skip 'TestEnsureRunBrowserRestoresReclaimedWorkspaceWithStaleRun'` passed (`445.280s`, using `bubblewrap` inside `loopforge-test:go1.26.11`). Skipped test requires Chromium binary.
+  - `go test -race -count=1 ./internal/httpapi -run 'TestRunStream|TestDeleteRunEndpoint|TestPublicLiveRun|TestRoom|TestStream'` passed (`31.125s`).
+  - Targeted regression tests (`TestTaskByRunID`, `TestSubscriptionHub*`, `TestUpdateRunWithNoSubscribersSkipsRunStreamView`, `TestPerRunStateLocks*`, `TestObservationContextUsesIndexedTaskLookup`) all passed with `-race`.
+- **Invariants & Findings**:
+  - `subMu` remains a strict leaf lock (never held across `RunRevisions`/`RunStreamView`), initial `ch <- current` occurs before subscriber registration, `cancel()` is `sync.Once`-idempotent, and channel close/send both serialize under `subMu`.
+  - `stateLocks` reuses ref-counted `keyedLocks` with `sync.Once`-idempotent `unlock()` released prior to `RunStreamView`/`publish`.
+  - `TasksRepo.TaskByRunID` respects `AGENTS.md` domain boundaries (`TasksRepo` only) and uses `idx_tasks_run`.
+- **Residual Notes**:
+  - `Engine.publish(runID)` switched from `RunState` to `RunStreamView`, which matches `Subscribe` and `updateRunAfterCheck`; all engine/httpapi stream tests pass.

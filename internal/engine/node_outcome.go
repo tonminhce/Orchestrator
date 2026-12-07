@@ -387,8 +387,8 @@ func (e *Engine) staleGraphFailure(id string, reason graphFinishReason) bool {
 	if reason != finishFailedNode && reason != finishAllSinksSkipped {
 		return false
 	}
-	e.stateMu.Lock()
-	defer e.stateMu.Unlock()
+	unlock := e.lockRunState(id)
+	defer unlock()
 	current, ok := e.repo.RunState(id)
 	if !ok {
 		return false

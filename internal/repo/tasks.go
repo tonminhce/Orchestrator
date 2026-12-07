@@ -1,6 +1,7 @@
 package repo
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
 	"sort"
@@ -21,6 +22,23 @@ func (r *TasksRepo) Tasks() []domain.Task {
 
 func (r *TasksRepo) Task(id string) (domain.Task, bool) {
 	return payloadOne[domain.Task](r.DB, "tasks", id)
+}
+
+// TaskByRunID looks up the task linked to runID using the indexed run_id column.
+func (r *TasksRepo) TaskByRunID(runID string) (domain.Task, bool) {
+	runID = strings.TrimSpace(runID)
+	if runID == "" {
+		return domain.Task{}, false
+	}
+	var row taskRow
+	if err := r.DB.Select("payload").Where("run_id = ?", runID).Order("created_at DESC").Take(&row).Error; err != nil {
+		return domain.Task{}, false
+	}
+	var out domain.Task
+	if json.Unmarshal(row.Payload, &out) != nil {
+		return domain.Task{}, false
+	}
+	return out, true
 }
 
 // ReleaseTaskReservation removes an unstarted dispatch so it can be retried.
