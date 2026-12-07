@@ -28,6 +28,9 @@ func main() {
 	if addr == "" {
 		addr = "unix:///tmp/agentflow-sandboxd.sock"
 	}
+	if err := runtime.ValidateSandboxDaemonListen(addr, *token); err != nil {
+		log.Fatalf("invalid sandbox daemon configuration: %v", err)
+	}
 	root := strings.TrimSpace(*workspaces)
 	if root == "" {
 		home, err := os.UserHomeDir()

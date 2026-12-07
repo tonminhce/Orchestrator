@@ -50,6 +50,15 @@ func ObserveCLIVersion(ctx context.Context, sandbox Sandbox, provider, binary st
 		return func() {}
 	}
 	sandbox = unwrapSandbox(sandbox)
+	if ds, ok := sandbox.(*daemonSandbox); ok {
+		probeCtx, cancel := context.WithCancel(ctx)
+		go func() {
+			if version, source := ds.ProbeCLIVersion(probeCtx, provider, binary); version != "" && probeCtx.Err() == nil {
+				report(version, source)
+			}
+		}()
+		return cancel
+	}
 	if _, docker := sandbox.(*dockerSandbox); !docker {
 		if version, source := cliInstallationVersion(provider, binary); version != "" {
 			report(version, source)
@@ -63,19 +72,41 @@ func ObserveCLIVersion(ctx context.Context, sandbox Sandbox, provider, binary st
 	}
 	ctx, cancel := context.WithCancel(ctx)
 	go func() {
-		var version string
-		switch sandbox := sandbox.(type) {
-		case *dockerSandbox:
-			version = sandbox.probeCLIVersion(ctx, provider, binary)
-		case *processSandbox, nil:
-			native, _ := sandbox.(*processSandbox)
-			version = probeHostCLIVersion(ctx, native, CommandSpec{Provider: provider, Argv: []string{binary}})
-		}
-		if version != "" && ctx.Err() == nil {
-			report(version, "version_probe")
+		if version, source := probeSandboxCLIVersion(ctx, sandbox, provider, binary); version != "" && ctx.Err() == nil {
+			report(version, source)
 		}
 	}()
 	return cancel
+}
+
+func probeSandboxCLIVersion(ctx context.Context, sandbox Sandbox, provider, binary string) (version, source string) {
+	if !filepath.IsAbs(binary) || ctx.Err() != nil {
+		return "", ""
+	}
+	if _, known := onDemandCLICatalog()[provider]; !known && !IsAgentCLI(provider) {
+		return "", ""
+	}
+	sandbox = unwrapSandbox(sandbox)
+	if _, docker := sandbox.(*dockerSandbox); !docker {
+		if v, src := cliInstallationVersion(provider, binary); v != "" {
+			return v, src
+		}
+	}
+	if native, ok := sandbox.(*processSandbox); ok {
+		snapshot := *native
+		sandbox = &snapshot
+	}
+	switch sb := sandbox.(type) {
+	case *dockerSandbox:
+		version = sb.probeCLIVersion(ctx, provider, binary)
+	case *processSandbox, nil:
+		native, _ := sb.(*processSandbox)
+		version = probeHostCLIVersion(ctx, native, CommandSpec{Provider: provider, Argv: []string{binary}})
+	}
+	if version != "" {
+		return version, "version_probe"
+	}
+	return "", ""
 }
 
 func cliInstallationVersion(provider, binary string) (version, source string) {

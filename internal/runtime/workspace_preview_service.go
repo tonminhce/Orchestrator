@@ -19,6 +19,9 @@ func WorkspacePreviewService(ctx context.Context, sandbox Sandbox, req domain.Wo
 	if err := req.Validate(); err != nil {
 		return state, err
 	}
+	if ds, ok := unwrapSandbox(sandbox).(*daemonSandbox); ok {
+		return ds.PreviewService(ctx, req)
+	}
 	sb, ok := unwrapSandbox(sandbox).(*dockerSandbox)
 	if !ok {
 		return state, errors.New("持续预览仅支持 Docker 工作区")

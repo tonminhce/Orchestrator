@@ -99,6 +99,9 @@ printf '%s\n' "$$" > "$HOME/.terminal-pid" || exit
 }
 
 func sandboxTerminalCommandBound(ctx context.Context, sandbox Sandbox, command CommandSpec, base []string, https map[string]domain.GitHTTPExecutionCredential, bind func(*CommandSpec) error) (*exec.Cmd, error) {
+	if _, ok := unwrapSandbox(sandbox).(*daemonSandbox); ok {
+		return nil, fmt.Errorf("interactive workspace PTY terminals require in-process sandbox mode (unset AGENTFLOW_SANDBOX_DAEMON_ADDR)")
+	}
 	// Share the run's environment and Git author defaults. Authentication comes
 	// from the terminal caller, independently of the shared sandbox credentials.
 	credentials := RunCredentials{GitHTTPCredentials: https}

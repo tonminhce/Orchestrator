@@ -1,11 +1,12 @@
 package runtime
 
 import (
-	"bytes"
+	"bufio"
 	"context"
 	"crypto/subtle"
 	"encoding/json"
 	"fmt"
+	"io"
 	"net"
 	"net/http"
 	"os"
@@ -16,6 +17,7 @@ import (
 	"time"
 
 	"agentflow/internal/domain"
+	"agentflow/internal/gitwork"
 )
 
 type daemonSession struct {
@@ -83,6 +85,22 @@ func (d *SandboxDaemon) Close() error {
 	return firstErr
 }
 
+// ValidateSandboxDaemonListen rejects TCP listeners without a bearer token
+// while permitting private local Unix domain sockets without a token.
+func ValidateSandboxDaemonListen(addr, token string) error {
+	addr = strings.TrimSpace(addr)
+	if addr == "" {
+		return fmt.Errorf("sandbox daemon listen address is required")
+	}
+	if strings.HasPrefix(addr, "unix://") || strings.HasPrefix(addr, "/") {
+		return nil
+	}
+	if strings.TrimSpace(token) == "" {
+		return fmt.Errorf("sandbox daemon listening on TCP (%s) requires a non-empty bearer token (-token or AGENTFLOW_SANDBOX_DAEMON_TOKEN), or use a unix:// socket", addr)
+	}
+	return nil
+}
+
 // ListenSandboxDaemon opens a unix:// socket (or TCP address) for SandboxDaemon.
 func ListenSandboxDaemon(addr string) (net.Listener, func(), error) {
 	addr = strings.TrimSpace(addr)
@@ -127,6 +145,11 @@ func (d *SandboxDaemon) Handler() http.Handler {
 	mux.HandleFunc("POST /v1/sessions/bind-workspace", d.handleBindWorkspaceSession)
 	mux.HandleFunc("POST /v1/sessions/set-credentials", d.handleSetCredentials)
 	mux.HandleFunc("POST /v1/sessions/reclaim-orphaned", d.handleReclaimOrphaned)
+	mux.HandleFunc("POST /v1/sessions/configure-conversation", d.handleConfigureConversation)
+	mux.HandleFunc("POST /v1/sessions/preview-service", d.handlePreviewService)
+	mux.HandleFunc("POST /v1/sessions/probe-cli-version", d.handleProbeCLIVersion)
+	mux.HandleFunc("POST /v1/sessions/ensure-browser", d.handleEnsureBrowser)
+	mux.HandleFunc("POST /v1/sessions/git-exec", d.handleGitExec)
 	mux.HandleFunc("POST /v1/runs/destroy", d.handleDestroyRun)
 	mux.HandleFunc("POST /v1/runs/recycle", d.handleRecycleRun)
 	mux.HandleFunc("POST /v1/runs/discard-container", d.handleDiscardContainer)
@@ -149,6 +172,9 @@ func (d *SandboxDaemon) Handler() http.Handler {
 				writeDaemonError(w, http.StatusUnauthorized, "unauthorized")
 				return
 			}
+		}
+		if r.URL.Path != "/v1/sessions/exec" && r.URL.Path != "/v1/sessions/git-exec" {
+			r.Body = http.MaxBytesReader(w, r.Body, 32<<20)
 		}
 		mux.ServeHTTP(w, r)
 	})
@@ -200,13 +226,51 @@ type daemonExecReq struct {
 	Command    wireCommandSpec `json:"command"`
 }
 
+type daemonConfigureConversationReq struct {
+	SessionKey string `json:"sessionKey"`
+	Root       string `json:"root"`
+}
+
+type daemonPreviewServiceReq struct {
+	SessionKey string                              `json:"sessionKey"`
+	Request    domain.WorkspacePreviewServiceRequest `json:"request"`
+}
+
+type daemonProbeCLIVersionReq struct {
+	SessionKey string `json:"sessionKey"`
+	Provider   string `json:"provider"`
+	Binary     string `json:"binary"`
+}
+
+type daemonProbeCLIVersionResp struct {
+	Version string `json:"version,omitempty"`
+	Source  string `json:"source,omitempty"`
+}
+
+type daemonEnsureBrowserReq struct {
+	SessionKey string `json:"sessionKey"`
+	RunID      string `json:"runId"`
+}
+
+type daemonGitExecReq struct {
+	SessionKey    string             `json:"sessionKey"`
+	Dir           string             `json:"dir"`
+	Args          []string           `json:"args"`
+	StdoutOnly    bool               `json:"stdoutOnly,omitempty"`
+	HasStdin      bool               `json:"hasStdin,omitempty"`
+	UsesSSH       bool               `json:"usesSsh,omitempty"`
+	WantRawOutput bool               `json:"wantRawOutput,omitempty"`
+	Credentials   wireRunCredentials `json:"credentials"`
+}
+
 type daemonStreamFrame struct {
-	Type   string                 `json:"type"`
-	Event  *domain.TelemetryEvent `json:"event,omitempty"`
-	Stream string                 `json:"stream,omitempty"`
-	Data   []byte                 `json:"data,omitempty"`
-	Output string                 `json:"output,omitempty"`
-	Error  string                 `json:"error,omitempty"`
+	Type      string                      `json:"type"`
+	Event     *domain.TelemetryEvent      `json:"event,omitempty"`
+	Stream    string                      `json:"stream,omitempty"`
+	Data      []byte                      `json:"data,omitempty"`
+	Output    string                      `json:"output,omitempty"`
+	MCPServer *domain.MCPServerDefinition `json:"mcpServer,omitempty"`
+	Error     string                      `json:"error,omitempty"`
 }
 
 type daemonRunIDReq struct {
@@ -368,7 +432,6 @@ type wireCommandSpec struct {
 	CredentialEnvKeys    []string               `json:"credentialEnvKeys,omitempty"`
 	ProjectCredentialEnv map[string]string      `json:"projectCredentialEnv,omitempty"`
 	HasStdin             bool                   `json:"hasStdin,omitempty"`
-	Stdin                []byte                 `json:"stdin,omitempty"`
 	Environment          map[string]string      `json:"environment,omitempty"`
 	CodeBuddySOPInput    []byte                 `json:"codeBuddySopInput,omitempty"`
 	CodexSOP             *wireCodexSOP          `json:"codexSop,omitempty"`
@@ -378,7 +441,7 @@ type wireCommandSpec struct {
 	BindingsPrepared     bool                   `json:"bindingsPrepared,omitempty"`
 }
 
-func (w wireCommandSpec) toRuntime(onOutput func(string, []byte)) CommandSpec {
+func (w wireCommandSpec) toRuntime(stdin io.Reader, onOutput func(string, []byte)) CommandSpec {
 	spec := CommandSpec{
 		WorkingDir:           w.WorkingDir,
 		OwnProcessGroup:      w.OwnProcessGroup,
@@ -393,14 +456,12 @@ func (w wireCommandSpec) toRuntime(onOutput func(string, []byte)) CommandSpec {
 		ExtraCredentialEnv:   w.ExtraCredentialEnv,
 		credentialEnvKeys:    w.CredentialEnvKeys,
 		projectCredentialEnv: w.ProjectCredentialEnv,
+		Stdin:                stdin,
 		environment:          w.Environment,
 		codeBuddySOPInput:    w.CodeBuddySOPInput,
 		privateBinds:         w.PrivateBinds,
 		managedCLIInstall:    w.ManagedCLIInstall,
 		bindingsPrepared:     w.BindingsPrepared,
-	}
-	if w.HasStdin {
-		spec.Stdin = bytes.NewReader(w.Stdin)
 	}
 	if w.WantRawOutput && onOutput != nil {
 		spec.observeOutput = onOutput
@@ -590,8 +651,14 @@ func (d *SandboxDaemon) handleAcquirePersistent(w http.ResponseWriter, r *http.R
 }
 
 func (d *SandboxDaemon) handleExec(w http.ResponseWriter, r *http.Request) {
+	br := bufio.NewReader(r.Body)
+	headerLine, err := br.ReadBytes('\n')
+	if err != nil && len(headerLine) == 0 {
+		writeDaemonError(w, http.StatusBadRequest, err.Error())
+		return
+	}
 	var req daemonExecReq
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+	if err := json.Unmarshal(headerLine, &req); err != nil {
 		writeDaemonError(w, http.StatusBadRequest, err.Error())
 		return
 	}
@@ -601,9 +668,13 @@ func (d *SandboxDaemon) handleExec(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	_ = http.NewResponseController(w).EnableFullDuplex()
 	w.Header().Set("Content-Type", "application/x-ndjson")
 	w.WriteHeader(http.StatusOK)
 	flusher, _ := w.(http.Flusher)
+	if flusher != nil {
+		flusher.Flush()
+	}
 	var writeMu sync.Mutex
 	writeFrame := func(frame daemonStreamFrame) {
 		raw, err := json.Marshal(frame)
@@ -629,12 +700,170 @@ func (d *SandboxDaemon) handleExec(w http.ResponseWriter, r *http.Request) {
 			writeFrame(daemonStreamFrame{Type: "output", Stream: stream, Data: append([]byte(nil), data...)})
 		}
 	}
+	var stdin io.Reader
+	if req.Command.HasStdin {
+		stdin = br
+	}
 
-	spec := req.Command.toRuntime(onOutput)
+	spec := req.Command.toRuntime(stdin, onOutput)
 	out, err := sess.sandbox.Exec(r.Context(), spec, sink)
 	done := daemonStreamFrame{Type: "done", Output: out}
 	if err != nil {
 		done.Error = err.Error()
+	}
+	writeFrame(done)
+}
+
+func (d *SandboxDaemon) handleConfigureConversation(w http.ResponseWriter, r *http.Request) {
+	var req daemonConfigureConversationReq
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeDaemonError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	sess, ok := d.getSession(req.SessionKey)
+	if !ok {
+		writeDaemonError(w, http.StatusNotFound, "sandbox session not found")
+		return
+	}
+	if err := ConfigureConversationSandbox(r.Context(), sess.sandbox, req.Root); err != nil {
+		writeDaemonError(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	writeDaemonJSON(w, http.StatusOK, daemonBoolResp{OK: true})
+}
+
+func (d *SandboxDaemon) handlePreviewService(w http.ResponseWriter, r *http.Request) {
+	var req daemonPreviewServiceReq
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeDaemonError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	sess, ok := d.getSession(req.SessionKey)
+	if !ok {
+		writeDaemonError(w, http.StatusNotFound, "sandbox session not found")
+		return
+	}
+	state, err := WorkspacePreviewService(r.Context(), sess.sandbox, req.Request)
+	if err != nil {
+		writeDaemonError(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	writeDaemonJSON(w, http.StatusOK, state)
+}
+
+func (d *SandboxDaemon) handleProbeCLIVersion(w http.ResponseWriter, r *http.Request) {
+	var req daemonProbeCLIVersionReq
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeDaemonError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	sess, ok := d.getSession(req.SessionKey)
+	if !ok {
+		writeDaemonError(w, http.StatusNotFound, "sandbox session not found")
+		return
+	}
+	version, source := probeSandboxCLIVersion(r.Context(), sess.sandbox, req.Provider, req.Binary)
+	writeDaemonJSON(w, http.StatusOK, daemonProbeCLIVersionResp{Version: version, Source: source})
+}
+
+func (d *SandboxDaemon) handleEnsureBrowser(w http.ResponseWriter, r *http.Request) {
+	var req daemonEnsureBrowserReq
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeDaemonError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	sess, ok := d.getSession(req.SessionKey)
+	if !ok {
+		writeDaemonError(w, http.StatusNotFound, "sandbox session not found")
+		return
+	}
+	_ = http.NewResponseController(w).EnableFullDuplex()
+	w.Header().Set("Content-Type", "application/x-ndjson")
+	w.WriteHeader(http.StatusOK)
+	flusher, _ := w.(http.Flusher)
+	if flusher != nil {
+		flusher.Flush()
+	}
+	var writeMu sync.Mutex
+	writeFrame := func(frame daemonStreamFrame) {
+		raw, err := json.Marshal(frame)
+		if err != nil {
+			return
+		}
+		writeMu.Lock()
+		_, _ = w.Write(append(raw, '\n'))
+		if flusher != nil {
+			flusher.Flush()
+		}
+		writeMu.Unlock()
+	}
+	srv := EnsureSandboxBrowser(r.Context(), sess.sandbox, sess.sandbox.Workspace(), req.RunID, func(ev domain.TelemetryEvent) {
+		copyEv := ev
+		writeFrame(daemonStreamFrame{Type: "telemetry", Event: &copyEv})
+	})
+	writeFrame(daemonStreamFrame{Type: "done", MCPServer: srv})
+}
+
+func (d *SandboxDaemon) handleGitExec(w http.ResponseWriter, r *http.Request) {
+	br := bufio.NewReader(r.Body)
+	headerLine, err := br.ReadBytes('\n')
+	if err != nil && len(headerLine) == 0 {
+		writeDaemonError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	var req daemonGitExecReq
+	if err := json.Unmarshal(headerLine, &req); err != nil {
+		writeDaemonError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	sess, ok := d.getSession(req.SessionKey)
+	if !ok {
+		writeDaemonError(w, http.StatusNotFound, "sandbox session not found")
+		return
+	}
+
+	_ = http.NewResponseController(w).EnableFullDuplex()
+	w.Header().Set("Content-Type", "application/x-ndjson")
+	w.WriteHeader(http.StatusOK)
+	flusher, _ := w.(http.Flusher)
+	if flusher != nil {
+		flusher.Flush()
+	}
+	var writeMu sync.Mutex
+	writeFrame := func(frame daemonStreamFrame) {
+		raw, err := json.Marshal(frame)
+		if err != nil {
+			return
+		}
+		writeMu.Lock()
+		_, _ = w.Write(append(raw, '\n'))
+		if flusher != nil {
+			flusher.Flush()
+		}
+		writeMu.Unlock()
+	}
+
+	gitCtx := WithSandboxGit(r.Context(), sess.sandbox, req.Credentials.toRuntime())
+	if req.UsesSSH {
+		gitCtx = gitwork.WithSSHRemote(gitCtx, "ssh")
+	}
+	if req.WantRawOutput {
+		gitCtx = withSandboxGitRawOutput(gitCtx, func(stream string, data []byte) {
+			writeFrame(daemonStreamFrame{Type: "output", Stream: stream, Data: append([]byte(nil), data...)})
+		})
+	}
+	var stdin io.Reader
+	if req.HasStdin {
+		stdin = br
+	}
+	out, execErr := gitwork.RunWorkspaceCommand(gitCtx, req.Dir, gitwork.WorkspaceCommand{
+		Args:       req.Args,
+		Stdin:      stdin,
+		StdoutOnly: req.StdoutOnly,
+	})
+	done := daemonStreamFrame{Type: "done", Output: out}
+	if execErr != nil {
+		done.Error = execErr.Error()
 	}
 	writeFrame(done)
 }

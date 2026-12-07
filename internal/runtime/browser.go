@@ -94,6 +94,8 @@ func EnsureSandboxBrowser(ctx context.Context, sb Sandbox, workspace, runID stri
 		err    error
 	)
 	switch inner := unwrapSandbox(sb).(type) {
+	case *daemonSandbox:
+		return inner.EnsureBrowser(ctx, runID, sink)
 	case *dockerSandbox:
 		server, err = inner.ensureBrowser(ctx, runID, sink)
 	case nil:

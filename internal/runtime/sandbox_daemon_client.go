@@ -15,6 +15,8 @@ import (
 	"time"
 
 	"agentflow/internal/domain"
+	"agentflow/internal/gitwork"
+	"agentflow/internal/procwatch"
 )
 
 // SandboxDaemonClient connects a Manager to an out-of-process SandboxDaemon
@@ -299,9 +301,182 @@ func (s *daemonSandbox) ReclaimOrphanedWorkload(ctx context.Context) (int, error
 	return resp.Count, nil
 }
 
+func (s *daemonSandbox) ConfigureConversation(ctx context.Context, root string) error {
+	return s.client.doJSON(ctx, http.MethodPost, "/v1/sessions/configure-conversation", daemonConfigureConversationReq{
+		SessionKey: s.sessionKey,
+		Root:       root,
+	}, nil)
+}
+
+func (s *daemonSandbox) PreviewService(ctx context.Context, req domain.WorkspacePreviewServiceRequest) (domain.WorkspacePreviewServiceState, error) {
+	var state domain.WorkspacePreviewServiceState
+	err := s.client.doJSON(ctx, http.MethodPost, "/v1/sessions/preview-service", daemonPreviewServiceReq{
+		SessionKey: s.sessionKey,
+		Request:    req,
+	}, &state)
+	return state, err
+}
+
+func (s *daemonSandbox) ProbeCLIVersion(ctx context.Context, provider, binary string) (string, string) {
+	var resp daemonProbeCLIVersionResp
+	if err := s.client.doJSON(ctx, http.MethodPost, "/v1/sessions/probe-cli-version", daemonProbeCLIVersionReq{
+		SessionKey: s.sessionKey,
+		Provider:   provider,
+		Binary:     binary,
+	}, &resp); err != nil {
+		return "", ""
+	}
+	return resp.Version, resp.Source
+}
+
+func (s *daemonSandbox) EnsureBrowser(ctx context.Context, runID string, sink EventSink) *domain.MCPServerDefinition {
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	rawReq, err := json.Marshal(daemonEnsureBrowserReq{SessionKey: s.sessionKey, RunID: runID})
+	if err != nil {
+		return nil
+	}
+	done, err := s.client.doNDJSONStream(ctx, "/v1/sessions/ensure-browser", rawReq, nil, sink, nil)
+	if err != nil {
+		return nil
+	}
+	return done.MCPServer
+}
+
+func (s *daemonSandbox) ExecGit(ctx context.Context, dir string, git gitwork.WorkspaceCommand, credentials RunCredentials) (string, error) {
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	if git.Watch != nil {
+		watch := *git.Watch
+		redact := watch.Redact
+		watch.Redact = func(line string) string {
+			line = redactRunGitSecrets(line, credentials)
+			if redact != nil {
+				return redact(line)
+			}
+			return line
+		}
+		return procwatch.RunWithOutput(ctx, func(ctx context.Context, out io.Writer) error {
+			_, err := s.streamGitExec(ctx, dir, git, credentials, func(_ string, data []byte) {
+				_, _ = out.Write(data)
+			})
+			return err
+		}, watch)
+	}
+	out, err := s.streamGitExec(ctx, dir, git, credentials, nil)
+	return redactRunGitSecrets(out, credentials), err
+}
+
+func (s *daemonSandbox) streamGitExec(ctx context.Context, dir string, git gitwork.WorkspaceCommand, credentials RunCredentials, onOutput func(string, []byte)) (string, error) {
+	rawReq, err := json.Marshal(daemonGitExecReq{
+		SessionKey:    s.sessionKey,
+		Dir:           dir,
+		Args:          git.Args,
+		StdoutOnly:    git.StdoutOnly,
+		HasStdin:      git.Stdin != nil,
+		UsesSSH:       gitwork.UsesSSH(ctx),
+		WantRawOutput: onOutput != nil,
+		Credentials:   toWireCredentials(credentials),
+	})
+	if err != nil {
+		return "", err
+	}
+	done, err := s.client.doNDJSONStream(ctx, "/v1/sessions/git-exec", rawReq, git.Stdin, nil, onOutput)
+	if err != nil {
+		return done.Output, err
+	}
+	if done.Error != "" {
+		return done.Output, errors.New(done.Error)
+	}
+	return done.Output, nil
+}
+
+func (c *SandboxDaemonClient) doNDJSONStream(ctx context.Context, path string, headerJSON []byte, stdin io.Reader, onTelemetry func(domain.TelemetryEvent), onOutput func(string, []byte)) (daemonStreamFrame, error) {
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	var body io.Reader
+	if stdin != nil {
+		pr, pw := io.Pipe()
+		defer pr.Close()
+		go func() {
+			if _, err := pw.Write(append(append([]byte(nil), headerJSON...), '\n')); err != nil {
+				_ = pw.CloseWithError(err)
+				return
+			}
+			_, err := io.Copy(pw, stdin)
+			_ = pw.CloseWithError(err)
+		}()
+		body = pr
+	} else {
+		body = bytes.NewReader(append(append([]byte(nil), headerJSON...), '\n'))
+	}
+
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, c.baseURL+path, body)
+	if err != nil {
+		return daemonStreamFrame{}, err
+	}
+	req.Header.Set("Content-Type", "application/json")
+	if c.token != "" {
+		req.Header.Set("Authorization", "Bearer "+c.token)
+	}
+	resp, err := c.httpClient.Do(req)
+	if err != nil {
+		return daemonStreamFrame{}, err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode >= 400 {
+		rawErr, _ := io.ReadAll(io.LimitReader(resp.Body, 16*1024))
+		return daemonStreamFrame{}, fmt.Errorf("sandbox daemon %s HTTP %d: %s", path, resp.StatusCode, strings.TrimSpace(string(rawErr)))
+	}
+
+	scanner := bufio.NewScanner(resp.Body)
+	scanner.Buffer(make([]byte, 0, 64*1024), 16*1024*1024)
+	var doneFrame daemonStreamFrame
+	sawDone := false
+	for scanner.Scan() {
+		line := strings.TrimSpace(scanner.Text())
+		if line == "" {
+			continue
+		}
+		var frame daemonStreamFrame
+		if err := json.Unmarshal([]byte(line), &frame); err != nil {
+			continue
+		}
+		switch frame.Type {
+		case "telemetry":
+			if onTelemetry != nil && frame.Event != nil {
+				onTelemetry(*frame.Event)
+			}
+		case "output":
+			if onOutput != nil {
+				onOutput(frame.Stream, frame.Data)
+			}
+		case "done":
+			sawDone = true
+			doneFrame = frame
+		}
+	}
+	if scanErr := scanner.Err(); scanErr != nil {
+		if ctx.Err() != nil {
+			return doneFrame, ctx.Err()
+		}
+		return doneFrame, scanErr
+	}
+	if !sawDone && ctx.Err() != nil {
+		return doneFrame, ctx.Err()
+	}
+	return doneFrame, nil
+}
+
 func (s *daemonSandbox) Exec(ctx context.Context, command CommandSpec, sink EventSink) (string, error) {
 	if ctx == nil {
 		ctx = context.Background()
+	}
+	if command.runnerLogin != nil || command.gitSSHRelay != nil {
+		return "", fmt.Errorf("sandbox daemon RPC does not accept pre-bound host runnerLogin or gitSSHRelay handles")
 	}
 	wireCmd := wireCommandSpec{
 		WorkingDir:           command.WorkingDir,
@@ -317,20 +492,13 @@ func (s *daemonSandbox) Exec(ctx context.Context, command CommandSpec, sink Even
 		ExtraCredentialEnv:   command.ExtraCredentialEnv,
 		CredentialEnvKeys:    command.credentialEnvKeys,
 		ProjectCredentialEnv: command.projectCredentialEnv,
+		HasStdin:             command.Stdin != nil,
 		Environment:          command.environment,
 		CodeBuddySOPInput:    command.codeBuddySOPInput,
 		WantRawOutput:        command.observeOutput != nil,
 		PrivateBinds:         command.privateBinds,
 		ManagedCLIInstall:    command.managedCLIInstall,
 		BindingsPrepared:     command.bindingsPrepared,
-	}
-	if command.Stdin != nil {
-		raw, err := io.ReadAll(command.Stdin)
-		if err != nil {
-			return "", err
-		}
-		wireCmd.HasStdin = true
-		wireCmd.Stdin = raw
 	}
 	if command.Telemetry != nil {
 		wireCmd.Telemetry = &wireInvocationOptions{
@@ -367,66 +535,12 @@ func (s *daemonSandbox) Exec(ctx context.Context, command CommandSpec, sink Even
 	if err != nil {
 		return "", err
 	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, s.client.baseURL+"/v1/sessions/exec", bytes.NewReader(rawReq))
+	done, err := s.client.doNDJSONStream(ctx, "/v1/sessions/exec", rawReq, command.Stdin, sink, command.observeOutput)
 	if err != nil {
-		return "", err
+		return done.Output, err
 	}
-	req.Header.Set("Content-Type", "application/json")
-	if s.client.token != "" {
-		req.Header.Set("Authorization", "Bearer "+s.client.token)
+	if done.Error != "" {
+		return done.Output, errors.New(done.Error)
 	}
-	resp, err := s.client.httpClient.Do(req)
-	if err != nil {
-		return "", err
-	}
-	defer resp.Body.Close()
-	if resp.StatusCode >= 400 {
-		rawErr, _ := io.ReadAll(io.LimitReader(resp.Body, 16*1024))
-		return "", fmt.Errorf("sandbox daemon exec HTTP %d: %s", resp.StatusCode, strings.TrimSpace(string(rawErr)))
-	}
-
-	scanner := bufio.NewScanner(resp.Body)
-	scanner.Buffer(make([]byte, 0, 64*1024), 16*1024*1024)
-	var finalOutput string
-	var finalErr error
-	sawDone := false
-	for scanner.Scan() {
-		line := strings.TrimSpace(scanner.Text())
-		if line == "" {
-			continue
-		}
-		var frame daemonStreamFrame
-		if err := json.Unmarshal([]byte(line), &frame); err != nil {
-			continue
-		}
-		switch frame.Type {
-		case "telemetry":
-			if sink != nil && frame.Event != nil {
-				sink(*frame.Event)
-			}
-		case "output":
-			if command.observeOutput != nil {
-				command.observeOutput(frame.Stream, frame.Data)
-			}
-		case "done":
-			sawDone = true
-			finalOutput = frame.Output
-			if frame.Error != "" {
-				finalErr = errors.New(frame.Error)
-			}
-		}
-	}
-	if scanErr := scanner.Err(); scanErr != nil {
-		if ctx.Err() != nil {
-			return finalOutput, ctx.Err()
-		}
-		if finalErr != nil {
-			return finalOutput, finalErr
-		}
-		return finalOutput, scanErr
-	}
-	if !sawDone && ctx.Err() != nil {
-		return finalOutput, ctx.Err()
-	}
-	return finalOutput, finalErr
+	return done.Output, nil
 }

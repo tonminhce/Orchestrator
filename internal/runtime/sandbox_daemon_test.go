@@ -2,6 +2,7 @@ package runtime
 
 import (
 	"context"
+	"io"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -11,6 +12,7 @@ import (
 	"time"
 
 	"agentflow/internal/domain"
+	"agentflow/internal/gitwork"
 )
 
 func TestSandboxDaemonUnixSocketExecStreamingAuthAndCancel(t *testing.T) {
@@ -118,5 +120,139 @@ func TestSandboxDaemonUnixSocketExecStreamingAuthAndCancel(t *testing.T) {
 	}
 	if _, statErr := os.Stat(sb.Workspace()); !os.IsNotExist(statErr) {
 		t.Fatalf("expected workspace %s removed after DestroyRun, statErr=%v", sb.Workspace(), statErr)
+	}
+}
+
+func TestSandboxDaemonTCPRequiresTokenAndUnixAllowsLocalSocket(t *testing.T) {
+	if err := ValidateSandboxDaemonListen("127.0.0.1:18090", ""); err == nil {
+		t.Fatal("expected error for TCP listener without bearer token")
+	}
+	if err := ValidateSandboxDaemonListen("http://127.0.0.1:18090", "   "); err == nil {
+		t.Fatal("expected error for HTTP TCP listener with blank token")
+	}
+	if err := ValidateSandboxDaemonListen("127.0.0.1:18090", "tok-123"); err != nil {
+		t.Fatalf("unexpected error for TCP listener with token: %v", err)
+	}
+	if err := ValidateSandboxDaemonListen("unix:///tmp/sd.sock", ""); err != nil {
+		t.Fatalf("unexpected error for unix socket without token: %v", err)
+	}
+}
+
+func TestSandboxDaemonStreamingBidirectionalStdinAndRuntimeHelpers(t *testing.T) {
+	sockDir, err := os.MkdirTemp("/tmp", "af-sd-*")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.RemoveAll(sockDir) })
+	sockAddr := "unix://" + filepath.Join(sockDir, "sd-bidir.sock")
+
+	wsRoot := t.TempDir()
+	localMgr := NewManagerWithLimit(wsRoot, 4)
+	daemon := NewSandboxDaemon(localMgr, "tok-bidir")
+	ln, closeLn, err := ListenSandboxDaemon(sockAddr)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer closeLn()
+
+	srv := &http.Server{Handler: daemon.Handler(), ReadHeaderTimeout: 5 * time.Second}
+	go func() { _ = srv.Serve(ln) }()
+	t.Cleanup(func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+		defer cancel()
+		_ = srv.Shutdown(ctx)
+		_ = daemon.Close()
+	})
+
+	mgr := NewManager("")
+	if err := mgr.ConfigureDaemon(sockAddr, "tok-bidir"); err != nil {
+		t.Fatalf("ConfigureDaemon: %v", err)
+	}
+
+	ctx := context.Background()
+	sb, err := mgr.AcquireRunIn(ctx, "run-sd-bidir", "run-sd-bidir", domain.SandboxProfile{
+		ID:     "native-prof",
+		Name:   "Native",
+		Driver: domain.SandboxDriverNative,
+	}, SandboxRequirements{}, RunCredentials{}, SandboxResources{})
+	if err != nil {
+		t.Fatalf("AcquireRunIn: %v", err)
+	}
+	defer func() { _ = mgr.DestroyRun("run-sd-bidir") }()
+
+	// 1. Live bidirectional Stdin streaming via io.Pipe (must receive ack1 BEFORE stdinW closes).
+	stdinR, stdinW := io.Pipe()
+	ack1Ch := make(chan struct{})
+	var ackOnce sync.Once
+	var mu sync.Mutex
+	var rawOut strings.Builder
+	type execRes struct {
+		out string
+		err error
+	}
+	resCh := make(chan execRes, 1)
+	go func() {
+		out, execErr := sb.Exec(ctx, CommandSpec{
+			Argv:  []string{"sh", "-c", `IFS= read -r a; printf 'ack1:%s\n' "$a"; IFS= read -r b; printf 'ack2:%s\n' "$b"`},
+			Stdin: stdinR,
+			observeOutput: func(_ string, data []byte) {
+				mu.Lock()
+				rawOut.Write(data)
+				hasAck1 := strings.Contains(rawOut.String(), "ack1:hello")
+				mu.Unlock()
+				if hasAck1 {
+					ackOnce.Do(func() { close(ack1Ch) })
+				}
+			},
+		}, nil)
+		resCh <- execRes{out: out, err: execErr}
+	}()
+
+	if _, err := io.WriteString(stdinW, "hello\n"); err != nil {
+		t.Fatalf("write hello: %v", err)
+	}
+	select {
+	case <-ack1Ch:
+	case <-time.After(4 * time.Second):
+		_ = stdinW.Close()
+		t.Fatal("timed out waiting for streamed ack1 before closing stdin")
+	}
+	if _, err := io.WriteString(stdinW, "world\n"); err != nil {
+		t.Fatalf("write world: %v", err)
+	}
+	_ = stdinW.Close()
+
+	res := <-resCh
+	if res.err != nil {
+		t.Fatalf("bidirectional Exec error: %v (out=%q)", res.err, res.out)
+	}
+	if !strings.Contains(res.out, "ack1:hello") || !strings.Contains(res.out, "ack2:world") {
+		t.Fatalf("unexpected bidirectional output = %q", res.out)
+	}
+
+	// 2. WithSandboxGit delegates git commands across SandboxDaemon.
+	gitCtx := WithSandboxGit(ctx, sb, RunCredentials{})
+	if _, err := gitwork.RunWorkspaceCommand(gitCtx, sb.Workspace(), gitwork.WorkspaceCommand{
+		Args: []string{"init"},
+	}); err != nil {
+		t.Fatalf("WithSandboxGit init: %v", err)
+	}
+	if statusOut, err := gitwork.RunWorkspaceCommand(gitCtx, sb.Workspace(), gitwork.WorkspaceCommand{
+		Args:       []string{"status", "--porcelain"},
+		StdoutOnly: true,
+	}); err != nil || strings.TrimSpace(statusOut) != "" {
+		t.Fatalf("WithSandboxGit status = (%q, %v)", statusOut, err)
+	}
+
+	// 3. ConfigureConversationSandbox succeeds over daemon RPC.
+	convRoot := filepath.Join(t.TempDir(), "conv")
+	if err := ConfigureConversationSandbox(ctx, sb, convRoot); err != nil {
+		t.Fatalf("ConfigureConversationSandbox: %v", err)
+	}
+
+	// 4. TerminalPool returns a clear error when given a daemonSandbox.
+	var pool TerminalPool
+	if _, err := pool.HandleSandbox(ctx, sb, "scope-1", domain.WorkspaceTerminalRequest{Operation: "open"}, nil); err == nil || !strings.Contains(err.Error(), "in-process sandbox mode") {
+		t.Fatalf("expected clear in-process terminal error, got %v", err)
 	}
 }

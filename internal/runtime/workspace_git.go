@@ -23,6 +23,12 @@ func SandboxCheckouts(ctx context.Context, sandbox Sandbox) ([]gitwork.Checkout,
 	return gitwork.CheckoutsIncludingNested(ctx, sandbox.Workspace()), ctx.Err()
 }
 
+type sandboxGitRawOutputKey struct{}
+
+func withSandboxGitRawOutput(ctx context.Context, fn func(string, []byte)) context.Context {
+	return context.WithValue(ctx, sandboxGitRawOutputKey{}, fn)
+}
+
 // WithSandboxGit routes Git workspace preparation through the selected LOOP
 // sandbox. Resolve guest paths relative to the checkout owner's workspace.
 func WithSandboxGit(ctx context.Context, sandbox Sandbox, credentials RunCredentials) context.Context {
@@ -36,6 +42,9 @@ func WithSandboxGit(ctx context.Context, sandbox Sandbox, credentials RunCredent
 		rel, err := filepath.Rel(workspace, dir)
 		if err != nil || !filepath.IsLocal(rel) {
 			return "", fmt.Errorf("Git directory is outside the LOOP workspace")
+		}
+		if ds, ok := unwrapSandbox(sandbox).(*daemonSandbox); ok {
+			return ds.ExecGit(ctx, dir, git, credentials)
 		}
 		guestDir := dir
 		docker := sandboxDriver(sandbox) == domain.SandboxDriverDocker
@@ -113,6 +122,8 @@ func WithSandboxGit(ctx context.Context, sandbox Sandbox, credentials RunCredent
 					stdout.Write(data)
 				}
 			}
+		} else if rawOut, ok := ctx.Value(sandboxGitRawOutputKey{}).(func(string, []byte)); ok && rawOut != nil {
+			command.observeOutput = rawOut
 		}
 		out, err := execution.Exec(ctx, command, nil)
 		out = redactRunGitSecrets(out, credentials)
