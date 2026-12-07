@@ -57,5 +57,15 @@
   - LF-008: SSE stream `-race` suite (`21.571s`) + `internal/repo` targeted `-race` (`4.300s`); verified `Last-Event-ID`, `?eventsAfter`, and live coalesced `eventDelta`.
   - LF-007: `go vet ./internal/engine`, `-race` node outcome & artifact commit suite, and `FuzzDecideNodeFailure` (`32,092` execs in `5.203s`, 0 failures).
 
+## Review 5 — Phase 4A (LF-014)
+- **Date**: 2026-12-07
+- **Verdict**: `APPROVED`
+- **Scope Inspected**: [runs.go](file:///c:/Users/tonminh123/Documents/GitHub/Orchestrator/internal/repo/runs.go) (`ActiveWorkflowRunCount`, `ActiveWorkflowRunIDsForRepository`), [issues.go](file:///c:/Users/tonminh123/Documents/GitHub/Orchestrator/internal/repo/issues.go) (`OpenIssueIDsByWorkflow`), [assistant_approval.go](file:///c:/Users/tonminh123/Documents/GitHub/Orchestrator/internal/httpapi/assistant_approval.go), [catalog.go](file:///c:/Users/tonminh123/Documents/GitHub/Orchestrator/internal/httpapi/catalog.go), [schedule.go](file:///c:/Users/tonminh123/Documents/GitHub/Orchestrator/internal/httpapi/schedule.go), [phase4_lf014_test.go](file:///c:/Users/tonminh123/Documents/GitHub/Orchestrator/internal/httpapi/phase4_lf014_test.go)
+- **Verification Evidence**:
+  - `go vet ./internal/repo ./internal/httpapi` passed.
+  - Zero remaining non-test `.Runs()` callers in `internal/`.
+  - `TestWorkflowDeleteWarnings*`, `TestPhase4LF014EliminatesFullHistoryRunsAndIssuesScans` (`4.488s`, `-race`), and `TestActiveWorkflowRun|TestCatalogAssetLifecycle|TestSchedule` across `./internal/httpapi` (`45.755s`, `-race`) and `./internal/repo` (`8.094s`, `-race`) passed. With 200+ historical runs and 100+ issues seeded, `workflowDeleteWarnings` runs `<= 5` SELECTs and `activeAlignRunID` runs `1` SELECT.
+- **Invariants & Findings**:
+  - Domain methods strictly placed on `RunsRepo` and `IssuesRepo` per `AGENTS.md`. Ordering (`created_at DESC` for runs, `project_id ASC, number DESC` for issues) and `running`/`waiting` semantics match prior loops.
 
 

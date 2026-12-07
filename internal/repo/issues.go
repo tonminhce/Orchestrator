@@ -118,6 +118,22 @@ func (r *IssuesRepo) Issues() []domain.Issue {
 	return out
 }
 
+// OpenIssueIDsByWorkflow returns the IDs of non-closed issues bound to
+// workflowID ordered by project_id ASC, number DESC without decoding payloads.
+func (r *IssuesRepo) OpenIssueIDsByWorkflow(workflowID string) []string {
+	if strings.TrimSpace(workflowID) == "" {
+		return nil
+	}
+	var ids []string
+	if err := r.DB.Model(&issueRow{}).
+		Where("workflow_id = ? AND status <> ?", workflowID, "closed").
+		Order("project_id ASC, number DESC").
+		Pluck("id", &ids).Error; err != nil {
+		return nil
+	}
+	return ids
+}
+
 func (r *IssuesRepo) Issue(id string) (domain.Issue, bool) {
 	var row issueRow
 	if err := r.DB.Where("id = ?", id).Take(&row).Error; err != nil {

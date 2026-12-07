@@ -185,11 +185,22 @@
       "priority": "P1",
       "severity": "Medium",
       "confidence": "High",
-      "evidence_classification": "Strong static-analysis finding",
-      "files": ["internal/httpapi/assistant_approval.go", "internal/httpapi/catalog.go", "internal/httpapi/schedule.go"],
-      "symbols": ["Runs"],
-      "status": "DISCOVERED",
-      "milestone": "Phase 4"
+      "evidence_classification": "Confirmed implementation limitation",
+      "files": [
+        "internal/repo/runs.go",
+        "internal/repo/issues.go",
+        "internal/httpapi/assistant_approval.go",
+        "internal/httpapi/catalog.go",
+        "internal/httpapi/schedule.go"
+      ],
+      "symbols": [
+        "Runs",
+        "ActiveWorkflowRunCount",
+        "ActiveWorkflowRunIDsForRepository",
+        "OpenIssueIDsByWorkflow"
+      ],
+      "status": "RESOLVED",
+      "milestone": "Phase 4A"
     }
   ]
 }

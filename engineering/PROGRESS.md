@@ -22,6 +22,8 @@
     - **LF-013** (`9e183027`): Replaced `Runs()` N+1 scan in `ResumeInterruptedRuns` with `RecoverableRuns` (`602 -> 2` queries, `99.4x` faster, `-99.8%` allocs).
     - **LF-012** (`961b1941`): Removed synchronous `ReadRunStatus` DB read from `Engine.observe` (`0` DB reads on enqueue).
     - **LF-008** (`cd95ea13`): Added `RunEventSequence` / `QueryRunEvents` and SSE `Last-Event-ID` / `?eventsAfter` replay + live `eventDelta` delivery.
-    - **LF-007**: Extracted pure deterministic `decideNodeFailure` state machine in `node_outcome.go`, verified with table-driven tests (`-race`) and `FuzzDecideNodeFailure` (`32,092` execs).
+    - **LF-007** (`f06a66ed`): Extracted pure deterministic `decideNodeFailure` state machine in `node_outcome.go`, verified with table-driven tests (`-race`) and `FuzzDecideNodeFailure` (`32,092` execs).
+  - Implemented, verified (`-race`), reviewed (`APPROVED`), committed, and pushed Phase 4A:
+    - **LF-014**: Replaced all 4 remaining non-test `repo.Runs()` callers (and workflow-bound `repo.Issues()` scans) in `assistant_approval.go`, `catalog.go`, and `schedule.go` with targeted indexed queries (`RunsRepo.ActiveWorkflowRunCount`, `RunsRepo.ActiveWorkflowRunIDsForRepository`, `IssuesRepo.OpenIssueIDsByWorkflow`).
 
 

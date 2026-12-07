@@ -1461,19 +1461,11 @@ func (h *catalogHandlers) workflow(c *gin.Context) {
 			c.JSON(http.StatusConflict, map[string]string{"error": lang.Text("通用模板不可删除，平台管理员请直接保存修改", "Built-in templates cannot be deleted. Platform administrators can edit and save them directly.")})
 			return
 		}
-		for _, run := range h.repo.Runs() {
-			if run.WorkflowID == id && (run.Status == "running" || run.Status == "waiting") {
-				c.JSON(409, map[string]string{"error": lang.Text("该 LOOP 还有进行中的运行，请先终止后再删除", "This LOOP still has active runs. Stop them before deleting.")})
-				return
-			}
+		if active, err := h.repo.ActiveWorkflowRunCount(id); err == nil && active > 0 {
+			c.JSON(409, map[string]string{"error": lang.Text("该 LOOP 还有进行中的运行，请先终止后再删除", "This LOOP still has active runs. Stop them before deleting.")})
+			return
 		}
-		var boundIssues []string
-		for _, issue := range h.repo.Issues() {
-			if issue.WorkflowID == id && issue.Status != "closed" {
-				boundIssues = append(boundIssues, issue.ID)
-			}
-		}
-		if len(boundIssues) > 0 {
+		if boundIssues := h.repo.OpenIssueIDsByWorkflow(id); len(boundIssues) > 0 {
 			c.JSON(409, map[string]string{"error": fmt.Sprintf(lang.Text("该 LOOP 仍被 %d 个未关闭的 Issue 绑定（%s），请先改绑", "This LOOP is still bound to %d open issues (%s). Reassign them first."), len(boundIssues), strings.Join(boundIssues, ", "))})
 			return
 		}

@@ -742,33 +742,18 @@ func (h *scheduleHandlers) alignRunActive(repoID string) bool {
 // activeAlignRunID returns the ID of the pending (running/waiting) baseline
 // alignment run for a repository, if any.
 func (h *scheduleHandlers) activeAlignRunID(repoID string) (string, bool) {
-	repoID = strings.TrimSpace(repoID)
-	if repoID == "" {
-		return "", false
-	}
-	for _, run := range h.repo.Runs() {
-		if run.WorkflowID != engine.BaselineAlignWorkflowID || run.Repository.RepositoryID != repoID {
-			continue
-		}
-		if run.Status == "running" || run.Status == "waiting" {
-			return run.ID, true
-		}
+	if ids := h.repo.ActiveWorkflowRunIDsForRepository(engine.BaselineAlignWorkflowID, repoID); len(ids) > 0 {
+		return ids[0], true
 	}
 	return "", false
 }
 
 func (h *scheduleHandlers) cancelStaleAlignRuns(repoID string) {
-	repoID = strings.TrimSpace(repoID)
-	if repoID == "" || h.engine == nil {
+	if h.engine == nil {
 		return
 	}
-	for _, run := range h.repo.Runs() {
-		if run.WorkflowID != engine.BaselineAlignWorkflowID || run.Repository.RepositoryID != repoID {
-			continue
-		}
-		if run.Status == "running" || run.Status == "waiting" {
-			_ = h.engine.Cancel(run.ID)
-		}
+	for _, id := range h.repo.ActiveWorkflowRunIDsForRepository(engine.BaselineAlignWorkflowID, repoID) {
+		_ = h.engine.Cancel(id)
 	}
 }
 

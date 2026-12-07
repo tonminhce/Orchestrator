@@ -120,6 +120,52 @@ func (r *RunsRepo) Runs() []domain.Run {
 	return out
 }
 
+// ActiveWorkflowRunCount returns the number of active (running or waiting) runs
+// for workflowID without hydrating run payloads or child tables.
+func (r *RunsRepo) ActiveWorkflowRunCount(workflowID string) (int64, error) {
+	if strings.TrimSpace(workflowID) == "" {
+		return 0, nil
+	}
+	var count int64
+	err := r.DB.Model(&runRow{}).
+		Where("workflow_id = ? AND status IN ?", workflowID, []string{"running", "waiting"}).
+		Count(&count).Error
+	return count, err
+}
+
+// ActiveWorkflowRunIDsForRepository returns the IDs of active (running or
+// waiting) runs for workflowID whose primary repository matches repoID, ordered
+// newest first, without loading child node or artifact rows.
+func (r *RunsRepo) ActiveWorkflowRunIDsForRepository(workflowID, repoID string) []string {
+	workflowID = strings.TrimSpace(workflowID)
+	repoID = strings.TrimSpace(repoID)
+	if workflowID == "" || repoID == "" {
+		return nil
+	}
+	var rows []struct {
+		ID         string `gorm:"column:id"`
+		Repository []byte `gorm:"column:repository"`
+	}
+	if err := r.DB.Model(&runRow{}).
+		Select("id, repository").
+		Where("workflow_id = ? AND status IN ?", workflowID, []string{"running", "waiting"}).
+		Order("created_at DESC").
+		Find(&rows).Error; err != nil || len(rows) == 0 {
+		return nil
+	}
+	var out []string
+	for _, row := range rows {
+		if len(row.Repository) == 0 {
+			continue
+		}
+		var rc domain.RepositoryContext
+		if json.Unmarshal(row.Repository, &rc) == nil && rc.RepositoryID == repoID {
+			out = append(out, row.ID)
+		}
+	}
+	return out
+}
+
 // RecoverableRuns returns live runs (running or waiting) eligible for
 // scheduler/control recovery without scanning settled historical runs or
 // loading artifact metadata.
