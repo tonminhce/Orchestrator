@@ -174,6 +174,9 @@ func (m *Manager) dependencyCacheRoot(workspace string) string {
 }
 
 func (m *Manager) DependencyCacheRunIDs() []string {
+	if m != nil && m.daemon != nil {
+		return m.daemon.DependencyCacheRunIDs()
+	}
 	if m == nil || strings.TrimSpace(m.root) == "" {
 		return nil
 	}
@@ -192,6 +195,9 @@ func (m *Manager) DependencyCacheRunIDs() []string {
 }
 
 func (m *Manager) DiscardRunDependencyCache(runID string) error {
+	if m != nil && m.daemon != nil {
+		return m.daemon.DiscardRunDependencyCache(runID)
+	}
 	id := safeID(runID)
 	if m == nil || strings.TrimSpace(m.root) == "" || id == "" {
 		return nil
@@ -230,6 +236,9 @@ func removeDependencyCacheRoot(path string) error {
 // ReclaimDependencyCaches drops abandoned downloads as a fallback when a
 // workspace never receives normal final cleanup. Busy and live runs keep them.
 func (m *Manager) ReclaimDependencyCaches(liveRunIDs []string, now time.Time) error {
+	if m != nil && m.daemon != nil {
+		return m.daemon.ReclaimDependencyCaches(liveRunIDs, now)
+	}
 	if m == nil || strings.TrimSpace(m.root) == "" {
 		return nil
 	}

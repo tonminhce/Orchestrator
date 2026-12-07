@@ -10,12 +10,40 @@ import (
 	goruntime "runtime"
 	"strings"
 	"sync"
+	"time"
 )
 
 type Manager struct {
 	root       string
 	slots      chan struct{}
 	imageCache dockerImageCache
+	daemon     *SandboxDaemonClient
+}
+
+// ConfigureDaemon attaches an out-of-process SandboxDaemon RPC client so all
+// sandbox acquisition, execution, and reclamation delegate out of process.
+func (m *Manager) ConfigureDaemon(addr, token string) error {
+	client, err := NewSandboxDaemonClient(addr, token)
+	if err != nil {
+		return err
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	info, err := client.Info(ctx)
+	if err != nil {
+		return err
+	}
+	m.daemon = client
+	if strings.TrimSpace(m.root) == "" && strings.TrimSpace(info.Root) != "" {
+		m.root = info.Root
+	}
+	return nil
+}
+
+// UsingDaemon reports whether this Manager delegates sandboxes to an external
+// SandboxDaemon process.
+func (m *Manager) UsingDaemon() bool {
+	return m != nil && m.daemon != nil
 }
 
 func NewManager(root string) *Manager { return NewManagerWithLimit(root, 8) }
@@ -51,6 +79,9 @@ func (m *Manager) RunWorkspace(runID string) string {
 }
 
 func (m *Manager) Create(ctx context.Context, runID, nodeID string, profile domain.SandboxProfile) (Sandbox, error) {
+	if m != nil && m.daemon != nil {
+		return m.daemon.Create(ctx, runID, nodeID, profile)
+	}
 	id := safeID(runID + "-" + nodeID)
 	return m.open(ctx, id, id, profile, true, true, SandboxRequirements{}, RunCredentials{}, SandboxResources{})
 }
@@ -58,6 +89,9 @@ func (m *Manager) Create(ctx context.Context, runID, nodeID string, profile doma
 // AcquirePersistent reuses a run/issue workspace across LOOP nodes. An existing
 // git checkout is kept so later nodes continue the same branch.
 func (m *Manager) AcquirePersistent(ctx context.Context, persistID string, profile domain.SandboxProfile) (Sandbox, error) {
+	if m != nil && m.daemon != nil {
+		return m.daemon.AcquirePersistent(ctx, persistID, profile)
+	}
 	id := "persist-" + safeID(persistID)
 	return m.open(ctx, id, id, profile, false, false, SandboxRequirements{}, RunCredentials{}, SandboxResources{})
 }
@@ -75,6 +109,9 @@ func (m *Manager) AcquireRun(ctx context.Context, runID string, profile domain.S
 func (m *Manager) AcquireRunIn(ctx context.Context, runID, workspaceRunID string, profile domain.SandboxProfile, requirements SandboxRequirements, credentials RunCredentials, resources SandboxResources) (Sandbox, error) {
 	if strings.TrimSpace(workspaceRunID) == "" {
 		workspaceRunID = runID
+	}
+	if m != nil && m.daemon != nil {
+		return m.daemon.AcquireRunIn(ctx, runID, workspaceRunID, profile, requirements, credentials, resources)
 	}
 	return m.open(ctx, safeID(runID), safeID(workspaceRunID), profile, false, false, requirements, credentials, resources)
 }
@@ -117,12 +154,18 @@ func (m *Manager) open(ctx context.Context, id, dir string, profile domain.Sandb
 // git checkout and any per-node directories. Artifacts must already be in the
 // store before calling this.
 func (m *Manager) DestroyRun(runID string) error {
+	if m != nil && m.daemon != nil {
+		return m.daemon.DestroyRun(runID)
+	}
 	return m.removeRunWorkspace(runID, false)
 }
 
 // RecycleRun removes a checkpointed workspace while keeping its local
 // package downloads available for a later restore on this host.
 func (m *Manager) RecycleRun(runID string) error {
+	if m != nil && m.daemon != nil {
+		return m.daemon.RecycleRun(runID)
+	}
 	return m.removeRunWorkspace(runID, true)
 }
 
@@ -158,6 +201,10 @@ func (m *Manager) DiscardRunContainer(ctx context.Context, runID string) {
 	if m == nil {
 		return
 	}
+	if m.daemon != nil {
+		m.daemon.DiscardRunContainer(ctx, runID)
+		return
+	}
 	if id := safeID(runID); id != "" {
 		removeDockerSandbox(ctx, dockerContainerName(id), tempDockerImageName(id))
 	}
@@ -166,6 +213,9 @@ func (m *Manager) DiscardRunContainer(ctx context.Context, runID string) {
 // DiscardIdleRunContainer holds the workspace flock through Docker teardown.
 // A worker may acquire the sandbox after RunsWithIdleDockerSandbox lists it.
 func (m *Manager) DiscardIdleRunContainer(ctx context.Context, runID string) bool {
+	if m != nil && m.daemon != nil {
+		return m.daemon.DiscardIdleRunContainer(ctx, runID)
+	}
 	id := safeID(runID)
 	if strings.TrimSpace(m.Root()) == "" || id == "" || ctx.Err() != nil {
 		return false
@@ -185,6 +235,9 @@ func (m *Manager) DiscardIdleRunContainer(ctx context.Context, runID string) boo
 // RunsWithIdleDockerSandbox narrows runIDs to those that still have a sandbox
 // container on this host and whose workspace no process currently holds open.
 func (m *Manager) RunsWithIdleDockerSandbox(ctx context.Context, runIDs []string) ([]string, error) {
+	if m != nil && m.daemon != nil {
+		return m.daemon.RunsWithIdleDockerSandbox(ctx, runIDs)
+	}
 	if m == nil || strings.TrimSpace(m.root) == "" || len(runIDs) == 0 {
 		return nil, nil
 	}
@@ -226,6 +279,9 @@ func (m *Manager) RunsWithIdleDockerSandbox(ctx context.Context, runIDs []string
 // earlier process: a deploy restart drops every sandbox handle while the
 // containers keep running.
 func (m *Manager) ReclaimDockerSandboxes(ctx context.Context, liveRunIDs []string) (int, error) {
+	if m != nil && m.daemon != nil {
+		return m.daemon.ReclaimDockerSandboxes(ctx, liveRunIDs)
+	}
 	if m == nil || strings.TrimSpace(m.root) == "" {
 		return 0, nil
 	}
@@ -249,11 +305,17 @@ func (m *Manager) ReclaimDockerSandboxes(ctx context.Context, liveRunIDs []strin
 
 // DockerImageCached reports whether the manager can start from a local tag.
 func (m *Manager) DockerImageCached(ctx context.Context, dockerfile domain.DockerfileDefinition) bool {
+	if m != nil && m.daemon != nil {
+		return m.daemon.DockerImageCached(ctx, dockerfile)
+	}
 	return m != nil && m.imageCache.isCached(ctx, dockerfile)
 }
 
 // ReclaimCachedDockerImages drops this manager's unused cache tags.
 func (m *Manager) ReclaimCachedDockerImages(ctx context.Context, dockerfiles []domain.DockerfileDefinition) (int, error) {
+	if m != nil && m.daemon != nil {
+		return m.daemon.ReclaimCachedDockerImages(ctx, dockerfiles)
+	}
 	if m == nil || m.imageCache.prefix == "" || !dockerAvailable() {
 		return 0, nil
 	}
@@ -289,6 +351,9 @@ func staleSandboxContainers(found map[string]string, liveRunIDs []string) map[st
 // ReclaimExcept deletes workspaces that do not belong to the given live run IDs.
 // Waiting/running checkouts are kept so an approval or resume can continue.
 func (m *Manager) ReclaimExcept(liveRunIDs []string) (int, error) {
+	if m != nil && m.daemon != nil {
+		return m.daemon.ReclaimExcept(liveRunIDs)
+	}
 	if m == nil || strings.TrimSpace(m.root) == "" {
 		return 0, nil
 	}

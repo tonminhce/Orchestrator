@@ -20,6 +20,11 @@ import (
 // workspace. A conversation sandbox must not be fenced: its own native CLI and
 // preview services outlive any single handle.
 func ReclaimOrphanedWorkload(ctx context.Context, sandbox Sandbox) (int, error) {
+	if remote, ok := sandbox.(interface {
+		ReclaimOrphanedWorkload(context.Context) (int, error)
+	}); ok {
+		return remote.ReclaimOrphanedWorkload(ctx)
+	}
 	s, ok := unwrapSandbox(sandbox).(*dockerSandbox)
 	if !ok {
 		return 0, nil

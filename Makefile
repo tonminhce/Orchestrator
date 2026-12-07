@@ -74,6 +74,7 @@ build: build-chatbot
 	GOCACHE=$(GOCACHE) go build -o bin/agentflow ./cmd/agentflow
 	GOCACHE=$(GOCACHE) go build -o bin/agentflow-mcp ./cmd/agentflow-mcp
 	GOCACHE=$(GOCACHE) go build -o bin/agentflow-runner ./cmd/agentflow-runner
+	GOCACHE=$(GOCACHE) go build -o bin/agentflow-sandboxd ./cmd/agentflow-sandboxd
 	$(MAKE) build-gate-mcp
 
 build-chatbot:

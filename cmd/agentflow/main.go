@@ -170,6 +170,12 @@ func main() {
 	}
 	sandboxes := runtime.NewManagerWithLimit(root, *workerConcurrency)
 	sandboxes.ConfigureDockerImageCache(database.Net + "\x00" + database.Addr + "\x00" + database.DBName)
+	if daemonAddr := strings.TrimSpace(os.Getenv("AGENTFLOW_SANDBOX_DAEMON_ADDR")); daemonAddr != "" {
+		if err := sandboxes.ConfigureDaemon(daemonAddr, os.Getenv("AGENTFLOW_SANDBOX_DAEMON_TOKEN")); err != nil {
+			log.Fatalf("configure sandbox daemon: %v", err)
+		}
+		log.Printf("sandbox runtime mode=daemon addr=%s", daemonAddr)
+	}
 	e := engine.New(s, sandboxes)
 	host, _ := os.Hostname()
 	instanceID := strings.TrimSpace(os.Getenv("AGENTFLOW_INSTANCE_ID"))
@@ -349,6 +355,9 @@ func main() {
 			log.Printf("drain timeout with %d active run(s): %v", e.ActiveRunCount(), err)
 		} else {
 			log.Printf("all local runs drained")
+		}
+		if e.UsingSandboxDaemon() {
+			e.DetachAllEnvironments()
 		}
 		if background != nil {
 			if n := background.Inflight(); n > 0 {

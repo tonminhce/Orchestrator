@@ -345,6 +345,8 @@ type RunEnvironmentLifecycle interface {
 	RunWorkspaceFacts(runID string) (domain.RunnerWorkspaceFacts, bool)
 	LocalRunWorkspace(run domain.Run) (string, string)
 	RunExecutionRunner(run domain.Run) string
+	DetachAllEnvironments()
+	UsingSandboxDaemon() bool
 }
 
 var _ RunEnvironmentLifecycle = (*Engine)(nil)
@@ -428,6 +430,18 @@ func (e *Engine) detachAllRunEnvironments() {
 	for _, id := range e.activeRunEnvironmentIDs() {
 		e.detachRunEnvironment(id)
 	}
+}
+
+// DetachAllEnvironments parks every active run environment (releasing worker
+// references without destroying daemon-hosted sandboxes) before rolling shutdown.
+func (e *Engine) DetachAllEnvironments() {
+	e.detachAllRunEnvironments()
+}
+
+// UsingSandboxDaemon reports whether this Engine delegates sandbox execution to
+// an out-of-process SandboxDaemon.
+func (e *Engine) UsingSandboxDaemon() bool {
+	return e != nil && e.sandboxes != nil && e.sandboxes.UsingDaemon()
 }
 
 // LocalRunWorkspace resolves a control-plane workspace only when this process
