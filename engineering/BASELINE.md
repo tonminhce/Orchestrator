@@ -42,3 +42,10 @@ Environment:
 - `BenchmarkStreamRunFrameEncoding20Subscribers-20`: `1,954,240 ns/op`, `1,530,885 B/op`, `2,637 allocs/op`
 - `BenchmarkClipRunTextShortStrings-20`: `421.6 ns/op`, `192 B/op`, `1 allocs/op`
 
+## Phase 3 Pre-Change Baseline (2026-12-07)
+
+### LF-013: `ResumeInterruptedRuns` Full-History N+1 Scan (300 historical runs, 0 live)
+- `TestLF013ResumeInterruptedRunsQueryCount`: `totalSelectQueries = 602` (`2N + 2`)
+- `BenchmarkResumeInterruptedRuns300Historical-20`: `17,674,905 ns/op`, `8,876,745 B/op`, `92,636 allocs/op`
+
+

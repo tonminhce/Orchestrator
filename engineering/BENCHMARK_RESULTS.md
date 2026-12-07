@@ -69,3 +69,18 @@ Scenario: Encoding 1 SSE frame across 20 subscribers (8 nodes, 20 telemetry even
 | `BenchmarkClipRunTextShortStrings-20` (ns/op) | `421.6 ns/op` | `10.42 ns/op` | **40.5x faster (-97.5%)** |
 | `BenchmarkClipRunTextShortStrings-20` (B/op / allocs) | `192 B/op` / `1 alloc` | `0 B/op` / `0 allocs` | **100% eliminated** |
 
+---
+
+## Phase 3: LF-013
+
+### 1. Eliminated N+1 Full-History Scan in `ResumeInterruptedRuns` (`LF-013`)
+Scenario: `ResumeInterruptedRuns()` with 300 settled historical runs (each with 2 nodes + 1 artifact) and 0 live runs.
+
+| Metric | Baseline (`Runs()`) | Phase 3 (`RecoverableRuns()`) | Improvement |
+| --- | --- | --- | --- |
+| `TestLF013ResumeInterruptedRunsQueryCount` SQL queries | `602` (`2N + 2`) | `2` | **301x fewer (-99.7%)** |
+| `BenchmarkResumeInterruptedRuns300Historical-20` (ns/op) | `17,674,905 ns/op` | `177,732 ns/op` | **99.4x faster (-99.0%)** |
+| `BenchmarkResumeInterruptedRuns300Historical-20` (B/op) | `8,876,745 B/op` | `22,212 B/op` | **399.6x less (-99.7%)** |
+| `BenchmarkResumeInterruptedRuns300Historical-20` (allocs/op) | `92,636 allocs/op` | `164 allocs/op` | **564.9x fewer (-99.8%)** |
+
+

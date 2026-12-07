@@ -121,8 +121,8 @@ func (e *Engine) ResumeInterruptedRuns() []string {
 	// Promotion is per bucket; a failing bucket still returns the others and
 	// must not stop interrupted-run recovery below.
 	e.promoteQueuedRuns()
-	// This scan repeats every few seconds; artifact bodies are not needed here.
-	for _, listed := range e.repo.Runs() {
+	// This scan repeats every few seconds; filter to live runs and skip historical rows/artifacts.
+	for _, listed := range e.repo.RecoverableRuns() {
 		if listed.IsWorkspace() || listed.HistoricalGroup() {
 			continue
 		}
@@ -166,24 +166,18 @@ func (e *Engine) ResumeInterruptedRuns() []string {
 			_ = e.repo.ReleaseRunLease(r.ID, e.instanceID, acquired.Generation)
 			continue
 		}
-		if listed.Status == "running" {
-			fresh, ok := e.repo.RunProgress(listed.ID)
-			if !ok || fresh.Status != "running" {
-				continue
-			}
-			status, msg, reason, done := settleStatusForCompletedGraph(workflowForRun(e.repo, fresh), fresh)
-			// A scheduled run still has to push into the integration branch after
-			// the last node succeeds. Settling here deletes that checkout mid-push.
-			if done && !(status == "succeeded" && scheduledIntegratePending(fresh)) {
-				e.finishAtReason(fresh.ID, fresh.Generation, status, msg, reason)
-				continue
-			}
-		}
 		if listed.Status != "running" {
 			continue
 		}
 		r, ok := e.repo.RunProgress(listed.ID)
 		if !ok || r.Status != "running" {
+			continue
+		}
+		status, msg, reason, done := settleStatusForCompletedGraph(workflowForRun(e.repo, r), r)
+		// A scheduled run still has to push into the integration branch after
+		// the last node succeeds. Settling here deletes that checkout mid-push.
+		if done && !(status == "succeeded" && scheduledIntegratePending(r)) {
+			e.finishAtReason(r.ID, r.Generation, status, msg, reason)
 			continue
 		}
 		if r.OwnerInstanceID != "" && r.LeaseUntil.After(time.Now().UTC()) {

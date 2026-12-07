@@ -60,3 +60,14 @@ Audited commit: `ae9f225fb6bd1a1e60010cb2507c75c0165e1f81` (machine-readable ind
 - **Priority / Severity**: P2 / Low | **Status**: `INVESTIGATED` | **Classification**: Confirmed implementation limitation
 - **Locations**: [run_events.go](file:///c:/Users/tonminh123/Documents/GitHub/Orchestrator/internal/engine/run_events.go#L22-L27), [engine_observe.go](file:///c:/Users/tonminh123/Documents/GitHub/Orchestrator/internal/engine/engine_observe.go#L108-L111)
 - **Root Cause**: `observe` performs a synchronous DB query `ReadRunStatus` before enqueueing into `obsPending`, even though `applyObservation` already checks `domain.TerminalRunStatus(r.Status)` when flushing.
+
+## LF-013 — Full-History N+1 `Runs()` Scan in `ResumeInterruptedRuns`
+- **Priority / Severity**: P0 / High | **Status**: `RESOLVED` (Phase 3B) | **Classification**: Measured performance bottleneck
+- **Locations**: [run_recovery.go](file:///c:/Users/tonminh123/Documents/GitHub/Orchestrator/internal/engine/run_recovery.go#L125), [runs.go](file:///c:/Users/tonminh123/Documents/GitHub/Orchestrator/internal/repo/runs.go#L123-L164)
+- **Root Cause**: `StartClaimLoop` ticks every 2s and called `e.repo.Runs()`, which loaded every historical run plus N+1 `run_nodes` and `run_artifacts` rows (`602` queries for 300 runs). Fixed via `RunsRepo.RecoverableRuns()` filtering to `status IN ('running','waiting')` and batch-loading `run_nodes`.
+
+## LF-014 — Full-History `Runs()` Calls in HTTP Handlers
+- **Priority / Severity**: P1 / Medium | **Status**: `DISCOVERED` | **Classification**: Strong static-analysis finding
+- **Locations**: [assistant_approval.go](file:///c:/Users/tonminh123/Documents/GitHub/Orchestrator/internal/httpapi/assistant_approval.go#L343), [catalog.go](file:///c:/Users/tonminh123/Documents/GitHub/Orchestrator/internal/httpapi/catalog.go#L1464), [schedule.go](file:///c:/Users/tonminh123/Documents/GitHub/Orchestrator/internal/httpapi/schedule.go#L749)
+- **Root Cause**: Several HTTP handler paths iterate `h.repo.Runs()` (full N+1 load including artifacts) instead of targeted `RunSummariesFor` or SQL existence/status queries.
+

@@ -164,6 +164,32 @@
       "symbols": ["observe", "applyObservation", "ReadRunStatus"],
       "status": "INVESTIGATED",
       "milestone": "Phase 2"
+    },
+    {
+      "id": "LF-013",
+      "title": "ResumeInterruptedRuns executes full-history N+1 Runs() scan every 2s",
+      "category": "Database Performance",
+      "priority": "P0",
+      "severity": "High",
+      "confidence": "High",
+      "evidence_classification": "Measured performance bottleneck",
+      "files": ["internal/engine/run_recovery.go", "internal/repo/runs.go"],
+      "symbols": ["ResumeInterruptedRuns", "Runs", "RecoverableRuns"],
+      "status": "RESOLVED",
+      "milestone": "Phase 3B"
+    },
+    {
+      "id": "LF-014",
+      "title": "HTTP catalog/schedule/assistant handlers still invoke full-history Runs()",
+      "category": "Database Performance",
+      "priority": "P1",
+      "severity": "Medium",
+      "confidence": "High",
+      "evidence_classification": "Strong static-analysis finding",
+      "files": ["internal/httpapi/assistant_approval.go", "internal/httpapi/catalog.go", "internal/httpapi/schedule.go"],
+      "symbols": ["Runs"],
+      "status": "DISCOVERED",
+      "milestone": "Phase 4"
     }
   ]
 }

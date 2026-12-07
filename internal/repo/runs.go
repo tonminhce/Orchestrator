@@ -120,6 +120,49 @@ func (r *RunsRepo) Runs() []domain.Run {
 	return out
 }
 
+// RecoverableRuns returns live runs (running or waiting) eligible for
+// scheduler/control recovery without scanning settled historical runs or
+// loading artifact metadata.
+func (r *RunsRepo) RecoverableRuns() []domain.Run {
+	var rows []runRow
+	if err := r.DB.Where("status IN ?", []string{"running", "waiting"}).
+		Where("(kind IS NULL OR kind <> ?)", domain.RunKindWorkspace).
+		Where("(workflow_id IS NULL OR workflow_id <> ?)", domain.FreeCollaborationWorkflowID).
+		Order("created_at DESC").
+		Find(&rows).Error; err != nil {
+		return []domain.Run{}
+	}
+	if len(rows) == 0 {
+		return []domain.Run{}
+	}
+	ids := make([]string, 0, len(rows))
+	out := make([]domain.Run, 0, len(rows))
+	byID := make(map[string]int, len(rows))
+	for _, row := range rows {
+		run := runFromRow(row)
+		run.Nodes = map[string]*domain.NodeRun{}
+		byID[run.ID] = len(out)
+		ids = append(ids, run.ID)
+		out = append(out, run)
+	}
+	for start := 0; start < len(ids); start += 500 {
+		var nodeRows []runNodeRow
+		if err := r.DB.Where("run_id IN ?", ids[start:min(start+500, len(ids))]).Find(&nodeRows).Error; err != nil {
+			return []domain.Run{}
+		}
+		for _, nr := range nodeRows {
+			var node domain.NodeRun
+			if json.Unmarshal(nr.Payload, &node) != nil {
+				continue
+			}
+			if idx, ok := byID[nr.RunID]; ok {
+				out[idx].Nodes[nr.NodeID] = &node
+			}
+		}
+	}
+	return out
+}
+
 // RunSummaries returns list-safe Run data. The database removes large node
 // output and workflow snapshots before transfer instead of loading them just to
 // discard them in the HTTP layer.
