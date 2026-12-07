@@ -15,8 +15,8 @@ ARG TARGETOS
 ARG TARGETARCH
 WORKDIR /src
 # Empty lets build-binaries.sh size parallelism from the builder's CPUs and memory.
-ARG LOOPFORGE_BUILD_JOBS=
-ENV LOOPFORGE_BUILD_JOBS=${LOOPFORGE_BUILD_JOBS}
+ARG ORQESTRA_BUILD_JOBS=
+ENV ORQESTRA_BUILD_JOBS=${ORQESTRA_BUILD_JOBS}
 COPY go.mod go.sum ./
 RUN --mount=type=cache,target=/go/pkg/mod go mod download
 # Ref updates must not invalidate the Go build cache.
@@ -28,12 +28,9 @@ RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache
 COPY --from=chatbot /src/web/native-chat/ web/native-chat/
 RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache/go-build GOOS=${TARGETOS} GOARCH=${TARGETARCH} bash scripts/build-binaries.sh --platform /out
 FROM node:22-bookworm
-ARG CODEBUDDY_PACKAGE=@tencent-ai/codebuddy-code@2.167.0
 RUN --mount=type=cache,target=/root/.npm apt-get update && apt-get install -y --no-install-recommends ca-certificates gh git openssh-client bash curl python3 ripgrep \
  && rm -rf /var/lib/apt/lists/* \
- && npm install -g @openai/codex@0.162.1 @deepseek-ai/dsh@0.2.2-rc.1 @wecom/cli@1.3.4 \
- && wecom-cli --version \
- && if [ -n "$CODEBUDDY_PACKAGE" ]; then npm install -g "$CODEBUDDY_PACKAGE"; fi
+ && npm install -g @openai/codex@0.162.1 @anthropic-ai/claude-code
 # A relocatable Python that sandboxes of images without python3 mount for the
 # native CLI hooks (internal/runtime/toolchain.go). Its terminfo database has
 # names differing only in case, which a case-insensitive data directory (macOS)
@@ -61,19 +58,19 @@ COPY --from=build /out/ /app/bin/
 COPY LICENSE THIRD_PARTY_NOTICES.md /app/
 COPY third_party/go/ /app/third_party/go/
 ENV PATH="/app/bin:${PATH}"
-# An explicit LOOPFORGE_COMMIT wins. Otherwise read HEAD from the build context
-# so `docker build` stamps the same corner label as the release workflow.
-ARG LOOPFORGE_COMMIT=
-ARG LOOPFORGE_RELEASE_VERSION=
-ARG LOOPFORGE_BUILD_DATE=
-ARG LOOPFORGE_BROWSER_RELEASE_IMAGE=
-ENV LOOPFORGE_RELEASE_VERSION=${LOOPFORGE_RELEASE_VERSION} \
-    LOOPFORGE_BUILD_DATE=${LOOPFORGE_BUILD_DATE} \
-    LOOPFORGE_BROWSER_RELEASE_IMAGE=${LOOPFORGE_BROWSER_RELEASE_IMAGE}
+# An explicit ORQESTRA_COMMIT wins. Otherwise read HEAD from the build context
+# so `docker build` stamps the same corner label as the build metadata.
+ARG ORQESTRA_COMMIT=
+ARG ORQESTRA_RELEASE_VERSION=
+ARG ORQESTRA_BUILD_DATE=
+ARG ORQESTRA_BROWSER_RELEASE_IMAGE=
+ENV ORQESTRA_RELEASE_VERSION=${ORQESTRA_RELEASE_VERSION} \
+    ORQESTRA_BUILD_DATE=${ORQESTRA_BUILD_DATE} \
+    ORQESTRA_BROWSER_RELEASE_IMAGE=${ORQESTRA_BROWSER_RELEASE_IMAGE}
 RUN --mount=type=bind,source=.,target=/ctx,ro \
-    sh /ctx/scripts/image-commit.sh /ctx /app/loopforge-commit
+    sh /ctx/scripts/image-commit.sh /ctx /app/orqestra-commit
 # The Compose upgrade checks the target image for support for migration 041.
-LABEL io.loopforge.sandbox-catalog="inline"
-LABEL io.loopforge.browser-image=${LOOPFORGE_BROWSER_RELEASE_IMAGE}
+LABEL io.orqestra.sandbox-catalog="inline"
+LABEL io.orqestra.browser-image=${ORQESTRA_BROWSER_RELEASE_IMAGE}
 EXPOSE 8080
 ENTRYPOINT ["/app/bin/agentflow"]

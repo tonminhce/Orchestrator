@@ -534,7 +534,7 @@ fi
 
 # ---------- 0. 预检本机 CLI ----------
 info "检测本机 Agent CLI..."
-for cli in claude codex codebuddy; do
+for cli in claude codex; do
   if command -v "$cli" >/dev/null 2>&1; then
     info "  发现 $cli: $(command -v "$cli")（$("$cli" --version 2>/dev/null | head -1 || echo 版本未知)）"
   else
@@ -569,7 +569,7 @@ case "$(printf '%s' "${AGENTFLOW_BROWSER:-}" | tr '[:upper:]' '[:lower:]')" in
       # A stalled download must not hang the whole bind; it only costs browser tools.
       install_limit=""
       if command -v timeout >/dev/null 2>&1; then install_limit="timeout 600"; fi
-      PLAYWRIGHT_DOWNLOAD_HOST="${PLAYWRIGHT_DOWNLOAD_HOST:-https://npmmirror.com/mirrors/playwright}" $install_limit npx -y playwright install chromium >/dev/null 2>&1 || true
+      $install_limit npx -y playwright install chromium >/dev/null 2>&1 || true
       if CHROMIUM_PATH="$(find_chromium)"; then
         info "  已安装 Chromium: ${CHROMIUM_PATH}"
       else

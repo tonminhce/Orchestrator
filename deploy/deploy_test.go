@@ -14,7 +14,7 @@ import (
 func TestBindCLIServiceStartsUserBusWhenSessionMissing(t *testing.T) {
 	home := t.TempDir()
 	binDir := filepath.Join(home, "bin")
-	workspace := filepath.Join(home, `LoopForge Data %i $CACHE "one"\repo`)
+	workspace := filepath.Join(home, `Orqestra Data %i $CACHE "one"\repo`)
 	runner := filepath.Join(home, "runner-source")
 	if err := os.WriteFile(runner, []byte("runner"), 0o755); err != nil {
 		t.Fatal(err)
@@ -115,7 +115,7 @@ exit 0
 	if err != nil || !strings.Contains(string(unit), "Restart=always") {
 		t.Fatalf("user unit missing: %q %v", unit, err)
 	}
-	if want := `"--workspace" "` + home + `/LoopForge Data %%i $$CACHE \"one\"\\repo"`; !strings.Contains(string(unit), want) {
+	if want := `"--workspace" "` + home + `/Orqestra Data %%i $$CACHE \"one\"\\repo"`; !strings.Contains(string(unit), want) {
 		t.Fatalf("user unit changed the workspace argument: %s", unit)
 	}
 	info, err := os.Stat(workspace)

@@ -1,30 +1,25 @@
 #!/usr/bin/env bash
-# Start LoopForge from the published GHCR image pinned in compose.yaml
-# (default), or build this checkout for development.
+# Start Orqestra from a local source build by default (compose.dev.yaml), or
+# from an explicit container image set via ORQESTRA_IMAGE.
 #
 # Usage:
-#   ./start.sh            install/start in the background (same as -d)
-#   ./start.sh -d         install/start in the background
+#   ./start.sh            build and start in the background (same as -d)
+#   ./start.sh -d         build and start in the background
 #   ./start.sh logs       follow platform logs
 #   ./start.sh stop [service]
 #                         stop containers and keep their data
 #   ./start.sh down       remove containers, keep data volumes
 #   ./start.sh restart    restart the platform container
-#   ./start.sh pull       refresh images and recreate changed containers
+#   ./start.sh pull       refresh images (or rebuild local source) and recreate changed containers
 #                         migrate a legacy sandbox catalog before startup
 #   ./start.sh migrate-sandboxes
 #                         apply migration 041 while the platform is stopped
 #   ./start.sh dev        build this checkout (compose.dev.yaml) and start it
-#   ./start.sh release    switch a source-built installation back to GHCR
+#   ./start.sh release    switch a source-built installation to a configured ORQESTRA_IMAGE
 #   ./start.sh export-images <archive.tar>
 #                         save the release images for the current architecture
 #   ./start.sh load-images <archive.tar>
 #                         load the saved images on an offline host
-#   ./start.sh            time ghcr.io and ghcr.nju.edu.cn, then pull the faster one
-#   MIRROR=ghcr.io ./start.sh
-#                         pull ghcr.io directly
-#   MIRROR=ghcr.nju.edu.cn ./start.sh
-#                         pull ghcr.io images from that host and tag them back
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")"
 source scripts/docker-access.sh
@@ -46,7 +41,7 @@ lock_compose_upgrade() {
 }
 
 sandbox_mysql() {
-  compose exec -T mysql sh -c 'MYSQL_PWD="$MYSQL_PASSWORD" exec mysql --batch --skip-column-names -u loopforge loopforge'
+  compose exec -T mysql sh -c 'MYSQL_PWD="$MYSQL_PASSWORD" exec mysql --batch --skip-column-names -u orqestra orqestra'
 }
 
 apply_sandbox_migration() {
@@ -64,7 +59,7 @@ apply_sandbox_migration() {
 upgrade_sandbox_catalog() {
   local image sandbox_catalog legacy_tables backup_dir backup
   image="$(compose config --format json platform | python3 -c 'import json, sys; print(json.load(sys.stdin)["services"]["platform"]["image"])')"
-  sandbox_catalog="$(docker_access image inspect --format '{{index .Config.Labels "io.loopforge.sandbox-catalog"}}' "$image")"
+  sandbox_catalog="$(docker_access image inspect --format '{{index .Config.Labels "io.orqestra.sandbox-catalog"}}' "$image")"
   [[ "$sandbox_catalog" == inline ]] || return 0
 
   # Start MySQL by itself if the installation is stopped. Keep a running
@@ -83,13 +78,13 @@ SQL
   esac
 
   compose stop platform
-  backup_dir="$(mktemp -d .local/loopforge-before-041.XXXXXX)"
-  backup="$backup_dir/loopforge.sql"
+  backup_dir="$(mktemp -d .local/orqestra-before-041.XXXXXX)"
+  backup="$backup_dir/orqestra.sql"
   if ! (
     umask 077
     compose exec -T mysql sh -c '
       MYSQL_PWD="$MYSQL_PASSWORD" exec mysqldump --single-transaction --quick \
-        --no-tablespaces --set-gtid-purged=OFF --hex-blob -u loopforge loopforge
+        --no-tablespaces --set-gtid-purged=OFF --hex-blob -u orqestra orqestra
     ' > "$backup.partial"
   ); then
     rm -f -- "$backup.partial"
@@ -105,27 +100,37 @@ cmd="${1:--d}"
 shift || true
 case "$cmd" in
   up|-d|detach) bash scripts/install.sh ;;
-  dev) LOOPFORGE_BUILD_FROM_SOURCE=1 bash scripts/install.sh ;;
+  dev) ORQESTRA_BUILD_FROM_SOURCE=1 bash scripts/install.sh ;;
   release)
     [[ -f .env ]] && python3 - <<'PY'
 import pathlib,re
 p=pathlib.Path('.env')
 p.write_text(re.sub(r'(?m)^COMPOSE_FILE=.*\n?','',p.read_text()))
 PY
-    COMPOSE_FILE=compose.yaml bash scripts/install.sh
+    if [[ -z "${ORQESTRA_IMAGE:-}" ]] && [[ ! -f .env || -z "$(grep -E '^[[:space:]]*(export[[:space:]]+)?ORQESTRA_IMAGE=' .env | tail -n 1 | cut -d= -f2- | tr -d "[:space:]'\"")" ]]; then
+      docker_access_fail 'Set ORQESTRA_IMAGE before switching from a local source build with ./start.sh release.'
+    fi
+    ORQESTRA_BUILD_FROM_SOURCE=0 bash scripts/install.sh
     ;;
   pull)
-    # Docker is selected before the speed test: a faster Nanjing mirror pulls
-    # immediately, and the direct ghcr.io path needs it too.
     [[ -f .env ]] || docker_access_fail 'Not installed yet. Run ./start.sh first.'
     select_docker_access || docker_access_fail 'Docker is not running, or this user cannot access it.'
     lock_compose_upgrade
     bash scripts/configure.sh --project-credential-key
     preserve_workspace_hostname
+    set -a; source .env; set +a
     # An exported empty value would override the configured key in Compose.
     [[ -n "${AGENTFLOW_PROJECT_CREDENTIAL_KEY:-}" ]] || unset AGENTFLOW_PROJECT_CREDENTIAL_KEY
     if offline_install_enabled; then
       require_offline_images
+    elif [[ "${COMPOSE_FILE:-}" == 'compose.yaml:compose.dev.yaml' || -z "${ORQESTRA_IMAGE:-}" ]]; then
+      compose pull --policy always mysql
+      if [[ -z "${ORQESTRA_COMMIT:-}" ]]; then
+        ORQESTRA_COMMIT="$(git rev-parse HEAD 2>/dev/null || true)"
+        export ORQESTRA_COMMIT
+      fi
+      compose build platform
+      pull_release_browser_image always
     else
       if mirror_published_ghcr always; then
         compose pull --policy always mysql
@@ -135,7 +140,7 @@ PY
       pull_release_browser_image always
     fi
     upgrade_sandbox_catalog
-    # Use the images just pulled and inspected, including for mutable tags.
+    # Use the images just pulled/built and inspected, including for mutable tags.
     compose up -d --no-build --wait --wait-timeout 180 --pull never
     # A newer image may read generated columns the old volume never got.
     bash scripts/install-schema-extensions.sh
@@ -165,8 +170,7 @@ PY
     ;;
   restart) compose restart platform ;;
   build)
-    echo 'The default start uses the published GHCR image (no local build).' >&2
-    echo 'For a source build: ./start.sh dev' >&2
+    echo 'Use ./start.sh (or ./start.sh dev) to build and start Orqestra from source.' >&2
     exit 1
     ;;
   *)

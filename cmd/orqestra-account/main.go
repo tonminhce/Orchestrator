@@ -1,10 +1,10 @@
-// loopforge-account explicitly provisions a local account. It never runs on
+// orqestra-account explicitly provisions a local account. It never runs on
 // service startup. Read the password from stdin so it does not enter argv.
 //
-// -disable and -enable 停用 / 启用 an existing account instead, with the same
-// effect as 平台管理 → 成员账号: a disabled account cannot sign in and its
-// sessions and API tokens stop working at once; no data is removed. They read
-// no password.
+// -disable and -enable disable / enable an existing account instead, with the
+// same effect as Platform Admin -> Accounts: a disabled account cannot sign in
+// and its sessions and API tokens stop working at once; no data is removed.
+// They read no password.
 package main
 
 import (
@@ -21,8 +21,8 @@ import (
 func main() {
 	login := flag.String("user", "", "account login")
 	admin := flag.Bool("admin", false, "grant platform administration")
-	disable := flag.Bool("disable", false, "停用 the existing account: it can no longer sign in and its sessions end")
-	enable := flag.Bool("enable", false, "启用 a disabled account again")
+	disable := flag.Bool("disable", false, "disable the existing account: it can no longer sign in and its sessions end")
+	enable := flag.Bool("enable", false, "enable a disabled account again")
 	flag.Parse()
 	if *login == "" || len(*login) > 64 || strings.ContainsAny(*login, " \t\r\n") {
 		log.Fatal("a login of 1–64 characters without spaces is required")
@@ -74,13 +74,13 @@ func main() {
 	fmt.Printf("Account %s is ready.\n", *login)
 }
 
-// setDisabled 停用 or 启用 an existing account; it never creates one.
+// setDisabled disables or enables an existing account; it never creates one.
 func setDisabled(s *repo.Store, login string, disabled bool) (string, error) {
 	u, ok := s.UserByLoginName(login)
 	if !ok {
 		return "", fmt.Errorf("account %s does not exist", login)
 	}
-	u, err := s.SetUserDisabled(u.ID, disabled, "loopforge-account")
+	u, err := s.SetUserDisabled(u.ID, disabled, "orqestra-account")
 	if err != nil {
 		return "", err
 	}

@@ -3,10 +3,10 @@
 # its own data directories, database, and credentials.
 
 offline_install_enabled() (
-  if [[ -z "${LOOPFORGE_OFFLINE:-}" && -r .env ]]; then
+  if [[ -z "${ORQESTRA_OFFLINE:-}" && -r .env ]]; then
     source .env
   fi
-  [[ "${LOOPFORGE_OFFLINE:-}" == 1 ]]
+  [[ "${ORQESTRA_OFFLINE:-}" == 1 ]]
 )
 
 offline_compose_images() {
@@ -32,7 +32,7 @@ print((env.get("AGENTFLOW_BROWSER_IMAGE") or "").strip())
     printf '%s\n' "${browser#*$'\n'}"
     return 0
   fi
-  docker_access image inspect --format '{{with index .Config.Labels "io.loopforge.browser-image"}}{{.}}{{end}}' "$platform_image"
+  docker_access image inspect --format '{{with index .Config.Labels "io.orqestra.browser-image"}}{{.}}{{end}}' "$platform_image"
 }
 
 require_offline_images() {

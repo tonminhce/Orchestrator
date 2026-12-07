@@ -1,4 +1,4 @@
-LoopForge Go dependency license bundle
+Orqestra Go dependency license bundle
 Generated from go.mod; retain with binary distributions.
 
 ==============================================================================
