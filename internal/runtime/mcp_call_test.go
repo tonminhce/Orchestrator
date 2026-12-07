@@ -19,6 +19,7 @@ func TestMain(m *testing.M) {
 	if RunMCPCallCLI(os.Args[1:]) || RunGitHelperCLI(os.Args[1:]) {
 		return
 	}
+	_ = os.Setenv("GIT_TERMINAL_PROMPT", "0")
 	os.Exit(m.Run())
 }
 

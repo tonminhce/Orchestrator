@@ -19,7 +19,12 @@ import (
 )
 
 func TestSDNotifySendsReadyAndMainPID(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "notify.sock")
+	sockDir, err := os.MkdirTemp("/tmp", "af-sdn-*")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.RemoveAll(sockDir) })
+	path := filepath.Join(sockDir, "notify.sock")
 	conn, err := net.ListenUnixgram("unixgram", &net.UnixAddr{Name: path, Net: "unixgram"})
 	if err != nil {
 		t.Fatal(err)

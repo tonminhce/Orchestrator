@@ -8,6 +8,7 @@ import (
 	"net/http/httptest"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -106,41 +107,52 @@ func TestIssueClarifySSEReplayAfterAttach(t *testing.T) {
 		raw, _ := json.Marshal(parsed)
 		return parsed, string(raw), map[string]any{"analyzed": false}, nil
 	})
-	t.Cleanup(func() {
-		setClarifyExecForTest(nil)
-		select {
-		case <-release:
-		default:
-			close(release)
-		}
-	})
+	t.Cleanup(func() { setClarifyExecForTest(nil) })
 
 	s, h := clarifyTestServer(t)
 	if err := s.PutIssue(domain.Issue{ID: "iss-clarify-sse", ProjectID: "platform", Title: "SSE", Kind: "requirement", Status: "backlog"}); err != nil {
 		t.Fatal(err)
 	}
+	startCtx, cancelStart := context.WithCancel(context.Background())
+	attachCtx, cancelAttach := context.WithCancel(context.Background())
+	var releaseOnce sync.Once
+	var wg sync.WaitGroup
+	t.Cleanup(func() {
+		cancelAttach()
+		cancelStart()
+		releaseOnce.Do(func() { close(release) })
+		wg.Wait()
+	})
 	startBody, _ := json.Marshal(map[string]any{"message": domain.ClarificationKickoff})
-	startReq := httptest.NewRequest(http.MethodPost, "/api/issues/iss-clarify-sse/chat-clarify", bytes.NewReader(startBody))
+	startReq := httptest.NewRequest(http.MethodPost, "/api/issues/iss-clarify-sse/chat-clarify", bytes.NewReader(startBody)).WithContext(startCtx)
 	startReq.Header.Set("Content-Type", "application/json")
 	startRec := httptest.NewRecorder()
-	go h.ServeHTTP(startRec, startReq)
+	wg.Add(1)
+	go func() {
+		defer wg.Done()
+		h.ServeHTTP(startRec, startReq)
+	}()
 	select {
 	case <-started:
 	case <-time.After(2 * time.Second):
 		t.Fatal("job did not start")
 	}
-	attach := httptest.NewRequest(http.MethodGet, "/api/issues/iss-clarify-sse/chat-clarify", nil)
+	attach := httptest.NewRequest(http.MethodGet, "/api/issues/iss-clarify-sse/chat-clarify", nil).WithContext(attachCtx)
 	attach.Header.Set("Accept", "text/event-stream")
 	attachRec := newFlushRecorder()
-	go h.ServeHTTP(attachRec, attach)
+	wg.Add(1)
+	go func() {
+		defer wg.Done()
+		h.ServeHTTP(attachRec, attach)
+	}()
 	deadline := time.Now().Add(2 * time.Second)
 	for time.Now().Before(deadline) {
-		if strings.Contains(attachRec.Body.String(), "replay-me") {
+		if strings.Contains(attachRec.BodyString(), "replay-me") {
 			return
 		}
 		time.Sleep(20 * time.Millisecond)
 	}
-	t.Fatalf("SSE attach did not replay thought: %s", attachRec.Body.String())
+	t.Fatalf("SSE attach did not replay thought: %s", attachRec.BodyString())
 }
 
 func TestIssueClarifySanitizesJSONDumpOptions(t *testing.T) {
@@ -225,13 +237,50 @@ func clarifyTestServer(t *testing.T) (*repo.Store, http.Handler) {
 	return s, h
 }
 
-type flushRecorder struct{ *httptest.ResponseRecorder }
-
-func newFlushRecorder() *flushRecorder {
-	return &flushRecorder{ResponseRecorder: httptest.NewRecorder()}
+type flushRecorder struct {
+	mu  sync.Mutex
+	rec *httptest.ResponseRecorder
 }
 
-func (f *flushRecorder) Flush() {}
+func newFlushRecorder() *flushRecorder {
+	return &flushRecorder{rec: httptest.NewRecorder()}
+}
+
+func (f *flushRecorder) Header() http.Header {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return f.rec.Header()
+}
+
+func (f *flushRecorder) Write(p []byte) (int, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return f.rec.Write(p)
+}
+
+func (f *flushRecorder) WriteString(s string) (int, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return f.rec.WriteString(s)
+}
+
+func (f *flushRecorder) WriteHeader(code int) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.rec.WriteHeader(code)
+}
+
+func (f *flushRecorder) Flush() {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.rec.Flush()
+}
+
+func (f *flushRecorder) BodyString() string {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return f.rec.Body.String()
+}
 
 func TestPersistClarifyEmptyQuestionsRejected(t *testing.T) {
 	s, err := repo.OpenTest()
@@ -466,15 +515,26 @@ func TestComposerClarifyContinuesAfterClientDisconnect(t *testing.T) {
 	t.Cleanup(func() { setClarifyExecForTest(nil) })
 
 	_, h := clarifyTestServer(t)
+	var releaseOnce sync.Once
+	var wg sync.WaitGroup
+	attachCtx, cancelAttach := context.WithCancel(context.Background())
 	body, _ := json.Marshal(map[string]any{"projectId": "platform", "message": "加个徽章", "jobId": "composer-test-1"})
 	ctx, cancel := context.WithCancel(context.Background())
+	t.Cleanup(func() {
+		cancelAttach()
+		cancel()
+		releaseOnce.Do(func() { close(release) })
+		wg.Wait()
+	})
 	req := httptest.NewRequest(http.MethodPost, "/api/chat-clarify", bytes.NewReader(body))
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Accept", "text/event-stream")
 	req = req.WithContext(ctx)
 	rec := newFlushRecorder()
 	done := make(chan struct{})
+	wg.Add(1)
 	go func() {
+		defer wg.Done()
 		h.ServeHTTP(rec, req)
 		close(done)
 	}()
@@ -489,20 +549,24 @@ func TestComposerClarifyContinuesAfterClientDisconnect(t *testing.T) {
 	case <-time.After(2 * time.Second):
 		t.Fatal("handler did not return after client disconnect")
 	}
-	close(release)
-	attach := httptest.NewRequest(http.MethodGet, "/api/chat-clarify?jobId=composer-test-1", nil)
+	releaseOnce.Do(func() { close(release) })
+	attach := httptest.NewRequest(http.MethodGet, "/api/chat-clarify?jobId=composer-test-1", nil).WithContext(attachCtx)
 	attach.Header.Set("Accept", "text/event-stream")
 	attachRec := newFlushRecorder()
-	go h.ServeHTTP(attachRec, attach)
+	wg.Add(1)
+	go func() {
+		defer wg.Done()
+		h.ServeHTTP(attachRec, attach)
+	}()
 	deadline := time.Now().Add(2 * time.Second)
 	for time.Now().Before(deadline) {
-		body := attachRec.Body.String()
+		body := attachRec.BodyString()
 		if strings.Contains(body, "请补充验收标准") && strings.Contains(body, `"jobId":"composer-test-1"`) && strings.Contains(body, `"startedAt":"`) {
 			return
 		}
 		time.Sleep(20 * time.Millisecond)
 	}
-	t.Fatalf("composer attach did not replay done: %s", attachRec.Body.String())
+	t.Fatalf("composer attach did not replay done: %s", attachRec.BodyString())
 }
 
 func TestComposerClarifySSEReplayAfterAttach(t *testing.T) {
@@ -516,37 +580,48 @@ func TestComposerClarifySSEReplayAfterAttach(t *testing.T) {
 		raw, _ := json.Marshal(parsed)
 		return parsed, string(raw), map[string]any{"analyzed": false}, nil
 	})
-	t.Cleanup(func() {
-		setClarifyExecForTest(nil)
-		select {
-		case <-release:
-		default:
-			close(release)
-		}
-	})
+	t.Cleanup(func() { setClarifyExecForTest(nil) })
 
 	_, h := clarifyTestServer(t)
+	startCtx, cancelStart := context.WithCancel(context.Background())
+	attachCtx, cancelAttach := context.WithCancel(context.Background())
+	var releaseOnce sync.Once
+	var wg sync.WaitGroup
+	t.Cleanup(func() {
+		cancelAttach()
+		cancelStart()
+		releaseOnce.Do(func() { close(release) })
+		wg.Wait()
+	})
 	startBody, _ := json.Marshal(map[string]any{"projectId": "platform", "message": "加徽章", "jobId": "composer-sse-1"})
-	startReq := httptest.NewRequest(http.MethodPost, "/api/chat-clarify", bytes.NewReader(startBody))
+	startReq := httptest.NewRequest(http.MethodPost, "/api/chat-clarify", bytes.NewReader(startBody)).WithContext(startCtx)
 	startReq.Header.Set("Content-Type", "application/json")
 	startReq.Header.Set("Accept", "text/event-stream")
 	startRec := newFlushRecorder()
-	go h.ServeHTTP(startRec, startReq)
+	wg.Add(1)
+	go func() {
+		defer wg.Done()
+		h.ServeHTTP(startRec, startReq)
+	}()
 	select {
 	case <-started:
 	case <-time.After(2 * time.Second):
 		t.Fatal("composer job did not start")
 	}
-	attach := httptest.NewRequest(http.MethodGet, "/api/chat-clarify?jobId=composer-sse-1", nil)
+	attach := httptest.NewRequest(http.MethodGet, "/api/chat-clarify?jobId=composer-sse-1", nil).WithContext(attachCtx)
 	attach.Header.Set("Accept", "text/event-stream")
 	attachRec := newFlushRecorder()
-	go h.ServeHTTP(attachRec, attach)
+	wg.Add(1)
+	go func() {
+		defer wg.Done()
+		h.ServeHTTP(attachRec, attach)
+	}()
 	deadline := time.Now().Add(2 * time.Second)
 	for time.Now().Before(deadline) {
-		if strings.Contains(attachRec.Body.String(), "composer-replay-me") {
+		if strings.Contains(attachRec.BodyString(), "composer-replay-me") {
 			return
 		}
 		time.Sleep(20 * time.Millisecond)
 	}
-	t.Fatalf("composer SSE attach did not replay thought: %s", attachRec.Body.String())
+	t.Fatalf("composer SSE attach did not replay thought: %s", attachRec.BodyString())
 }

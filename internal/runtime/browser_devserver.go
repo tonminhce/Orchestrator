@@ -255,6 +255,24 @@ func dialDockerPort(ctx context.Context, container string, port int) (net.Conn, 
 	return dialExecPort(ctx, "docker", "exec", "-i", container, "node", "-e", devServerPipeScript, strconv.Itoa(port))
 }
 
+// syncBuffer is a mutex-guarded bytes.Buffer for child process stderr capture.
+type syncBuffer struct {
+	mu  sync.Mutex
+	buf bytes.Buffer
+}
+
+func (b *syncBuffer) Write(p []byte) (int, error) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return b.buf.Write(p)
+}
+
+func (b *syncBuffer) String() string {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return b.buf.String()
+}
+
 // dialExecPort runs a command that relays its stdio to a TCP port.
 func dialExecPort(ctx context.Context, name string, args ...string) (net.Conn, error) {
 	cmd := exec.Command(name, args...)
@@ -266,12 +284,12 @@ func dialExecPort(ctx context.Context, name string, args ...string) (net.Conn, e
 	if err != nil {
 		return nil, err
 	}
-	var stderr bytes.Buffer
+	var stderr syncBuffer
 	cmd.Stderr = &stderr
 	if err := cmd.Start(); err != nil {
 		return nil, err
 	}
-	conn := &execConn{cmd: cmd, stdin: stdin, stdout: stdout}
+	conn := &execConn{cmd: cmd, stdin: stdin, stdout: stdout, done: make(chan struct{})}
 	ready := make(chan error, 1)
 	go func() {
 		var b [1]byte
@@ -285,6 +303,10 @@ func dialExecPort(ctx context.Context, name string, args ...string) (net.Conn, e
 	case err := <-ready:
 		if err != nil {
 			_ = conn.Close()
+			select {
+			case <-conn.done:
+			case <-time.After(2 * time.Second):
+			}
 			if msg := strings.TrimSpace(stderr.String()); msg != "" {
 				return nil, errors.New(msg)
 			}
@@ -305,6 +327,7 @@ type execConn struct {
 	cmd    *exec.Cmd
 	stdin  io.WriteCloser
 	stdout io.ReadCloser
+	done   chan struct{}
 	once   sync.Once
 }
 
@@ -316,7 +339,12 @@ func (c *execConn) Close() error {
 		if c.cmd.Process != nil {
 			_ = c.cmd.Process.Kill()
 		}
-		go func() { _ = c.cmd.Wait() }()
+		go func() {
+			_ = c.cmd.Wait()
+			if c.done != nil {
+				close(c.done)
+			}
+		}()
 	})
 	return nil
 }
