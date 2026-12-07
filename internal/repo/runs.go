@@ -1,6 +1,7 @@
 package repo
 
 import (
+	"bytes"
 	"context"
 	"crypto/sha256"
 	"database/sql"
@@ -20,6 +21,7 @@ import (
 
 	"github.com/go-sql-driver/mysql"
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
 
 // ---------- Run header mapping ----------
@@ -1300,17 +1302,29 @@ func (r *RunsRepo) writeRunOnce(run domain.Run, lockKey string, expectedRevision
 
 func (r *RunsRepo) persistRun(tx *gorm.DB, run domain.Run, current runRow) error {
 	var cur struct {
-		logs      int64
-		telemetry int64
-		events    int64
+		Logs      int64 `gorm:"column:logs"`
+		Telemetry int64 `gorm:"column:telemetry"`
+		Events    int64 `gorm:"column:events"`
 	}
 	if current.ID != "" {
-		if err := tx.Raw(`SELECT
-		COALESCE((SELECT MAX(seq) FROM run_logs WHERE run_id=?), 0) AS logs,
-		COALESCE((SELECT MAX(seq) FROM run_telemetry WHERE run_id=?), 0) AS telemetry,
-		COALESCE((SELECT MAX(seq) FROM run_events WHERE run_id=?), -1) + 1 AS events`,
-			run.ID, run.ID, run.ID).Scan(&cur).Error; err != nil {
-			return err
+		var cols []string
+		var args []any
+		if len(run.Logs) > 0 {
+			cols = append(cols, "COALESCE((SELECT MAX(seq) FROM run_logs WHERE run_id=?), 0) AS logs")
+			args = append(args, run.ID)
+		}
+		if len(run.Telemetry) > 0 {
+			cols = append(cols, "COALESCE((SELECT MAX(seq) FROM run_telemetry WHERE run_id=?), 0) AS telemetry")
+			args = append(args, run.ID)
+		}
+		if len(run.Events) > 0 {
+			cols = append(cols, "COALESCE((SELECT MAX(seq) FROM run_events WHERE run_id=?), -1) + 1 AS events")
+			args = append(args, run.ID)
+		}
+		if len(cols) > 0 {
+			if err := tx.Raw("SELECT "+strings.Join(cols, ", "), args...).Scan(&cur).Error; err != nil {
+				return err
+			}
 		}
 	}
 	// On conflict only the run header is refreshed. Lease fields
@@ -1324,29 +1338,45 @@ func (r *RunsRepo) persistRun(tx *gorm.DB, run domain.Run, current runRow) error
 	if current.ID == "" {
 		err = tx.Table("runs").Create(runRowValues(run)).Error
 	} else {
-		err = upsertColumns(tx, "runs", runRowValues(run), []string{
-			"kind", "workflow_id", "status", "revision", "input", "human_context", "sandbox_id", "repository", "repositories", "snapshot",
-			"execution_context", "usage_json", "tool_calls", "telemetry_sequence",
-			"log_sequence", "workspace_cleaned_at", "updated_at", "admission_state", "queue_entered_at", "quota_project_id", "quota_parent_run_id", "quota_exempt", "quota_bucket",
-		})
+		err = tx.Model(&runRow{}).Where("id = ?", run.ID).Updates(runHeaderDiffUpdates(run, current)).Error
 	}
 	if err != nil {
 		return fmt.Errorf("write run %s: %w", run.ID, err)
 	}
-	// Nodes: upsert every node of the run.
-	for id, node := range run.Nodes {
-		if node == nil {
-			continue
+	// Nodes: diff against stored rows on existing runs so unchanged nodes with
+	// large outputs are not re-serialized and re-upserted on every tick.
+	if len(run.Nodes) > 0 {
+		var existingNodes map[string]runNodeRow
+		if current.ID != "" {
+			var stored []runNodeRow
+			if err := tx.Select("node_id", "status", "attempt", "payload").Where("run_id = ?", run.ID).Find(&stored).Error; err != nil {
+				return err
+			}
+			existingNodes = make(map[string]runNodeRow, len(stored))
+			for _, row := range stored {
+				existingNodes[row.NodeID] = row
+			}
 		}
-		if err := upsert(tx, "run_nodes", map[string]any{
-			"run_id": run.ID, "node_id": id, "status": node.Status, "attempt": node.Attempt, "payload": mustJSON(node),
-		}); err != nil {
-			return err
+		for id, node := range run.Nodes {
+			if node == nil {
+				continue
+			}
+			payload := mustJSON(node)
+			if existingNodes != nil {
+				if old, ok := existingNodes[id]; ok && old.Status == node.Status && old.Attempt == node.Attempt && bytes.Equal(old.Payload, payload) {
+					continue
+				}
+			}
+			if err := upsert(tx, "run_nodes", map[string]any{
+				"run_id": run.ID, "node_id": id, "status": node.Status, "attempt": node.Attempt, "payload": payload,
+			}); err != nil {
+				return err
+			}
 		}
 	}
 	// Events: append-only by index.
-	if int64(len(run.Events)) > cur.events {
-		for i := cur.events; i < int64(len(run.Events)); i++ {
+	if int64(len(run.Events)) > cur.Events {
+		for i := cur.Events; i < int64(len(run.Events)); i++ {
 			ev := run.Events[i]
 			if err := r.notifications.enqueueRunNotifications(tx, run, ev, i); err != nil {
 				return err
@@ -1364,27 +1394,119 @@ func (r *RunsRepo) persistRun(tx *gorm.DB, run domain.Run, current runRow) error
 			return err
 		}
 	}
-	for _, ev := range run.Telemetry {
-		if ev.Sequence == 0 || ev.Sequence <= cur.telemetry {
-			continue
+	if len(run.Telemetry) > 0 {
+		telRows := make([]runTelemetryRow, 0, len(run.Telemetry))
+		for _, ev := range run.Telemetry {
+			if ev.Sequence == 0 || ev.Sequence <= cur.Telemetry {
+				continue
+			}
+			telRows = append(telRows, runTelemetryRow{
+				RunID:   run.ID,
+				Seq:     ev.Sequence,
+				Payload: mustJSON(ev),
+			})
 		}
-		if err := upsert(tx, "run_telemetry", map[string]any{
-			"run_id": run.ID, "seq": ev.Sequence, "payload": mustJSON(ev),
-		}); err != nil {
-			return err
+		if len(telRows) > 0 {
+			if err := tx.Clauses(clause.OnConflict{DoUpdates: clause.AssignmentColumns([]string{"payload"})}).CreateInBatches(telRows, 100).Error; err != nil {
+				return fmt.Errorf("run_telemetry write: %w", err)
+			}
 		}
 	}
-	for _, rec := range run.Logs {
-		if rec.Sequence == 0 || rec.Sequence <= cur.logs {
-			continue
+	if len(run.Logs) > 0 {
+		logRows := make([]runLogRow, 0, len(run.Logs))
+		for _, rec := range run.Logs {
+			if rec.Sequence == 0 || rec.Sequence <= cur.Logs {
+				continue
+			}
+			logRows = append(logRows, runLogRow{
+				RunID:   run.ID,
+				Seq:     rec.Sequence,
+				Payload: mustJSON(rec),
+			})
 		}
-		if err := upsert(tx, "run_logs", map[string]any{
-			"run_id": run.ID, "seq": rec.Sequence, "payload": mustJSON(rec),
-		}); err != nil {
-			return err
+		if len(logRows) > 0 {
+			if err := tx.Clauses(clause.OnConflict{DoUpdates: clause.AssignmentColumns([]string{"payload"})}).CreateInBatches(logRows, 100).Error; err != nil {
+				return fmt.Errorf("run_logs write: %w", err)
+			}
 		}
 	}
 	return writeRunArtifacts(tx, run)
+}
+
+func runHeaderDiffUpdates(run domain.Run, current runRow) map[string]any {
+	updates := map[string]any{
+		"status":             run.Status,
+		"revision":           run.Revision,
+		"tool_calls":         run.ToolCalls,
+		"telemetry_sequence": run.TelemetrySequence,
+		"log_sequence":       run.LogSequence,
+		"updated_at":         timePtr(run.UpdatedAt),
+		"admission_state":    run.AdmissionState,
+		"sandbox_id":         run.SandboxID,
+	}
+	if run.Kind != current.Kind {
+		updates["kind"] = run.Kind
+	}
+	if run.WorkflowID != current.WorkflowID {
+		updates["workflow_id"] = run.WorkflowID
+	}
+	if run.Input != current.Input {
+		updates["input"] = run.Input
+	}
+	if run.HumanContext != current.HumanContext {
+		updates["human_context"] = run.HumanContext
+	}
+	if repoBytes := jsonBytes(run.Repository); !bytes.Equal(repoBytes, current.Repository) {
+		updates["repository"] = repoBytes
+	}
+	if len(run.Repositories) == 0 {
+		if len(current.Repositories) > 0 {
+			updates["repositories"] = nil
+		}
+	} else if reposBytes := jsonBytes(run.Repositories); !bytes.Equal(reposBytes, current.Repositories) {
+		updates["repositories"] = reposBytes
+	}
+	if snapBytes := jsonBytes(run.WorkflowSnapshot); !bytes.Equal(snapBytes, current.Snapshot) {
+		updates["snapshot"] = snapBytes
+	}
+	if ecBytes := jsonBytes(run.ExecutionContext); !bytes.Equal(ecBytes, current.ExecutionContext) {
+		updates["execution_context"] = ecBytes
+	}
+	if usageBytes := jsonBytes(run.Usage); !bytes.Equal(usageBytes, current.UsageJSON) {
+		updates["usage_json"] = usageBytes
+	}
+	if !timePtrEqual(current.WorkspaceCleaned, run.WorkspaceCleanedAt) {
+		updates["workspace_cleaned_at"] = timePtr(run.WorkspaceCleanedAt)
+	}
+	if !timePtrEqual(current.QueueEntered, run.QueueEnteredAt) {
+		updates["queue_entered_at"] = timePtr(run.QueueEnteredAt)
+	}
+	quotaProject := strings.TrimSpace(run.ExecutionContext.ProjectID)
+	if current.QuotaProjectID == nil || *current.QuotaProjectID != quotaProject {
+		updates["quota_project_id"] = quotaProject
+	}
+	quotaParent := strings.TrimSpace(run.ExecutionContext.ParentRunID)
+	if current.QuotaParentRunID == nil || *current.QuotaParentRunID != quotaParent {
+		updates["quota_parent_run_id"] = quotaParent
+	}
+	if current.QuotaExempt == nil || *current.QuotaExempt != run.ConcurrencyExempt {
+		updates["quota_exempt"] = run.ConcurrencyExempt
+	}
+	quotaBucket := runAdmissionBucketKey(run)
+	if current.QuotaBucket == nil || *current.QuotaBucket != quotaBucket {
+		updates["quota_bucket"] = quotaBucket
+	}
+	return updates
+}
+
+func timePtrEqual(stored *time.Time, next time.Time) bool {
+	if stored == nil {
+		return next.IsZero()
+	}
+	if next.IsZero() {
+		return false
+	}
+	return stored.UTC().Equal(next.UTC())
 }
 
 func writeRunArtifacts(tx *gorm.DB, run domain.Run) error {
