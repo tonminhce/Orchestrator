@@ -28,6 +28,9 @@
   - Implemented, verified (`-race` + benchmark), reviewed (`APPROVED`), committed, and pushed Phase 4B:
     - **LF-015** (`ada83dd4`): Replaced flat `obsPending` slice with per-run `map[string][]pendingObservation`, switched single-run flush callers to `flushRunObservations(runID)`, and added bounded 4-worker parallel flushing in `flushAllObservations()`.
   - Implemented, verified (`-race`), reviewed (`APPROVED`), committed, and pushed Phase 4C:
-    - **LF-006**: Encapsulated environment registry lifecycle (`RunEnvironmentLifecycle`, `getRunEnvironment`/`putRunEnvironment`/`hasRunEnvironment`/`takeRunEnvironment`/`activeRunEnvironmentIDs`) and removed global `runEnvMu` hold from `acquireConversationEnvironment`.
+    - **LF-006** (`1b439717`): Encapsulated environment registry lifecycle (`RunEnvironmentLifecycle`, `getRunEnvironment`/`putRunEnvironment`/`hasRunEnvironment`/`takeRunEnvironment`/`activeRunEnvironmentIDs`) and removed global `runEnvMu` hold from `acquireConversationEnvironment`.
+  - Implemented, verified (`-race` + benchmarks), reviewed (`APPROVED`), and finalized Phase 4D:
+    - Added Direction 7.8 synthetic capacity test & benchmarks (`internal/engine/capacity_benchmark_test.go`): 500 subscribers / 100 runs -> `1` hub goroutine delta, `2` idle polls/1.1s, `0` child reads, `51.5us` fan-out (`0` allocs).
+    - Ran full Phase 4 regression verification across `go vet`, `internal/httpapi` (`76.924s`), `internal/repo` (`217.712s`), and `internal/engine` `-race` suites and finalized `ARCHITECTURE.md`, `BENCHMARK_RESULTS.md`, `PROJECT_STATE.md`, `REVIEW_LOG.md`, and `NEXT_ACTION.md`.
 
 

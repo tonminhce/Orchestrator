@@ -94,4 +94,16 @@ Scenario: 200 active runs x 20 observations/run (4,000 events total) enqueued an
 | --- | --- | --- | --- | --- |
 | `BenchmarkTakePendingObservations200Runs-20` | `2,622,180 ns/op` | `12,902,561 B/op` | `1,201 allocs/op` | `O(1)` per run drain (replaced `O(R^2)` slice compact) |
 
+### 2. Direction 7.8 Synthetic Capacity Suite (`internal/engine/capacity_benchmark_test.go`)
+Scenario: 100 active runs and 500 concurrent SSE subscribers (5 subscribers/run) on single-connection in-memory SQLite (`repo.OpenTest()`).
+
+| Measurement | Observed Value | Notes |
+| --- | --- | --- |
+| `TestCapacitySharedSSEHub500Subscribers` goroutine delta | `1` goroutine | Constant `O(1)` vs `500` goroutines pre-Phase 1 |
+| `TestCapacitySharedSSEHub500Subscribers` idle `1.1s` DB reads | `2` `runs` reads, `0` child reads | Batched `RunRevisions` across 100 runs / 500 subscribers |
+| `TestCapacitySharedSSEHub500Subscribers` 5-sub broadcast | `9.78ms` | End-to-end SQLite commit + delivery to 5 subscribers |
+| `BenchmarkCapacityConcurrentRuns100-20` | `32,710,779 ns/op` | `8,132,859 B/op`, `85,129 allocs/op` (~`327us` per `updateRun` on serialized SQLite) |
+| `BenchmarkCapacityObservationPipeline100Runs-20` | `65,982,449 ns/op` | `16,261,973 B/op`, `171,864 allocs/op` (100 runs x 5 observations flushed via `flushAllObservations`) |
+| `BenchmarkCapacitySharedSSEHub500Subscribers-20` | `51,544 ns/op` | `20 B/op`, `0 allocs/op` (100 runs x 500 subscriber channel fan-out) |
+
 

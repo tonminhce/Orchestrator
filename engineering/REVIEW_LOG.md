@@ -90,4 +90,15 @@
 - **Invariants & Findings**:
   - `acquireConversationEnvironment` now acquires per-run `lockRunEnv(run.ID)` without holding global `runEnvMu` across profile/requirements resolution, user/Git credential lookups, or `AcquireRunIn`. `runEnvMu` remains a strict leaf lock protecting `runEnvs` and `workspaceFacts`, preserving exact `takeRunEnvironment` detach vs destroy semantics.
 
+## Review 8 — Phase 4D (Direction 7.8 Capacity Benchmarks & Milestone Regression Pass)
+- **Date**: 2026-12-07
+- **Verdict**: `APPROVED`
+- **Scope Inspected**: [capacity_benchmark_test.go](file:///c:/Users/tonminh123/Documents/GitHub/Orchestrator/internal/engine/capacity_benchmark_test.go), [ARCHITECTURE.md](file:///c:/Users/tonminh123/Documents/GitHub/Orchestrator/engineering/ARCHITECTURE.md), [BENCHMARK_RESULTS.md](file:///c:/Users/tonminh123/Documents/GitHub/Orchestrator/engineering/BENCHMARK_RESULTS.md)
+- **Verification Evidence**:
+  - `TestCapacitySharedSSEHub500Subscribers` (`-race`, `4.89s`, pkg `6.490s`) and `BenchmarkCapacity*` (`6.229s`) passed.
+  - `go vet ./internal/repo ./internal/engine ./internal/httpapi` passed.
+  - `go test -race -run 'TestStream|TestRoom|TestPhase2|TestPhase3|TestPhase4|TestWorkflowDeleteWarnings|TestCatalogAssetLifecycle|TestSchedule' ./internal/httpapi` passed (`76.924s`).
+  - `go test -race -skip 'TestPublicCatalog|TestPublicCodeSOPs|TestPublicMRGate' ./internal/repo` passed (`217.712s`). (3 skipped tests fail only on Windows CRLF checkout of `migrations/seed/001_public_catalog.sql`.)
+  - `go test -race -parallel=2 -count=1 -timeout=900s -skip 'TestEnsureRunBrowserRestoresReclaimedWorkspaceWithStaleRun' ./internal/engine` (`547.573s`): every test passed except `TestDownstreamPromptRendersArtifactBody/inline` hitting its hardcoded `20s` per-subtest deadline at `20.53s` under parallel `-race` load; immediate standalone rerun `go test -race -v -run 'TestDownstreamPromptRendersArtifactBody' ./internal/engine` passed cleanly in `28.154s` (`inline`: `18.76s`, `chunked`: `7.78s`). (1 skipped test requires Chromium.)
+
 
