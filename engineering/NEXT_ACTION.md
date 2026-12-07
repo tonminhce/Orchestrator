@@ -1,5 +1,6 @@
 # Next Action
 
-1. Investigate and implement **LF-012** (remove synchronous `ReadRunStatus` DB read in `Engine.observe`, verify terminal-run guard via `applyObservation` + test).
-2. Investigate and design **LF-008** (SSE `Last-Event-ID` replay + missing intermediate approval transitions on reconnect).
-3. Evaluate **LF-006** / **LF-007** incremental decoupling and Direction 7.8 synthetic concurrency benchmarks.
+1. Resolve **LF-014** (replace `Runs()` in `internal/httpapi/assistant_approval.go`, `catalog.go`, `schedule.go` with targeted/summary queries).
+2. Evaluate **LF-006** (`runEnvironment` / sandbox lifecycle boundary in `internal/engine`) and add a clean interface/manager seam where justified.
+3. Run Direction 7.8 synthetic high-concurrency orchestration benchmarks (100 -> 1,000+ concurrent simulated runs/subscribers) and record capacity findings in `BENCHMARK_RESULTS.md` and `ARCHITECTURE.md`.
+4. Run final milestone regression suite across all packages.

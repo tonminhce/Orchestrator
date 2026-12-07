@@ -42,4 +42,20 @@
 - **Verification Evidence**: `go vet ./internal/engine` and `go test -race -v -count=1 ./internal/engine -run 'TestRunEnvMuNotHeld|TestAcquireRunEnvironment|TestParallel'` passed (`21.978s`).
 - **Invariants & Findings**: `acquireRunEnvironment` now serializes per `runID` via `lockRunEnv(run.ID)` while acquiring `runEnvMu` strictly for brief in-memory map reads/inserts after credential resolution, sandbox creation, workspace binding, and orphan workload reclamation succeed. `lockRunEnv` is released before the `defer` run-event log so `lockRunState` is never taken under `lockRunEnv`.
 
+## Review 4 — Phase 3B (LF-013, LF-012, LF-008, LF-007)
+- **Date**: 2026-12-07
+- **Commit Scope**: `9e183027` (LF-013), `961b1941` (LF-012), `cd95ea13` (LF-008), and working tree LF-007
+- **Verdict**: `APPROVED`
+- **Scope Inspected**:
+  - LF-013: [runs.go](file:///c:/Users/tonminh123/Documents/GitHub/Orchestrator/internal/repo/runs.go) (`RecoverableRuns`), [run_recovery.go](file:///c:/Users/tonminh123/Documents/GitHub/Orchestrator/internal/engine/run_recovery.go) (`ResumeInterruptedRuns`)
+  - LF-012: [run_events.go](file:///c:/Users/tonminh123/Documents/GitHub/Orchestrator/internal/engine/run_events.go) (`observe`)
+  - LF-008: [runs.go](file:///c:/Users/tonminh123/Documents/GitHub/Orchestrator/internal/repo/runs.go) (`RunEventSequence`, `QueryRunEvents`), [stream.go](file:///c:/Users/tonminh123/Documents/GitHub/Orchestrator/internal/httpapi/stream.go) (`streamRun`, `writeRunStreamFrameWithEvents`)
+  - LF-007: [node_outcome.go](file:///c:/Users/tonminh123/Documents/GitHub/Orchestrator/internal/engine/node_outcome.go) (`decideNodeFailure`, `nodeFailedAt`)
+- **Verification Evidence**:
+  - LF-013: Recovery `-race` suite (`4.557s`) and benchmark (`602 -> 2` SQL queries, `99.4x` faster, `-99.8%` allocs on 300 historical runs).
+  - LF-012: Observation & lifecycle `-race` suite (`2.773s`); `0` DB queries in `observe()`.
+  - LF-008: SSE stream `-race` suite (`21.571s`) + `internal/repo` targeted `-race` (`4.300s`); verified `Last-Event-ID`, `?eventsAfter`, and live coalesced `eventDelta`.
+  - LF-007: `go vet ./internal/engine`, `-race` node outcome & artifact commit suite, and `FuzzDecideNodeFailure` (`32,092` execs in `5.203s`, 0 failures).
+
+
 

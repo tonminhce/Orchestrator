@@ -97,8 +97,8 @@
       "evidence_classification": "Architectural improvement opportunity",
       "files": ["internal/engine/node_outcome.go"],
       "symbols": ["nodeFailedAt", "shouldCommitNodeOutcome", "shouldRetryFailedAttempt", "waitApproval"],
-      "status": "INVESTIGATED",
-      "milestone": "Phase 3"
+      "status": "RESOLVED",
+      "milestone": "Phase 3B"
     },
     {
       "id": "LF-008",

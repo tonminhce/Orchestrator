@@ -52,43 +52,90 @@ func shouldCommitNodeOutcome(r domain.Run, nr *domain.NodeRun, generation, attem
 	return nr.Attempt == attempt
 }
 
+type nodeFailureTransition struct {
+	commit            bool
+	nextStatus        string
+	recoveryState     string
+	feedback          string
+	clearChildRunID   bool
+	activity          string
+	errorMessage      string
+	eventType         string
+	eventMessage      string
+	triggerAutoReject bool
+}
+
+// decideNodeFailure computes the deterministic state transition for a failed
+// node attempt without performing persistence, notifications, or scheduling.
+func decideNodeFailure(node domain.WorkflowNode, r domain.Run, nr *domain.NodeRun, generation, attempt int, err error, allowReject bool) nodeFailureTransition {
+	if !shouldCommitNodeOutcome(r, nr, generation, attempt, false) {
+		return nodeFailureTransition{}
+	}
+	errMsg := ""
+	if err != nil {
+		errMsg = err.Error()
+	}
+	configurationFailure := errors.Is(err, ErrWorkspaceControlConfiguration)
+	reworkBudget := node.RejectTo != "" && r.Nodes[node.RejectTo] != nil && r.Nodes[node.RejectTo].ReworkCount >= max(1, node.MaxReworks)
+
+	t := nodeFailureTransition{
+		commit:        true,
+		recoveryState: domain.RunRecoveryForError(err),
+		errorMessage:  errMsg,
+		activity:      nr.Activity,
+	}
+	switch {
+	case shouldRetryFailedAttempt(node, nr.Attempt, err) && !gateReworkReject(allowReject, nr):
+		// The retry gets a clean workspace, so carry the concrete failure into
+		// {{feedback}} instead of making the next attempt rediscover it.
+		t.nextStatus = "pending"
+		t.feedback = errMsg
+		t.clearChildRunID = true
+		t.eventType = "node.retry"
+		t.eventMessage = "执行失败，准备重试：" + errMsg
+	case !configurationFailure && gateReworkReject(allowReject, nr) && reworkBudget:
+		// The agent keeps asking for upstream rework but the RejectTo node
+		// has burned its MaxReworks budget. Terminating as failed would hide
+		// a routing-capable verdict behind an infrastructure cap, so park
+		// the node on a human gate instead: approve accepts the current
+		// upstream output and continues; anything else stays a human call.
+		t.nextStatus = "waiting_approval"
+		t.recoveryState = domain.RunRecoveryNone
+		t.activity = "返工预算耗尽，等待人工决策"
+		t.errorMessage = fmt.Sprintf("上游节点 %s 返工次数已用尽（MaxReworks=%d），无法再次打回，等待人工决策（批准=接受当前结果继续下游）。Agent 理由：%s", node.RejectTo, max(1, node.MaxReworks), errMsg)
+		t.eventType = "gate.waiting"
+		t.eventMessage = "返工预算耗尽，等待人工决策：" + errMsg
+	default:
+		t.nextStatus = "failed"
+		t.eventType = "node.failed"
+		t.eventMessage = errMsg
+		if !configurationFailure && allowReject && node.RejectTo != "" && r.Nodes[node.RejectTo] != nil && !reworkBudget {
+			t.triggerAutoReject = true
+		}
+	}
+	return t
+}
+
 func (e *Engine) nodeFailedAt(runID string, node domain.WorkflowNode, attempt, generation int, err error, allowReject bool) {
 	var rejectFrom NodeExpectation
-	configurationFailure := errors.Is(err, ErrWorkspaceControlConfiguration)
 	storeFailure := func(r *domain.Run) {
 		nr := r.Nodes[node.ID]
-		if !shouldCommitNodeOutcome(*r, nr, generation, attempt, false) {
+		decision := decideNodeFailure(node, *r, nr, generation, attempt, err, allowReject)
+		if !decision.commit {
 			return
 		}
 		previousStatus := nr.Status
-		nr.Error = err.Error()
-		nr.RecoveryState = domain.RunRecoveryForError(err)
+		nr.Error = decision.errorMessage
+		nr.RecoveryState = decision.recoveryState
 		nr.FinishedAt = time.Now().UTC()
-		reworkBudget := node.RejectTo != "" && r.Nodes[node.RejectTo] != nil && r.Nodes[node.RejectTo].ReworkCount >= max(1, node.MaxReworks)
-		if shouldRetryFailedAttempt(node, nr.Attempt, err) && !gateReworkReject(allowReject, nr) {
-			// The retry gets a clean workspace, so carry the concrete failure into
-			// {{feedback}} instead of making the next attempt rediscover it.
-			nr.Feedback = err.Error()
-			nr.Status = "pending"
+		nr.Status = decision.nextStatus
+		nr.Activity = decision.activity
+		if decision.clearChildRunID {
+			nr.Feedback = decision.feedback
 			nr.ChildRunID = ""
-			e.event(r, node.ID, "node.retry", "执行失败，准备重试："+err.Error())
-		} else if !configurationFailure && gateReworkReject(allowReject, nr) && reworkBudget {
-			// The agent keeps asking for upstream rework but the RejectTo node
-			// has burned its MaxReworks budget. Terminating as failed would hide
-			// a routing-capable verdict behind an infrastructure cap, so park
-			// the node on a human gate instead: approve accepts the current
-			// upstream output and continues; anything else stays a human call.
-			nr.Status = "waiting_approval"
-			nr.RecoveryState = domain.RunRecoveryNone
-			nr.Activity = "返工预算耗尽，等待人工决策"
-			nr.Error = fmt.Sprintf("上游节点 %s 返工次数已用尽（MaxReworks=%d），无法再次打回，等待人工决策（批准=接受当前结果继续下游）。Agent 理由：%s", node.RejectTo, max(1, node.MaxReworks), err.Error())
-			e.event(r, node.ID, "gate.waiting", "返工预算耗尽，等待人工决策："+err.Error())
-		} else {
-			nr.Status = "failed"
-			e.event(r, node.ID, "node.failed", err.Error())
 		}
-		if !configurationFailure && allowReject && nr.Status == "failed" && node.RejectTo != "" &&
-			r.Nodes[node.RejectTo] != nil && !reworkBudget {
+		e.event(r, node.ID, decision.eventType, decision.eventMessage)
+		if decision.triggerAutoReject {
 			rejectFrom = NodeExpectation{NodeID: node.ID, Status: previousStatus, Attempt: nr.Attempt, ReworkCount: nr.ReworkCount}
 		}
 	}

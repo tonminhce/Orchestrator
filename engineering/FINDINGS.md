@@ -33,7 +33,7 @@ Audited commit: `ae9f225fb6bd1a1e60010cb2507c75c0165e1f81` (machine-readable ind
 - **Locations**: [engine.go](file:///c:/Users/tonminh123/Documents/GitHub/Orchestrator/internal/engine/engine.go), [run_environment.go](file:///c:/Users/tonminh123/Documents/GitHub/Orchestrator/internal/engine/run_environment.go), [workspace_cleanup.go](file:///c:/Users/tonminh123/Documents/GitHub/Orchestrator/internal/engine/workspace_cleanup.go)
 
 ## LF-007 — Node Outcome & State Machine Coupling
-- **Priority / Severity**: P2 / Medium | **Status**: `INVESTIGATED` | **Classification**: Architectural improvement opportunity
+- **Priority / Severity**: P2 / Medium | **Status**: `RESOLVED` (Phase 3B) | **Classification**: Architectural improvement opportunity
 - **Locations**: [node_outcome.go](file:///c:/Users/tonminh123/Documents/GitHub/Orchestrator/internal/engine/node_outcome.go)
 
 ## LF-008 — Durable Event Delivery & SSE Replay

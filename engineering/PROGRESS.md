@@ -17,6 +17,11 @@
     - **LF-002** (`15ec2c83`): Minimal-diff `runs` UPDATE, dirty-node diffing, conditional `MAX(seq)` with exported scan fields, batch `run_telemetry`/`run_logs` inserts (`37 -> 7` SQL stmts, `5.5x` faster, `-92.5%` allocs).
     - **LF-004** (`7be78256`): `clipRunText` zero-alloc fast path (`40.5x` faster), shared `liveRunCache`, typed `runStreamFramePayload`, and `sync.Pool` framing buffer (`-90.0%` allocs across 20 subscribers).
   - Implemented, verified (`-race`, `21.978s`), reviewed (`APPROVED`), committed, and pushed Phase 3A:
-    - **LF-009**: Per-run `lockRunEnv` in `acquireRunEnvironment`, moving credential resolution, sandbox acquire, workspace binding, and orphan reclamation outside global `runEnvMu`.
+    - **LF-009** (`7068a9f9`): Per-run `lockRunEnv` in `acquireRunEnvironment`, moving credential resolution, sandbox acquire, workspace binding, and orphan reclamation outside global `runEnvMu`.
+  - Implemented, verified (`-race` + fuzz), reviewed (`APPROVED`), committed, and pushed Phase 3B:
+    - **LF-013** (`9e183027`): Replaced `Runs()` N+1 scan in `ResumeInterruptedRuns` with `RecoverableRuns` (`602 -> 2` queries, `99.4x` faster, `-99.8%` allocs).
+    - **LF-012** (`961b1941`): Removed synchronous `ReadRunStatus` DB read from `Engine.observe` (`0` DB reads on enqueue).
+    - **LF-008** (`cd95ea13`): Added `RunEventSequence` / `QueryRunEvents` and SSE `Last-Event-ID` / `?eventsAfter` replay + live `eventDelta` delivery.
+    - **LF-007**: Extracted pure deterministic `decideNodeFailure` state machine in `node_outcome.go`, verified with table-driven tests (`-race`) and `FuzzDecideNodeFailure` (`32,092` execs).
 
 
