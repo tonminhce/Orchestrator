@@ -407,3 +407,72 @@ func TestPhase6LF019RedisRESP2EventBusAndReconnect(t *testing.T) {
 		t.Fatal("timed out waiting for Redis RESP2 SSE push after reconnect")
 	}
 }
+
+func TestPhase7LF022RedisPublishNeverBlocksUpdateRunOnStalledBroker(t *testing.T) {
+	// Blackhole TCP server accepts connections and never responds.
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var mu sync.Mutex
+	var conns []net.Conn
+	go func() {
+		for {
+			c, err := ln.Accept()
+			if err != nil {
+				return
+			}
+			mu.Lock()
+			conns = append(conns, c)
+			mu.Unlock()
+		}
+	}()
+	t.Cleanup(func() {
+		_ = ln.Close()
+		mu.Lock()
+		for _, c := range conns {
+			_ = c.Close()
+		}
+		mu.Unlock()
+	})
+
+	s, err := repo.OpenTest()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+
+	const runID = "run-stalled-redis"
+	if err := s.PutRun(domain.Run{
+		ID:     runID,
+		Status: "running",
+		Nodes:  map[string]*domain.NodeRun{"n1": {NodeID: "n1", Status: "running", Attempt: 1}},
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	bus, err := NewRedisRunEventBus("redis://"+ln.Addr().String(), "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer bus.Close()
+
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+
+	worker := New(s, rt.NewManager(filepath.Join(t.TempDir(), "ws-stalled")))
+	worker.ConfigureExecution("stalled-worker", "host-stalled", time.Minute, true)
+	worker.ConfigureEventBus(ctx, bus)
+
+	start := time.Now()
+	for i := 0; i < 20; i++ {
+		worker.updateRun(runID, func(r *domain.Run) {
+			r.ToolCalls++
+		})
+	}
+	elapsed := time.Since(start)
+	if elapsed >= 750*time.Millisecond {
+		t.Fatalf("20 updateRun commits blocked on stalled Redis broker: elapsed=%s (want < 750ms)", elapsed)
+	}
+	t.Logf("20_updates_against_stalled_redis_elapsed=%s", elapsed)
+}

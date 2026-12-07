@@ -20,6 +20,7 @@ import (
 const (
 	defaultRedisSSEChannel = "agentflow:run_updates"
 	redisPubTimeout        = 2 * time.Second
+	redisMaxPendingRuns    = 8192
 )
 
 // RedisRunEventBus implements RunEventBus over a stdlib RESP2 TCP/TLS client
@@ -32,14 +33,23 @@ type RedisRunEventBus struct {
 	db       int
 	channel  string
 
-	closed    atomic.Bool
-	healthy   atomic.Bool
-	stopOnce  sync.Once
-	stopCh    chan struct{}
-	pubMu     sync.Mutex
-	pubConn   net.Conn
-	pubReader *bufio.Reader
-	pubWriter *bufio.Writer
+	closed   atomic.Bool
+	healthy  atomic.Bool
+	stopOnce sync.Once
+	stopCh   chan struct{}
+
+	queueMu        sync.Mutex
+	pending        map[string]RunUpdateEvent
+	pubKick        chan struct{}
+	pubLoopStarted bool
+	pubLoopDone    chan struct{}
+
+	pubMu         sync.Mutex
+	pubConn       net.Conn
+	pubReader     *bufio.Reader
+	pubWriter     *bufio.Writer
+	activePubMu   sync.Mutex
+	activePubConn net.Conn
 
 	subConnMu sync.Mutex
 	subConn   net.Conn
@@ -91,13 +101,16 @@ func NewRedisRunEventBus(redisURL, channel string) (*RedisRunEventBus, error) {
 		ch = defaultRedisSSEChannel
 	}
 	return &RedisRunEventBus{
-		addr:     net.JoinHostPort(host, port),
-		useTLS:   useTLS,
-		username: username,
-		password: password,
-		db:       db,
-		channel:  ch,
-		stopCh:   make(chan struct{}),
+		addr:        net.JoinHostPort(host, port),
+		useTLS:      useTLS,
+		username:    username,
+		password:    password,
+		db:          db,
+		channel:     ch,
+		stopCh:      make(chan struct{}),
+		pending:     map[string]RunUpdateEvent{},
+		pubKick:     make(chan struct{}, 1),
+		pubLoopDone: make(chan struct{}),
 	}, nil
 }
 
@@ -107,7 +120,11 @@ func (b *RedisRunEventBus) dial(ctx context.Context) (net.Conn, *bufio.Reader, *
 	var err error
 	if b.useTLS {
 		host, _, _ := net.SplitHostPort(b.addr)
-		conn, err = tls.DialWithDialer(&dialer, "tcp", b.addr, &tls.Config{ServerName: host, MinVersion: tls.VersionTLS12})
+		tlsDialer := tls.Dialer{
+			NetDialer: &dialer,
+			Config:    &tls.Config{ServerName: host, MinVersion: tls.VersionTLS12},
+		}
+		conn, err = tlsDialer.DialContext(ctx, "tcp", b.addr)
 	} else {
 		conn, err = dialer.DialContext(ctx, "tcp", b.addr)
 	}
@@ -160,44 +177,143 @@ func (b *RedisRunEventBus) PublishRunUpdate(ctx context.Context, ev RunUpdateEve
 			return err
 		}
 	}
-	payload, err := json.Marshal(ev)
-	if err != nil {
-		return err
+	if ev.RunID == "" {
+		return nil
+	}
+
+	b.queueMu.Lock()
+	if b.closed.Load() {
+		b.queueMu.Unlock()
+		return errors.New("redis event bus closed")
+	}
+	if !b.pubLoopStarted {
+		b.pubLoopStarted = true
+		go b.publishLoop()
+	}
+	prev, exists := b.pending[ev.RunID]
+	if !exists || ev.Revision <= 0 || (prev.Revision > 0 && ev.Revision >= prev.Revision) {
+		if !exists && len(b.pending) >= redisMaxPendingRuns {
+			for k := range b.pending {
+				delete(b.pending, k)
+				break
+			}
+		}
+		b.pending[ev.RunID] = ev
+	}
+	b.queueMu.Unlock()
+
+	select {
+	case b.pubKick <- struct{}{}:
+	default:
+	}
+	return nil
+}
+
+func (b *RedisRunEventBus) publishLoop() {
+	defer close(b.pubLoopDone)
+	for {
+		select {
+		case <-b.stopCh:
+			return
+		case <-b.pubKick:
+		}
+		for {
+			if b.closed.Load() {
+				return
+			}
+			b.queueMu.Lock()
+			if len(b.pending) == 0 {
+				b.queueMu.Unlock()
+				break
+			}
+			batch := b.pending
+			b.pending = make(map[string]RunUpdateEvent, min(len(batch), 64))
+			b.queueMu.Unlock()
+			b.flushPublishBatch(batch)
+		}
+	}
+}
+
+func (b *RedisRunEventBus) flushPublishBatch(batch map[string]RunUpdateEvent) {
+	payloads := make([][]byte, 0, len(batch))
+	for _, ev := range batch {
+		raw, err := json.Marshal(ev)
+		if err != nil {
+			continue
+		}
+		payloads = append(payloads, raw)
+	}
+	if len(payloads) == 0 {
+		return
 	}
 
 	b.pubMu.Lock()
 	defer b.pubMu.Unlock()
-	if b.closed.Load() {
-		return errors.New("redis event bus closed")
-	}
 
-	var lastErr error
 	for attempt := 0; attempt < 2; attempt++ {
+		if b.closed.Load() {
+			return
+		}
 		if b.pubConn == nil {
 			dialCtx, cancel := context.WithTimeout(context.Background(), redisPubTimeout)
+			stopDone := make(chan struct{})
+			go func() {
+				select {
+				case <-b.stopCh:
+					cancel()
+				case <-stopDone:
+				}
+			}()
 			conn, br, bw, err := b.dial(dialCtx)
+			close(stopDone)
 			cancel()
 			if err != nil {
-				lastErr = err
 				continue
 			}
 			b.pubConn, b.pubReader, b.pubWriter = conn, br, bw
+			b.setActivePubConn(conn)
 		}
+
 		_ = b.pubConn.SetDeadline(time.Now().Add(redisPubTimeout))
-		if err := writeRESPCommand(b.pubWriter, "PUBLISH", b.channel, string(payload)); err == nil {
-			if _, err = readRESPValue(b.pubReader); err == nil {
-				_ = b.pubConn.SetDeadline(time.Time{})
-				return nil
-			} else {
-				lastErr = err
+		writeOK := true
+		for _, raw := range payloads {
+			if err := writeRESPCommandBuffered(b.pubWriter, "PUBLISH", b.channel, string(raw)); err != nil {
+				writeOK = false
+				break
 			}
-		} else {
-			lastErr = err
 		}
-		_ = b.pubConn.Close()
+		if writeOK && b.pubWriter.Flush() == nil {
+			readOK := true
+			for range payloads {
+				if _, err := readRESPValue(b.pubReader); err != nil {
+					readOK = false
+					break
+				}
+			}
+			if readOK {
+				_ = b.pubConn.SetDeadline(time.Time{})
+				return
+			}
+		}
+		b.closeActivePubConn()
 		b.pubConn, b.pubReader, b.pubWriter = nil, nil, nil
 	}
-	return lastErr
+}
+
+func (b *RedisRunEventBus) setActivePubConn(conn net.Conn) {
+	b.activePubMu.Lock()
+	b.activePubConn = conn
+	b.activePubMu.Unlock()
+}
+
+func (b *RedisRunEventBus) closeActivePubConn() {
+	b.activePubMu.Lock()
+	conn := b.activePubConn
+	b.activePubConn = nil
+	b.activePubMu.Unlock()
+	if conn != nil {
+		_ = conn.Close()
+	}
 }
 
 func (b *RedisRunEventBus) SubscribeRunUpdates(ctx context.Context, handler func(RunUpdateEvent), onReconnect func()) error {
@@ -320,6 +436,20 @@ func (b *RedisRunEventBus) Close() error {
 	b.healthy.Store(false)
 	b.stopOnce.Do(func() { close(b.stopCh) })
 	b.closeSubConn()
+	b.closeActivePubConn()
+
+	b.queueMu.Lock()
+	started := b.pubLoopStarted
+	done := b.pubLoopDone
+	clear(b.pending)
+	b.queueMu.Unlock()
+
+	if started {
+		select {
+		case <-done:
+		case <-time.After(500 * time.Millisecond):
+		}
+	}
 	b.pubMu.Lock()
 	if b.pubConn != nil {
 		_ = b.pubConn.Close()
@@ -329,7 +459,7 @@ func (b *RedisRunEventBus) Close() error {
 	return nil
 }
 
-func writeRESPCommand(w *bufio.Writer, args ...string) error {
+func writeRESPCommandBuffered(w *bufio.Writer, args ...string) error {
 	if _, err := fmt.Fprintf(w, "*%d\r\n", len(args)); err != nil {
 		return err
 	}
@@ -337,6 +467,13 @@ func writeRESPCommand(w *bufio.Writer, args ...string) error {
 		if _, err := fmt.Fprintf(w, "$%d\r\n%s\r\n", len(arg), arg); err != nil {
 			return err
 		}
+	}
+	return nil
+}
+
+func writeRESPCommand(w *bufio.Writer, args ...string) error {
+	if err := writeRESPCommandBuffered(w, args...); err != nil {
+		return err
 	}
 	return w.Flush()
 }
