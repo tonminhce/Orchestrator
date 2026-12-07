@@ -26,6 +26,8 @@
   - Implemented, verified (`-race`), reviewed (`APPROVED`), committed, and pushed Phase 4A:
     - **LF-014** (`9ba9d43d`): Replaced all 4 remaining non-test `repo.Runs()` callers (and workflow-bound `repo.Issues()` scans) in `assistant_approval.go`, `catalog.go`, and `schedule.go` with targeted indexed queries (`RunsRepo.ActiveWorkflowRunCount`, `RunsRepo.ActiveWorkflowRunIDsForRepository`, `IssuesRepo.OpenIssueIDsByWorkflow`).
   - Implemented, verified (`-race` + benchmark), reviewed (`APPROVED`), committed, and pushed Phase 4B:
-    - **LF-015**: Replaced flat `obsPending` slice with per-run `map[string][]pendingObservation`, switched single-run flush callers to `flushRunObservations(runID)`, and added bounded 4-worker parallel flushing in `flushAllObservations()`.
+    - **LF-015** (`ada83dd4`): Replaced flat `obsPending` slice with per-run `map[string][]pendingObservation`, switched single-run flush callers to `flushRunObservations(runID)`, and added bounded 4-worker parallel flushing in `flushAllObservations()`.
+  - Implemented, verified (`-race`), reviewed (`APPROVED`), committed, and pushed Phase 4C:
+    - **LF-006**: Encapsulated environment registry lifecycle (`RunEnvironmentLifecycle`, `getRunEnvironment`/`putRunEnvironment`/`hasRunEnvironment`/`takeRunEnvironment`/`activeRunEnvironmentIDs`) and removed global `runEnvMu` hold from `acquireConversationEnvironment`.
 
 

@@ -179,10 +179,7 @@ func (e *Engine) acquireRunEnvironment(ctx context.Context, run domain.Run, prof
 	// otherwise keeps the token captured at the first acquire, including an
 	// empty token from a run that had no responsible user yet.
 	credentials := e.resolveRunCredentials(current)
-	e.runEnvMu.Lock()
-	existing := e.runEnvs[run.ID]
-	e.runEnvMu.Unlock()
-	if existing != nil {
+	if existing := e.getRunEnvironment(run.ID); existing != nil {
 		existing.setCredentials(credentials)
 		return existing, false, nil
 	}
@@ -222,9 +219,7 @@ func (e *Engine) acquireRunEnvironment(ctx context.Context, run domain.Run, prof
 		_ = env.Close(context.Background())
 		return nil, false, err
 	}
-	e.runEnvMu.Lock()
-	e.runEnvs[run.ID] = env
-	e.runEnvMu.Unlock()
+	e.putRunEnvironment(run.ID, env)
 	return env, first, nil
 }
 
@@ -340,6 +335,64 @@ func (e *Engine) rebindWorkspaceHere(run domain.Run, lost bool) error {
 	return nil
 }
 
+// RunEnvironmentLifecycle defines the cohesive boundary separating workflow
+// orchestration from sandbox/workspace runtime ownership (acquire, lookup,
+// close/destroy, detach, and execution-machine workspace facts). Engine
+// implements this contract while guarding internal registry maps behind leaf
+// runEnvMu so orchestration never holds global locks across sandbox I/O.
+type RunEnvironmentLifecycle interface {
+	RunWorkspace(runID string) string
+	RunWorkspaceFacts(runID string) (domain.RunnerWorkspaceFacts, bool)
+	LocalRunWorkspace(run domain.Run) (string, string)
+	RunExecutionRunner(run domain.Run) string
+}
+
+var _ RunEnvironmentLifecycle = (*Engine)(nil)
+
+func (e *Engine) getRunEnvironment(runID string) *runEnvironment {
+	e.runEnvMu.Lock()
+	env := e.runEnvs[runID]
+	e.runEnvMu.Unlock()
+	return env
+}
+
+func (e *Engine) putRunEnvironment(runID string, env *runEnvironment) {
+	e.runEnvMu.Lock()
+	if e.runEnvs == nil {
+		e.runEnvs = map[string]*runEnvironment{}
+	}
+	e.runEnvs[runID] = env
+	e.runEnvMu.Unlock()
+}
+
+func (e *Engine) hasRunEnvironment(runID string) bool {
+	e.runEnvMu.Lock()
+	_, ok := e.runEnvs[runID]
+	e.runEnvMu.Unlock()
+	return ok
+}
+
+func (e *Engine) takeRunEnvironment(runID string, clearFacts bool) *runEnvironment {
+	e.runEnvMu.Lock()
+	env := e.runEnvs[runID]
+	delete(e.runEnvs, runID)
+	if clearFacts {
+		delete(e.workspaceFacts, runID)
+	}
+	e.runEnvMu.Unlock()
+	return env
+}
+
+func (e *Engine) activeRunEnvironmentIDs() []string {
+	e.runEnvMu.Lock()
+	ids := make([]string, 0, len(e.runEnvs))
+	for id := range e.runEnvs {
+		ids = append(ids, id)
+	}
+	e.runEnvMu.Unlock()
+	return ids
+}
+
 func (e *Engine) releaseRunEnvironment(runID string, destroy bool) error {
 	if destroy {
 		return e.closeRunEnvironment(runID, e.sandboxes.DestroyRun)
@@ -348,13 +401,7 @@ func (e *Engine) releaseRunEnvironment(runID string, destroy bool) error {
 }
 
 func (e *Engine) closeRunEnvironment(runID string, removeWorkspace func(string) error) error {
-	e.runEnvMu.Lock()
-	env := e.runEnvs[runID]
-	delete(e.runEnvs, runID)
-	if removeWorkspace != nil {
-		delete(e.workspaceFacts, runID)
-	}
-	e.runEnvMu.Unlock()
+	env := e.takeRunEnvironment(runID, removeWorkspace != nil)
 
 	var closeErr error
 	if env != nil {
@@ -372,23 +419,13 @@ func (e *Engine) closeRunEnvironment(runID string, removeWorkspace func(string) 
 }
 
 func (e *Engine) detachRunEnvironment(runID string) {
-	e.runEnvMu.Lock()
-	env := e.runEnvs[runID]
-	delete(e.runEnvs, runID)
-	e.runEnvMu.Unlock()
-	if env != nil {
+	if env := e.takeRunEnvironment(runID, false); env != nil {
 		_ = env.Detach()
 	}
 }
 
 func (e *Engine) detachAllRunEnvironments() {
-	e.runEnvMu.Lock()
-	ids := make([]string, 0, len(e.runEnvs))
-	for id := range e.runEnvs {
-		ids = append(ids, id)
-	}
-	e.runEnvMu.Unlock()
-	for _, id := range ids {
+	for _, id := range e.activeRunEnvironmentIDs() {
 		e.detachRunEnvironment(id)
 	}
 }

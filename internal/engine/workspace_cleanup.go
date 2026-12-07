@@ -45,6 +45,9 @@ func (e *Engine) recordWorkspaceFacts(runID string, outputs *domain.RunnerTaskOu
 		return
 	}
 	e.runEnvMu.Lock()
+	if e.workspaceFacts == nil {
+		e.workspaceFacts = map[string]domain.RunnerWorkspaceFacts{}
+	}
 	e.workspaceFacts[runID] = *outputs.Facts
 	e.runEnvMu.Unlock()
 }
@@ -643,10 +646,7 @@ func (e *Engine) discardIdleRunContainers(ctx context.Context, now time.Time) in
 	// An in-process handle holds the workspace flock, which the docker scan
 	// below treats as busy, so those runs are released first.
 	for _, runID := range candidates {
-		e.runEnvMu.Lock()
-		_, held := e.runEnvs[runID]
-		e.runEnvMu.Unlock()
-		if held && e.discardIdleRunContainer(ctx, runID, now) {
+		if e.hasRunEnvironment(runID) && e.discardIdleRunContainer(ctx, runID, now) {
 			discarded[runID] = struct{}{}
 		}
 	}
@@ -693,9 +693,7 @@ func (e *Engine) discardIdleRunContainer(ctx context.Context, runID string, now 
 	if e.workspaceTerminals.HasRunScope(runID) || e.WorkspaceActive != nil && e.WorkspaceActive(run) {
 		return false
 	}
-	e.runEnvMu.Lock()
-	env := e.runEnvs[runID]
-	e.runEnvMu.Unlock()
+	env := e.getRunEnvironment(runID)
 	if env == nil {
 		return e.sandboxes.DiscardIdleRunContainer(ctx, runID)
 	}

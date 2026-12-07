@@ -82,10 +82,23 @@
       "severity": "Medium",
       "confidence": "High",
       "evidence_classification": "Architectural improvement opportunity",
-      "files": ["internal/engine/engine.go", "internal/engine/run_environment.go", "internal/engine/workspace_cleanup.go"],
-      "symbols": ["Engine", "runEnvironment", "acquireRunEnvironment", "sandboxSweep"],
-      "status": "INVESTIGATED",
-      "milestone": "Phase 3"
+      "files": [
+        "internal/engine/engine.go",
+        "internal/engine/run_environment.go",
+        "internal/engine/workspace_preparation.go",
+        "internal/engine/integrate.go",
+        "internal/engine/workspace_cleanup.go"
+      ],
+      "symbols": [
+        "Engine",
+        "RunEnvironmentLifecycle",
+        "runEnvironment",
+        "acquireRunEnvironment",
+        "acquireConversationEnvironment",
+        "sandboxSweep"
+      ],
+      "status": "RESOLVED",
+      "milestone": "Phase 4C"
     },
     {
       "id": "LF-007",

@@ -29,8 +29,9 @@ Audited commit: `ae9f225fb6bd1a1e60010cb2507c75c0165e1f81` (machine-readable ind
 - **Root Cause**: `TerminalWorkspaceCleanupRuns` queries `WHERE status IN ('succeeded', 'cancelled')` with no `workspace_cleaned_at IS NULL` or admission filter and no `LIMIT`, and is called twice every 20s in `sandboxSweep`.
 
 ## LF-006 — Orchestration / Sandbox Lifecycle Coupling
-- **Priority / Severity**: P2 / Medium | **Status**: `INVESTIGATED` | **Classification**: Architectural improvement opportunity
-- **Locations**: [engine.go](file:///c:/Users/tonminh123/Documents/GitHub/Orchestrator/internal/engine/engine.go), [run_environment.go](file:///c:/Users/tonminh123/Documents/GitHub/Orchestrator/internal/engine/run_environment.go), [workspace_cleanup.go](file:///c:/Users/tonminh123/Documents/GitHub/Orchestrator/internal/engine/workspace_cleanup.go)
+- **Priority / Severity**: P2 / Medium | **Status**: `RESOLVED` (Phase 4C) | **Classification**: Architectural improvement opportunity
+- **Locations**: [engine.go](file:///c:/Users/tonminh123/Documents/GitHub/Orchestrator/internal/engine/engine.go), [run_environment.go](file:///c:/Users/tonminh123/Documents/GitHub/Orchestrator/internal/engine/run_environment.go), [workspace_preparation.go](file:///c:/Users/tonminh123/Documents/GitHub/Orchestrator/internal/engine/workspace_preparation.go), [integrate.go](file:///c:/Users/tonminh123/Documents/GitHub/Orchestrator/internal/engine/integrate.go), [workspace_cleanup.go](file:///c:/Users/tonminh123/Documents/GitHub/Orchestrator/internal/engine/workspace_cleanup.go)
+- **Resolution**: Defined explicit `RunEnvironmentLifecycle` boundary and cohesive environment registry helpers (`getRunEnvironment`, `putRunEnvironment`, `hasRunEnvironment`, `takeRunEnvironment`, `activeRunEnvironmentIDs`) in `run_environment.go`. Replaced scattered raw `runEnvMu` map accesses across `workspace_preparation.go`, `integrate.go`, and `workspace_cleanup.go`, and switched `acquireConversationEnvironment` from holding global `runEnvMu` to per-run `lockRunEnv(run.ID)` during credential resolution and sandbox acquisition.
 
 ## LF-007 — Node Outcome & State Machine Coupling
 - **Priority / Severity**: P2 / Medium | **Status**: `RESOLVED` (Phase 3B) | **Classification**: Architectural improvement opportunity

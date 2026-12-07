@@ -79,4 +79,15 @@
 - **Invariants & Findings**:
   - `obsMu` remains a strict leaf lock (never calls `lockRunState` or DB). `restorePendingObservations` prepends rolled-back events ahead of newer events for the same `runID` on MySQL retry, keeping `obsPendingTotal` exact. Single-run execution paths (`node_execute.go`, `IngestWorkerEnvelope`, `awaitRunnerTask`) use `flushRunObservations(runID)` without blocking behind unrelated active runs.
 
+## Review 7 — Phase 4C (LF-006)
+- **Date**: 2026-12-07
+- **Verdict**: `APPROVED`
+- **Scope Inspected**: [run_environment.go](file:///c:/Users/tonminh123/Documents/GitHub/Orchestrator/internal/engine/run_environment.go), [workspace_preparation.go](file:///c:/Users/tonminh123/Documents/GitHub/Orchestrator/internal/engine/workspace_preparation.go), [integrate.go](file:///c:/Users/tonminh123/Documents/GitHub/Orchestrator/internal/engine/integrate.go), [workspace_cleanup.go](file:///c:/Users/tonminh123/Documents/GitHub/Orchestrator/internal/engine/workspace_cleanup.go), [phase4_lf006_test.go](file:///c:/Users/tonminh123/Documents/GitHub/Orchestrator/internal/engine/phase4_lf006_test.go)
+- **Verification Evidence**:
+  - `go vet ./internal/engine` passed.
+  - `TestPhase4LF006*`, `TestRunEnvMuNotHeld*`, `TestAcquireConversationEnvironment*` passed (`2.240s`, `-race`).
+  - `TestWorkspacePreparation|TestConversationWorkspace|TestIntegrate|TestDeleteRun|TestCloudPool` passed (`24.349s`, `-race`).
+- **Invariants & Findings**:
+  - `acquireConversationEnvironment` now acquires per-run `lockRunEnv(run.ID)` without holding global `runEnvMu` across profile/requirements resolution, user/Git credential lookups, or `AcquireRunIn`. `runEnvMu` remains a strict leaf lock protecting `runEnvs` and `workspaceFacts`, preserving exact `takeRunEnvironment` detach vs destroy semantics.
+
 

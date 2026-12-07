@@ -55,9 +55,9 @@ func (e *Engine) acquireConversationEnvironment(ctx context.Context, run domain.
 			return nil, fmt.Errorf("工作区已回收，请先恢复快照后再打开环境")
 		}
 	}
-	e.runEnvMu.Lock()
-	defer e.runEnvMu.Unlock()
-	if env := e.runEnvs[run.ID]; env != nil {
+	unlockEnv := e.lockRunEnv(run.ID)
+	defer unlockEnv()
+	if env := e.getRunEnvironment(run.ID); env != nil {
 		env.setCredentials(e.resolveRunCredentials(run))
 		return env, nil
 	}
@@ -76,7 +76,7 @@ func (e *Engine) acquireConversationEnvironment(ctx context.Context, run domain.
 		return nil, err
 	}
 	env := &runEnvironment{sandbox: sb, credentials: credentials}
-	e.runEnvs[run.ID] = env
+	e.putRunEnvironment(run.ID, env)
 	return env, nil
 }
 
@@ -253,18 +253,14 @@ func (e *Engine) WorkspacePreparationStatus(ctx context.Context, id string) (run
 	if reason != "" {
 		return runtime.WorkspacePreparationStatus{Status: "unprepared", Steps: []runtime.WorkspacePreparationStep{}}, nil
 	}
-	e.runEnvMu.Lock()
-	scopeEnv := e.runEnvs[id]
-	e.runEnvMu.Unlock()
+	scopeEnv := e.getRunEnvironment(id)
 	if scopeEnv == nil {
 		return runtime.WorkspacePreparationStatus{Status: "unprepared", Error: "执行环境尚未检查；文件仍可浏览", Steps: []runtime.WorkspacePreparationStep{}}, nil
 	}
 	state := runtime.ReadWorkspacePreparationStatus(root, scopeEnv.ID())
 	if state.Status == "preparing" {
-		e.runEnvMu.Lock()
-		env := e.runEnvs[id]
+		env := e.getRunEnvironment(id)
 		active := env != nil && env.preparing.Load()
-		e.runEnvMu.Unlock()
 		if !active {
 			state.Status = "unprepared"
 			state.Error = "上次工作区准备已中断，请重新准备"
@@ -272,9 +268,7 @@ func (e *Engine) WorkspacePreparationStatus(ctx context.Context, id string) (run
 	}
 
 	if state.Status == "ready" {
-		e.runEnvMu.Lock()
-		env := e.runEnvs[id]
-		e.runEnvMu.Unlock()
+		env := e.getRunEnvironment(id)
 		reason := ""
 		if env == nil {
 			reason = "执行环境尚未检查；文件仍可浏览"
@@ -406,9 +400,7 @@ func (e *Engine) HandlePreparedWorkspaceTerminal(ctx context.Context, run domain
 	if req.Operation != "open" {
 		return pool.HandleSandbox(ctx, nil, scope, req, nil)
 	}
-	e.runEnvMu.Lock()
-	env := e.runEnvs[id]
-	e.runEnvMu.Unlock()
+	env := e.getRunEnvironment(id)
 	if env == nil {
 		return runtime.TerminalResult{}, fmt.Errorf("工作区环境尚未准备，请重新打开终端")
 	}
