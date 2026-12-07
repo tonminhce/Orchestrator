@@ -54,6 +54,47 @@ func (r *TasksRepo) Task(id string) (domain.Task, bool) {
 	return payloadOne[domain.Task](r.DB, "tasks", id)
 }
 
+// TaskSyncViews returns lightweight task headers (id, issueId, runId, status,
+// createdAt) without reading or decoding full payload blobs, for periodic sync.
+func (r *TasksRepo) TaskSyncViews() []domain.Task {
+	type liteRow struct {
+		ID               string     `gorm:"column:id"`
+		IssueID          string     `gorm:"column:issue_id"`
+		RunID            string     `gorm:"column:run_id"`
+		Status           string     `gorm:"column:status"`
+		Created          *time.Time `gorm:"column:created_at"`
+		PayloadCreatedAt string     `gorm:"column:payload_created_at"`
+	}
+	var rows []liteRow
+	if err := r.DB.Table("tasks").Select(
+		"id", "issue_id", "run_id", "status", "created_at",
+		r.sqlPayloadJSONText("createdAt")+" AS payload_created_at",
+	).Find(&rows).Error; err != nil {
+		return nil
+	}
+	out := make([]domain.Task, 0, len(rows))
+	for _, row := range rows {
+		var createdAt time.Time
+		if ts := strings.TrimSpace(row.PayloadCreatedAt); ts != "" {
+			if parsed, err := time.Parse(time.RFC3339Nano, ts); err == nil {
+				createdAt = parsed
+			}
+		}
+		if createdAt.IsZero() && row.Created != nil {
+			createdAt = row.Created.UTC()
+		}
+		out = append(out, domain.Task{
+			ID:        row.ID,
+			IssueID:   row.IssueID,
+			RunID:     row.RunID,
+			Status:    row.Status,
+			CreatedAt: createdAt,
+		})
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].CreatedAt.After(out[j].CreatedAt) })
+	return out
+}
+
 // TaskByRunID looks up the task linked to runID using the indexed run_id column.
 func (r *TasksRepo) TaskByRunID(runID string) (domain.Task, bool) {
 	runID = strings.TrimSpace(runID)

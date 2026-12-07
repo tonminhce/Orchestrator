@@ -139,7 +139,7 @@ func (h *tasksHandlers) syncTasks() {
 
 	statuses := h.repo.RunStatuses()
 	activeRuns := h.repo.RunsWithActiveNodes()
-	tasks := h.repo.Tasks()
+	tasks := h.repo.TaskSyncViews()
 	for i, task := range tasks {
 		runStatus, ok := statuses[task.RunID]
 		if !ok {
@@ -149,7 +149,9 @@ func (h *tasksHandlers) syncTasks() {
 			// run that can never appear.  A non-empty missing RunID is terminal;
 			// converge active task states so the issue can be dispatched again.
 			if strings.TrimSpace(task.RunID) != "" && (task.Status == "queued" || task.Status == "dispatched" || task.Status == "running") {
-				_ = h.repo.UpdateTaskStatus(task, "cancelled")
+				if full, found := h.repo.Task(task.ID); found {
+					_ = h.repo.UpdateTaskStatus(full, "cancelled")
+				}
 				tasks[i].Status = "cancelled"
 			}
 			continue
@@ -161,7 +163,9 @@ func (h *tasksHandlers) syncTasks() {
 		if status == "" || status == task.Status {
 			continue
 		}
-		_ = h.repo.UpdateTaskStatus(task, status)
+		if full, found := h.repo.Task(task.ID); found {
+			_ = h.repo.UpdateTaskStatus(full, status)
+		}
 		tasks[i].Status = status
 	}
 	h.syncIssuesToLatestTask(latestTaskByIssue(tasks))
@@ -186,7 +190,14 @@ func latestTaskByIssue(tasks []domain.Task) map[string]domain.Task {
 // syncIssuesToLatestTask points every issue at its latest task and derives the
 // issue status from it, patching only issues whose linkage or status changed.
 func (h *tasksHandlers) syncIssuesToLatestTask(latest map[string]domain.Task) {
-	for _, issue := range h.repo.Issues() {
+	if len(latest) == 0 {
+		return
+	}
+	ids := make([]string, 0, len(latest))
+	for issueID := range latest {
+		ids = append(ids, issueID)
+	}
+	for _, issue := range h.repo.IssueSyncViewsByIDs(ids) {
 		task, ok := latest[issue.ID]
 		if !ok {
 			continue

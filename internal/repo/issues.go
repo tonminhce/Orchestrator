@@ -134,6 +134,66 @@ func (r *IssuesRepo) OpenIssueIDsByWorkflow(workflowID string) []string {
 	return ids
 }
 
+// IssueSyncViewsByIDs returns lightweight issue headers for syncIssuesToLatestTask
+// without hydrating full issue payloads.
+func (r *IssuesRepo) IssueSyncViewsByIDs(ids []string) []domain.Issue {
+	cleanIDs := make([]string, 0, len(ids))
+	seen := make(map[string]bool, len(ids))
+	for _, id := range ids {
+		id = strings.TrimSpace(id)
+		if id == "" || seen[id] {
+			continue
+		}
+		seen[id] = true
+		cleanIDs = append(cleanIDs, id)
+	}
+	if len(cleanIDs) == 0 {
+		return nil
+	}
+	type liteRow struct {
+		ID            string `gorm:"column:id"`
+		Status        string `gorm:"column:status"`
+		Source        string `gorm:"column:source"`
+		LatestTaskID  string `gorm:"column:latest_task_id"`
+		DeliveryState string `gorm:"column:delivery_state"`
+		ExternalState string `gorm:"column:external_state"`
+	}
+	const chunkSize = 500
+	out := make([]domain.Issue, 0, len(cleanIDs))
+	for start := 0; start < len(cleanIDs); start += chunkSize {
+		end := start + chunkSize
+		if end > len(cleanIDs) {
+			end = len(cleanIDs)
+		}
+		var rows []liteRow
+		if err := r.DB.Table("issues").Select(
+			"id", "status", "source",
+			r.sqlPayloadJSONText("latestTaskId")+" AS latest_task_id",
+			r.sqlPayloadJSONText("deliveryState")+" AS delivery_state",
+			r.sqlPayloadJSONText("externalRef.externalState")+" AS external_state",
+		).Where("id IN ?", cleanIDs[start:end]).Find(&rows).Error; err != nil {
+			continue
+		}
+		for _, row := range rows {
+			issue := domain.Issue{
+				ID:            row.ID,
+				Status:        row.Status,
+				Source:        row.Source,
+				LatestTaskID:  strings.TrimSpace(row.LatestTaskID),
+				DeliveryState: strings.TrimSpace(row.DeliveryState),
+			}
+			if extState := strings.TrimSpace(row.ExternalState); extState != "" {
+				issue.ExternalRef = &domain.ExternalRef{
+					Source:        row.Source,
+					ExternalState: extState,
+				}
+			}
+			out = append(out, issue)
+		}
+	}
+	return out
+}
+
 func (r *IssuesRepo) Issue(id string) (domain.Issue, bool) {
 	var row issueRow
 	if err := r.DB.Where("id = ?", id).Take(&row).Error; err != nil {
