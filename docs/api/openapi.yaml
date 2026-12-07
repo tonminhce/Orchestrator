@@ -1,9 +1,9 @@
 openapi: 3.1.0
 info:
-  title: LoopForge Platform REST API
+  title: Orqestra Platform REST API
   version: 1.0.0
   description: |
-    Public control-plane API exposed by LoopForge. Signed login cookies and
+    Public control-plane API exposed by Orqestra. Signed login cookies and
     user-owned Bearer tokens authenticate Studio, REST API, and MCP access. Legacy
     deployment-level Basic authentication remains available. Worker signals,
     OTLP ingestion, run leases, and sandbox-reclamation endpoints are intentionally
@@ -594,7 +594,7 @@ paths:
     get:
       tags: [System]
       operationId: getPlatformReleaseUpdate
-      summary: Check whether a newer stable LoopForge platform release is available
+      summary: Check whether a newer stable Orqestra platform release is available
       description: Only platform administrators can start a background lookup or receive update information.
       responses:
         "200":

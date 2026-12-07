@@ -22,7 +22,7 @@ test('bundled IDE: browse files when startup fails, then retry the editor',async
   const wf=await createWorkflow('ui-ide-fallback',[script('seed',"printf 'workspace fallback acceptance\\n' > note.txt"),approval('gate','seed')]);
   const {id}=await startRun(wf);
   await waitRun(id,r=>r.nodes?.gate?.status==='waiting_approval');
-  await page.addInitScript(()=>localStorage.setItem('loopforge.lang','en'));
+  await page.addInitScript(()=>localStorage.setItem('orqestra.lang','en'));
   await page.route('**/workbench.web.main.css',route=>route.abort(),{times:1});
   await page.goto(`/vscode.html?run=${encodeURIComponent(id)}`);
   await expect(page.getByText('Could not start VS Code',{exact:true})).toBeVisible();

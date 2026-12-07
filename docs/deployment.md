@@ -27,7 +27,7 @@ For native execution, the platform prefers explicit binary overrides, then the m
 
 The updater keeps observations of Cursor and Antigravity releases across daily checks so each release can age even while the vendor keeps publishing. Docker sandboxes use the CLI supplied by their image or sandbox installer. ZCode uses the executable supplied by the deployment.
 
-A conversation workspace on a custom Dockerfile without Node.js, npm or Python 3 uses the platform's own copies. On first use the platform copies its Node.js, npm and a relocatable Python into `$LOOPFORGE_DATA_DIR/cli/toolchain/<build>/`, plus each bundled CLI (CodeBuddy, Codex, DeepSeek Harness) the first time a sandbox needs it, and mounts the directory read-only at the end of the sandbox `PATH`. Tools the image ships take precedence. Only glibc images of the platform's architecture use it; Alpine (musl) images need their own Node.js, npm and Python 3. A new platform build creates a new directory and leaves the previous ones in place: after an upgrade, delete the other `cli/toolchain/<build>/` directories (about 200 MB each plus the CLIs copied into them).
+A conversation workspace on a custom Dockerfile without Node.js, npm or Python 3 uses the platform's own copies. On first use the platform copies its Node.js, npm and a relocatable Python into `$ORQESTRA_DATA_DIR/cli/toolchain/<build>/`, plus the bundled CLI tools the first time a sandbox needs them, and mounts the directory read-only at the end of the sandbox `PATH`. Tools the image ships take precedence. Only glibc images of the platform's architecture use it; Alpine (musl) images need their own Node.js, npm and Python 3. A new platform build creates a new directory and leaves the previous ones in place: after an upgrade, delete the other `cli/toolchain/<build>/` directories (about 200 MB each plus the CLIs copied into them).
 
 Stop the foreground service with Ctrl-C. Start it again with the same command. MySQL data stays in its Compose volume. `docker compose stop mysql` stops the database without deleting it.
 
@@ -52,66 +52,54 @@ Use `AGENTFLOW_MYSQL_DSN` for your own MySQL deployment. A fresh account command
 For a single-machine evaluation, start with 2 vCPUs, 4 GiB RAM and 20 GiB of free disk for the platform, database and a small checkout. Start with 4 vCPUs and 8 GiB RAM if the same host will run Docker sandboxes and Chromium. These are planning estimates. Size production hosts based on simultaneous executions, checkout size and artifact retention, and attach more execution machines as needed. The Compose installer supports Linux x86_64 and arm64 and Docker Desktop on macOS.
 
 ```bash
-./start.sh                        # install or start in the background (same as bash scripts/install.sh)
+./start.sh                        # build & start in the background (same as bash scripts/install.sh)
 ./start.sh logs                   # follow platform logs
 ./start.sh stop                   # stop; ./start.sh down removes containers but keeps data volumes
 ./start.sh restart                # restart the platform container
-./start.sh pull                   # refresh images; times ghcr.io against ghcr.nju.edu.cn
-MIRROR=ghcr.io ./start.sh         # install from ghcr.io without the speed test
-MIRROR=ghcr.nju.edu.cn ./start.sh # force that host instead of the speed test
-./start.sh dev                    # build this checkout instead (compose.dev.yaml)
-./start.sh release                # switch a source build back to the published image
+./start.sh pull                   # pull prebuilt images when ORQESTRA_IMAGE is set
+./start.sh dev                    # build this checkout from source (compose.dev.yaml)
+./start.sh release                # switch back to a prebuilt ORQESTRA_IMAGE in compose.yaml
 ```
 
-The installer checks Docker, Compose, Python 3 and curl. It offers to install missing Python/curl packages using apt, dnf or yum on Linux (Homebrew on macOS), Docker using its official installer, and the missing Linux x86_64/arm64 Compose plugin using the pinned official release with SHA-256 verification. A plugin is installed for the active Docker user, or system-wide when Docker requires sudo. macOS Compose comes from Docker Desktop. Set `LOOPFORGE_YES=1` to accept installation prompts; internet access and package-manager/administrator permissions are still required. The installer generates `.env` with unique secrets, pulls and starts the containers, installs the observability columns and applies `migrations/seed/*.sql`. It is safe to re-run. Set `AGENTFLOW_HTTP_PORT` or `LOOPFORGE_MYSQL_PORT` in the environment before the first run (or edit `.env` later) when the default ports are taken.
+The installer checks Docker, Compose, Python 3 and curl. It offers to install missing Python/curl packages using apt, dnf or yum on Linux (Homebrew on macOS), Docker using its official installer, and the missing Linux x86_64/arm64 Compose plugin using the pinned official release with SHA-256 verification. A plugin is installed for the active Docker user, or system-wide when Docker requires sudo. macOS Compose comes from Docker Desktop. Set `ORQESTRA_YES=1` to accept installation prompts; internet access and package-manager/administrator permissions are still required. The installer generates `.env` with unique secrets, builds or pulls and starts the containers, installs the observability columns and applies `migrations/seed/*.sql`. It is safe to re-run. Set `AGENTFLOW_HTTP_PORT` or `ORQESTRA_MYSQL_PORT` in the environment before the first run (or edit `.env` later) when the default ports are taken.
 
-New installations save generated secrets, data paths and explicit overrides in `.env`. Compose supplies default ports, the bind address and the pinned image. Manage the external address and privileged execution settings in **Platform administration**.
+New installations save generated secrets, data paths and explicit overrides in `.env`. Compose supplies default ports, the bind address and the local or configured image. Manage the external address and privileged execution settings in **Platform administration**.
 
-Run it as the installation owner, including an ordinary Linux user. If that user cannot access Docker directly, the installer validates sudo and uses `sudo -n docker` consistently for Compose, schema installation and seeds. Before each operation it checks whether sudo credentials expired during a long build, prompting again in a terminal or failing with instructions in unattended mode. It does not require adding the user to the Docker group or logging out. For unattended installations run `sudo -v` first; `LOOPFORGE_YES=1` accepts installation prompts but does not bypass operating-system permissions. Without sudo or Docker access it fails immediately with instructions. Rootless Docker uses its active context's Unix socket; remote Docker contexts need a separately configured deployment because sandbox workspaces are local bind mounts.
+Run it as the installation owner, including an ordinary Linux user. If that user cannot access Docker directly, the installer validates sudo and uses `sudo -n docker` consistently for Compose, schema installation and seeds. Before each operation it checks whether sudo credentials expired during a long build, prompting again in a terminal or failing with instructions in unattended mode. It does not require adding the user to the Docker group or logging out. For unattended installations run `sudo -v` first; `ORQESTRA_YES=1` accepts installation prompts but does not bypass operating-system permissions. Without sudo or Docker access it fails immediately with instructions. Rootless Docker uses its active context's Unix socket; remote Docker contexts need a separately configured deployment because sandbox workspaces are local bind mounts.
 
-`compose.yaml` is the published-image stack and never builds: `./start.sh`, `scripts/install.sh` and a plain `docker compose --profile platform up` all pull the GHCR release pinned there (currently `ghcr.io/tencent/loopforge:0.4.5`). The pin matches the checkout's migrations and seeds, so check out a release tag when you install. Set `LOOPFORGE_IMAGE` (for example to an `@sha256:` digest) only to override it; a value saved in `.env` takes precedence over later pin changes.
+By default `./start.sh` and `scripts/install.sh` build this checkout locally from source (`compose.yaml` + `compose.dev.yaml` -> `orqestra-platform:local`). Set `ORQESTRA_IMAGE=<image>` (with `ORQESTRA_BUILD_FROM_SOURCE=0` or `./start.sh release`) to run a prebuilt image instead; a value saved in `.env` takes precedence over defaults.
 
-To upgrade, update the checkout first, apply any manual migrations required by the release, then refresh the containers. The Compose upgrade applies sandbox migration 041 before starting the platform when needed. See [Migrating existing sandboxes to inline assets](#migrating-existing-sandboxes-to-inline-assets).
-
-```bash
-git fetch --tags && git checkout vX.Y.Z
-./start.sh pull
-```
-
-The new `compose.yaml` brings the image pin and any new platform settings together, and `./start.sh pull` recreates the platform container when either changes. A source build from `./start.sh dev` is not rebuilt by `./start.sh pull`; run `./start.sh dev` again after updating the checkout. Running `./start.sh pull` alone keeps the pinned version. With `LOOPFORGE_IMAGE` saved in `.env`, change it to the checked-out release as well; a newer image with an older `compose.yaml` can miss settings that release needs.
-
-The profile menu shows the installed version and build date when available. By default, a platform administrator visiting Studio triggers a background check of public release metadata on `api.github.com` for tagged builds. The request sends no credentials. Each instance caches successful checks for six hours and retries failed checks after fifteen minutes. Offline installations skip the check. Set `LOOPFORGE_RELEASE_CHECK=0` in `.env` to disable it. The update notice links to the release and upgrade instructions.
-
-Where `ghcr.io` downloads stall, `./start.sh` and `./start.sh pull` time `ghcr.io` against [ghcr.nju.edu.cn](https://doc.nju.edu.cn/books/e1654/page/ghcr). Nanjing is used only when its manifest digest matches the digest just read from ghcr.io; that digest is what gets pulled, then tagged back to the name in `compose.yaml`, which trusts that host. A missing official digest, a mismatch, or a failed mirror pull stays on `ghcr.io`. `MIRROR=ghcr.io` forces the upstream registry; any other `MIRROR` host forces that registry, skips the speed test, and does not fall back. The choice is not written to `.env`. The pull policy stays `missing` on install, so a local image is kept and is not timed again; `./start.sh pull` times the registries and refreshes from the winner. The GitHub Release records the image digest; `docker image inspect --format '{{index .RepoDigests 0}}' ghcr.io/tencent/loopforge:<pin>` should show the same digest after `@`. Docker's `registry-mirrors` setting, including `https://docker.nju.edu.cn`, only applies to Docker Hub and cannot be used as `MIRROR`. A `LOOPFORGE_IMAGE` value that is not a `ghcr.io` name:tag is left unchanged.
-
-Online installs and upgrades also prefetch the enabled release browser sidecar before starting the platform. A tagged `ghcr.io` sidecar follows the same `MIRROR` policy and is tagged locally under its configured name. If a direct pull fails, the platform starts and retries the pull when the browser is first used. Set `AGENTFLOW_BROWSER_IMAGE` to use a different sidecar or `AGENTFLOW_BROWSER=off` to skip the browser.
+To upgrade, pull the latest checkout, apply any manual migrations required by the release, then rebuild or refresh the containers. The Compose upgrade applies sandbox migration 041 before starting the platform when needed. See [Migrating existing sandboxes to inline assets](#migrating-existing-sandboxes-to-inline-assets).
 
 ```bash
+git pull
 ./start.sh
-MIRROR=ghcr.io ./start.sh pull
-MIRROR=ghcr.nju.edu.cn ./start.sh pull
 ```
 
-`./start.sh dev` (or `LOOPFORGE_BUILD_FROM_SOURCE=1 bash scripts/install.sh`) builds this checkout as `loopforge-platform:local` from `compose.dev.yaml`. It saves `COMPOSE_FILE=compose.yaml:compose.dev.yaml` in `.env`, so later runs and plain `docker compose` commands keep using the source build until `./start.sh release`. Source builds reuse npm, Go module and Go compiler caches.
+The profile menu shows the installed version and build date when available. By default, a platform administrator visiting Studio triggers a background check of public release metadata on `api.github.com` for tagged builds. The request sends no credentials. Each instance caches successful checks for six hours and retries failed checks after fifteen minutes. Offline installations skip the check. Set `ORQESTRA_RELEASE_CHECK=0` in `.env` to disable it. The update notice links to the release and upgrade instructions.
+
+Online installs and upgrades also prefetch the enabled browser sidecar before starting the platform when configured. Set `AGENTFLOW_BROWSER_IMAGE` to use a different sidecar or `AGENTFLOW_BROWSER=off` to skip the browser.
+
+`./start.sh dev` (or `ORQESTRA_BUILD_FROM_SOURCE=1 bash scripts/install.sh`, now the default) builds this checkout as `orqestra-platform:local` from `compose.dev.yaml`. It saves `COMPOSE_FILE=compose.yaml:compose.dev.yaml` in `.env`, so later runs and plain `docker compose` commands keep using the source build until `./start.sh release` (with `ORQESTRA_IMAGE`). Source builds reuse npm, Go module and Go compiler caches.
 
 ### Offline installation and private registries
 
 Check out the same platform release on a connected machine and the target. Use Docker daemons of the same CPU architecture. On the connected machine, create a portable archive with the platform image, MySQL image and the release browser sidecar where available.
 
 ```bash
-./start.sh export-images loopforge-images.tar
+./start.sh export-images orqestra-images.tar
 ```
 
 Transfer the archive and the release source checkout, including Compose, install scripts and migrations. On the target, provision Docker, Compose and Python 3 first. Then load the archive and start the platform.
 
 ```bash
-./start.sh load-images loopforge-images.tar
-LOOPFORGE_OFFLINE=1 ./start.sh
+./start.sh load-images orqestra-images.tar
+ORQESTRA_OFFLINE=1 ./start.sh
 ```
 
-The target creates its own credentials and database. To upgrade, repeat the export and load for the desired release, update the target checkout and any image overrides, apply the release's required manual SQL migrations, and run `./start.sh pull`. Setting `LOOPFORGE_OFFLINE=1` is saved in `.env`. Both installation and upgrade verify the required images before starting the stack and skip registry pulls in this mode. Set it to `0` to resume online operation.
+The target creates its own credentials and database. To upgrade, repeat the export and load for the desired release, update the target checkout and any image overrides, apply the release's required manual SQL migrations, and run `./start.sh pull`. Setting `ORQESTRA_OFFLINE=1` is saved in `.env`. Both installation and upgrade verify the required images before starting the stack and skip registry pulls in this mode. Set it to `0` to resume online operation.
 
-For a private registry, mirror the matching platform, MySQL and browser images and set their tagged references in `.env` using `LOOPFORGE_IMAGE`, `LOOPFORGE_MYSQL_IMAGE`, and `AGENTFLOW_BROWSER_IMAGE`. Older platform releases without a published browser image need a separately built sidecar, or `AGENTFLOW_BROWSER=off`. Prepare images and packages for optional CLIs, custom Dockerfiles and stdio MCPs in advance. In private deployments, use models, repositories and MCP services that the selected execution machine can reach.
+For a private registry, mirror the matching platform, MySQL and browser images and set their tagged references in `.env` using `ORQESTRA_IMAGE`, `ORQESTRA_MYSQL_IMAGE`, and `AGENTFLOW_BROWSER_IMAGE`. Older platform releases without a published browser image need a separately built sidecar, or `AGENTFLOW_BROWSER=off`. Prepare images and packages for optional CLIs, custom Dockerfiles and stdio MCPs in advance. In private deployments, use models, repositories and MCP services that the selected execution machine can reach.
 
 ### Reusing checkout and image preparation
 
@@ -123,15 +111,15 @@ Enable **Keep dependency download cache** on a platform-hosted Docker sandbox pr
 
 ### Access and release publishing
 
-Pushing a `vX.Y.Z` tag on `main` runs the `release` workflow once the `platform` workflow has passed on that commit. The tagged `compose.yaml` must already pin `loopforge:X.Y.Z`. It publishes `ghcr.io/<owner>/loopforge` as `X.Y.Z`, `X.Y`, `latest` and `sha-<commit>`, smoke-tests the pushed digest with `./start.sh`, and creates the GitHub Release. Forks publish under their own owner; set the GHCR package visibility/access for your team before distributing the image. Images are pulled only when missing by default; use an immutable tag/digest, or set `LOOPFORGE_PULL_POLICY=always` when updating a mutable tag. Existing `.env` values take precedence; change the saved image or URL there when updating an installation. Compose waits for the API's health check with a bounded timeout before installing schema extensions and seeds.
+Pushing a `vX.Y.Z` tag on `main` runs the `release` workflow once the `platform` workflow has passed on that commit. The tagged `compose.yaml` must specify `orqestra:X.Y.Z` when using published tags. It publishes `ghcr.io/<owner>/orqestra` as `X.Y.Z`, `X.Y`, `latest` and `sha-<commit>`, smoke-tests the pushed digest with `./start.sh`, and creates the GitHub Release. Forks publish under their own owner; set the GHCR package visibility/access for your team before distributing the image. Images are pulled only when missing by default; use an immutable tag/digest, or set `ORQESTRA_PULL_POLICY=always` when updating a mutable tag. Existing `.env` values take precedence; change the saved image or URL there when updating an installation. Compose waits for the API's health check with a bounded timeout before installing schema extensions and seeds.
 
 On a password-only installation, open the platform and create the first account in the browser. If no administrator is configured, the login page offers this setup step and grants the account platform administration.
 
 During initial setup, restrict the cloud security group or firewall to the operator's IP. Do not expose the first-account setup page to arbitrary Internet clients before the administrator account has been created.
 
-The platform listens on `LOOPFORGE_BIND`, `0.0.0.0` by default, without prompting for an access URL. The installer prints the public, LAN and local addresses; on Tencent Cloud, Alibaba Cloud, AWS, GCP and Azure it reads the public IP from the provider's link-local metadata service, and elsewhere behind NAT you open the public IP yourself. `LOOPFORGE_PUBLIC_URL` is optional and only changes the printed address. Allow the HTTP port in the cloud security group/firewall, or use an HTTPS reverse proxy. Existing `.env` files are preserved; older installations without a bind setting now also listen on `0.0.0.0`. Local-only installations can set `LOOPFORGE_BIND=127.0.0.1`. Proxy WebSocket and streaming requests. Set `AGENTFLOW_SECURE_COOKIES=true` when HTTPS terminates at the proxy. Keep `AGENTFLOW_SESSION_SECRET` stable across API instances and restarts.
+The platform listens on `ORQESTRA_BIND`, `0.0.0.0` by default, without prompting for an access URL. The installer prints the public, LAN and local addresses; on AWS, GCP and Azure it reads the public IP from the provider's link-local metadata service, and elsewhere behind NAT you open the public IP yourself. `ORQESTRA_PUBLIC_URL` is optional and only changes the printed address. Allow the HTTP port in the cloud security group/firewall, or use an HTTPS reverse proxy. Existing `.env` files are preserved; older installations without a bind setting now also listen on `0.0.0.0`. Local-only installations can set `ORQESTRA_BIND=127.0.0.1`. Proxy WebSocket and streaming requests. Set `AGENTFLOW_SECURE_COOKIES=true` when HTTPS terminates at the proxy. Keep `AGENTFLOW_SESSION_SECRET` stable across API instances and restarts.
 
-For team access over a LAN or VPN, use the installer’s LAN URL and set **Platform administration → External address** to the same address if bots and runners need to link back. For one operator on a server reachable by SSH, bind LoopForge to loopback and forward the port with `ssh -N -L 8090:127.0.0.1:8090 user@server`, then visit `http://127.0.0.1:8090` on the operator’s own machine. For Internet access, configure an HTTPS ingress for the deployment and use its address in platform settings.
+For team access over a LAN or VPN, use the installer’s LAN URL and set **Platform administration → External address** to the same address if bots and runners need to link back. For one operator on a server reachable by SSH, bind Orqestra to loopback and forward the port with `ssh -N -L 8090:127.0.0.1:8090 user@server`, then visit `http://127.0.0.1:8090` on the operator’s own machine. For Internet access, configure an HTTPS ingress for the deployment and use its address in platform settings.
 
 The installer generates the required secrets and port defaults. Set project repositories and credentials, CLI models, the platform public address, and notification bots through their respective settings pages. Use `.env` for deployment-level infrastructure and optional compatibility overrides.
 
@@ -142,7 +130,7 @@ Enterprise authentication gateways can sign users in by header with `AGENTFLOW_T
 
 Browser self-registration is available on password-only installations. SSO counts as configured only when both `AGENTFLOW_SSO_APP_TOKEN` and `AGENTFLOW_SSO_LOGIN_URL` are set. For gateway or SSO sign-in, provision administrators by setting `AGENTFLOW_PLATFORM_ADMINS` to their authenticated login names or by using the operator account command below. On a password installation that sets `AGENTFLOW_PLATFORM_ADMINS`, the browser offers no first-account setup and the listed login names cannot self-register; create those accounts with the operator account command.
 
-The single-host Compose platform keeps a stable hostname so existing conversation and run workspaces remain reachable after container replacement. The installer and `./start.sh pull` retain the current container's hostname in `.env` when upgrading an older installation. For an upgrade managed directly with Docker Compose, record the current platform container's `docker inspect --format '{{.Config.Hostname}}'` value in `LOOPFORGE_WORKSPACE_HOSTNAME` before removing the container. Keep this value with the workspace volume.
+The single-host Compose platform keeps a stable hostname so existing conversation and run workspaces remain reachable after container replacement. The installer and `./start.sh pull` retain the current container's hostname in `.env` when upgrading an older installation. For an upgrade managed directly with Docker Compose, record the current platform container's `docker inspect --format '{{.Config.Hostname}}'` value in `ORQESTRA_WORKSPACE_HOSTNAME` before removing the container. Keep this value with the workspace volume.
 
 ### Project credentials
 
@@ -156,11 +144,11 @@ The platform exposes a built-in default sandbox (`generic-docker`, built from it
 
 `native` sandboxes use the execution machine's toolchains and the configured environment variables. For native LOOP checkouts, the host refreshes a private per-repository cache using the checkout's Git credentials and copies objects into each working tree. Docker sandboxes clone directly from the remote. The Compose platform image has no bwrap, so run native work on Runners or a natively installed platform. See [conversation workspaces](conversation-workspaces.md#仓库缓存). Migration `041_native_sandbox_inline_assets.sql` converts local profiles to native, preserves ordinary environment variables, and moves LOOPs relying on the old default to `generic-docker`.
 
-For native services running as an ordinary host user, default/root Docker images run with that service user's UID/GID so private workspaces remain accessible without relaxing their permissions or adding capabilities. On macOS, LoopForge adds a read-only passwd entry when the image lacks an account for the mapped UID. Images that explicitly select a non-root user retain that identity. Operators must arrange compatible bind-mount ownership for those images.
+For native services running as an ordinary host user, default/root Docker images run with that service user's UID/GID so private workspaces remain accessible without relaxing their permissions or adding capabilities. On macOS, Orqestra adds a read-only passwd entry when the image lacks an account for the mapped UID. Images that explicitly select a non-root user retain that identity. Operators must arrange compatible bind-mount ownership for those images.
 
-The Compose deployment mounts the host Docker socket into the platform container so built-in AI LOOPs run out of the box. `AGENTFLOW_ISOLATED_IMAGE` points to the installed platform image: default sandboxes start separate sibling containers from that same image, with no second CLI download or image build. They do not mount the Docker socket. Custom Dockerfiles still build and cache their own images. The run workspace is mounted at `/workspace` on the Compose network. Because bind mounts are resolved by the host Docker daemon, `LOOPFORGE_DATA_DIR` (written to `.env` by `scripts/configure.sh`, default `./.data`) is mounted into the platform container at the same absolute path; workspaces and CLI state live under it. Native conversation workspaces bind-mount their conversation roots the same way, so `compose.yaml` sets `AGENTFLOW_CONVERSATION_DIR` to `${LOOPFORGE_DATA_DIR}/conversations`. Conversation workspaces in a Compose deployment use Docker sandboxes: the native (bwrap) sandbox needs user and PID namespaces, which the unprivileged platform container cannot create, and the image does not ship bubblewrap. Use a native installation or a connected execution machine for native sandboxes. Attachments and other per-user assistant state stay in `AGENTFLOW_ASSISTANT_SESSION_DIR` (`/data/assistant` in the `platform-data` volume), which is never mounted into a workspace. A platform container whose `AGENTFLOW_CONVERSATION_DIR` is unset keeps conversation roots there too, and opening a conversation workspace then fails with `mkdirat ... read-only file system`.
+The Compose deployment mounts the host Docker socket into the platform container so built-in AI LOOPs run out of the box. `AGENTFLOW_ISOLATED_IMAGE` points to the installed platform image: default sandboxes start separate sibling containers from that same image, with no second CLI download or image build. They do not mount the Docker socket. Custom Dockerfiles still build and cache their own images. The run workspace is mounted at `/workspace` on the Compose network. Because bind mounts are resolved by the host Docker daemon, `ORQESTRA_DATA_DIR` (written to `.env` by `scripts/configure.sh`, default `./.data`) is mounted into the platform container at the same absolute path; workspaces and CLI state live under it. Native conversation workspaces bind-mount their conversation roots the same way, so `compose.yaml` sets `AGENTFLOW_CONVERSATION_DIR` to `${ORQESTRA_DATA_DIR}/conversations`. Conversation workspaces in a Compose deployment use Docker sandboxes: the native (bwrap) sandbox needs user and PID namespaces, which the unprivileged platform container cannot create, and the image does not ship bubblewrap. Use a native installation or a connected execution machine for native sandboxes. Attachments and other per-user assistant state stay in `AGENTFLOW_ASSISTANT_SESSION_DIR` (`/data/assistant` in the `platform-data` volume), which is never mounted into a workspace. A platform container whose `AGENTFLOW_CONVERSATION_DIR` is unset keeps conversation roots there too, and opening a conversation workspace then fails with `mkdirat ... read-only file system`.
 
-Docker LOOP nodes using a standard CLI executor first look for the CLI on the sandbox user's PATH. When it is missing, LoopForge uses a shared installation for the platform image where available or runs the same installer as conversation workspaces in the container. The install uses the sandbox's configured proxy, and later nodes in that container reuse the CLI. In-container installation requires a writable filesystem and access to the official package source. Read-only sandboxes can use a CLI from the image or the mounted toolchain. ZCode uses the official executable supplied by the image.
+Docker LOOP nodes using a standard CLI executor first look for the CLI on the sandbox user's PATH. When it is missing, Orqestra uses a shared installation for the platform image where available or runs the same installer as conversation workspaces in the container. The install uses the sandbox's configured proxy, and later nodes in that container reuse the CLI. In-container installation requires a writable filesystem and access to the official package source. Read-only sandboxes can use a CLI from the image or the mounted toolchain. ZCode uses the official executable supplied by the image.
 
 Access to the Docker socket is equivalent to root on the host. Two safeguards follow from that: there is no unisolated sandbox type, so every task the platform runs itself is in a sandbox (the `AGENTFLOW_LOCAL_SANDBOX` setting is gone), and only platform administrators can point a repository at a host source path. Even so, anyone who can run LOOPs can execute code in containers on this host, so only give accounts to people you trust and do not expose the service to untrusted networks. Agent CLIs also apply a bound repository's own configuration as their native rules define, including unattended LOOP runs: `AGENTS.md`/`CLAUDE.md` instructions, `.codebuddy/`, `.claude/settings.json` (hooks and environment) and `.mcp.json` can start commands or MCP servers inside the sandbox. Bind only repositories whose contents you trust. To run without the socket, remove the `docker.sock` volume from `compose.yaml`, then connect a separate Docker-capable worker or execution machine for LOOPs, including the welcome LOOP, which now runs in `generic-docker`.
 
@@ -168,7 +156,7 @@ Access to the Docker socket is equivalent to root on the host. Two safeguards fo
 
 Platform cache tags are scoped to the workspace root and database. API and worker processes sharing the same Docker daemon and cache namespace must share the workspace filesystem and its file locks. Use separate Docker daemons for hosts with independent workspace filesystems.
 
-During an upgrade, LoopForge can reuse an image under `agentflow-img-*` by adding a scoped tag. The legacy tag stays available to older Engines and Runners and keeps the image on disk even after the scoped tag is reclaimed. After upgrading all Engines and Runners that use the daemon and letting their old work finish, list the legacy tags on that daemon.
+During an upgrade, Orqestra can reuse an image under `agentflow-img-*` by adding a scoped tag. The legacy tag stays available to older Engines and Runners and keeps the image on disk even after the scoped tag is reclaimed. After upgrading all Engines and Runners that use the daemon and letting their old work finish, list the legacy tags on that daemon.
 
 ```bash
 docker image ls --filter 'reference=agentflow-img-*:latest' --format '{{.Repository}}:{{.Tag}}'
@@ -207,13 +195,13 @@ daemon's default.
 Docker applies CPU, memory, and PID limits to the whole workspace container,
 including terminal sessions and later `docker exec` commands. The daemon must
 support the requested controllers. When a container's configured limits change,
-LoopForge replaces it the next time it opens the sandbox. The bind-mounted
+Orqestra replaces it the next time it opens the sandbox. The bind-mounted
 checkout survives.
 
 Storage quotas use [Docker's size option](https://docs.docker.com/reference/cli/docker/container/run/#storage-opt)
 for the writable layer. The bind-mounted `/workspace` uses the host file
 system's quota policy. With `overlay2`, the Docker data directory must be on XFS
-mounted with `pquota`. LoopForge logs and skips the quota when the storage
+mounted with `pquota`. Orqestra logs and skips the quota when the storage
 driver or file system lacks quota support or when Docker uses the containerd
 image store. Other creation errors are reported normally.
 
@@ -238,7 +226,7 @@ A clone that is stopped this way is not retried, since a retry would wait on the
 
 In **Platform administration → Git Host Trust**, add an HTTPS host, including its port if it differs from 443. Resolve the hostname or enter approved IP addresses manually, then review and confirm the list. For an IPv4 server, enter its hostname in the host field and include its IPv4 addresses in the authorization. For a direct IPv6 connection, enter `fd00::2` for port 443 or `[fd00::2]:8443` for a custom port. The authorization covers that IP, and the Git server's TLS certificate must include the IP in its subject alternative names. A clone URL uses the bracketed form, for example `https://[fd00::2]:8443/team/repo.git`.
 
-Signed-in users see the instance's hostname or IPv6 address and Git provider in **Personal settings → Git access tokens**. They can select the instance and enter their own token. The approved IP address lists appear in platform administration. When GitLab returns a merge request link with a different host or port, LoopForge tracks the MR using the authorized endpoint that it queried.
+Signed-in users see the instance's hostname or IPv6 address and Git provider in **Personal settings → Git access tokens**. They can select the instance and enter their own token. The approved IP address lists appear in platform administration. When GitLab returns a merge request link with a different host or port, Orqestra tracks the MR using the authorized endpoint that it queried.
 
 The platform checks the approved addresses before dialing for token verification, pull or merge request discovery, and status synchronization. HTTPS connections use the platform's normal TLS trust chain. For each registered hostname and port, the platform dials only the addresses in that authorization. `AGENTFLOW_GIT_EGRESS_ALLOW_CIDRS` applies only to hosts without an HTTPS authorization.
 
@@ -259,7 +247,7 @@ If a Docker image lacks Git, the LOOP can install it and use the same host-scope
 Use Git SSH for GitLab.com, self-managed GitLab, Gitea, Gogs, GitHub, and other Git hosts that offer this transport. In **Project settings → Code repositories** or **Quick access**, enter the clone address, such as `git@gitlab.com:group/repo.git` or `ssh://git@git.example.org:2222/group/repo.git`, and select the existing default branch. GitHub HTTPS continues to use GitHub authorization or a PAT.
 
 1. GitHub (`github.com:22` and `ssh.github.com:443`) uses built-in host keys. For another host, a platform administrator opens **Platform administration → Git Host Trust**, enters the hostname and optional port, and selects **Read key and review fingerprint**. The platform reads the public key through an SSH handshake subject to `AGENTFLOW_GIT_EGRESS_ALLOW_CIDRS`. For a private host, select an online personal Runner with access to the server and support for host-key discovery. You can also enter OpenSSH public keys manually, including multiple keys for a host. Check the displayed SHA256 fingerprints against the Git provider or server administrator before confirming. The registration applies across the platform to that exact host and port. Edits and removals are picked up by the next platform-managed Git operation or newly started workspace CLI or terminal session.
-2. Runner **0.11.1** and later receive the matching platform entries when a task or workspace request needs Git SSH. Deployments can also point `AGENTFLOW_GIT_SSH_KNOWN_HOSTS` at a dedicated OpenSSH `known_hosts` file. For Compose, put the file under the `LOOPFORGE_DATA_DIR` bind mount and set its absolute path in `.env`. Entries in the platform file and administration page are combined. Use exact hostnames or IP addresses in the file, with `[host]:port` for a nondefault port. Platform-supplied trusted keys take precedence for the same host and port. Runner-local keys apply when the platform supplies only revocations or has no entries for that endpoint. Both sources apply explicit `@revoked` entries. The encoded entries have a 1 MiB allowance per dispatch. Runners **0.9.3** through **0.11.0** still need their own file and variable. A separate worker can read the registry from the shared database or use its own deployment file.
+2. Runner **0.11.1** and later receive the matching platform entries when a task or workspace request needs Git SSH. Deployments can also point `AGENTFLOW_GIT_SSH_KNOWN_HOSTS` at a dedicated OpenSSH `known_hosts` file. For Compose, put the file under the `ORQESTRA_DATA_DIR` bind mount and set its absolute path in `.env`. Entries in the platform file and administration page are combined. Use exact hostnames or IP addresses in the file, with `[host]:port` for a nondefault port. Platform-supplied trusted keys take precedence for the same host and port. Runner-local keys apply when the platform supplies only revocations or has no entries for that endpoint. Both sources apply explicit `@revoked` entries. The encoded entries have a 1 MiB allowance per dispatch. Runners **0.9.3** through **0.11.0** still need their own file and variable. A separate worker can read the registry from the shared database or use its own deployment file.
 
    If the database registry is unavailable, the platform logs the error and continues using the deployment file and built-in GitHub keys. Runner-local keys remain available under the same precedence rules. An unreadable configured `known_hosts` file still blocks Git SSH operations because it can carry revocations. The administration list marks invalid entries for removal, and an entry with a valid hostname can be repaired in place. Invalid entries contribute no trusted keys.
 
@@ -277,7 +265,7 @@ Chat Bots are configured per project on the Bot page. The deployment provides:
 | Variable | Default | Meaning |
 | --- | --- | --- |
 | `AGENTFLOW_CREDENTIAL_KEYS` | generated by `scripts/configure.sh` | `kid:base64(32 bytes)[,…]`; the first key seals new Bot secrets. Every replica needs the same value. Back it up with the database: without it saved secrets cannot be decrypted. |
-| `AGENTFLOW_PUBLIC_URL` | `LOOPFORGE_PUBLIC_URL` | Address chat users open for account binding, run pages and WeCom write confirmation. Must be reachable from their browsers. |
+| `AGENTFLOW_PUBLIC_URL` | `ORQESTRA_PUBLIC_URL` | Address chat users open for account binding, run pages and bot confirmation. Must be reachable from their browsers. |
 | `AGENTFLOW_BOT_WORKERS_ENABLED` | `true` | `false` during an upgrade window: no receiving connections, no notification delivery, Bot configuration writes return `503 bot_maintenance`. |
 | `AGENTFLOW_BOT_BODY_RETENTION_DAYS` | `90` | Days after a finished conversation turn, notification or write draft until its text and the native CLI log of the turn are removed. `0` keeps them. |
 | `AGENTFLOW_BOT_RECORD_RETENTION_DAYS` | `180` | Days until the finished records themselves are deleted. `0` keeps them; a value below the body retention is raised to it. |
@@ -290,16 +278,16 @@ On a password-only installation, the first browser account becomes the platform 
 
 Platform administrators create accounts under **Platform administration → Member accounts** (平台管理 → 成员账号): enter a login name and an initial password, optionally grant administration, and hand the password to the teammate. The same page lists every account and resets the password of a password account; accounts that sign in through GitHub or a gateway cannot be given a password there. New accounts join the welcome project, like self sign-ups.
 
-When someone leaves, **Disable** (停用) their account on the same page. A disabled account cannot sign in by any method, and its existing browser sessions and API tokens stop working immediately. Nothing is deleted: **Enable** (启用) restores access, with the same password for a password account. Administrators cannot disable their own account or the last administrator who can still sign in. Without a browser, run `loopforge-account -user alice -disable` (or `-enable`); it reads no password. Apply `migrations/050_user_disabled.sql` on external MySQL, or let startup add the two columns.
+When someone leaves, **Disable** their account on the same page. A disabled account cannot sign in by any method, and its existing browser sessions and API tokens stop working immediately. Nothing is deleted: **Enable** restores access, with the same password for a password account. Administrators cannot disable their own account or the last administrator who can still sign in. Without a browser, run `orqestra-account -user alice -disable` (or `-enable`); it reads no password. Apply `migrations/050_user_disabled.sql` on external MySQL, or let startup add the two columns.
 
-LoopForge assumes a trusted team. Every signed-in account can list all projects, requirements and runs. Project settings and repositories can be changed only by the project owner or a platform administrator, and personal credentials only by their owner. Do not use one installation to separate untrusted tenants.
+Orqestra assumes a trusted team. Every signed-in account can list all projects, requirements and runs. Project settings and repositories can be changed only by the project owner or a platform administrator, and personal credentials only by their owner. Do not use one installation to separate untrusted tenants.
 
 Without a browser, export the `.env` values for a native installation and run the explicit account command:
 
 ```bash
 set -a; source .env; set +a
 read -r -s -p 'Password: ' account_password; echo
-printf '%s\n' "$account_password" | go run ./cmd/loopforge-account -user alice
+printf '%s\n' "$account_password" | go run ./cmd/orqestra-account -user alice
 unset account_password
 ```
 
@@ -367,7 +355,7 @@ artifact-migration`, resolve the database error and rerun the upgrade.
 
 ### Migrating existing sandboxes to inline assets
 
-For a published Compose release, check out the target release and run `./start.sh pull`. If other API or worker processes share the Compose database, stop them first. After pulling the images, the command checks that the target image supports inline Dockerfiles and that the database still has a legacy asset table. When both conditions hold, it stops the platform, saves a database dump in `.local/loopforge-before-041.*/loopforge.sql`, and runs 041 before starting the new platform. An empty database or one whose legacy tables are already gone skips 041.
+For a prebuilt Compose release, check out the target release and run `./start.sh pull`. If other API or worker processes share the Compose database, stop them first. After pulling the images, the command checks that the target image supports inline Dockerfiles and that the database still has a legacy asset table. When both conditions hold, it stops the platform, saves a database dump in `.local/orqestra-before-041.*/orqestra.sql`, and runs 041 before starting the new platform. An empty database or one whose legacy tables are already gone skips 041.
 
 If the backup or migration fails, the platform stays stopped. Fix the error and rerun `./start.sh pull`. Keep the original backup if you plan to roll back to a release that uses the old sandbox format, and restore it before starting that release.
 
@@ -387,7 +375,7 @@ The migration copies Dockerfiles into sandboxes, converts local sandboxes to nat
 Repository binding is optional for all built-in generic LOOPs. To update the original catalog instructions on an existing installation, explicitly apply:
 
 ```bash
-docker compose exec -T mysql sh -c 'MYSQL_PWD="$MYSQL_PASSWORD" mysql -u loopforge loopforge' < migrations/016_public_optional_repositories.sql
+docker compose exec -T mysql sh -c 'MYSQL_PWD="$MYSQL_PASSWORD" mysql -u orqestra orqestra' < migrations/016_public_optional_repositories.sql
 ```
 
 This repeatable SQL changes only instruction fields that still match the original public seed. It preserves operator edits and project copies. New installations already receive these instructions from the public catalog seed; application startup does not migrate data.
@@ -396,33 +384,33 @@ On Compose installs, the installer and `./start.sh pull` add the 「发起 MR」
 
 ```bash
 cat migrations/033_generic_sop_mr_node.sql migrations/038_generic_sop_host_credentials.sql \
-  | docker compose exec -T mysql sh -c 'MYSQL_PWD="$MYSQL_PASSWORD" mysql -u loopforge loopforge'
+  | docker compose exec -T mysql sh -c 'MYSQL_PWD="$MYSQL_PASSWORD" mysql -u orqestra orqestra'
 ```
 
 Migration 033 checks that the node graph and 交付汇总 position still match the shipped template. It updates the 交付汇总 prompt only when it is unedited. Migration 038 replaces the original Git authentication instruction with guidance to use a hosting CLI, a configured MCP, or `git credential fill` for API access. Both migrations preserve project copies and can be repeated. The Git credentials of the run's responsible user need push access for the new step to complete.
 
-The installer and `./start.sh pull` apply `043_loop_terminology.sql` to update the four built-in template names, their default MR guidance and the stock demo project description. On an existing non-Compose deployment, apply that SQL file directly to the LoopForge database after the catalog updates above. It is repeatable and preserves custom template names, project copies and run history.
+The installer and `./start.sh pull` apply `043_loop_terminology.sql` to update the four built-in template names, their default MR guidance and the stock demo project description. On an existing non-Compose deployment, apply that SQL file directly to the Orqestra database after the catalog updates above. It is repeatable and preserves custom template names, project copies and run history.
 
 ## GitHub credentials
 
 Users can choose **Connect GitHub** in personal credentials or while adding a repository, copy the displayed PIN, and approve it on GitHub. The platform saves the grant to that signed-in user's existing Git credential slot. The repository picker lists repositories owned by the account, shared with it, or accessible through its organizations, supports pagination and search over loaded repositories, and copies the selected repository's real default branch into the form. PAT entry remains available.
 
-New installations use the built-in LoopForge OAuth App. Users do not create applications, configure a Client ID, or request a PAT: choose **Connect GitHub**, copy the PIN and approve the LoopForge application on GitHub. GitHub's confirmation cannot be bypassed; device authorization is not a zero-interaction login.
+New installations use the built-in Orqestra OAuth App. Users do not create applications, configure a Client ID, or request a PAT: choose **Connect GitHub**, copy the PIN and approve the Orqestra application on GitHub. GitHub's confirmation cannot be bypassed; device authorization is not a zero-interaction login.
 
 Application configuration is a deployment concern and is not shown in personal credentials. Operators who need their own application can register an OAuth App, enable **Device Flow**, keep token expiration disabled until refresh support is available, and set its public Client ID with `AGENTFLOW_GITHUB_CLIENT_ID` in `.env`. No client secret is needed. The deployment environment overrides the built-in application and any database override. The administrator-only `PUT /api/auth/github/config` endpoint remains available for an explicit database override; an empty Client ID explicitly disables device authorization rather than silently restoring the default. Existing explicit configurations are preserved.
 
-The flow requests the OAuth `repo` scope so private cloning, pushes, Issues and PR operations work. GitHub's OAuth scope covers accessible repositories; choosing a repository in LoopForge binds it to the project and does not narrow the OAuth grant. Organization SSO or third-party-app restrictions may require organization approval. See [GitHub's device authorization documentation](https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/authorizing-oauth-apps#device-flow). Pending grants expire and are held only in API memory: use session affinity for `/api/auth/github/*` behind multiple API instances, and restart authorization after an API restart. Tokens and GitHub device codes are never sent to the browser.
+The flow requests the OAuth `repo` scope so private cloning, pushes, Issues and PR operations work. GitHub's OAuth scope covers accessible repositories; choosing a repository in Orqestra binds it to the project and does not narrow the OAuth grant. Organization SSO or third-party-app restrictions may require organization approval. See [GitHub's device authorization documentation](https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/authorizing-oauth-apps#device-flow). Pending grants expire and are held only in API memory: use session affinity for `/api/auth/github/*` behind multiple API instances, and restart authorization after an API restart. Tokens and GitHub device codes are never sent to the browser.
 
 GitHub Issue import and PR status synchronization use the project owner's Git token. Git operations and the optional GitHub MCP integration use the responsible user's token. Public reads may work without a token; private repositories and writes require repository access. GitHub MCP must be installed explicitly and sends credentials only to its official HTTPS endpoint.
 
-Git commits created by the platform use the responsible local account name and a non-deliverable `@users.noreply.loopforge.invalid` email. A local account does not establish a corporate email or a verified GitHub identity.
+Git commits created by the platform use the responsible local account name and a non-deliverable `@users.noreply.orqestra.invalid` email. A local account does not establish a corporate email or a verified GitHub identity.
 
 ### Migrating existing GitHub credentials
 
 When upgrading from v0.4.0 to a version that reads HTTPS credentials by host, stop the old API and workers and keep MySQL running. Apply the target release's `036_git_http_credentials.sql` manually before starting the upgraded platform or running `./start.sh pull`. For Compose, use:
 
 ```bash
-docker compose exec -T mysql sh -c 'MYSQL_PWD="$MYSQL_PASSWORD" mysql -u loopforge loopforge' < migrations/036_git_http_credentials.sql
+docker compose exec -T mysql sh -c 'MYSQL_PWD="$MYSQL_PASSWORD" mysql -u orqestra orqestra' < migrations/036_git_http_credentials.sql
 ```
 
 The backfill copies existing GitHub personal access tokens and device-flow grants into `github.com` entries. If an installation already upgraded and a user's token is still in the legacy column, applying the backfill restores the missing entry. An existing `github.com` entry takes precedence.
@@ -447,13 +435,13 @@ Other dedicated/self-hosted configurations are described in the [official CodeBu
 
 Asset evolution adds optional manual DDL and a separately applied product-template update. Follow the [asset evolution rollout instructions](api/evolution.md#l3-与部署): upgrade all execution instances and Runners together, start with project-private assets and repository-free document workflows, and keep L3 disabled initially. `AGENTFLOW_EVOLUTION_AUTO_ENABLED` defaults to false; a stored L3 policy does not override this deployment switch.
 
-Run `python3 scripts/test-install.py -v` for installer regression tests covering sudo selection, direct Docker access, unattended permission failures, repeated installation, image mode and access URLs. With a locally built platform image, `LOOPFORGE_INSTALL_TEST_IMAGE=your-image bash scripts/test-install-live.sh` verifies real root and UID 65534 installations, non-loopback HTTP access, first-account creation and repeated installation in isolated Compose projects on random ports. This live test requires a Linux root test runner to drop privileges; it removes its own containers and volumes afterwards. To also exercise real sudo inside a disposable UID 1000 installer container, build `scripts/testdata/install-sudo.Dockerfile` with `--build-arg LOOPFORGE_TEST_BASE=your-image`, then pass that test image as `LOOPFORGE_INSTALL_SUDO_TEST_IMAGE`. The production installer itself does not require root.
+Run `python3 scripts/test-install.py -v` for installer regression tests covering sudo selection, direct Docker access, unattended permission failures, repeated installation, image mode and access URLs. With a locally built platform image, `ORQESTRA_INSTALL_TEST_IMAGE=your-image bash scripts/test-install-live.sh` verifies real root and UID 65534 installations, non-loopback HTTP access, first-account creation and repeated installation in isolated Compose projects on random ports. This live test requires a Linux root test runner to drop privileges; it removes its own containers and volumes afterwards. To also exercise real sudo inside a disposable UID 1000 installer container, build `scripts/testdata/install-sudo.Dockerfile` with `--build-arg ORQESTRA_TEST_BASE=your-image`, then pass that test image as `ORQESTRA_INSTALL_SUDO_TEST_IMAGE`. The production installer itself does not require root.
 
-From the repository root, run `bash scripts/test-container.sh` after installing `e2e/` dependencies and Chromium. It builds the production image, creates an isolated Compose project and database on ports 8093/33317, provisions test accounts, explicitly applies the observability baseline and public catalog, checks bundled CLIs and cross-platform runner/gate binaries, and runs the public browser suite. Its containers and volumes are removed afterwards. Override `LOOPFORGE_CONTAINER_TEST_PORT` and `LOOPFORGE_CONTAINER_MYSQL_PORT` when those ports are in use. Model calls are disabled for this clean-install check.
+From the repository root, run `bash scripts/test-container.sh` after installing `e2e/` dependencies and Chromium. It builds the production image, creates an isolated Compose project and database on ports 8093/33317, provisions test accounts, explicitly applies the observability baseline and public catalog, checks bundled CLIs and cross-platform runner/gate binaries, and runs the public browser suite. Its containers and volumes are removed afterwards. Override `ORQESTRA_CONTAINER_TEST_PORT` and `ORQESTRA_CONTAINER_MYSQL_PORT` when those ports are in use. Model calls are disabled for this clean-install check.
 
 ## Multi-instance SSE push and out-of-process sandbox daemon
 
-For multi-instance deployments or zero-disruption worker restarts, LoopForge provides two opt-in capabilities:
+For multi-instance deployments or zero-disruption worker restarts, Orqestra provides two opt-in capabilities:
 
 ### Zero-poll cross-instance SSE (`AGENTFLOW_SSE_REDIS_URL`)
 

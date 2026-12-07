@@ -1,6 +1,6 @@
 # WeKnora 知识库连接器接入指南
 
-本指南说明如何在 LoopForge **「我的知识库」** 中接入已有 WeKnora 知识库服务，并在 AI 对话与 SOP 流程中只读检索与引用文档。
+本指南说明如何在 Orqestra **「我的知识库」** 中接入已有 WeKnora 知识库服务，并在 AI 对话与 SOP 流程中只读检索与引用文档。
 
 ---
 
@@ -11,13 +11,13 @@
 
 ---
 
-## 二、在 LoopForge 添加 WeKnora 连接器
+## 二、在 Orqestra 添加 WeKnora 连接器
 
-1. 登录 LoopForge 控制台，进入左侧边栏 **「我的知识库」**。
+1. 登录 Orqestra 控制台，进入左侧边栏 **「我的知识库」**。
 2. 点击 **「新建连接器」**，在类型下拉框中选择 **`WeKnora`**。
 3. 填写连接配置：
    - **名称**：例如 `研发团队 WeKnora`
-   - **服务地址（Endpoint）**：填写 LoopForge 服务端可访问的 WeKnora 服务地址（例如 `https://weknora.example.com` 或内网服务地址）
+   - **服务地址（Endpoint）**：填写 Orqestra 服务端可访问的 WeKnora 服务地址（例如 `https://weknora.example.com` 或内网服务地址）
    - **API Key**：粘贴 WeKnora 的 `X-API-Key`
 4. 点击 **「测试连接」**，确认探测成功并列出可见知识库后，可按需限定允许访问的知识库白名单（`sourceScope`）与只读工具列表（`list_knowledge_bases`、`search_knowledge`、`list_documents`、`read_document`）。
 5. 点击 **「保存」** 完成添加。

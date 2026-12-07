@@ -1,6 +1,6 @@
-# LoopForge 知识库连接器与 MCP 工程规范（Spec）
+# Orqestra 知识库连接器与 MCP 工程规范（Spec）
 
-> **文档定位**：本规范定义 LoopForge 个人与团队知识库连接器（Knowledge Connectors）、运行时只读 MCP 代理及证据引用闭环的工程契约。
+> **文档定位**：本规范定义 Orqestra 个人与团队知识库连接器（Knowledge Connectors）、运行时只读 MCP 代理及证据引用闭环的工程契约。
 
 ---
 

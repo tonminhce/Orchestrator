@@ -1,12 +1,12 @@
-# LoopForge 知识库用户与运维指南
+# Orqestra 知识库用户与运维指南
 
-> 本文档基于 LoopForge「我的知识库」连接器架构编写，涵盖四大原生知识库（Obsidian、Notion、思源笔记、飞书知识库）、WeKnora 与通用 MCP 连接器的接入、绑定与排障。
+> 本文档基于 Orqestra「我的知识库」连接器架构编写，涵盖四大原生知识库（Obsidian、Notion、思源笔记、飞书知识库）、WeKnora 与通用 MCP 连接器的接入、绑定与排障。
 
 ---
 
 ## 1. 进入「我的知识库」与添加连接器
 
-1. 登录 LoopForge 控制台，在左侧边栏点击 **「我的知识库」**（`data-view="knowledge"`）。
+1. 登录 Orqestra 控制台，在左侧边栏点击 **「我的知识库」**（`data-view="knowledge"`）。
 2. 页面提供四大主力原生连接器快捷卡片及扩展连接器入口：
    - **Obsidian**：接入本地 Obsidian Local REST API（默认 `https://127.0.0.1:27124`），填写 API Key 即可只读检索与读取笔记（自动排除 `.obsidian`、`.git` 等隐藏配置目录）。
    - **Notion**：使用 Notion Internal Integration Token 接入已授权的 Database 与 Page（自动将 Notion Block 转换为 Markdown）。
@@ -35,8 +35,8 @@
 
 | 环境变量 | 作用说明 |
 |---|---|
-| `LOOPFORGE_KNOWLEDGE_SECRET` / `AGENTFLOW_SESSION_SECRET` | 连接器凭据 AES-GCM 加密、OAuth State 签名与 `afkb1.` 代理令牌签发密钥（生产环境必填） |
-| `LOOPFORGE_PUBLIC_BASE_URL` | 平台对外访问基准 URL（用于生成固定可信的 OAuth 回调地址 `redirect_uri`） |
+| `ORQESTRA_KNOWLEDGE_SECRET` / `AGENTFLOW_SESSION_SECRET` | 连接器凭据 AES-GCM 加密、OAuth State 签名与 `afkb1.` 代理令牌签发密钥（生产环境必填） |
+| `ORQESTRA_PUBLIC_BASE_URL` | 平台对外访问基准 URL（用于生成固定可信的 OAuth 回调地址 `redirect_uri`） |
 | `AGENTFLOW_PLATFORM_MCP_URL` | 平台内部/外部基准 URL，供远程或容器 Runner 访问 `/runners/knowledge/mcp` |
 
 ### 本地开发与测试命令

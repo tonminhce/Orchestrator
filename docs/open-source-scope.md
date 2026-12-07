@@ -1,6 +1,6 @@
 # Public adaptation scope
 
-This repository contains the self-hosted platform and LoopForge Local. Detailed source synchronization records are maintained privately by the maintainers, not distributed with the public source. Deployment secrets, production data and private infrastructure are excluded.
+This repository contains the self-hosted **Orqestra** platform and legacy local workflow edition (`local/`). Detailed source synchronization records are maintained privately by the maintainers, not distributed with the public source. Deployment secrets, production data and private infrastructure are excluded.
 
 | Area | Public behavior |
 | --- | --- |
@@ -12,10 +12,10 @@ This repository contains the self-hosted platform and LoopForge Local. Detailed 
 | MCP | Explicit installation; public GitHub entry; actor-scoped token binding |
 | Catalog | Public backend/frontend/product/bug-fix definitions; real script approval demo |
 | Model defaults | CLI default and operator-configured model list; CodeBuddy/Codex/Claude selection in Main Bot and LOOP roles, actor-scoped credentials |
-| Git author identity | Local account name and a non-deliverable LoopForge email; no inferred corporate affiliation |
-| Language | Translation mechanism/dictionary with public UI copy; Chinese/English preference |
+| Git author identity | Local account name and a non-deliverable Orqestra email; no inferred corporate affiliation |
+| Language | English UI by default with internal translation layer; `zh` strings normalized to English |
 | Theme | Upstream light/dark styles; preference applied before first paint and persisted |
-| LoopForge Local | Deprecated (planned sunset, no longer actively maintained; the self-hosted platform is unaffected). Built-in workflows, host integrations, installers and tests under `local/`; guides under `docs/local/`; project policies and history at the repository root |
+| Legacy local (`local/`) | Deprecated (planned sunset, no longer actively maintained; the self-hosted Orqestra platform is unaffected). Built-in workflows, host integrations, installers and tests under `local/`; guides under `docs/local/`; project policies and history at the repository root |
 
 Legacy organization-specific tracker and authentication protocol code remains as optional compatibility code with example endpoints. Its Web entry points (external tracker sync fields, TAPD import/push) stay hidden by default. The built-in public hosting API adapter targets github.com. GitHub Enterprise, GitLab, Gitea and other Git hosts can be bound for clone and push through [Git SSH](deployment.md#git-repositories-over-ssh); hosting API actions need their own adapter or MCP. Public defaults never install enterprise MCP servers or contact corporate identity/market services.
 

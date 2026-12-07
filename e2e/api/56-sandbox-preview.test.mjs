@@ -14,8 +14,8 @@ test('Docker sandbox: real container, shared state, environment and artifact han
   const wf=await createWorkflow('docker-run',[
     script('build',`test -f /.dockerenv && test "$E2E_SANDBOX_VALUE" = actual-container
 node -e "require('fs').writeFileSync('report.txt','docker-runtime-ok\\n')"
-printf 'shared-container' > /tmp/loopforge-e2e-marker`,{artifactOutputs:[{name:'report',path:'report.txt',mediaType:'text/plain',required:true}]}),
-    script('verify',`test "$(cat /tmp/loopforge-e2e-marker)" = shared-container && grep -q docker-runtime-ok .agentflow/inputs/build/report.txt && echo DOCKER_VERIFIED`),
+printf 'shared-container' > /tmp/orqestra-e2e-marker`,{artifactOutputs:[{name:'report',path:'report.txt',mediaType:'text/plain',required:true}]}),
+    script('verify',`test "$(cat /tmp/orqestra-e2e-marker)" = shared-container && grep -q docker-runtime-ok .agentflow/inputs/build/report.txt && echo DOCKER_VERIFIED`),
   ],{sandboxProfileId:sandbox});
   const {id}=await startRun(wf);
   const run=await waitRun(id,r=>r.status==='succeeded',{timeoutMs:540_000});
@@ -26,22 +26,22 @@ printf 'shared-container' > /tmp/loopforge-e2e-marker`,{artifactOutputs:[{name:'
 test('static preview: real builder, archived HTML/assets, session gateway and revocation',{skip:!cfg.model,timeout:600_000},async()=>{
   const wf=await createWorkflow('static-preview',[
     script('seed',`mkdir -p src/assets
-printf '<!doctype html><html><head><title>E2E Preview</title></head><body>LOOPFORGE_PREVIEW_OK<button id="spa">SPA route</button><button id="navigate">Page route</button><script src="/assets/app.js"></script></body></html>' > src/index.html
+printf '<!doctype html><html><head><title>E2E Preview</title></head><body>ORQESTRA_PREVIEW_OK<button id="spa">SPA route</button><button id="navigate">Page route</button><script src="/assets/app.js"></script></body></html>' > src/index.html
 cat > src/assets/app.js <<'JS'
-window.loopforgePreview="real-asset";
+window.orqestraPreview="real-asset";
 history.replaceState(null,"",location.pathname+location.search);
 window.addEventListener("popstate",function(){});
 document.getElementById("spa").addEventListener("click",function(){history.pushState(null,"","/about?mode=spa");});
 document.getElementById("navigate").addEventListener("click",function(){location.assign("/contact?mode=page");});
 JS
 cat > package.json <<'JSON'
-{"name":"loopforge-preview-fixture","private":true,"scripts":{"build":"node build.cjs"}}
+{"name":"orqestra-preview-fixture","private":true,"scripts":{"build":"node build.cjs"}}
 JSON
 cat > build.cjs <<'JS'
 const fs=require('node:fs');fs.rmSync('dist',{recursive:true,force:true});fs.cpSync('src','dist',{recursive:true});
 JS`),
   ],{preview:{enabled:true,kind:'static',sourcePath:'dist',model:cfg.modelID,spaFallback:true}});
-  const {id}=await startRun(wf,'自动化预览验收：当前工作区是完整的零依赖静态前端工程。package.json 的 build 命令通过 Node 将 src 复制为 dist。请运行 npm run build，保留 LOOPFORGE_PREVIEW_OK 标记，交付生成的预览。无需安装第三方包。');
+  const {id}=await startRun(wf,'自动化预览验收：当前工作区是完整的零依赖静态前端工程。package.json 的 build 命令通过 Node 将 src 复制为 dist。请运行 npm run build，保留 ORQESTRA_PREVIEW_OK 标记，交付生成的预览。无需安装第三方包。');
   await waitRun(id,r=>r.status==='succeeded',{timeoutMs:540_000});
   const preview=await waitFor('preview archived',async()=>{
     const p=await get(`/api/runs/${id}/preview`,{expect:[200,404]});
@@ -52,7 +52,7 @@ JS`),
   const session=await post(`/api/runs/${id}/preview/session`,{});
   const address=new URL(session.url,cfg.base);
   const html=await api('GET',address.pathname+address.search,undefined,{auth:false,raw:true});
-  assert.match(html.text,/LOOPFORGE_PREVIEW_OK/);
+  assert.match(html.text,/ORQESTRA_PREVIEW_OK/);
   assert.match(html.headers.get('content-security-policy')||'',/sandbox/);
   const asset=await api('GET',new URL('assets/app.js',address).pathname,undefined,{auth:false,raw:true});
   assert.match(asset.text,/real-asset/);
@@ -80,12 +80,12 @@ JS`),
       await page.waitForURL(url=>url.pathname===`${root}/about`&&url.search==='?mode=spa');
       await page.reload();
       await page.waitForFunction(prefix=>location.pathname===prefix+'/about',root);
-      assert.match(await page.locator('body').innerText(),/LOOPFORGE_PREVIEW_OK/);
+      assert.match(await page.locator('body').innerText(),/ORQESTRA_PREVIEW_OK/);
       await page.locator('#navigate').click();
       await page.waitForURL(url=>url.pathname===`${root}/contact`&&url.search==='?mode=page');
       await page.goBack();
       await page.waitForFunction(prefix=>location.pathname===prefix+'/about',root);
-      assert.match(await page.locator('body').innerText(),/LOOPFORGE_PREVIEW_OK/);
+      assert.match(await page.locator('body').innerText(),/ORQESTRA_PREVIEW_OK/);
     }finally{await browser.close();}
   }
   await del(`/api/runs/${id}/preview`,{expect:[200,202,204]});

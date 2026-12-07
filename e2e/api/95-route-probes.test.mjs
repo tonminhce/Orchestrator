@@ -26,7 +26,7 @@ import { cfg } from '../lib/env.mjs';
 function routeInventory() {
   if (process.env.AGENTFLOW_E2E_ROUTES_FILE) return JSON.parse(fs.readFileSync(process.env.AGENTFLOW_E2E_ROUTES_FILE, 'utf8'));
   const root = fileURLToPath(new URL('../../', import.meta.url));
-  const out = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'loopforge-routes-')), 'routes.json');
+  const out = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'orqestra-routes-')), 'routes.json');
   const res = spawnSync('go', ['test', './internal/httpapi', '-run', '^TestRouteInventoryExport$', '-count=1'], {
     cwd: root,
     env: { ...process.env, AGENTFLOW_ROUTES_OUT: out },

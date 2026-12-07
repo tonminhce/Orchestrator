@@ -12,7 +12,7 @@
 | `AGENTFLOW_BOT_BODY_RETENTION_DAYS` | 默认 `90`。已结束的对话、通知、网页确认草稿的正文，以及 Bot 轮次的原生 CLI 日志，在结束这么多天后清除。`0` 表示不清除 |
 | `AGENTFLOW_BOT_RECORD_RETENTION_DAYS` | 默认 `180`。已结束的记录本身在这么多天后删除。`0` 表示不删除；小于正文保留期时按正文保留期处理 |
 
-**Compose 部署**（`./start.sh`、`./start.sh dev`、`scripts/install.sh`）：`scripts/configure.sh` 会在 `.env` 中生成 `AGENTFLOW_CREDENTIAL_KEYS`，旧的 `.env` 缺少这一项时也会自动补上；`compose.yaml` 会把它、`AGENTFLOW_PUBLIC_URL`（未设置时使用 `LOOPFORGE_PUBLIC_URL`）和 `AGENTFLOW_BOT_WORKERS_ENABLED` 传给平台容器。**`.env` 里的密钥要和数据库备份一起保管**，密钥丢失后已保存的 Secret 无法解密，只能重新填写。确认生效：平台启动日志中有 `bot credential keyring current_kid=...`；如果日志显示 `AGENTFLOW_CREDENTIAL_KEYS is not set`，说明容器没有拿到这个变量。
+**Compose 部署**（`./start.sh`、`scripts/install.sh`）：`scripts/configure.sh` 会在 `.env` 中生成 `AGENTFLOW_CREDENTIAL_KEYS`，旧的 `.env` 缺少这一项时也会自动补上；`compose.yaml` 会把它、`AGENTFLOW_PUBLIC_URL`（未设置时使用 `ORQESTRA_PUBLIC_URL`）和 `AGENTFLOW_BOT_WORKERS_ENABLED` 传给平台容器。**`.env` 里的密钥要和数据库备份一起保管**，密钥丢失后已保存的 Secret 无法解密，只能重新填写。确认生效：平台启动日志中有 `bot credential keyring current_kid=...`；如果日志显示 `AGENTFLOW_CREDENTIAL_KEYS is not set`，说明容器没有拿到这个变量。
 
 生成一把密钥：
 

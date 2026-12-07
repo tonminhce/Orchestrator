@@ -13,10 +13,10 @@ Each conditional edge uses one of these forms:
   `human`; the available labels are included in its prompt. With `human`, the
   route is held until approval, and a rejection discards it before re-running
   the upstream node. A script writes a JSON object to the path in
-  `LOOPFORGE_ROUTE_FILE`, for example:
+  `ORQESTRA_ROUTE_FILE`, for example:
 
   ```sh
-  printf '%s\n' '{"route":"small"}' > "$LOOPFORGE_ROUTE_FILE"
+  printf '%s\n' '{"route":"small"}' > "$ORQESTRA_ROUTE_FILE"
   ```
 
 - **JSON artifact:** declare the source node's artifact output, then select its

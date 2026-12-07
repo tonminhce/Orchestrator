@@ -272,7 +272,7 @@ test('users: per-host Git access tokens are write-only and scoped to their owner
 test('platform: saves and clears the external access address', async t => {
   const path = '/api/platform/public-url';
   const initial = await get(path, { expect: 200 });
-  const address = 'https://loopforge-e2e.example.com:8443';
+  const address = 'https://orqestra-e2e.example.com:8443';
   t.after(async () => {
     const { stored } = await get(path, { expect: 200 });
     if (stored === initial.stored) return;
@@ -287,7 +287,7 @@ test('platform: saves and clears the external access address', async t => {
   assert.equal(saved.envValue, initial.envValue);
   assert.ok(saved.updatedBy);
 
-  await put(path, { value: 'https://loopforge-e2e.example.com:65536' }, { expect: 400 });
+  await put(path, { value: 'https://orqestra-e2e.example.com:65536' }, { expect: 400 });
   assert.deepEqual(await get(path, { expect: 200 }), saved);
 
   const cleared = await del(path, { expect: 200 });

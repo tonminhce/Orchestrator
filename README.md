@@ -1,23 +1,15 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/hero-en-dark.svg">
-    <img src="docs/assets/readme/hero-en.svg" alt="LoopForge — From idea to merged code. Chat with coding agents in sandboxed workspaces, run repeatable LOOPs, and approve what ships." width="100%">
+    <img src="docs/assets/readme/hero-en.svg" alt="Orqestra — From idea to merged code. Chat with coding agents in sandboxed workspaces, run repeatable LOOPs, and approve what ships." width="100%">
   </picture>
 </p>
 
 <p align="center">
-  <a href="https://github.com/Tencent/LoopForge/actions/workflows/platform.yml"><img src="https://img.shields.io/github/actions/workflow/status/Tencent/LoopForge/platform.yml?branch=main&label=CI&style=flat-square" alt="CI"></a>
+  <a href="https://github.com/tonminhce/Orchestrator/actions/workflows/platform.yml"><img src="https://img.shields.io/github/actions/workflow/status/tonminhce/Orchestrator/platform.yml?branch=main&label=CI&style=flat-square" alt="CI"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-7b61ff?style=flat-square" alt="MIT License"></a>
   <img src="https://img.shields.io/badge/self--hosted-Docker-526ce8?style=flat-square&logo=docker&logoColor=white" alt="Self-hosted with Docker">
-  <a href="https://github.com/Tencent/LoopForge/stargazers"><img src="https://img.shields.io/github/stars/Tencent/LoopForge?style=flat-square&color=f59e0b" alt="GitHub stars"></a>
-</p>
-
-<p align="center">
-  <a href="https://trendshift.io/repositories/300138?utm_source=repository-badge&amp;utm_medium=badge&amp;utm_campaign=badge-repository-300138" target="_blank" rel="noopener noreferrer"><img src="https://trendshift.io/api/badge/repositories/300138" alt="Tencent%2FLoopForge | Trendshift" width="250" height="55"/></a>
-</p>
-
-<p align="center">
-  <b>English</b> · <a href="README.zh-CN.md">简体中文</a>
+  <a href="https://github.com/tonminhce/Orchestrator/stargazers"><img src="https://img.shields.io/github/stars/tonminhce/Orchestrator?style=flat-square&color=f59e0b" alt="GitHub stars"></a>
 </p>
 
 <p align="center">
@@ -25,7 +17,7 @@
   <a href="#quick-start">Quick start</a> ·
   <a href="#how-loops-work">LOOPs</a> ·
   <a href="#features">Features</a> ·
-  <a href="#loopforge-local">Local (Deprecated)</a> ·
+  <a href="#legacy-local">Local (Deprecated)</a> ·
   <a href="#faq">FAQ</a> ·
   <a href="#documentation">Docs</a>
 </p>
@@ -34,9 +26,9 @@ https://github.com/user-attachments/assets/8af401d9-1aae-427c-b4bc-455c12d17beb
 
 <p align="center"><sub>80-second product tour (1080p, with sound).</sub></p>
 
-**LoopForge** is a self-hosted workspace where your team ships software with coding agents. Describe what you need to **Main Bot** in chat: it opens a Docker sandbox, checks out your repositories, delegates to project roles, and opens the PR. When a way of working proves itself, save it as a **LOOP** (a reusable delivery workflow of agents, scripts and human gates) so the next requirement is delivered the same way, with review and approval built in. LOOPs also support [conditional routing and branch joins](docs/sop-conditional-routing.md).
+**Orqestra** is a self-hosted workspace where your team ships software with coding agents. Describe what you need to **Main Bot** in chat: it opens a Docker sandbox, checks out your repositories, delegates to project roles, and opens the PR. When a way of working proves itself, save it as a **LOOP** (a reusable delivery workflow of agents, scripts and human gates) so the next requirement is delivered the same way, with review and approval built in. LOOPs also support [conditional routing and branch joins](docs/sop-conditional-routing.md).
 
-Coding-agent CLIs do the work: CodeBuddy, Codex, Claude Code, OpenCode, Cursor CLI, Antigravity, Kimi Code, Pi, DeepSeek Harness and ZCode. LoopForge adds the roles, sandboxes, checkpoints and history around them, all on your own infrastructure under the MIT license.
+Coding-agent CLIs do the work: Codex, Claude Code, OpenCode, Cursor CLI, Antigravity, Pi, and ZCode. Orqestra adds the roles, sandboxes, checkpoints and history around them, all on your own infrastructure under the MIT license.
 
 ## Two ways to work
 
@@ -52,13 +44,13 @@ Both paths track the same **requirements**, so every change, whether made in cha
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/chat-home-dark.svg">
-    <img src="docs/assets/readme/chat-home.svg" alt="The LoopForge chat workbench: a request is typed into the composer and the @ picker offers roles, skills, requirements and LOOPs" width="100%">
+    <img src="docs/assets/readme/chat-home.svg" alt="The Orqestra chat workbench: a request is typed into the composer and the @ picker offers roles, skills, requirements and LOOPs" width="100%">
   </picture>
 </p>
 
 <p align="center"><sub>The chat home. Type a request, <code>@</code> a role, skill, requirement, LOOP or repository, and pick the executor, model and permission mode per conversation.</sub></p>
 
-## Why LoopForge
+## Why Orqestra
 
 Ask a coding agent to "fix this bug" and the result depends on that run. It might skip the plan, forget the tests, review its own code, or stop halfway without anyone noticing. That's fine for a demo, but it isn't how a team ships.
 
@@ -66,37 +58,27 @@ Ask a coding agent to "fix this bug" and the result depends on that run. It migh
 - **Separated roles.** Planning, implementation, review and testing each get their own prompt, executor, model, rules, Skills and MCP tools. A role works as a LOOP node or as a subagent in chat.
 - **Human on the loop.** Agents run on their own while you supervise. Pause, steer or take over anytime, and approval gates stop the run where a human must decide: approve, or send the work back to a chosen step.
 - **Observable and resumable.** Node status, tool traces, logs and artifacts in one place. Pause, retry a failed step, or rerun from any node.
-- **Your stack, your servers.** Ten coding-agent CLIs as executors, from CodeBuddy, Codex and Claude Code to OpenCode, Cursor CLI and more. GitHub, Skills and MCP as tools. Docker sandboxes or your own machine as the runtime.
+- **Your stack, your servers.** Multiple coding-agent CLIs as executors, from Codex and Claude Code to OpenCode, Cursor CLI, Antigravity, Pi and ZCode. GitHub, Skills and MCP as tools. Docker sandboxes or your own machine as the runtime.
 
 ## Quick start
 
-Install **Git** and clone the repository first. The installer checks Docker, Compose, Python 3 and curl and offers to install missing components. Python/curl installation supports apt, dnf and yum on Linux; the Compose plugin supports x86_64/arm64 and verifies the official release SHA-256. macOS needs a working Python 3 and Docker Desktop; Homebrew can install missing components. Ordinary Linux users are supported through Docker group access or sudo. Set `LOOPFORGE_YES=1` to accept installation prompts. Package and image downloads require internet access.
+Install **Git** and clone the repository first. The installer checks Docker, Compose, Python 3 and curl and offers to install missing components. Python/curl installation supports apt, dnf and yum on Linux; the Compose plugin supports x86_64/arm64 and verifies the official release SHA-256. macOS needs a working Python 3 and Docker Desktop; Homebrew can install missing components. Ordinary Linux users are supported through Docker group access or sudo. Set `ORQESTRA_YES=1` to accept installation prompts. Package and image builds require internet access.
 
 ```bash
-git clone https://github.com/Tencent/LoopForge.git
-cd LoopForge
+git clone https://github.com/tonminhce/Orchestrator.git
+cd Orchestrator
 ./start.sh
 ```
 
-`./start.sh` pulls the GHCR release image pinned in `compose.yaml` without building locally (`bash scripts/install.sh` does the same). It creates the MySQL and platform services, generates configuration and session secrets, and installs the built-in sandboxes, starter LOOPs and welcome project. Host Go and Node.js installations are not required. Configure model API keys and GitHub authorization after startup. Use `./start.sh logs`, `stop`, `restart` or `pull` to manage it, and `./start.sh dev` to build the checkout from source.
+By default, `./start.sh` (and `bash scripts/install.sh`) builds the `orqestra-platform:local` image from the local checkout (`compose.yaml` + `compose.dev.yaml`). It creates the MySQL and platform services, generates configuration and session secrets, and installs the built-in sandboxes, starter LOOPs and demo project. Host Go and Node.js installations are not required when running via Docker. Configure model API keys and GitHub authorization after startup. Use `./start.sh logs`, `stop`, `restart` or `pull` to manage it, or pass `ORQESTRA_IMAGE=<image>` to run a prebuilt container image.
 
-If downloads from `ghcr.io` stall, `./start.sh` and `./start.sh pull` time `ghcr.io` against the Nanjing University mirror [ghcr.nju.edu.cn](https://doc.nju.edu.cn/books/e1654/page/ghcr). Nanjing is used only when its manifest digest matches the digest just read from ghcr.io; the script pulls that digest and tags it back to the name pinned in `compose.yaml`, which trusts that host because the result is tagged with the official name. A missing official digest, a mismatch, or a failed mirror pull stays on `ghcr.io`. `MIRROR=ghcr.io` forces the upstream registry and `MIRROR=ghcr.nju.edu.cn` forces Nanjing; the choice is not written to `.env`. The GitHub Release records the digest; `docker image inspect --format '{{index .RepoDigests 0}}' ghcr.io/tencent/loopforge:<pin>` should show the same digest after `@`. `compose.yaml` stays unchanged. A Docker `registry-mirrors` entry such as `https://docker.nju.edu.cn` only accelerates Docker Hub and is not a value for `MIRROR`.
-
-```bash
-./start.sh
-MIRROR=ghcr.io ./start.sh
-MIRROR=ghcr.nju.edu.cn ./start.sh pull
-```
-
-Online installs and upgrades also prefetch the enabled browser sidecar before startup. Tagged `ghcr.io` sidecars follow `MIRROR` and keep their configured name locally.
-
-Open the address printed by the installer and create your account; the first one becomes the administrator. The service listens on `0.0.0.0:8090` by default. On a cloud host, the installer reads the public IP from the provider's metadata service and prints it; allow the port in your security group, or put an HTTPS reverse proxy in front. Restrict access to your own IP until the administrator account exists. The home page's quick-access guide walks you through adding a model key, connecting a repository and choosing a LOOP.
+Open the address printed by the installer (`http://127.0.0.1:8090` by default) and create your account; the first one becomes the administrator. The service listens on `0.0.0.0:8090` by default; place an HTTPS reverse proxy in front when exposing beyond localhost, and restrict access to your own IP until the administrator account exists. The home page's quick-access guide walks you through adding a model key, connecting a repository and choosing a LOOP.
 
 For GitLab, Gitea, Gogs and other Git hosts, [set up Git SSH](docs/deployment.md#git-repositories-over-ssh) to check out and push branches with a personal key. PR/MR and Issue automation requires a hosting API token or a separately configured MCP.
 
 ### Try it without an API key
 
-New accounts join the **LoopForge demo project**, which includes a LOOP made only of a script and a human gate:
+New accounts join the **Orqestra Demo Project**, which includes a LOOP made only of a script and a human gate:
 
 1. Switch to the demo project, open **Templates**, and open **Platform check · script & approval**.
 2. Click **Run LOOP**. A real script writes a report, then the run waits for you at the approval step.
@@ -115,27 +97,24 @@ New accounts join the **LoopForge demo project**, which includes a LOOP made onl
 
 <br>
 
-- **Executors.** Choose a CLI and model for chat, requirement clarification, Bot replies, notification reports, run evaluation, or static preview. Each LOOP role can select its own CLI, and built-in delivery templates inherit the responsible user’s executor. Scheduled prompts use the CLI selected on the schedule. The platform can run without a CodeBuddy installation or key once its workflows use other CLIs. [Deployment and upgrade](docs/deployment.md#choosing-an-executor)
+- **Executors.** Choose a CLI and model for chat, requirement clarification, Bot replies, notification reports, run evaluation, or static preview. Each LOOP role can select its own CLI, and built-in delivery templates inherit the responsible user’s executor. Scheduled prompts use the CLI selected on the schedule. The platform uses Codex and Claude Code out of the box and supports multiple other CLIs. [Deployment and upgrade](docs/deployment.md#choosing-an-executor)
 
   | Executor | Credentials | Installation |
   | --- | --- | --- |
-  | **CodeBuddy** | Personal key, or a shared key an administrator configures for chat and LOOP runs | Bundled by default, optional on source builds |
   | **Codex** | Personal key; a connected execution machine can use its local login | In the Docker image |
-  | **Claude Code** | Personal key; a connected execution machine can use its local login | Installed from npm on first use, then cached |
-  | **OpenCode · Kimi Code · Pi** | Personal key only | Installed from npm on first use, then cached |
-  | **DeepSeek Harness** | Personal key only | In the Docker image |
+  | **Claude Code** | Personal key; a connected execution machine can use its local login | In the Docker image |
+  | **OpenCode · Pi** | Personal key only | Installed from npm on first use, then cached |
   | **Cursor CLI** | Personal key only | Provider installer on first chat use; not installed into LOOP sandboxes |
   | **Antigravity** | Personal key, or the connected execution machine owner's existing account login | Install the official CLI on the execution machine and in Docker images used for LOOP runs |
   | **ZCode** | Personal key only | Not bundled; install it on the service or execution machine PATH |
 
-  The seven agent CLIs after Claude Code keep their model and MCP configuration in a private home directory per run. Antigravity can reuse the execution machine owner's account login in conversation workspaces and native or Docker LOOP sandboxes. Its official CLI refreshes the credential copy, and the Runner saves the refreshed login back to its original local store. Gemini API keys use separate API billing. The other agent CLIs use the responsible user's own key and Base URL from personal settings, including on a connected execution machine. First-use installs need npm or provider access; [native deployments](docs/deployment.md#workers-and-runners) need the CLI for the executor you choose.
-- **WeCom notifications.** The image built from this Dockerfile includes `wecom-cli`; published images gain it with the next release. Native installations need to install it separately; see [Deployment](docs/deployment.md#native-development).
+  Additional executor backends keep their model and MCP configuration in a private home directory per run. Antigravity can reuse the execution machine owner's account login in conversation workspaces and native or Docker LOOP sandboxes. Its official CLI refreshes the credential copy, and the Runner saves the refreshed login back to its original local store. Gemini API keys use separate API billing. First-use installs need npm or provider access; [native deployments](docs/deployment.md#workers-and-runners) need the CLI for the executor you choose.
 - **GitHub is optional.** All built-in generic LOOPs run without a repository: product LOOPs deliver documents, and new frontend/backend projects deliver source files in the task workspace. Bug fixes still need source code and reproduction details. Connect a repository when you work on existing code or want PRs.
-- **Delivering to a repository.** Choose **Connect GitHub** in personal settings, approve the device code on GitHub and pick your repository (the LoopForge OAuth App is built in; no PAT required, manual PAT entry still works). Set executor credentials (or bind a local execution machine), then either run a project LOOP or ask Main Bot to change the code and submit a PR/MR.
+- **Delivering to a repository.** Choose **Connect GitHub** in personal settings, approve the device code on GitHub and pick your repository (the Orqestra OAuth App is built in; no PAT required, manual PAT entry still works). Set executor credentials (or bind a local execution machine), then either run a project LOOP or ask Main Bot to change the code and submit a PR/MR.
 - **Sandboxes.** In the default Compose installation, LOOP runs and conversation workspaces both use Docker sandbox containers started through the host Docker socket. Default sandboxes reuse the installed runtime image, so nothing extra is built after installation; custom Dockerfiles still build their own images. Docker socket access grants control of the host daemon, so this setup is for trusted teams, not untrusted multi-tenant isolation. See [deployment boundaries](docs/deployment.md#accounts). Re-running the installer keeps your data.
 - **Accounts and access.** New installations listen on all interfaces (existing bind settings are kept) and are designed for a trusted team: signed-in users can read project data across the instance, and teammates can sign up from the login page (`AGENTFLOW_ALLOW_SIGNUP=false` in `.env` turns that off). Read the [account and access model](docs/deployment.md#accounts) before exposing it beyond your team.
 - **Remote access, HTTPS, separate workers.** See [Deployment](docs/deployment.md).
-- **Hacking on LoopForge itself?** `bash scripts/dev.sh` runs it natively (Go 1.26.11+).
+- **Hacking on Orqestra itself?** `bash scripts/dev.sh` runs it natively (Go 1.26.11+).
 
 </details>
 
@@ -153,7 +132,7 @@ A **LOOP** is the workflow a delivery follows. Agents, scripts and people take p
 </p>
 
 <p align="center">
-  <img src="docs/assets/readme/designer-en.svg" alt="The LoopForge LOOP designer showing a project copy of the built-in bug-fix LOOP, with the Independent review step selected and its role, executor and failure policy in the inspector" width="100%">
+  <img src="docs/assets/readme/designer-en.svg" alt="The Orqestra LOOP designer showing a project copy of the built-in bug-fix LOOP, with the Independent review step selected and its role, executor and failure policy in the inspector" width="100%">
 </p>
 
 <p align="center"><sub>The LOOP designer with a project copy of the built-in bug-fix LOOP. Each step picks a role; failed checks can send the work back to an earlier step.</sub></p>
@@ -169,12 +148,12 @@ A **LOOP** is the workflow a delivery follows. Agents, scripts and people take p
 Each node declares its artifacts and dependencies, and the engine starts each step once its dependencies complete. Start from a built-in LOOP, adapt its roles, rules and environment to your project, and publish versions as it evolves.
 
 <p align="center">
-  <img src="docs/assets/readme/run-approval-en.svg" alt="LoopForge run details: the report script has finished and the run waits at the human gate with approve, add-context and send-back actions" width="100%">
+  <img src="docs/assets/readme/run-approval-en.svg" alt="Orqestra run details: the report script has finished and the run waits at the human gate with approve, add-context and send-back actions" width="100%">
 </p>
 
 <p align="center"><sub>A run waiting at a human gate: approve and continue, add context and rerun the step, or send the work back upstream.</sub></p>
 
-**A delivery we actually ran:** four CodeBuddy roles planned a Python fix, implemented it, reviewed it independently and summarized the delivery. Three real tests passed; the run waited for human approval, then verified the accepted code had not changed. The [reusable acceptance case](e2e/api/45-delivery-model.test.mjs) checks the files and results. See the [validation record](docs/validation.md) for scope and known gaps.
+**Example verified delivery run:** four roles planned a Python fix, implemented it, reviewed it independently and summarized the delivery. Three real tests passed; the run waited for human approval, then verified the accepted code had not changed. The [reusable acceptance case](e2e/api/45-delivery-model.test.mjs) checks the files and results. See the [validation record](docs/validation.md) for scope and known gaps.
 
 ## Features
 
@@ -189,7 +168,7 @@ Each node declares its artifacts and dependencies, and the engine starts each st
 | **AI scheduled tasks** | Recurring agent tasks with full workspace, LOOP and MCP access; a shared market of versioned, parameterized task templates; automatic LOOP dispatch for new requirements. |
 | **Insights & cost** | Engineering metrics, business-domain reports with static HTML/SVG export, and token/cost accounting for LOOPs and conversations at public list prices. |
 | **Execution environments** | Platform workers, Docker sandboxes, or a connected local execution machine using your own tools and repositories. |
-| **Team-ready** | Password accounts, projects and members, light/dark/system themes, an OpenAPI-described HTTP and MCP API. Management pages are in English and Chinese; the chat workbench is Chinese for now. |
+| **Team-ready** | Password accounts, projects and members, light/dark/system themes, and an OpenAPI-described HTTP and MCP API in English. |
 
 <p align="center">
   <img src="docs/assets/readme/sops-en.svg" alt="The Templates page listing the four built-in LOOPs: backend delivery, frontend delivery, product proposal and bug fix" width="100%">
@@ -197,13 +176,15 @@ Each node declares its artifacts and dependencies, and the engine starts each st
 
 <p align="center"><sub>Built-in LOOPs are read-only blueprints; copy one into your project to run and edit it.</sub></p>
 
-## LoopForge Local
+<a id="legacy-local"></a>
 
-> **Deprecated — planned sunset (Local only).** LoopForge Local (`loopforge-cli`) is planned to be sunset and is no longer actively maintained (no new features or releases are planned). The self-hosted **LoopForge platform** is unaffected and continues to be actively developed. Previously published versions of `loopforge-cli` remain available for existing projects; see the [Local guide](docs/local/usage.md) for installing a fixed version and keeping existing workflows and artifacts.
+## Legacy Local Edition
 
-To use platform projects and LOOPs from a coding assistant, [connect CodeBuddy to your LoopForge instance over MCP](docs/local/usage.md#connect-to-loopforge-with-mcp). Local continues to run its built-in workflows inside the coding assistant without a LoopForge server.
+> **Deprecated — planned sunset (Local only).** The standalone `local/` CLI workflow edition (`loopforge-cli`) is planned to be sunset and is no longer actively maintained (no new features or releases are planned). The self-hosted **Orqestra platform** is unaffected and continues to be actively developed. Previously published versions remain available for existing projects; see [docs/local/usage.md](docs/local/usage.md).
 
-| | Platform | Local (Deprecated) |
+To use platform projects and LOOPs from a coding assistant, connect your assistant to your **Orqestra** instance over MCP via **Settings → Access tokens**.
+
+| | Orqestra Platform | Legacy Local (`local/`, Deprecated) |
 | --- | --- | --- |
 | Best for | Teams sharing chat workspaces, LOOPs, approvals and history | One developer inside an IDE or CLI |
 | Needs | Docker + Python 3 | Node.js 20+, Python 3.8+ and a coding assistant |
@@ -222,10 +203,10 @@ No. Chat, documents and new projects run in the task workspace. Connect GitHub w
 Use chat to explore and iterate; Main Bot can still open a PR. Once you find a way of working you want every requirement to follow, with fixed reviewers, tests and sign-off, put it in a LOOP. Main Bot can start, pause and take over LOOP runs, so the two paths work together.
 
 **How is this different from Dify, n8n or Flowise?**
-Those are general-purpose AI and automation workflow builders. LoopForge is built for **software delivery with coding agents**: implementer and reviewer roles, Docker sandboxes with real repositories, GitHub delivery, human acceptance gates and run evidence.
+Those are general-purpose AI and automation workflow builders. Orqestra is built for **software delivery with coding agents**: implementer and reviewer roles, Docker sandboxes with real repositories, GitHub delivery, human acceptance gates and run evidence.
 
-**How is this different from using Claude Code, Codex, CodeBuddy or another coding CLI directly?**
-LoopForge doesn't replace them; it orchestrates them. Each agent step and each chat turn runs one of those CLIs. LoopForge adds what surrounds it: who does what, in which sandbox, in which order, with which checks, and who signs off.
+**How is this different from using Claude Code, Codex or another coding CLI directly?**
+Orqestra doesn't replace them; it orchestrates them. Each agent step and each chat turn runs one of those CLIs. Orqestra adds what surrounds it: who does what, in which sandbox, in which order, with which checks, and who signs off.
 
 **Is it safe to expose on the internet?**
 New installations listen on all interfaces and target a trusted team. Read the [account and access model](docs/deployment.md#accounts) and set up HTTPS before opening it up. Report vulnerabilities privately via the [security policy](SECURITY.md).
@@ -236,26 +217,20 @@ New installations listen on all interfaces and target a trusted team. Read the [
 | --- | --- |
 | Deploy, manage accounts, connect execution machines | [Deployment](docs/deployment.md) |
 | Understand chat workspaces, scheduled AI tasks and token pricing | [Conversation workspaces](docs/conversation-workspaces.md) · [AI scheduled tasks](docs/ai-scheduled-task-capabilities.md) · [Token pricing](docs/token-pricing.md) |
-| Maintain an existing Local installation (planned sunset) | [LoopForge Local](docs/local/usage.md) · [Editions](docs/local/editions.md) |
+| Maintain an existing legacy Local installation (planned sunset) | [Legacy Local guide](docs/local/usage.md) · [Editions](docs/local/editions.md) |
 | Extend the platform or use the HTTP / MCP API | [Architecture](docs/architecture.md) · [API reference](docs/api/README.md) · [Shared schedules API](docs/api/shared-schedules.md) |
 | Contribute to the UI | [Frontend design conventions](design.md) (Chinese) |
 | Check functional coverage and release readiness | [Validation record](docs/validation.md) · [Acceptance matrix](docs/testing/acceptance-matrix.md) · [Release review](docs/release-readiness.md) |
 | Understand source provenance and maintenance | [Public scope](docs/open-source-scope.md) · [Upstream synchronization](docs/upstream-sync.md) |
 
-## Community
-
-Scan the QR code to join the LoopForge community group.
-
-<img src="docs/community-wecom-qr.png" alt="LoopForge community group QR code" width="200" />
-
 ## Contributing
 
 Issues and PRs are welcome: share a use case, report a bug, or improve workflows, integrations and the platform experience. Start with the [contributing guide](CONTRIBUTING.md). Security issues go through the [security policy](SECURITY.md).
 
-If LoopForge is useful to you, a star helps others find it.
+If Orqestra is useful to you, a star helps others find it.
 
-<a href="https://star-history.com/#Tencent/LoopForge&Date">
-  <img src="https://api.star-history.com/svg?repos=Tencent/LoopForge&type=Date" alt="Star history" width="600">
+<a href="https://star-history.com/#tonminhce/Orchestrator&Date">
+  <img src="https://api.star-history.com/svg?repos=tonminhce/Orchestrator&type=Date" alt="Star history" width="600">
 </a>
 
 ## License

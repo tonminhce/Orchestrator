@@ -1,4 +1,4 @@
-# LoopForge 知识库连接器与 MCP 架构说明
+# Orqestra 知识库连接器与 MCP 架构说明
 
 > 本文档严格以当前仓库真实源码（Go 后端、SQL Migrations、原生控制台与 Chatbot 前端）为唯一事实来源编写。
 
@@ -6,7 +6,7 @@
 
 ## 1. 架构概览
 
-LoopForge 采用**用户级知识库连接器（Knowledge Connector）**架构，统一支持 6 类内置连接器类型：
+Orqestra 采用**用户级知识库连接器（Knowledge Connector）**架构，统一支持 6 类内置连接器类型：
 - **四大原生只读 REST 连接器**（`domain.IsNativeRESTConnectorType`，统一暴露 4 个只读工具：`list_knowledge_bases`、`search_knowledge`、`list_documents`、`read_document`）：
   - `obsidian`：对接 Obsidian Local REST API
   - `notion`：对接 Notion API（`2026-03-11`，Block 转 Markdown）

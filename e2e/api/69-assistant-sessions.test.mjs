@@ -130,7 +130,7 @@ test('generation endpoints answer for an idle conversation', async () => {
   await post(`${path}/generation/cancel`, {}, { expect: [404, 409] });
   const steer = await post(`${path}/generation/steer`, { content: 'This should require a running turn' }, { expect: 409 });
   assert.match(steer.error, /没有进行中的回复/);
-  const english = { headers: { 'X-LoopForge-Language': 'en' } };
+  const english = { headers: { 'X-Orqestra-Language': 'en' } };
   const englishSteer = await post(`${path}/generation/steer`, { content: 'This should require a running turn' }, { ...english, expect: 409 });
   assert.equal(englishSteer.error, 'There is no reply in progress.');
   const diagnostics = await get(`${path}/generations/${newId('missing-generation')}/diagnostics`, { expect: 404 });
