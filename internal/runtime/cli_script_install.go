@@ -27,7 +27,7 @@ func installScriptCLI(ctx context.Context, spec onDemandCLI, home string, report
 	if err != nil {
 		return "", errors.New("服务器上没有 bash，无法安装")
 	}
-	file, err := os.CreateTemp("", "loopforge-cli-installer-")
+	file, err := os.CreateTemp("", "orqestra-cli-installer-")
 	if err != nil {
 		return "", err
 	}

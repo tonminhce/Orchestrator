@@ -11,7 +11,7 @@ import (
 )
 
 func TestIsolatedRuntimeImageReusesInstalledImage(t *testing.T) {
-	t.Setenv("AGENTFLOW_ISOLATED_IMAGE", "loopforge-platform:tested")
+	t.Setenv("AGENTFLOW_ISOLATED_IMAGE", "orqestra-platform:tested")
 	t.Setenv("AGENTFLOW_SKIP_CODEBUDDY_INSTALL", "")
 	workspace := t.TempDir()
 	manager := NewManager(workspace)
@@ -20,7 +20,7 @@ func TestIsolatedRuntimeImageReusesInstalledImage(t *testing.T) {
 	script := `#!/bin/sh
 printf '%s\n' "$*" >> "$DOCKER_TEST_LOG"
 case "$*" in
-  "image inspect loopforge-platform:tested"|"image inspect --format "*) exit 0 ;;
+  "image inspect orqestra-platform:tested"|"image inspect --format "*) exit 0 ;;
   "image inspect $DOCKER_TEST_CACHED_IMAGE") exit 0 ;;
   "image inspect "*) exit 1 ;;
   "images "*) printf '%s\n' "$DOCKER_TEST_CACHED_IMAGE" ;;
@@ -49,7 +49,7 @@ esac
 				t.Fatal("installed runtime image is incorrectly reported as requiring a build")
 			}
 			image, release, err := manager.imageCache.acquire(t.Context(), workspace, definition)
-			if err != nil || image != "loopforge-platform:tested" {
+			if err != nil || image != "orqestra-platform:tested" {
 				t.Fatalf("runtime image: %q %v", image, err)
 			}
 			release()
@@ -67,7 +67,7 @@ esac
 	if err != nil {
 		t.Fatal(err)
 	}
-	if strings.Contains(string(commands), "build ") || !strings.Contains(string(commands), "--entrypoint sh loopforge-platform:tested -lc") {
+	if strings.Contains(string(commands), "build ") || !strings.Contains(string(commands), "--entrypoint sh orqestra-platform:tested -lc") {
 		t.Fatalf("unexpected sandbox commands: %s", commands)
 	}
 	for _, custom := range []domain.DockerfileDefinition{

@@ -229,9 +229,9 @@ func TestOAuthCoreHelpersTokenParsingAndHTTPClient(t *testing.T) {
 	t.Cleanup(func() { oauthAllowLoopbackForTest = orig })
 
 	t.Setenv("AGENTFLOW_SESSION_SECRET", "core-oauth-test-secret")
-	t.Setenv("LOOPFORGE_OAUTH_TENCENT_DOCS_CLIENT_ID", "td-cid")
-	t.Setenv("LOOPFORGE_OAUTH_TENCENT_DOCS_CLIENT_SECRET", "td-sec")
-	t.Setenv("LOOPFORGE_OAUTH_TENCENT_DOCS_SCOPES", "all, doc:read")
+	t.Setenv("ORQESTRA_OAUTH_TENCENT_DOCS_CLIENT_ID", "td-cid")
+	t.Setenv("ORQESTRA_OAUTH_TENCENT_DOCS_CLIENT_SECRET", "td-sec")
+	t.Setenv("ORQESTRA_OAUTH_TENCENT_DOCS_SCOPES", "all, doc:read")
 
 	if _, ok := FindOAuthPreset("FEISHU"); !ok {
 		t.Fatal("expected case-insensitive preset lookup")
@@ -269,11 +269,11 @@ func TestOAuthCoreHelpersTokenParsingAndHTTPClient(t *testing.T) {
 	if h != "X-UAT" || p != "" {
 		t.Fatalf("unexpected custom token header: %q %q", h, p)
 	}
-	t.Setenv("LOOPFORGE_OAUTH_CIMD_ENABLED", "")
+	t.Setenv("ORQESTRA_OAUTH_CIMD_ENABLED", "")
 	if cimdClientID("https://app.example.com") != "" {
 		t.Fatal("CIMD should be disabled by default")
 	}
-	t.Setenv("LOOPFORGE_OAUTH_CIMD_ENABLED", "1")
+	t.Setenv("ORQESTRA_OAUTH_CIMD_ENABLED", "1")
 	if cimdClientID("http://app.example.com") != "" {
 		t.Fatal("CIMD must reject http://")
 	}
@@ -425,13 +425,13 @@ func TestServiceOAuthErrorPathsCIMDAndCAS(t *testing.T) {
 		t.Fatalf("expected Invalid when publicURL missing, got %v", err)
 	}
 	// Auto mode without DCR or CIMD fails with Invalid.
-	t.Setenv("LOOPFORGE_OAUTH_CIMD_ENABLED", "")
+	t.Setenv("ORQESTRA_OAUTH_CIMD_ENABLED", "")
 	if _, _, err := svc.StartOAuth(ctx, 1, autoConn.ID, "https://app.example.com"); !isAppErrKind(err, apperr.Invalid) {
 		t.Fatalf("expected Invalid when no client registration method available, got %v", err)
 	}
 
 	// Enable CIMD + test authorizeEndpoint with existing '?' uses '&'.
-	t.Setenv("LOOPFORGE_OAUTH_CIMD_ENABLED", "1")
+	t.Setenv("ORQESTRA_OAUTH_CIMD_ENABLED", "1")
 	authURL, _, err := svc.StartOAuth(ctx, 1, autoConn.ID, "https://app.example.com")
 	if err != nil || !strings.Contains(authURL, "?prompt=consent&") || !strings.Contains(authURL, "oauth-client-metadata.json") {
 		t.Fatalf("expected CIMD authorize URL with '&', got %q err=%v", authURL, err)

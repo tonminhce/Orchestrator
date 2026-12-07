@@ -29,7 +29,7 @@ func TestDisabledAccountSignInPaths(t *testing.T) {
 	t.Cleanup(mockSSO.Close)
 	client := auth.NewClient(auth.Config{
 		PaaSID: "test_paas", AppToken: "test_token", AuthHost: mockSSO.URL,
-		AuthURI: "/sso/access-token", AppDomain: "loopforge.example.com", SessionSecret: "secret123",
+		AuthURI: "/sso/access-token", AppDomain: "orqestra.example.com", SessionSecret: "secret123",
 	})
 	client.SetHTTPClient(mockSSO.Client())
 	handler, st := newTestAuthServer(t, client)
@@ -45,7 +45,7 @@ func TestDisabledAccountSignInPaths(t *testing.T) {
 	}
 
 	exchange := httptest.NewRequest(http.MethodGet, "/api/auth/exchange?code=disabled-code", nil)
-	exchange.Host = "loopforge.example.com"
+	exchange.Host = "orqestra.example.com"
 	exchangeRec := httptest.NewRecorder()
 	handler.ServeHTTP(exchangeRec, exchange)
 	if exchangeRec.Code != http.StatusOK || !strings.Contains(exchangeRec.Body.String(), `"accountDisabled":true`) || !strings.Contains(exchangeRec.Body.String(), "账号已停用") {

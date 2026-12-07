@@ -431,7 +431,7 @@ func TestOpenCodeApprovalSupportsBothPluginContracts(t *testing.T) {
 	if _, err := InstallConversationApproval(root, AgentCLIOpenCode, CommandSpec{}); err != nil {
 		t.Fatal(err)
 	}
-	source, err := os.ReadFile(filepath.Join(root, "home", ".config", "opencode", "plugins", "loopforge-approval.js"))
+	source, err := os.ReadFile(filepath.Join(root, "home", ".config", "opencode", "plugins", "orqestra-approval.js"))
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -10,7 +10,7 @@ import (
 
 func englishPrompt(policy domain.RunEvalPolicy, facts domain.RunEvalFacts) (string, string) {
 	var b strings.Builder
-	b.WriteString("You evaluate a LoopForge LOOP run from its structured facts and trace digest. Write the findings, summary and recommendations in English. Return a single JSON object and no Markdown.\n")
+	b.WriteString("You evaluate an Orqestra LOOP run from its structured facts and trace digest. Write the findings, summary and recommendations in English. Return a single JSON object and no Markdown.\n")
 	scores := make(map[string]int, len(policy.Dimensions))
 	for _, dim := range policy.Dimensions {
 		scores[dim.ID] = 0

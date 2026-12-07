@@ -88,7 +88,7 @@ sys.exit(subprocess.call(command, start_new_session=True))
 		t.Helper()
 		out, err := sb.Exec(ctx, CommandSpec{Argv: []string{"python3", "-c", `
 import json, os, signal, sys
-with open("/dev/shm/loopforge-preview/" + sys.argv[1]) as file:
+with open("/dev/shm/orqestra-preview/" + sys.argv[1]) as file:
     os.kill(json.load(file)["pid"], signal.SIGKILL)
 `, record}}, nil)
 		if err != nil {

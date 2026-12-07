@@ -99,8 +99,8 @@ func TestSandboxDependencyCacheDefaultsRequireAUsableDockerMount(t *testing.T) {
 	if err := os.WriteFile(docker, []byte(`#!/bin/sh
 case "$1" in
   context) printf 'unix:///var/run/docker.sock\n' ;;
-  image) printf 'sha256:build|%s\n' "$LOOPFORGE_TEST_CACHE_USER" ;;
-  exec) test "$LOOPFORGE_TEST_CACHE_WRITABLE" = true ;;
+  image) printf 'sha256:build|%s\n' "$ORQESTRA_TEST_CACHE_USER" ;;
+  exec) test "$ORQESTRA_TEST_CACHE_WRITABLE" = true ;;
   *) exit 1 ;;
 esac
 `), 0700); err != nil {
@@ -117,11 +117,11 @@ esac
 			dependencyCacheRoot: manager.dependencyCacheRoot("run-a"),
 		},
 	}
-	t.Setenv("LOOPFORGE_TEST_CACHE_USER", "named-image-user")
+	t.Setenv("ORQESTRA_TEST_CACHE_USER", "named-image-user")
 	if got := sandbox.dependencyCacheDirectory(t.Context(), "image"); got != "" {
 		t.Fatalf("enabled cache for an unverified image user: %q", got)
 	}
-	t.Setenv("LOOPFORGE_TEST_CACHE_USER", "root")
+	t.Setenv("ORQESTRA_TEST_CACHE_USER", "root")
 	source := sandbox.dependencyCacheDirectory(t.Context(), "image")
 	if source == "" {
 		t.Fatal("usable Docker image did not get a cache directory")
@@ -138,12 +138,12 @@ esac
 		t.Fatalf("remote Docker unexpectedly got a local bind: %q", got)
 	}
 	t.Setenv("DOCKER_HOST", "")
-	t.Setenv("LOOPFORGE_TEST_CACHE_WRITABLE", "false")
+	t.Setenv("ORQESTRA_TEST_CACHE_WRITABLE", "false")
 	sandbox.dependencyCacheReady = sandbox.probeDependencyCache(t.Context())
 	if got := sandbox.dependencyCacheEnvironment(); len(got) != 0 {
 		t.Fatalf("unwritable cache changed package-manager configuration: %v", got)
 	}
-	t.Setenv("LOOPFORGE_TEST_CACHE_WRITABLE", "true")
+	t.Setenv("ORQESTRA_TEST_CACHE_WRITABLE", "true")
 	sandbox.dependencyCacheReady = sandbox.probeDependencyCache(t.Context())
 	cacheEnv := sandbox.dependencyCacheEnvironment()
 	if got := cacheEnv["PIP_CACHE_DIR"]; got != dependencyCacheMount+"/pip" {

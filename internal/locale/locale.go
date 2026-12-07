@@ -15,7 +15,7 @@ type Language string
 const (
 	English Language = "en"
 	Chinese Language = "zh"
-	Cookie           = "loopforge_lang"
+	Cookie           = "orqestra_lang"
 )
 
 type languageKey struct{}
@@ -23,7 +23,7 @@ type languageKey struct{}
 // Request uses a browser's explicit preference before its negotiated language.
 // Calls without a language retain the legacy default used by integrations.
 func Request(r *http.Request) Language {
-	if explicit := Language(r.Header.Get("X-LoopForge-Language")); explicit == English || explicit == Chinese {
+	if explicit := Language(r.Header.Get("X-Orqestra-Language")); explicit == English || explicit == Chinese {
 		return explicit
 	}
 	if cookie, err := r.Cookie(Cookie); err == nil {

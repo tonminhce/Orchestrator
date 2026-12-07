@@ -34,7 +34,7 @@ func (h *knowledgeHandlers) oauthPresets(c *gin.Context) {
 	})
 }
 
-const knowledgeOAuthBrowserCookie = "loopforge_kb_oauth_nonce"
+const knowledgeOAuthBrowserCookie = "orqestra_kb_oauth_nonce"
 
 func knowledgeOAuthBrowserCookieName(nonce string) string {
 	return knowledgeOAuthBrowserCookie + "_" + nonce
@@ -133,10 +133,10 @@ func knowledgeOAuthErrorCode(err error) string {
 const knowledgeCallbackTimeout = 30 * time.Second
 
 // knowledgePublicBaseURL resolves the browser-facing origin for redirect URIs.
-// When LOOPFORGE_PUBLIC_BASE_URL is not configured, it uses the direct request
+// When ORQESTRA_PUBLIC_BASE_URL is not configured, it uses the direct request
 // scheme and Host header without trusting unverified X-Forwarded-* headers.
 func knowledgePublicBaseURL(c *gin.Context) string {
-	if v := strings.TrimRight(strings.TrimSpace(os.Getenv("LOOPFORGE_PUBLIC_BASE_URL")), "/"); v != "" {
+	if v := strings.TrimRight(strings.TrimSpace(os.Getenv("ORQESTRA_PUBLIC_BASE_URL")), "/"); v != "" {
 		return v
 	}
 	scheme := "http"

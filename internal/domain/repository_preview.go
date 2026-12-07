@@ -10,7 +10,7 @@ import (
 )
 
 const (
-	RepositoryPreviewSitesDir = "_loopforge-sites"
+	RepositoryPreviewSitesDir = "_orqestra-sites"
 	repositoryPreviewBuildDir = ".agentflow/previews"
 )
 

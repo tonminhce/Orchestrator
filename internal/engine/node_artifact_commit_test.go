@@ -130,7 +130,7 @@ func TestMySQLNodeArtifactCommit(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = admin.Close() })
-	database := fmt.Sprintf("loopforge_artifact_test_%d", time.Now().UnixNano())
+	database := fmt.Sprintf("orqestra_artifact_test_%d", time.Now().UnixNano())
 	if _, err := admin.ExecContext(t.Context(), "CREATE DATABASE `"+database+"` CHARACTER SET utf8mb4"); err != nil {
 		t.Fatal(err)
 	}

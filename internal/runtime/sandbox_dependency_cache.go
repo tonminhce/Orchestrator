@@ -17,8 +17,8 @@ import (
 )
 
 const (
-	dependencyCacheDirectory = ".loopforge-dependency-cache"
-	dependencyCacheMount     = "/loopforge-dependency-cache"
+	dependencyCacheDirectory = ".orqestra-dependency-cache"
+	dependencyCacheMount     = "/orqestra-dependency-cache"
 	dependencyCacheMaxAge    = 7 * 24 * time.Hour
 )
 

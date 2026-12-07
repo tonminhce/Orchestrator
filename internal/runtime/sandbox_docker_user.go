@@ -63,12 +63,12 @@ func dockerPasswdWithUser(passwd string, uid, gid int) (string, bool) {
 		}
 		names[fields[0]] = true
 	}
-	name := "loopforge-cli-" + strconv.Itoa(uid)
+	name := "orqestra-cli-" + strconv.Itoa(uid)
 	for names[name] {
 		name += "_"
 	}
 	if passwd != "" && !strings.HasSuffix(passwd, "\n") {
 		passwd += "\n"
 	}
-	return passwd + fmt.Sprintf("%s:!:%d:%d:LoopForge CLI:/tmp:/bin/false\n", name, uid, gid), true
+	return passwd + fmt.Sprintf("%s:!:%d:%d:Orqestra CLI:/tmp:/bin/false\n", name, uid, gid), true
 }

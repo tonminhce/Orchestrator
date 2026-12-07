@@ -57,7 +57,7 @@ type dingtalkChannel struct {
 
 const (
 	dingtalkDefaultAPI = "https://api.dingtalk.com"
-	dingtalkUserAgent  = "loopforge-dingtalk-stream/1"
+	dingtalkUserAgent  = "orqestra-dingtalk-stream/1"
 	// dingtalkMaxResponse bounds every response body read from DingTalk.
 	dingtalkMaxResponse = 64 << 10
 )

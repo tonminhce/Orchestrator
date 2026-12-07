@@ -90,7 +90,7 @@ func runCodexSeatbeltApprovalFixture(t *testing.T, binary string, fixture codexS
 	useDaemon, disableHooks, trust := fixture.useDaemon, fixture.disableHooks, fixture.trust
 	gateEnabled := !fixture.linkedWorktree || fixture.worktreeAsWorkspace
 	const model = "seatbelt-approval-test"
-	const header = "loopforge-approval-fixture"
+	const header = "orqestra-approval-fixture"
 	const workspaceFile = "seatbelt-approval.txt"
 	const gatePath = ".agentflow/gate-results/approval-probe/attempt-1.json"
 	const gitProbe = ".agentflow/worktree-git-check.log"
@@ -110,7 +110,7 @@ func runCodexSeatbeltApprovalFixture(t *testing.T, binary string, fixture codexS
 	type action struct{ namespace, name, args string }
 	write := "printf seatbelt-ok > " + workspaceFile
 	if useDaemon {
-		write = `test "$LOOPFORGE_PROFILE_FIXTURE" = inherited && ` + write
+		write = `test "$ORQESTRA_PROFILE_FIXTURE" = inherited && ` + write
 	}
 	if fixture.worktreeAsWorkspace {
 		write = "git check-ignore -v -- .agentflow/.gitignore > " + gitProbe + " 2>&1 && " + write
@@ -225,7 +225,7 @@ func runCodexSeatbeltApprovalFixture(t *testing.T, binary string, fixture codexS
 	checkout := workspace
 	if fixture.linkedWorktree {
 		checkout = filepath.Join(workspace, "linked")
-		runGit("-c", "user.name=LoopForge Fixture", "-c", "user.email=fixture@example.invalid",
+		runGit("-c", "user.name=Orqestra Fixture", "-c", "user.email=fixture@example.invalid",
 			"commit", "--allow-empty", "-qm", "Init")
 		runGit("worktree", "add", "--detach", "-q", checkout, "HEAD")
 		if fixture.worktreeAsWorkspace {
@@ -309,9 +309,9 @@ func runCodexSeatbeltApprovalFixture(t *testing.T, binary string, fixture codexS
 	if useDaemon {
 		// Use a named profile with base and profile headers, plus a tool policy
 		// that the explicit CLI override above must take precedence over.
-		base := "model = \"base\"\n" + saved + "[shell_environment_policy]\nexclude = ['LOOPFORGE_PROFILE_FIXTURE']\n" +
-			"set = {LOOPFORGE_PROFILE_FIXTURE = 'inherited'}\n[mcp_servers.fixture.http_headers]\nX-Base = \"base\"\n"
-		profileConfig := "model = " + strconv.Quote(model) + "\n[shell_environment_policy.filters]\nLOOPFORGE_PROFILE_FIXTURE = 'include'\n"
+		base := "model = \"base\"\n" + saved + "[shell_environment_policy]\nexclude = ['ORQESTRA_PROFILE_FIXTURE']\n" +
+			"set = {ORQESTRA_PROFILE_FIXTURE = 'inherited'}\n[mcp_servers.fixture.http_headers]\nX-Base = \"base\"\n"
+		profileConfig := "model = " + strconv.Quote(model) + "\n[shell_environment_policy.filters]\nORQESTRA_PROFILE_FIXTURE = 'include'\n"
 		if fixture.worktreeAsWorkspace {
 			profileConfig += "PATH = 'include'\n"
 		}

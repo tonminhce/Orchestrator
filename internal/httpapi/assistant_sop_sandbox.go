@@ -62,7 +62,7 @@ func (h *assistantHandlers) runSOPHelper(ctx context.Context, execution domain.T
 			runner.SupportsProvider(executor) && h.canUseBoundRunner(runner, execution.ProjectID, user.ID, true) {
 			login := runner.OwnerUserID == user.ID && runnerUsesLocalLogin(runner, executor)
 			if key != "" || login {
-				root, err := os.MkdirTemp("", "loopforge-sop-helper-")
+				root, err := os.MkdirTemp("", "orqestra-sop-helper-")
 				if err != nil {
 					return "", err
 				}

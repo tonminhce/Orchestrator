@@ -58,9 +58,9 @@ func TestFetchPlatformRelease(t *testing.T) {
 func TestPlatformReleaseNoticeAndCache(t *testing.T) {
 	t.Setenv("AGENTFLOW_PLATFORM_ADMINS", "release-admin")
 	t.Setenv("AGENTFLOW_PREVIEW_LOCAL_LOGIN", "0")
-	t.Setenv("LOOPFORGE_RELEASE_CHECK", "1")
-	t.Setenv("LOOPFORGE_OFFLINE", "0")
-	t.Setenv("LOOPFORGE_RELEASE_VERSION", "v0.4.3")
+	t.Setenv("ORQESTRA_RELEASE_CHECK", "1")
+	t.Setenv("ORQESTRA_OFFLINE", "0")
+	t.Setenv("ORQESTRA_RELEASE_VERSION", "v0.4.3")
 
 	started := make(chan chan int, 2)
 	cache := &platformReleaseCache{client: &http.Client{Timeout: 3 * time.Second, Transport: githubTestTransport(func(req *http.Request) (*http.Response, error) {
@@ -128,15 +128,15 @@ func TestPlatformReleaseNoticeAndCache(t *testing.T) {
 
 	check("", reply{})
 	check("member", reply{})
-	t.Setenv("LOOPFORGE_RELEASE_VERSION", "")
+	t.Setenv("ORQESTRA_RELEASE_VERSION", "")
 	check("release-admin", reply{})
-	t.Setenv("LOOPFORGE_RELEASE_VERSION", "v0.4.3")
-	t.Setenv("LOOPFORGE_RELEASE_CHECK", "0")
+	t.Setenv("ORQESTRA_RELEASE_VERSION", "v0.4.3")
+	t.Setenv("ORQESTRA_RELEASE_CHECK", "0")
 	check("release-admin", reply{})
-	t.Setenv("LOOPFORGE_RELEASE_CHECK", "1")
-	t.Setenv("LOOPFORGE_OFFLINE", "1")
+	t.Setenv("ORQESTRA_RELEASE_CHECK", "1")
+	t.Setenv("ORQESTRA_OFFLINE", "1")
 	check("release-admin", reply{})
-	t.Setenv("LOOPFORGE_OFFLINE", "0")
+	t.Setenv("ORQESTRA_OFFLINE", "0")
 
 	check("release-admin", reply{Checking: true})
 	status := beginResponse()
@@ -148,11 +148,11 @@ func TestPlatformReleaseNoticeAndCache(t *testing.T) {
 	want := reply{platformRelease: platformRelease{Version: "v0.4.5", Date: "2026-12-02", URL: platformGitHubReleasePage + "v0.4.5"}}
 	check("release-admin", want)
 	check("member", reply{})
-	t.Setenv("LOOPFORGE_RELEASE_VERSION", "v0.4.6")
+	t.Setenv("ORQESTRA_RELEASE_VERSION", "v0.4.6")
 	check("release-admin", reply{})
 
 	// The previous release stays available during and after a failed refresh.
-	t.Setenv("LOOPFORGE_RELEASE_VERSION", "v0.4.3")
+	t.Setenv("ORQESTRA_RELEASE_VERSION", "v0.4.3")
 	cache.Lock()
 	cache.until = time.Time{}
 	cache.Unlock()

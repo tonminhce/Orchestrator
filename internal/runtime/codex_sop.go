@@ -202,7 +202,7 @@ func newCodexSOPClient(cmd *exec.Cmd, sop *codexSOP) (*codexSOPClient, error) {
 	err = client.send(map[string]any{
 		"id": 1, "method": "initialize",
 		"params": map[string]any{
-			"clientInfo":   map[string]string{"name": "loopforge", "version": "1"},
+			"clientInfo":   map[string]string{"name": "orqestra", "version": "1"},
 			"capabilities": map[string]bool{"experimentalApi": true},
 		},
 	})
@@ -247,7 +247,7 @@ func (c *codexSOPClient) translate(line string) string {
 		// Decline the app-server's noninteractive requests. Returning a
 		// cancellation for MCP elicitation leaves the turn running.
 		reply := map[string]any{"id": message.ID, "error": map[string]any{
-			"code": -32601, "message": "Approval is unavailable for unattended LoopForge nodes.",
+			"code": -32601, "message": "Approval is unavailable for unattended Orqestra nodes.",
 		}}
 		if message.Method == "mcpServer/elicitation/request" {
 			delete(reply, "error")

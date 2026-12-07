@@ -86,11 +86,11 @@ func InstallConversationApproval(root, provider string, command CommandSpec) (Co
 		// including an interpreter that is missing or crashed.
 		command.AgentCLI.ApprovalCommand = launch + " || exit 2"
 	case AgentCLIPi:
-		if err := writeAgentCLIFile(home, ".pi/agent/extensions/loopforge-approval.ts", []byte(conversationPiApproval)); err != nil {
+		if err := writeAgentCLIFile(home, ".pi/agent/extensions/orqestra-approval.ts", []byte(conversationPiApproval)); err != nil {
 			return command, err
 		}
 	case AgentCLIOpenCode:
-		if err := writeAgentCLIFile(home, ".config/opencode/plugins/loopforge-approval.js", []byte(conversationOpenCodeApproval)); err != nil {
+		if err := writeAgentCLIFile(home, ".config/opencode/plugins/orqestra-approval.js", []byte(conversationOpenCodeApproval)); err != nil {
 			return command, err
 		}
 		command.environment = mergeEnvironmentMaps(command.environment, map[string]string{openCodeApprovalVersionEnv: "1"})
@@ -101,7 +101,7 @@ func InstallConversationApproval(root, provider string, command CommandSpec) (Co
 			return command, err
 		}
 	case AgentCLIAntigravity:
-		agyHooks := map[string]any{"loopforge-approval": map[string]any{"PreToolUse": []any{map[string]any{"matcher": ".*", "hooks": []any{map[string]any{"type": "command", "command": launch + " agy", "timeout": conversationApprovalHookWatchdog}}}}}}
+		agyHooks := map[string]any{"orqestra-approval": map[string]any{"PreToolUse": []any{map[string]any{"matcher": ".*", "hooks": []any{map[string]any{"type": "command", "command": launch + " agy", "timeout": conversationApprovalHookWatchdog}}}}}}
 		data, _ := json.Marshal(agyHooks)
 		if err := writeAgentCLIFile(home, ".gemini/config/hooks.json", data); err != nil {
 			return command, err
@@ -112,7 +112,7 @@ func InstallConversationApproval(root, provider string, command CommandSpec) (Co
 		if err := os.WriteFile(path, []byte(conversationDSHApproval), 0600); err != nil {
 			return command, err
 		}
-		patch, _ := json.Marshal([]any{map[string]any{"insert": []any{map[string]any{"id": "loopforge-native-approval", "name": path}}}})
+		patch, _ := json.Marshal([]any{map[string]any{"insert": []any{map[string]any{"id": "orqestra-native-approval", "name": path}}}})
 		patchFile := filepath.Join(root, "dsh-approval.json")
 		if err := os.WriteFile(patchFile, patch, 0600); err != nil {
 			return command, err
@@ -232,7 +232,7 @@ const conversationOpenCodeApproval = conversationApprovalJS + `
 // Early V1 releases require a function, while V2 loads a setup object.
 const v1=async()=>({"tool.execute.before":async(input,output)=>{await approve(input.tool,output.args)}});
 const v2={
-  id:"loopforge.approval",
+  id:"orqestra.approval",
   async setup(ctx) {
     await ctx.tool.hook("execute.before",async(event)=>{await approve(event.tool,event.input)});
   },

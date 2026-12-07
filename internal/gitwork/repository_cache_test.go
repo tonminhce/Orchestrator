@@ -200,15 +200,15 @@ func TestRepositoryCacheCheckoutUsesOneTimeout(t *testing.T) {
 		bin, marker := t.TempDir(), filepath.Join(t.TempDir(), "local-clone")
 		script := `#!/bin/sh
 case "$*" in
-  *"clone --progress --no-local --branch"*) touch "$LOOPFORGE_TEST_CACHE_CLONE"; exec sleep 8 ;;
+  *"clone --progress --no-local --branch"*) touch "$ORQESTRA_TEST_CACHE_CLONE"; exec sleep 8 ;;
 esac
-exec "$LOOPFORGE_TEST_REAL_GIT" "$@"
+exec "$ORQESTRA_TEST_REAL_GIT" "$@"
 `
 		if err := os.WriteFile(filepath.Join(bin, "git"), []byte(script), 0o700); err != nil {
 			t.Fatal(err)
 		}
-		t.Setenv("LOOPFORGE_TEST_CACHE_CLONE", marker)
-		t.Setenv("LOOPFORGE_TEST_REAL_GIT", git)
+		t.Setenv("ORQESTRA_TEST_CACHE_CLONE", marker)
+		t.Setenv("ORQESTRA_TEST_REAL_GIT", git)
 		t.Setenv("PATH", bin+string(os.PathListSeparator)+os.Getenv("PATH"))
 		err = CloneFromRepositoryCache(ctx, root, "service", remote, "main", t.TempDir(), false, procwatch.Options{
 			Timeout: 2 * time.Second, TimeoutEnv: CloneTimeoutEnv,

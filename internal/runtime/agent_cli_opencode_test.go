@@ -78,7 +78,7 @@ printf 'opencode v2.4.4\n'
 `), 0700); err != nil {
 		t.Fatal(err)
 	}
-	sandbox := &dockerSandbox{name: "loopforge-opencode-test", profile: domain.SandboxProfile{
+	sandbox := &dockerSandbox{name: "orqestra-opencode-test", profile: domain.SandboxProfile{
 		Environment: map[string]string{"PATH": "/image/bin", "SECRET_FIXTURE": "profile-secret"},
 	}}
 	command := AgentCLICommand(AgentCLIOpenCode, AgentCLICommandOptions{Binary: "/mounted/opencode", Model: "fixture", Effort: "high"})
@@ -92,7 +92,7 @@ printf 'opencode v2.4.4\n'
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, wanted := range []string{"PATH=/selected/bin", "AGENTFLOW_RUNTIME_CLI_PATH=/fallback/bin", "loopforge-opencode-test", "/conversation/ws", "/mounted/opencode"} {
+	for _, wanted := range []string{"PATH=/selected/bin", "AGENTFLOW_RUNTIME_CLI_PATH=/fallback/bin", "orqestra-opencode-test", "/conversation/ws", "/mounted/opencode"} {
 		if !strings.Contains(string(args), wanted+"\n") {
 			t.Errorf("probe missing %q\n%s", wanted, args)
 		}

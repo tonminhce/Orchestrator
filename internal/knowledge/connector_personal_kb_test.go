@@ -131,7 +131,7 @@ func TestSiYuanConnectorAuthScopeAndEvidence(t *testing.T) {
 				"code": 0,
 				"data": map[string]any{
 					"hPath":   "/架构规范",
-					"content": "# 架构规范\n\nLoopForge 使用原生只读连接器。",
+					"content": "# 架构规范\n\nOrqestra 使用原生只读连接器。",
 				},
 			})
 		default:

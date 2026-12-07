@@ -86,7 +86,7 @@ func NewServiceWithRegistry(store Store, registry *Registry, newID func() string
 		instances:     map[string]cachedConnectorEntry{},
 		oauthPending:  map[string]pendingOAuth{},
 		oauthCache:    map[string]discoveredOAuth{},
-		publicBaseURL: strings.TrimRight(strings.TrimSpace(os.Getenv("LOOPFORGE_PUBLIC_BASE_URL")), "/"),
+		publicBaseURL: strings.TrimRight(strings.TrimSpace(os.Getenv("ORQESTRA_PUBLIC_BASE_URL")), "/"),
 	}
 }
 

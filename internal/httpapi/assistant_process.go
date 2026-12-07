@@ -671,7 +671,7 @@ func (h *assistantHandlers) resolveWorkspaceGitIdentity(ctx context.Context, s *
 			}
 		}
 	}
-	return login, login + "@users.noreply.loopforge.invalid"
+	return login, login + "@users.noreply.orqestra.invalid"
 }
 
 func workspaceGitCredentialHostOrder(store *repo.Store, projectID string, creds map[string]domain.GitHTTPExecutionCredential) []string {
@@ -726,7 +726,7 @@ func workspaceGitCredentialHostOrder(store *repo.Store, projectID string, creds 
 }
 
 func (h *assistantHandlers) testRunnerCLI(ctx context.Context, runnerID, provider string, runnerLogin bool, user domain.User) error {
-	root, err := os.MkdirTemp("", "loopforge-cli-test-")
+	root, err := os.MkdirTemp("", "orqestra-cli-test-")
 	if err != nil {
 		return err
 	}

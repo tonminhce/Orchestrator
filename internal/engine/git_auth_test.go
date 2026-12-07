@@ -55,7 +55,7 @@ func TestResolveGitIdentityUsesResponsibleUserLogin(t *testing.T) {
 		t.Fatal(err)
 	}
 	got := resolveGitIdentity(s, 22)
-	if got.name != "example-admin" || got.email != "example-admin@users.noreply.loopforge.invalid" {
+	if got.name != "example-admin" || got.email != "example-admin@users.noreply.orqestra.invalid" {
 		t.Fatalf("resolveGitIdentity = %q <%s>", got.name, got.email)
 	}
 	if got := resolveGitIdentity(s, 999); got != (gitIdentity{}) {
@@ -94,7 +94,7 @@ func TestResolveGitIdentityForRunMatchesRepositoryAndFallsBack(t *testing.T) {
 
 	// Without ResolveGitCommitIdentity wired, falls back cleanly to Tier 3.
 	offline := &Engine{repo: s}
-	if got := offline.resolveGitIdentityForRun(glRun, creds); got.name != "alice" || got.email != "alice@users.noreply.loopforge.invalid" {
+	if got := offline.resolveGitIdentityForRun(glRun, creds); got.name != "alice" || got.email != "alice@users.noreply.orqestra.invalid" {
 		t.Fatalf("offline fallback identity = %+v", got)
 	}
 
@@ -142,7 +142,7 @@ func TestResolveGitIdentityForRunMatchesRepositoryAndFallsBack(t *testing.T) {
 		ExecutionContext: domain.TelemetryContext{ResponsibleUserID: 32},
 		Repositories:     []domain.RepositoryContext{{RepositoryID: "other", CloneURL: "https://git.other.example/org/svc.git"}},
 	}
-	if got := e.resolveGitIdentityForRun(bobRun, bobCreds); got.name != "bob" || got.email != "bob@users.noreply.loopforge.invalid" {
+	if got := e.resolveGitIdentityForRun(bobRun, bobCreds); got.name != "bob" || got.email != "bob@users.noreply.orqestra.invalid" {
 		t.Fatalf("unresolvable platform fallback = %+v", got)
 	}
 }

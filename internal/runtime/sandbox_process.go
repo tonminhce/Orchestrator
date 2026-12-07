@@ -162,7 +162,7 @@ func NativeSandboxAvailable(driver string) bool {
 }
 
 func probeNativeSandbox(driver, binary string) bool {
-	workspace, err := os.MkdirTemp("", "loopforge-native-probe-")
+	workspace, err := os.MkdirTemp("", "orqestra-native-probe-")
 	if err != nil {
 		return false
 	}
@@ -487,7 +487,7 @@ func seatbeltProfileCommand(workspace string, requirements SandboxRequirements) 
 	}
 	// The cache is private to the host side even when a sandbox has access
 	// to the host's temporary directory.
-	b.WriteString(`(deny file-read* file-write* (regex #"^(/private)?/tmp/[.]loopforge-repository-cache-[0-9]+(/|$)"))` + "\n")
+	b.WriteString(`(deny file-read* file-write* (regex #"^(/private)?/tmp/[.]orqestra-repository-cache-[0-9]+(/|$)"))` + "\n")
 	if gitTools, err := nativeGitToolsRoot(); err == nil {
 		for _, path := range seatbeltPathVariants(gitTools) {
 			fmt.Fprintf(&b, "(deny file-write* (subpath %s))\n", strconv.Quote(path))

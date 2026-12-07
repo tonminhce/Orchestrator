@@ -468,10 +468,10 @@ func TestConfigureRepositoryGitIdentityOverridesStaleLocalConfig(t *testing.T) {
 			t.Fatalf("git %v: %v: %s", args, err, output)
 		}
 	}
-	if err := configureRepositoryGitIdentity(context.Background(), repository, "example-admin", "example-admin@users.noreply.loopforge.invalid"); err != nil {
+	if err := configureRepositoryGitIdentity(context.Background(), repository, "example-admin", "example-admin@users.noreply.orqestra.invalid"); err != nil {
 		t.Fatal(err)
 	}
-	for key, want := range map[string]string{"user.name": "example-admin", "user.email": "example-admin@users.noreply.loopforge.invalid"} {
+	for key, want := range map[string]string{"user.name": "example-admin", "user.email": "example-admin@users.noreply.orqestra.invalid"} {
 		output, err := exec.Command("git", "-C", repository, "config", "--local", key).Output()
 		if err != nil || strings.TrimSpace(string(output)) != want {
 			t.Fatalf("%s = %q, want %q (err=%v)", key, output, want, err)
@@ -1115,7 +1115,7 @@ func TestWorkflowConditionalScriptRoutesOnRunner(t *testing.T) {
 		t.Fatal(err)
 	}
 	wf := domain.WorkflowDefinition{ID: "runner-route", Name: "route", SandboxProfileID: repo.TestNativeSandboxID, Nodes: []domain.WorkflowNode{
-		{ID: "route", Type: "script", Script: `printf '{"route":"small"}' > "$LOOPFORGE_ROUTE_FILE"`, MaxAttempts: 1},
+		{ID: "route", Type: "script", Script: `printf '{"route":"small"}' > "$ORQESTRA_ROUTE_FILE"`, MaxAttempts: 1},
 		{ID: "small", Type: "script", Script: "echo small", MaxAttempts: 1},
 		{ID: "large", Type: "script", Script: "echo large", MaxAttempts: 1},
 		{ID: "join", Type: "script", Script: "echo done", MaxAttempts: 1, JoinRule: "none_failed_min_one_success"},

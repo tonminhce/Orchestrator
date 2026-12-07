@@ -955,8 +955,8 @@ func (e *Engine) executeNode(ctx context.Context, runID string, wf domain.Workfl
 			outputContracts := effectiveNode.ArtifactOutputs
 			if len(routeLabels(wf, node.ID)) > 0 {
 				routeFile = scriptRouteFile(current, node.ID, executionAttempt)
-				command = "mkdir -p " + shellSingleQuote(filepath.Dir(routeFile)) + " && rm -f " + shellSingleQuote(routeFile) + " && export LOOPFORGE_ROUTE_FILE=\"$PWD/" + routeFile + "\"\n" + command
-				outputContracts = append(append([]domain.ArtifactContract{}, outputContracts...), domain.ArtifactContract{Name: "__loopforge_route", Path: routeFile})
+				command = "mkdir -p " + shellSingleQuote(filepath.Dir(routeFile)) + " && rm -f " + shellSingleQuote(routeFile) + " && export ORQESTRA_ROUTE_FILE=\"$PWD/" + routeFile + "\"\n" + command
+				outputContracts = append(append([]domain.ArtifactContract{}, outputContracts...), domain.ArtifactContract{Name: "__orqestra_route", Path: routeFile})
 			}
 			rawOutput, runErr := executeForTargets(current, node.ExecutionScope, func(target executionTarget) (string, error) {
 				bound := bindExecutionTarget(command, target)

@@ -18,11 +18,11 @@ func TestPlatformSettingsRoundTrip(t *testing.T) {
 	if got := s.PlatformSettings(); got != (domain.PlatformSettings{}) {
 		t.Fatalf("unsaved settings = %+v", got)
 	}
-	if err := s.PutPlatformSettings(domain.PlatformSettings{PublicURL: "  https://loopforge.example.com  ", UpdatedBy: " platform-admin "}); err != nil {
+	if err := s.PutPlatformSettings(domain.PlatformSettings{PublicURL: "  https://orqestra.example.com  ", UpdatedBy: " platform-admin "}); err != nil {
 		t.Fatal(err)
 	}
 	saved := s.PlatformSettings()
-	if saved.PublicURL != "https://loopforge.example.com" || saved.UpdatedBy != "platform-admin" {
+	if saved.PublicURL != "https://orqestra.example.com" || saved.UpdatedBy != "platform-admin" {
 		t.Fatalf("saved = %+v", saved)
 	}
 	if saved.UpdatedAt.IsZero() {

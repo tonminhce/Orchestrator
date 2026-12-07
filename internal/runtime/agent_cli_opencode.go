@@ -116,7 +116,7 @@ func (s *dockerSandbox) openCodeVersion(ctx context.Context, command CommandSpec
 	args = append(args, s.toolchainExecEnv()...)
 	args = append(args, s.name)
 	probe := CommandSpec{
-		Argv:       []string{"sh", "-c", dockerOpenCodeVersion, "loopforge-opencode-version", command.Argv[0]},
+		Argv:       []string{"sh", "-c", dockerOpenCodeVersion, "orqestra-opencode-version", command.Argv[0]},
 		WorkingDir: command.WorkingDir,
 	}
 	args = append(args, dockerProcessArgv(probe)...)
@@ -129,7 +129,7 @@ case "$binary" in
   /*) ;;
   *) binary="$PWD/$binary" ;;
 esac
-probe_home=$(mktemp -d /tmp/loopforge-opencode-version.XXXXXXXX)
+probe_home=$(mktemp -d /tmp/orqestra-opencode-version.XXXXXXXX)
 trap 'rm -rf -- "$probe_home"' EXIT
 cd "$probe_home"
 ulimit -f 16

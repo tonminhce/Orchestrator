@@ -18,7 +18,7 @@ func requestLanguage() gin.HandlerFunc {
 		c.Request = c.Request.WithContext(locale.WithContext(c.Request.Context(), lang))
 		if strings.HasPrefix(c.Request.URL.Path, "/api/") {
 			c.Header("Content-Language", lang.Text("zh-CN", "en"))
-			for _, header := range []string{"Accept-Language", "Cookie", "X-LoopForge-Language"} {
+			for _, header := range []string{"Accept-Language", "Cookie", "X-Orqestra-Language"} {
 				c.Writer.Header().Add("Vary", header)
 			}
 			if lang == locale.English {

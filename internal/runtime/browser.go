@@ -161,7 +161,7 @@ func configuredBrowserImage() string {
 	if image := strings.TrimSpace(os.Getenv("AGENTFLOW_BROWSER_IMAGE")); image != "" {
 		return image
 	}
-	return strings.TrimSpace(os.Getenv("LOOPFORGE_BROWSER_RELEASE_IMAGE"))
+	return strings.TrimSpace(os.Getenv("ORQESTRA_BROWSER_RELEASE_IMAGE"))
 }
 
 func browserImageName() (string, error) {
@@ -205,7 +205,7 @@ func EnsureBrowserImage(ctx context.Context) (string, error) {
 	if dockerImageExists(ctx, image) {
 		return image, nil
 	}
-	if os.Getenv("LOOPFORGE_OFFLINE") == "1" {
+	if os.Getenv("ORQESTRA_OFFLINE") == "1" {
 		return "", fmt.Errorf("browser image %q is missing from the offline Docker daemon", image)
 	}
 	if configuredBrowserImage() != "" {

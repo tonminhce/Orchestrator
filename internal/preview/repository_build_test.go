@@ -162,16 +162,16 @@ func TestRepositoryPreviewServesAndDownloadsBothSites(t *testing.T) {
 func TestRepositoryPickerCanonicalizesArchivedLinksAndResources(t *testing.T) {
 	prefix := "/preview/0123456789abcdef0123456789abcdef"
 	source := []byte(`<!doctype html><html><head><link rel="stylesheet" href="/_sites.css"><script src="/_picker.js"></script></head>
-<body><main><a href='preview/_loopforge-sites/1/index.html'>First</a>
-<a href='../_loopforge-sites/3/pages/start.html?tab=1#main'>Third</a>
-<a href='https://other.example/_loopforge-sites/4/'>External</a></main></body></html>`)
+<body><main><a href='preview/_orqestra-sites/1/index.html'>First</a>
+<a href='../_orqestra-sites/3/pages/start.html?tab=1#main'>Third</a>
+<a href='https://other.example/_orqestra-sites/4/'>External</a></main></body></html>`)
 	out := string(rewriteRepositoryPicker(source, prefix, "pages/start.html"))
 	for _, want := range []string{
 		`href="` + prefix + `/_sites.css"`,
 		`src="` + prefix + `/_picker.js"`,
-		`href="` + prefix + `/_loopforge-sites/1/">First`,
-		`href="` + prefix + `/_loopforge-sites/3/?tab=1#main">Third`,
-		"href='https://other.example/_loopforge-sites/4/'",
+		`href="` + prefix + `/_orqestra-sites/1/">First`,
+		`href="` + prefix + `/_orqestra-sites/3/?tab=1#main">Third`,
+		"href='https://other.example/_orqestra-sites/4/'",
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("picker missing %q", want)

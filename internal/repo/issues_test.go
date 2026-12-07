@@ -141,7 +141,7 @@ func TestPutIssueUsesProjectDefaultRequirementWorkflow(t *testing.T) {
 	}
 }
 
-// 新项目默认 LOOP 是内置通用模板（LoopForge 后端交付）时，同步/新建的需求与
+// When a new project's default LOOP is the built-in generic template (Orqestra backend delivery),
 // 工蜂缺陷都默认使用它，保证开箱即用。
 func TestPutIssueBindsGenericProjectDefaultForAllIssues(t *testing.T) {
 	s, err := OpenTest()

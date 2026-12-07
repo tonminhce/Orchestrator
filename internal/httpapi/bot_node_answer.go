@@ -170,7 +170,7 @@ func (h *assistantHandlers) botNodeAnswer(ctx context.Context, bot domain.Notifi
 		open := h.botOpenNodeQuestions(bot, conv, item.SenderID)
 		switch {
 		case len(open) == 0:
-			return locale.FromContext(ctx).Text("这个会话没有待回答的节点问题，答案未提交。问题可能已经回答、节点已结束或运行已取消，请在平台查看运行状态。", "There are no open node questions in this chat. Check the run in LoopForge for its current status."), true
+			return locale.FromContext(ctx).Text("这个会话没有待回答的节点问题，答案未提交。问题可能已经回答、节点已结束或运行已取消，请在平台查看运行状态。", "There are no open node questions in this chat. Check the run in Orqestra for its current status."), true
 		case pick > 0 && pick <= len(open):
 			delivery = open[pick-1].delivery
 		case prefixed && pick == 0 && strings.TrimSpace(item.Quote) == "" && len(open) == 1:
@@ -218,7 +218,7 @@ func (h *assistantHandlers) submitBotNodeAnswer(ctx context.Context, bot domain.
 	}
 	nr := run.Nodes[d.NodeID]
 	if nr.Question() == "" {
-		return lang.Text("「"+d.SourceName+"」在等待人工确认，没有需要回答的问题。请用卡片按钮或到平台处理。", d.SourceName+" is waiting for approval. Use the approval card or open the run in LoopForge.")
+		return lang.Text("「"+d.SourceName+"」在等待人工确认，没有需要回答的问题。请用卡片按钮或到平台处理。", d.SourceName+" is waiting for approval. Use the approval card or open the run in Orqestra.")
 	}
 	if issue, found := h.repo.Issue(run.ExecutionContext.IssueID); found && issue.ExecutionBlockedReason() != "" {
 		return issue.ExecutionBlockedReason()
@@ -232,7 +232,7 @@ func (h *assistantHandlers) submitBotNodeAnswer(ctx context.Context, bot domain.
 			}
 		}
 		log.Printf("bot %s: answer node %s of run %s: %v", bot.ID, d.NodeID, d.RunID, err)
-		return lang.Text("答案未提交，请在平台查看当前运行状态。", "The answer was not submitted. Check the current run status in LoopForge.")
+		return lang.Text("答案未提交，请在平台查看当前运行状态。", "The answer was not submitted. Check the current run status in Orqestra.")
 	}
 	done := lang.Text("已把答案提交给「"+d.SourceName+"」，节点会带着答案继续执行。", "The answer was submitted to "+d.SourceName+". The node will continue with it.")
 	if conv.ChatType == "group" {
@@ -256,7 +256,7 @@ func botNodeQuestionStale(run domain.Run, d domain.NotificationDelivery, languag
 	}
 	nr := run.Nodes[d.NodeID]
 	if nr == nil || nr.Status != "waiting_approval" || nr.Attempt != d.Attempt || nr.ReworkCount != d.ReworkCount {
-		return lang.Text("这个问题已经回答过，或节点已结束，答案未提交。请在平台查看运行状态。", "The node has ended or the question was already answered. Check the current status in LoopForge.")
+		return lang.Text("这个问题已经回答过，或节点已结束，答案未提交。请在平台查看运行状态。", "The node has ended or the question was already answered. Check the current status in Orqestra.")
 	}
 	return ""
 }

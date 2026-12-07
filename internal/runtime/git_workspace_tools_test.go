@@ -335,7 +335,7 @@ func TestDockerGitToolsRefreshAfterLegacyContainerBecomesIdle(t *testing.T) {
 	}
 	workflow := domain.WorkflowDefinition{Nodes: []domain.WorkflowNode{{
 		ID: "prepare", Name: "Prepare", Type: "script", RunOnWorkspaceRebuild: true,
-		Script: "printf restored > /tmp/loopforge-git-prepared",
+		Script: "printf restored > /tmp/orqestra-git-prepared",
 	}}}
 	old, err := EnsureWorkspacePreparation(ctx, sb, workflow, nil, nil)
 	if err != nil || old.Status != "ready" {
@@ -423,7 +423,7 @@ func TestDockerGitToolsRefreshAfterLegacyContainerBecomesIdle(t *testing.T) {
 		processes, _ := exec.CommandContext(ctx, "docker", "top", sb.name).Output()
 		t.Fatalf("normal preparation must initialize the replacement environment: %+v, %v; execs=%s processes=%s", prepared, err, execs, processes)
 	}
-	check(`test "$(cat shared-project)" = keep; test "$(cat /tmp/loopforge-git-prepared)" = restored; test ! -e /tmp/manual-state`)
+	check(`test "$(cat shared-project)" = keep; test "$(cat /tmp/orqestra-git-prepared)" = restored; test ! -e /tmp/manual-state`)
 	if out, err := WithSandboxCredentials(sb, credentials).Exec(ctx, command, nil); err != nil || !strings.Contains(out, "git version") {
 		t.Fatalf("Git cannot use the new container's mount: %v (%s)", err, out)
 	}
@@ -476,7 +476,7 @@ func TestDockerGitToolsRefreshesMappedMacUser(t *testing.T) {
 		t.Fatal(err)
 	}
 	check := CommandSpec{Argv: []string{"sh", "-ec", "id -un && test \"$(cat shared-project)\" = keep"}}
-	if out, err := sb.Exec(ctx, check, nil); err != nil || !strings.HasPrefix(out, "loopforge-cli-") {
+	if out, err := sb.Exec(ctx, check, nil); err != nil || !strings.HasPrefix(out, "orqestra-cli-") {
 		t.Fatalf("mapped UID or workspace content was lost after refresh: %q, %v", out, err)
 	}
 }

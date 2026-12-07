@@ -51,7 +51,7 @@ const (
 
 // OAuthProviderPreset describes one well-known upstream OAuth application.
 // Presets only carry endpoints and defaults; credentials come from the
-// environment (LOOPFORGE_OAUTH_<KEY>_CLIENT_ID/_CLIENT_SECRET/_SCOPES) or from
+// environment (ORQESTRA_OAUTH_<KEY>_CLIENT_ID/_CLIENT_SECRET/_SCOPES) or from
 // the connector's Extra overrides.
 type OAuthProviderPreset struct {
 	Key          string
@@ -78,7 +78,7 @@ func BuiltinOAuthPresets() []OAuthProviderPreset {
 			TokenHeader:  "X-Lark-MCP-UAT",
 			TokenPrefix:  "",
 			SupportsDCR:  true,
-			ScopesEnv:    "LOOPFORGE_OAUTH_FEISHU_SCOPES",
+			ScopesEnv:    "ORQESTRA_OAUTH_FEISHU_SCOPES",
 		},
 		{
 			Key:          "tencent_docs",
@@ -90,7 +90,7 @@ func BuiltinOAuthPresets() []OAuthProviderPreset {
 			TokenHeader:  "Authorization",
 			TokenPrefix:  "",
 			SupportsDCR:  false,
-			ScopesEnv:    "LOOPFORGE_OAUTH_TENCENT_DOCS_SCOPES",
+			ScopesEnv:    "ORQESTRA_OAUTH_TENCENT_DOCS_SCOPES",
 		},
 		{
 			Key:          "lexiang",
@@ -102,7 +102,7 @@ func BuiltinOAuthPresets() []OAuthProviderPreset {
 			TokenHeader:  "Authorization",
 			TokenPrefix:  "Bearer ",
 			SupportsDCR:  false,
-			ScopesEnv:    "LOOPFORGE_OAUTH_LEXIANG_SCOPES",
+			ScopesEnv:    "ORQESTRA_OAUTH_LEXIANG_SCOPES",
 		},
 		{
 			Key:          "notion",
@@ -113,7 +113,7 @@ func BuiltinOAuthPresets() []OAuthProviderPreset {
 			TokenHeader:  "Authorization",
 			TokenPrefix:  "Bearer ",
 			SupportsDCR:  false,
-			ScopesEnv:    "LOOPFORGE_OAUTH_NOTION_SCOPES",
+			ScopesEnv:    "ORQESTRA_OAUTH_NOTION_SCOPES",
 		},
 	}
 }
@@ -136,16 +136,16 @@ type OAuthAppCredentials struct {
 	Scopes       []string
 }
 
-// EnvOAuthApp reads LOOPFORGE_OAUTH_<KEY>_CLIENT_ID/_CLIENT_SECRET/_SCOPES for
+// EnvOAuthApp reads ORQESTRA_OAUTH_<KEY>_CLIENT_ID/_CLIENT_SECRET/_SCOPES for
 // the given preset key. Missing values simply mean "not configured".
 func EnvOAuthApp(preset string) OAuthAppCredentials {
 	key := strings.ToUpper(strings.TrimSpace(preset))
 	replacer := strings.NewReplacer("-", "_", ".", "_", " ", "_")
 	key = replacer.Replace(key)
 	return OAuthAppCredentials{
-		ClientID:     strings.TrimSpace(os.Getenv("LOOPFORGE_OAUTH_" + key + "_CLIENT_ID")),
-		ClientSecret: strings.TrimSpace(os.Getenv("LOOPFORGE_OAUTH_" + key + "_CLIENT_SECRET")),
-		Scopes:       SplitOAuthScopes(os.Getenv("LOOPFORGE_OAUTH_" + key + "_SCOPES")),
+		ClientID:     strings.TrimSpace(os.Getenv("ORQESTRA_OAUTH_" + key + "_CLIENT_ID")),
+		ClientSecret: strings.TrimSpace(os.Getenv("ORQESTRA_OAUTH_" + key + "_CLIENT_SECRET")),
+		Scopes:       SplitOAuthScopes(os.Getenv("ORQESTRA_OAUTH_" + key + "_SCOPES")),
 	}
 }
 
@@ -185,7 +185,7 @@ func oauthStateSecret() (string, error) {
 	if err != nil {
 		return "", err
 	}
-	sum := sha256.Sum256([]byte("loopforge/knowledge/oauth-state/v1\x00" + material))
+	sum := sha256.Sum256([]byte("orqestra/knowledge/oauth-state/v1\x00" + material))
 	return hex.EncodeToString(sum[:]), nil
 }
 
@@ -254,14 +254,14 @@ func validateAuthURL(raw string) error {
 }
 
 // oauthAllowLoopbackForTest lets httptest servers through the SSRF guard.
-// Production callers must use LOOPFORGE_KNOWLEDGE_OAUTH_INSECURE=1 instead.
+// Production callers must use ORQESTRA_KNOWLEDGE_OAUTH_INSECURE=1 instead.
 var oauthAllowLoopbackForTest bool
 
 func oauthInsecureAllowed() bool {
 	if oauthAllowLoopbackForTest {
 		return true
 	}
-	switch strings.ToLower(strings.TrimSpace(os.Getenv("LOOPFORGE_KNOWLEDGE_OAUTH_INSECURE"))) {
+	switch strings.ToLower(strings.TrimSpace(os.Getenv("ORQESTRA_KNOWLEDGE_OAUTH_INSECURE"))) {
 	case "1", "true", "yes", "on":
 		return true
 	}
@@ -350,7 +350,7 @@ func oauthFetch(ctx context.Context, method, rawURL, contentType string, payload
 		req.Header.Set("Content-Type", contentType)
 	}
 	req.Header.Set("Accept", "application/json")
-	req.Header.Set("User-Agent", "loopforge-knowledge-oauth/1.0")
+	req.Header.Set("User-Agent", "orqestra-knowledge-oauth/1.0")
 	if basicUser != "" || basicPass != "" {
 		req.SetBasicAuth(basicUser, basicPass)
 	}
@@ -620,7 +620,7 @@ func resolveOAuthPreset(cfg domain.KnowledgeConnectorConfig) OAuthProviderPreset
 // cimdEnabled reports whether Client ID Metadata Documents may be used as the
 // client_id. Disabled by default until the platform serves the document.
 func cimdEnabled() bool {
-	switch strings.ToLower(strings.TrimSpace(os.Getenv("LOOPFORGE_OAUTH_CIMD_ENABLED"))) {
+	switch strings.ToLower(strings.TrimSpace(os.Getenv("ORQESTRA_OAUTH_CIMD_ENABLED"))) {
 	case "1", "true", "yes", "on":
 		return true
 	}

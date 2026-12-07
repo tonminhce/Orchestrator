@@ -301,7 +301,7 @@ func TestAssistantDiagnosticCapturesGatewayToolLifecycleAndRedactsSuccess(t *tes
 		t.Fatalf("missing gateway timeline milestones: %s", raw)
 	}
 	translated, _ := json.Marshal(englishDiagnosticTimeline(report.Timeline))
-	if !bytes.Contains(translated, []byte("CLI connected to the LoopForge session MCP gateway.")) ||
+	if !bytes.Contains(translated, []byte("CLI connected to the Orqestra session MCP gateway.")) ||
 		!bytes.Contains(translated, []byte("The gateway returned")) ||
 		bytes.Contains(translated, []byte("平台网关返回")) {
 		t.Fatalf("English diagnostic milestones were not localized: %s", translated)

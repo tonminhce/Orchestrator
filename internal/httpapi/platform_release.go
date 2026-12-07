@@ -13,8 +13,8 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-const platformGitHubReleaseAPI = "https://api.github.com/repos/Tencent/LoopForge/releases/latest"
-const platformGitHubReleasePage = "https://github.com/Tencent/LoopForge/releases/tag/"
+const platformGitHubReleaseAPI = "https://api.github.com/repos/tonminhce/Orchestrator/releases/latest"
+const platformGitHubReleasePage = "https://github.com/tonminhce/Orchestrator/releases/tag/"
 
 type platformRelease struct {
 	Version string `json:"version"`
@@ -40,7 +40,7 @@ var platformReleases = &platformReleaseCache{client: &http.Client{
 func (s *Server) platformRelease(c *gin.Context) {
 	c.Header("Cache-Control", "no-store")
 	current := studioVersion()
-	if current == "" || os.Getenv("LOOPFORGE_RELEASE_CHECK") == "0" || os.Getenv("LOOPFORGE_OFFLINE") == "1" || !s.isPlatformAdmin(c.Request) {
+	if current == "" || os.Getenv("ORQESTRA_RELEASE_CHECK") == "0" || os.Getenv("ORQESTRA_OFFLINE") == "1" || !s.isPlatformAdmin(c.Request) {
 		c.JSON(http.StatusOK, gin.H{})
 		return
 	}
@@ -90,7 +90,7 @@ func fetchPlatformRelease(client *http.Client, endpoint string) platformRelease 
 		return platformRelease{}
 	}
 	req.Header.Set("Accept", "application/vnd.github+json")
-	req.Header.Set("User-Agent", "LoopForge release check")
+	req.Header.Set("User-Agent", "Orqestra release check")
 	resp, err := client.Do(req)
 	if err != nil {
 		return platformRelease{}

@@ -579,7 +579,7 @@ func (r *NotificationsRepo) enqueueRunNotifications(tx *gorm.DB, run domain.Run,
 			}
 			item := domain.NotificationDelivery{ProjectID: projectID, BotID: binding.BotID, RunID: run.ID, NodeID: nodeID, EventType: trigger, Attempt: attempt, ReworkCount: rework, SourceType: "run", SourceID: run.ID, SourceName: sourceName}
 			key := fmt.Sprintf("run:%s:%d:%s", run.ID, seq, binding.BotID)
-			context := domain.NotificationContext{Language: lang, Values: values, Result: result, Fallback: sourceName + lang.Text("：", ": ") + values["status"] + lang.Text("。请在平台查看详情。", ". View the run in LoopForge."), SourceType: "run"}
+			context := domain.NotificationContext{Language: lang, Values: values, Result: result, Fallback: sourceName + lang.Text("：", ": ") + values["status"] + lang.Text("。请在平台查看详情。", ". View the run in Orqestra."), SourceType: "run"}
 			if err := r.enqueueNotification(tx, key, binding, context, item, reminderAt); err != nil {
 				return err
 			}
@@ -724,7 +724,7 @@ func (r *NotificationsRepo) enqueueOriginNotification(tx *gorm.DB, run domain.Ru
 		template = lang.Text(originTemplates["question"], englishOriginTemplates["question"])
 	}
 	if strings.TrimSpace(values["error"]) == "" {
-		values["error"] = lang.Text("请在平台查看运行详情", "View the run in LoopForge.")
+		values["error"] = lang.Text("请在平台查看运行详情", "View the run in Orqestra.")
 	}
 	key := fmt.Sprintf("origin:%s:%d:%s", run.ID, seq, bot.ID)
 	if bot.Target != nil && bot.Target.ID == target && kind != "run.succeeded" && kind != "run.failed" {
@@ -786,7 +786,7 @@ func (r *NotificationsRepo) enqueueTaskNotifications(tx *gorm.DB, sourceType, id
 		values := map[string]string{"project": r.notificationProjectName(tx, projectID), "task.name": name, "status": notificationStatus(trigger, lang.Text("任务", "Task"), lang), "error": errorText, "issue.title": lang.Text("未关联需求", "No linked requirement")}
 		item := domain.NotificationDelivery{ProjectID: projectID, BotID: binding.BotID, EventType: trigger, SourceType: sourceType, SourceID: id, SourceName: name}
 		key := fmt.Sprintf("%s:%s:%d:%s:%s", sourceType, id, at.UTC().UnixMilli(), trigger, binding.BotID)
-		context := domain.NotificationContext{Language: lang, Values: values, Result: result, Fallback: name + lang.Text("：", ": ") + values["status"] + lang.Text("。请在平台查看详情。", ". View the execution in LoopForge."), SourceType: sourceType}
+		context := domain.NotificationContext{Language: lang, Values: values, Result: result, Fallback: name + lang.Text("：", ": ") + values["status"] + lang.Text("。请在平台查看详情。", ". View the execution in Orqestra."), SourceType: sourceType}
 		if err := r.enqueueNotification(tx, key, binding, context, item, time.Time{}); err != nil {
 			return err
 		}

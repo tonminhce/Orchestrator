@@ -1004,7 +1004,7 @@ func tempDirDeckFiles() ([]string, error) {
 			continue
 		}
 		lower := strings.ToLower(name)
-		if !strings.Contains(lower, "ppt") && !strings.Contains(lower, "slide") && !strings.Contains(lower, "loopforge") {
+		if !strings.Contains(lower, "ppt") && !strings.Contains(lower, "slide") && !strings.Contains(lower, "orqestra") && !strings.Contains(lower, "loopforge") {
 			continue
 		}
 		out = append(out, deckFilesUnder(path, 0)...)

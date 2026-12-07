@@ -18,7 +18,7 @@ import (
 
 const (
 	connectorSecretPrefix = "v1:"
-	localDevSecret        = "loopforge-local-dev-knowledge-secret"
+	localDevSecret        = "orqestra-local-dev-knowledge-secret"
 )
 
 func authRequiredEnv() bool {
@@ -32,7 +32,7 @@ func authRequiredEnv() bool {
 
 func platformSecretMaterial() (string, error) {
 	for _, key := range []string{
-		strings.TrimSpace(os.Getenv("LOOPFORGE_KNOWLEDGE_SECRET_KEY")),
+		strings.TrimSpace(os.Getenv("ORQESTRA_KNOWLEDGE_SECRET_KEY")),
 		strings.TrimSpace(os.Getenv("AGENTFLOW_SESSION_SECRET")),
 		strings.TrimSpace(os.Getenv("SESSION_SECRET")),
 	} {
@@ -41,7 +41,7 @@ func platformSecretMaterial() (string, error) {
 		}
 	}
 	if authRequiredEnv() {
-		return "", errors.New("未配置知识库凭据加密密钥（LOOPFORGE_KNOWLEDGE_SECRET_KEY 或 AGENTFLOW_SESSION_SECRET）")
+		return "", errors.New("未配置知识库凭据加密密钥（ORQESTRA_KNOWLEDGE_SECRET_KEY 或 AGENTFLOW_SESSION_SECRET）")
 	}
 	return localDevSecret, nil
 }

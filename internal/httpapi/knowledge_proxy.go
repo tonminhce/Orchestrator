@@ -193,7 +193,7 @@ func (h *knowledgeHandlers) handleProxyRPC(ctx context.Context, claims knowledge
 			attrs := map[string]any{
 				"knowledgeReadId":            read.ID,
 				"origin":                     domain.KnowledgeCallOriginModelTool,
-				"loopforge.knowledge.origin": domain.KnowledgeCallOriginModelTool,
+				"orqestra.knowledge.origin": domain.KnowledgeCallOriginModelTool,
 				"attempt":                    claims.Attempt,
 				"ok":                         err == nil,
 				"hits":                       hits,

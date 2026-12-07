@@ -183,7 +183,7 @@ func (f *callbackEchoFake) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 // TestKnowledgeOAuthCallbackLocationIsCodeOnly proves the completion redirect
 // carries only a fixed code, never upstream text or OAuth material.
 func TestKnowledgeOAuthCallbackLocationIsCodeOnly(t *testing.T) {
-	t.Setenv("LOOPFORGE_KNOWLEDGE_OAUTH_INSECURE", "1")
+	t.Setenv("ORQESTRA_KNOWLEDGE_OAUTH_INSECURE", "1")
 	_, handler, _, _ := newKnowledgeTestServer(t)
 
 	fake := &callbackEchoFake{}

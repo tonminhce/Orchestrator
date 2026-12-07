@@ -19,7 +19,7 @@ func TestWithRepositoryCacheForHostSideCheckout(t *testing.T) {
 		t.Fatal(err)
 	}
 	root := RepositoryCacheRoot()
-	if !strings.HasPrefix(root, "/tmp/.loopforge-repository-cache-") {
+	if !strings.HasPrefix(root, "/tmp/.orqestra-repository-cache-") {
 		t.Fatalf("cache root = %q", root)
 	}
 	for driver, want := range map[string]string{

@@ -236,7 +236,7 @@ func TestDockerSandboxResourceLimitsOnLiveDaemon(t *testing.T) {
 		t.Fatalf("inspect capped sandbox: %+v, %v", inspection, err)
 	}
 	probe := open(limited)
-	const writeFile = `dd if=/dev/zero of=/tmp/loopforge-quota-probe bs=1048576 count=24; result=$?; rm -f /tmp/loopforge-quota-probe; exit "$result"`
+	const writeFile = `dd if=/dev/zero of=/tmp/orqestra-quota-probe bs=1048576 count=24; result=$?; rm -f /tmp/orqestra-quota-probe; exit "$result"`
 	output, err = probe.Exec(ctx, CommandSpec{Argv: []string{"sh", "-c", writeFile}}, nil)
 	if size := inspection.limits.StorageOpt["size"]; size != "" {
 		quotaExceeded := strings.Contains(output, "Disk quota exceeded") || strings.Contains(output, "No space left on device")

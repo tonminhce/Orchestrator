@@ -508,7 +508,7 @@ func englishDiagnosticTimeline(timeline []domain.AssistantDiagnosticEvent) []dom
 		}
 		switch event.Kind {
 		case "mcp.gateway_initialized":
-			event.Message = "CLI connected to the LoopForge session MCP gateway."
+			event.Message = "CLI connected to the Orqestra session MCP gateway."
 		case "mcp.tools_listed":
 			var count, elapsedMS int
 			if n, err := fmt.Sscanf(event.Message, "平台网关返回 %d 个工具（耗时 %dms）", &count, &elapsedMS); n == 2 && err == nil {
@@ -558,7 +558,7 @@ func (h *assistantHandlers) generationDiagnostics(c *gin.Context) {
 	c.Header("Cache-Control", "no-store")
 	if c.Query("download") == "1" {
 		data, _ := json.MarshalIndent(report, "", "  ")
-		c.Header("Content-Disposition", fmt.Sprintf(`attachment; filename="loopforge-diagnostics-%s.json"`, url.PathEscape(report.GenerationID)))
+		c.Header("Content-Disposition", fmt.Sprintf(`attachment; filename="orqestra-diagnostics-%s.json"`, url.PathEscape(report.GenerationID)))
 		c.Header("X-Content-Type-Options", "nosniff")
 		c.Data(200, "application/json; charset=utf-8", data)
 		return

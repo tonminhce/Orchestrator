@@ -277,7 +277,7 @@ func TestBindWorkspaceGitResolvesCommitIdentityAndFallsBack(t *testing.T) {
 	}
 	sFlaky := &AgentToolSession{Token: "ws-flaky", UserID: flakyUser.ID, User: flakyUser}
 	_, credsFlaky := h.bindWorkspaceGit(context.Background(), sFlaky, runtime.CommandSpec{}, runtime.RunCredentials{})
-	if credsFlaky.GitUserEmail != "flaky-user@users.noreply.loopforge.invalid" || failCalls != 1 {
+	if credsFlaky.GitUserEmail != "flaky-user@users.noreply.orqestra.invalid" || failCalls != 1 {
 		t.Fatalf("flaky fallback = %q <%s>, failCalls=%d", credsFlaky.GitUserName, credsFlaky.GitUserEmail, failCalls)
 	}
 	_, _ = h.bindWorkspaceGit(context.Background(), sFlaky, runtime.CommandSpec{}, runtime.RunCredentials{})
@@ -290,7 +290,7 @@ func TestBindWorkspaceGitResolvesCommitIdentityAndFallsBack(t *testing.T) {
 		t.Fatalf("negative cache should retry after expiry, failCalls=%d", failCalls)
 	}
 
-	// User without extractable credentials falls back to <login>@users.noreply.loopforge.invalid,
+	// User without extractable credentials falls back to <login>@users.noreply.orqestra.invalid,
 	// while the workspace system prompt documents Tier 2 agent extraction.
 	if err := f.s.PutUser(domain.User{ID: 901, LoginName: "plain-user"}); err != nil {
 		t.Fatal(err)
@@ -304,10 +304,10 @@ func TestBindWorkspaceGitResolvesCommitIdentityAndFallsBack(t *testing.T) {
 	}
 	sPlain := &AgentToolSession{Token: "ws-plain", UserID: plainUser.ID, User: plainUser}
 	_, credsPlain := h.bindWorkspaceGit(context.Background(), sPlain, runtime.CommandSpec{}, runtime.RunCredentials{})
-	if credsPlain.GitUserName != "plain-user" || credsPlain.GitUserEmail != "plain-user@users.noreply.loopforge.invalid" {
+	if credsPlain.GitUserName != "plain-user" || credsPlain.GitUserEmail != "plain-user@users.noreply.orqestra.invalid" {
 		t.Fatalf("tier-3 fallback = %q <%s>", credsPlain.GitUserName, credsPlain.GitUserEmail)
 	}
-	if !strings.Contains(assistantWorkspaceSystemPrompt, ".loopforge.invalid") || !strings.Contains(assistantWorkspaceSystemPrompt, "git config --local") {
+	if !strings.Contains(assistantWorkspaceSystemPrompt, ".orqestra.invalid") || !strings.Contains(assistantWorkspaceSystemPrompt, "git config --local") {
 		t.Fatalf("workspace prompt missing Tier 2 Git identity instructions")
 	}
 }

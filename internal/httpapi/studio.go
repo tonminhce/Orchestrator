@@ -48,11 +48,11 @@ func stampStudioIndex(static fs.FS, raw []byte) []byte {
 		html = strings.Replace(html, "</head>", tag, 1)
 	}
 	if version := studioVersion(); version != "" {
-		meta := fmt.Sprintf(`<meta name="loopforge-release-version" content="%s"></head>`, version)
+		meta := fmt.Sprintf(`<meta name="orqestra-release-version" content="%s"></head>`, version)
 		html = strings.Replace(html, "</head>", meta, 1)
 	}
 	if date := studioBuildDate(); date != "" {
-		meta := fmt.Sprintf(`<meta name="loopforge-build-date" content="%s"></head>`, date)
+		meta := fmt.Sprintf(`<meta name="orqestra-build-date" content="%s"></head>`, date)
 		html = strings.Replace(html, "</head>", meta, 1)
 	}
 	html = injectBuildCommit(html)
@@ -60,14 +60,14 @@ func stampStudioIndex(static fs.FS, raw []byte) []byte {
 }
 
 func studioVersion() string {
-	if version := strings.TrimSpace(os.Getenv("LOOPFORGE_RELEASE_VERSION")); studioReleaseVersion.MatchString(version) {
+	if version := strings.TrimSpace(os.Getenv("ORQESTRA_RELEASE_VERSION")); studioReleaseVersion.MatchString(version) {
 		return version
 	}
 	return ""
 }
 
 func studioBuildDate() string {
-	if date, err := time.Parse(time.DateOnly, strings.TrimSpace(os.Getenv("LOOPFORGE_BUILD_DATE"))); err == nil {
+	if date, err := time.Parse(time.DateOnly, strings.TrimSpace(os.Getenv("ORQESTRA_BUILD_DATE"))); err == nil {
 		return date.Format(time.DateOnly)
 	}
 	if info, ok := debug.ReadBuildInfo(); ok {
@@ -83,9 +83,9 @@ func studioBuildDate() string {
 	return ""
 }
 
-// defaultBuildCommitFile is written by docker build from the LOOPFORGE_COMMIT
+// defaultBuildCommitFile is written by docker build from the ORQESTRA_COMMIT
 // build-arg, or from git HEAD when none was passed.
-const defaultBuildCommitFile = "/app/loopforge-commit"
+const defaultBuildCommitFile = "/app/orqestra-commit"
 
 // buildCommit is the git SHA baked into a published image. A short label in
 // the corner is enough to tell two images apart.
@@ -104,10 +104,10 @@ func buildCommit() (short, full string) {
 }
 
 func commitSource() string {
-	if raw := strings.TrimSpace(os.Getenv("LOOPFORGE_COMMIT")); raw != "" {
+	if raw := strings.TrimSpace(os.Getenv("ORQESTRA_COMMIT")); raw != "" {
 		return raw
 	}
-	path := strings.TrimSpace(os.Getenv("LOOPFORGE_COMMIT_FILE"))
+	path := strings.TrimSpace(os.Getenv("ORQESTRA_COMMIT_FILE"))
 	if path == "" {
 		path = defaultBuildCommitFile
 	}
@@ -126,8 +126,8 @@ func injectBuildCommit(html string) string {
 	// Inline style: login and vscode pages do not share the workbench stylesheet.
 	// The CSP allows style-src 'unsafe-inline' and forbids inline scripts.
 	label := fmt.Sprintf(
-		`<style>.loopforge-build{position:fixed;right:12px;bottom:8px;z-index:35;margin:0;font:11px/1 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.02em;color:#7c7c82;user-select:text}</style><span class="loopforge-build" title="%s">%s</span></body>`,
-		htmlpkg.EscapeString("镜像版本 "+full),
+		`<style>.orqestra-build{position:fixed;right:12px;bottom:8px;z-index:35;margin:0;font:11px/1 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.02em;color:#7c7c82;user-select:text}</style><span class="orqestra-build" title="%s">%s</span></body>`,
+		htmlpkg.EscapeString("Build commit "+full),
 		htmlpkg.EscapeString(short),
 	)
 	return strings.Replace(html, "</body>", label, 1)

@@ -120,13 +120,13 @@ func BuildImproverPrompt(lang locale.Language, kind, name, content string, findi
 	}
 	var b strings.Builder
 	if lang == locale.English {
-		b.WriteString(`You improve a LoopForge role prompt or rule using the supplied evidence while preserving behavior that already works.
+		b.WriteString(`You improve an Orqestra role prompt or rule using the supplied evidence while preserving behavior that already works.
 Consider a minimal fix to missing constraints, steps, or checks and a broader rewrite of the domain procedure. Prefer the smallest effective change. Preserve structure, headings, placeholders such as {{input}} and {{repository}}, and requirements unrelated to the problem.
 Use general rules that apply beyond the examples. Do not hard-code sample filenames, IDs, branches, or answers, reduce security, permission, approval, or gate requirements, fabricate outcomes, or direct external writes. When toolTrace is available, address duplicate, failed, slow, and heavy calls with specific strategies such as combining queries, narrowing the search first, and limiting output.
 `)
 		b.WriteString(englishImproverResult)
 	} else {
-		b.WriteString("你是 LoopForge 平台的资产改进器。你要改进一份" + label + "，让它在下面这些失败或被用户反馈的样本上表现更好，同时不破坏原本做得好的场景。\n")
+		b.WriteString("你是 Orqestra 平台的资产改进器。你要改进一份" + label + "，让它在下面这些失败或被用户反馈的样本上表现更好，同时不破坏原本做得好的场景。\n")
 		b.WriteString("工作方法：\n")
 		b.WriteString("1. 先在心里列出两种改法：A 最小不变量修补（只补缺失的约束/步骤/检查），B 领域视角重写（重新组织该领域的关键做法）。\n")
 		b.WriteString("2. 输出时只给 A 为主、必要时吸收 B 中关键点的合成版本，尽量少改；保留原有结构、标题、占位符（如 {{input}}、{{repository}}）和所有未出问题的要求。\n")
@@ -175,13 +175,13 @@ func BuildRefinePrompt(
 	}
 	var b strings.Builder
 	if lang == locale.English {
-		b.WriteString(`Revise a LoopForge role prompt or rule after a candidate failed replay validation. Identify the cause from the verdict, metrics, and tool traces. Make a targeted change starting from the current production baseline. Do not repeat the failed change or return the previous candidate or baseline verbatim.
+		b.WriteString(`Revise an Orqestra role prompt or rule after a candidate failed replay validation. Identify the cause from the verdict, metrics, and tool traces. Make a targeted change starting from the current production baseline. Do not repeat the failed change or return the previous candidate or baseline verbatim.
 For regressions and errors, look for over-aggressive rules or missing steps. If the outcome held steady but the highest efficiency goal was missed, use the trace to reduce redundant calls, output, or steps.
 Preserve the baseline's structure, headings, placeholders such as {{input}} and {{repository}}, and requirements unrelated to the problem. Do not hard-code sample filenames or IDs or weaken security, approval, or gate requirements.
 `)
 		b.WriteString(englishImproverResult)
 	} else {
-		b.WriteString("你是 LoopForge 平台的资产改进器，当前正在执行「失败回放反思修正」阶段。\n")
+		b.WriteString("你是 Orqestra 平台的资产改进器，当前正在执行「失败回放反思修正」阶段。\n")
 		b.WriteString("上一轮你生成的候选" + label + "在真实历史回放中没有通过验证。你需要根据回放判定、诊断样本的指标变化和工具轨迹，找出上一轮改法失效或退化的根本原因，并基于「线上基线正文」生成一版更精准的新候选正文。\n")
 		b.WriteString("反思修正要求：\n")
 		b.WriteString("1. 禁止重复上一轮已失效的改法，也不要直接原样返回上一轮草稿或基线正文。\n")

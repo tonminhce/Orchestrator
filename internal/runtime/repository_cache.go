@@ -28,7 +28,7 @@ func SetRepositoryCacheRoot(workspaceRoot string) error {
 	if err != nil {
 		return err
 	}
-	parent := fmt.Sprintf("/tmp/.loopforge-repository-cache-%d", os.Geteuid())
+	parent := fmt.Sprintf("/tmp/.orqestra-repository-cache-%d", os.Geteuid())
 	if err := os.Mkdir(parent, 0o700); err != nil && !os.IsExist(err) {
 		return err
 	}

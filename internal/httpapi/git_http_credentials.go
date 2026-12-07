@@ -182,7 +182,7 @@ func (h *usersHandlers) verifyPlainGitRepository(ctx context.Context, cred domai
 	if !authorized {
 		return gitTokenVerifyResult{Error: repo.ErrGitHTTPHostUnauthorized.Error()}
 	}
-	workspace, err := os.MkdirTemp("", "loopforge-git-access-")
+	workspace, err := os.MkdirTemp("", "orqestra-git-access-")
 	if err != nil {
 		return gitTokenVerifyResult{Error: "暂时无法创建 Git 校验目录"}
 	}

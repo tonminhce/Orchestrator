@@ -114,7 +114,7 @@ func privateHTTPHome(ctx context.Context) (string, func(), error) {
 	if UsesSSH(ctx) {
 		return "", func() {}, nil
 	}
-	home, err := os.MkdirTemp("", "loopforge-git-home-")
+	home, err := os.MkdirTemp("", "orqestra-git-home-")
 	return home, func() { _ = os.RemoveAll(home) }, err
 }
 

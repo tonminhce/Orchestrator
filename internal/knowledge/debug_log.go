@@ -13,9 +13,9 @@ import (
 const debugPayloadMaxRunes = 2000
 
 // DebugEnabled reports whether verbose knowledge connector request/response
-// payload logging is enabled via LOOPFORGE_KNOWLEDGE_DEBUG or AGENTFLOW_KNOWLEDGE_DEBUG.
+// payload logging is enabled via ORQESTRA_KNOWLEDGE_DEBUG or AGENTFLOW_KNOWLEDGE_DEBUG.
 func DebugEnabled() bool {
-	for _, key := range []string{"LOOPFORGE_KNOWLEDGE_DEBUG", "AGENTFLOW_KNOWLEDGE_DEBUG"} {
+	for _, key := range []string{"ORQESTRA_KNOWLEDGE_DEBUG", "AGENTFLOW_KNOWLEDGE_DEBUG"} {
 		raw := strings.TrimSpace(os.Getenv(key))
 		if raw == "" {
 			continue

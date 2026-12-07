@@ -82,14 +82,14 @@ func TestPublicURLPageSettingOverridesEnvironment(t *testing.T) {
 	if code != http.StatusOK || view.Source != publicURLSourceEnv || view.Value != "http://10.0.0.5:8090" || view.Stored != "" {
 		t.Fatalf("initial view = %d %+v", code, view)
 	}
-	code, view, _ = publicURLCall(t, h, admin, http.MethodPut, `{"value":"https://loopforge.example.com/"}`)
-	if code != http.StatusOK || view.Source != publicURLSourceSettings || view.Value != "https://loopforge.example.com" {
+	code, view, _ = publicURLCall(t, h, admin, http.MethodPut, `{"value":"https://orqestra.example.com/"}`)
+	if code != http.StatusOK || view.Source != publicURLSourceSettings || view.Value != "https://orqestra.example.com" {
 		t.Fatalf("saved view = %d %+v", code, view)
 	}
 	if view.EnvValue != "http://10.0.0.5:8090" || view.UpdatedBy != "platform-admin" || view.UpdatedAt == "" {
 		t.Fatalf("saved view misses the shadowed env or the actor: %+v", view)
 	}
-	if stored := s.PlatformSettings(); stored.PublicURL != "https://loopforge.example.com" {
+	if stored := s.PlatformSettings(); stored.PublicURL != "https://orqestra.example.com" {
 		t.Fatalf("stored = %+v", stored)
 	}
 	// Clearing falls back to the environment instead of leaving none.
@@ -105,7 +105,7 @@ func TestPublicURLPageSettingOverridesEnvironment(t *testing.T) {
 // Saving an empty value is the same as clearing it.
 func TestPublicURLEmptyValueClears(t *testing.T) {
 	_, h, admin, _ := publicURLFixture(t, "")
-	if code, _, _ := publicURLCall(t, h, admin, http.MethodPut, `{"value":"https://loopforge.example.com"}`); code != http.StatusOK {
+	if code, _, _ := publicURLCall(t, h, admin, http.MethodPut, `{"value":"https://orqestra.example.com"}`); code != http.StatusOK {
 		t.Fatalf("save = %d", code)
 	}
 	code, view, _ := publicURLCall(t, h, admin, http.MethodPut, `{"value":"   "}`)
@@ -116,19 +116,19 @@ func TestPublicURLEmptyValueClears(t *testing.T) {
 
 func TestPublicURLRejectsUnusableAddresses(t *testing.T) {
 	s, h, admin, _ := publicURLFixture(t, "")
-	if err := s.PutPlatformSettings(domain.PlatformSettings{PublicURL: "https://loopforge.example.com", UpdatedBy: "previous-admin"}); err != nil {
+	if err := s.PutPlatformSettings(domain.PlatformSettings{PublicURL: "https://orqestra.example.com", UpdatedBy: "previous-admin"}); err != nil {
 		t.Fatal(err)
 	}
 	previous := s.PlatformSettings()
 	for name, value := range map[string]string{
-		"no_scheme":    "loopforge.example.com",
-		"wrong_proto":  "ftp://loopforge.example.com",
-		"credentials":  "https://user:pass@loopforge.example.com",
-		"query":        "https://loopforge.example.com?a=1",
-		"fragment":     "https://loopforge.example.com#x",
-		"path":         "https://loopforge.example.com/platform",
+		"no_scheme":    "orqestra.example.com",
+		"wrong_proto":  "ftp://orqestra.example.com",
+		"credentials":  "https://user:pass@orqestra.example.com",
+		"query":        "https://orqestra.example.com?a=1",
+		"fragment":     "https://orqestra.example.com#x",
+		"path":         "https://orqestra.example.com/platform",
 		"no_host":      "https://",
-		"invalid_port": "https://loopforge.example.com:65536",
+		"invalid_port": "https://orqestra.example.com:65536",
 		"listen_any":   "http://0.0.0.0:8090",
 		"link_local":   "http://169.254.1.2:8090",
 		"too_long":     "https://" + strings.Repeat("a", 520) + ".example.com",
@@ -165,15 +165,15 @@ func TestSavedPublicURLAppliesWithoutRestart(t *testing.T) {
 	if got := service.PublicAddress(); got != "" {
 		t.Fatalf("address before any configuration = %q", got)
 	}
-	if code, _, _ := publicURLCall(t, h, admin, http.MethodPut, `{"value":"https://loopforge.example.com"}`); code != http.StatusOK {
+	if code, _, _ := publicURLCall(t, h, admin, http.MethodPut, `{"value":"https://orqestra.example.com"}`); code != http.StatusOK {
 		t.Fatalf("save = %d", code)
 	}
-	if got := service.PublicAddress(); got != "https://loopforge.example.com" {
+	if got := service.PublicAddress(); got != "https://orqestra.example.com" {
 		t.Fatalf("address after saving = %q", got)
 	}
 	// The same resolver backs the Bot binding link.
 	identities := &botIdentityHandlers{deps: &deps{repo: s}, publicURL: service.PublicAddress}
-	if got := identities.platformAddress(); got != "https://loopforge.example.com" {
+	if got := identities.platformAddress(); got != "https://orqestra.example.com" {
 		t.Fatalf("binding link base = %q", got)
 	}
 	if code, _, _ := publicURLCall(t, h, admin, http.MethodDelete, ""); code != http.StatusOK {

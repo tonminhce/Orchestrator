@@ -18,7 +18,7 @@ func TestSharedConversationForkPreservesOriginalAndVisibility(t *testing.T) {
 	s, _ = h.repo.AssistantSession(a.ID, s.ID)
 	body, _ := json.Marshal(gin.H{"messageIndex": 2, "content": "修改后\n继续", "updatedAt": s.UpdatedAt})
 	c, w := workbenchContext(b, "POST", "/", bytes.NewBuffer(body))
-	c.Request.Header.Set("X-LoopForge-Language", "en")
+	c.Request.Header.Set("X-Orqestra-Language", "en")
 	c.Params = gin.Params{{Key: "id", Value: s.ID}}
 	h.forkSession(c)
 	if w.Code != 201 {

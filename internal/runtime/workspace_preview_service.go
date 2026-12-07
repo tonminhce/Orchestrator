@@ -48,7 +48,7 @@ func WorkspacePreviewService(ctx context.Context, sandbox Sandbox, req domain.Wo
 const dockerWorkspacePreviewService = `import fcntl,json,os,subprocess,sys,time
 ` + dockerProcessStat + `
 operation,name,command,supervise,stop=sys.argv[1:]
-directory='/dev/shm/loopforge-preview'
+directory='/dev/shm/orqestra-preview'
 os.makedirs(directory,mode=0o700,exist_ok=True)
 path=os.path.join(directory,name+'.json')
 guardian=path+'.guard'

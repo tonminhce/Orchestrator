@@ -134,7 +134,7 @@ func classifyAssistantFailure(ctx context.Context, err error) domain.AssistantFa
 	}
 	if errors.Is(err, engine.ErrConversationWorkspaceBound) {
 		f.Code, f.Phase = "WORKSPACE_BOUND_ELSEWHERE", "setup"
-		f.Message = lang.Text("工作区仍绑定在其他 LoopForge 实例，请等待该实例恢复后重试", "This workspace is still bound to another LoopForge instance. Wait for that instance to recover and retry.")
+		f.Message = lang.Text("工作区仍绑定在其他 Orqestra 实例，请等待该实例恢复后重试", "This workspace is still bound to another Orqestra instance. Wait for that instance to recover and retry.")
 		f.Suggestion = lang.Text("请确认持有该工作区的实例仍在线；实例已下线时重试会由当前实例接管。", "Verify the instance holding this workspace is online; if it is offline, retrying lets the current instance take over.")
 		return f
 	}

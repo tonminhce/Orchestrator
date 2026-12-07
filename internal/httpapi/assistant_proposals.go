@@ -301,7 +301,7 @@ func (h *assistantHandlers) vetProposalDrafts(session *AgentToolSession, reply *
 var assistantLOOPMention = regexp.MustCompile(`\bLOOP\b|(?:走|跑|运行|执行|触发|启动|派发)\s*(?i:loop)\b`)
 
 // sopRequested also understands the legacy term in saved and new conversations.
-// Match the branded term without confusing LoopForge or a programming loop with it.
+// Match the branded term without confusing Orqestra or a programming loop with it.
 func (h *assistantHandlers) sopRequested(projectID string, messages []assistantMessage) bool {
 	names := []string{"sop", "完整流程", "走流程"}
 	for _, wf := range h.repo.Workflows() {

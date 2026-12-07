@@ -73,9 +73,9 @@ func TestConditionalRoutingReplayChecksOnlySelectedRoles(t *testing.T) {
 			}
 			first, second, _ := strings.Cut(tc.routes, " ")
 			wf := routingWorkflow("selected-role-drift")
-			wf.Nodes[0].Script = `case "$LOOPFORGE_ROUTE_FILE" in
-				*/attempt-1.json) printf '{"route":"` + first + `"}' > "$LOOPFORGE_ROUTE_FILE" ;;
-				*) printf '{"route":"` + second + `"}' > "$LOOPFORGE_ROUTE_FILE" ;;
+			wf.Nodes[0].Script = `case "$ORQESTRA_ROUTE_FILE" in
+				*/attempt-1.json) printf '{"route":"` + first + `"}' > "$ORQESTRA_ROUTE_FILE" ;;
+				*) printf '{"route":"` + second + `"}' > "$ORQESTRA_ROUTE_FILE" ;;
 				esac`
 			wf.Nodes[2] = domain.WorkflowNode{ID: "large", Name: "Large", Type: "agent", AgentID: role.ID, ExecutorID: "mock", MaxAttempts: 3,
 				ArtifactOutputs: []domain.ArtifactContract{{Name: "classification", Path: "classification.json"}}}

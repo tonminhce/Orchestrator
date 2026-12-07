@@ -341,8 +341,8 @@ func TestConversationPlatformRefreshesPersistentApprovalExtensions(t *testing.T)
 		t.Skip("python3 unavailable")
 	}
 	for provider, path := range map[string]string{
-		AgentCLIPi:          "home/.pi/agent/extensions/loopforge-approval.ts",
-		AgentCLIOpenCode:    "home/.config/opencode/plugins/loopforge-approval.js",
+		AgentCLIPi:          "home/.pi/agent/extensions/orqestra-approval.ts",
+		AgentCLIOpenCode:    "home/.config/opencode/plugins/orqestra-approval.js",
 		AgentCLICursor:      "home/.cursor/hooks.json",
 		AgentCLIAntigravity: "home/.gemini/config/hooks.json",
 	} {

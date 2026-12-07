@@ -1,5 +1,5 @@
 FROM node:22-bookworm-slim
-ARG NPM_REGISTRY=https://registry.npmmirror.com
+ARG NPM_REGISTRY=https://registry.npmjs.org
 ENV DEBIAN_FRONTEND=noninteractive
 RUN apt-get update \
  && apt-get install -y --no-install-recommends chromium fonts-noto-cjk fonts-liberation ca-certificates \

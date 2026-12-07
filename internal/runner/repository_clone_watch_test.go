@@ -56,7 +56,7 @@ func TestRunnerCloneStopsAStalledTransferAndKeepsItsLastOutput(t *testing.T) {
 }
 
 func TestRunnerCloneKeepsItsTotalLimitConfigurable(t *testing.T) {
-	if got := runnerCloneWatch(&domain.RunnerRepository{CloneURL: "https://github.com/Tencent/LoopForge.git"}); got.Timeout != 10*time.Minute || got.Stall != 5*time.Minute || got.Label != "克隆仓库 LoopForge" {
+	if got := runnerCloneWatch(&domain.RunnerRepository{CloneURL: "https://github.com/tonminhce/Orchestrator.git"}); got.Timeout != 10*time.Minute || got.Stall != 5*time.Minute || got.Label != "克隆仓库 Orchestrator" {
 		t.Fatalf("defaults = %+v", got)
 	}
 	t.Setenv(gitwork.CloneTimeoutEnv, "500ms")
@@ -70,8 +70,8 @@ func TestRunnerCloneKeepsItsTotalLimitConfigurable(t *testing.T) {
 func TestRunnerRepositoryCacheDoesNotRetryAStoppedTransfer(t *testing.T) {
 	t.Setenv(gitwork.CloneTimeoutEnv, "500ms")
 	calls := filepath.Join(t.TempDir(), "clone-calls")
-	t.Setenv("LOOPFORGE_TEST_CLONE_CALLS", calls)
-	installFakeRunnerClone(t, `    echo clone >>"$LOOPFORGE_TEST_CLONE_CALLS"
+	t.Setenv("ORQESTRA_TEST_CLONE_CALLS", calls)
+	installFakeRunnerClone(t, `    echo clone >>"$ORQESTRA_TEST_CLONE_CALLS"
     exec sleep 60`)
 	ctx := gitwork.WithRepositoryCache(context.Background(), t.TempDir())
 	repo := &domain.RunnerRepository{RepositoryID: "web", Ref: "main", CloneURL: "https://git.example.invalid/team/web.git"}

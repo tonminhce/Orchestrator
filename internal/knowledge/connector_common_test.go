@@ -65,11 +65,11 @@ func TestSSRFIPBoundariesAndLocalHostDetection(t *testing.T) {
 		if isBlockedConnectorIP(ip, true) {
 			t.Fatalf("loopback %s should be allowed when allowLocalOrPrivate=true", raw)
 		}
-		t.Setenv("LOOPFORGE_KNOWLEDGE_OAUTH_INSECURE", "")
+		t.Setenv("ORQESTRA_KNOWLEDGE_OAUTH_INSECURE", "")
 		if !isBlockedConnectorIP(ip, false) {
 			t.Fatalf("loopback %s should be blocked when insecure opt-in is off", raw)
 		}
-		t.Setenv("LOOPFORGE_KNOWLEDGE_OAUTH_INSECURE", "1")
+		t.Setenv("ORQESTRA_KNOWLEDGE_OAUTH_INSECURE", "1")
 		if isBlockedConnectorIP(ip, false) {
 			t.Fatalf("loopback %s should be allowed when insecure opt-in is 1", raw)
 		}
@@ -121,7 +121,7 @@ func TestSSRFGuardedDialContextAndNativeHTTPClient(t *testing.T) {
 	if _, err := dial(ctx, "tcp", "169.254.169.254:80"); err == nil || !strings.Contains(err.Error(), "不允许访问") {
 		t.Fatalf("expected metadata IP rejection, got %v", err)
 	}
-	t.Setenv("LOOPFORGE_KNOWLEDGE_OAUTH_INSECURE", "")
+	t.Setenv("ORQESTRA_KNOWLEDGE_OAUTH_INSECURE", "")
 	if _, err := dial(ctx, "tcp", "127.0.0.1:80"); err == nil || !strings.Contains(err.Error(), "不允许访问") {
 		t.Fatalf("expected loopback rejection when allowLocalOrPrivate=false, got %v", err)
 	}

@@ -46,7 +46,7 @@ func TestEnglishBootstrapCatalogAndPreflightLocalizeBuiltIns(t *testing.T) {
 		t.Fatal("missing generic-docker sandbox")
 	}
 	bootReq := httptest.NewRequest(http.MethodGet, "/api/bootstrap", nil)
-	bootReq.Header.Set("X-LoopForge-Language", "en")
+	bootReq.Header.Set("X-Orqestra-Language", "en")
 	bootRec := httptest.NewRecorder()
 	handler.ServeHTTP(bootRec, bootReq)
 	if bootRec.Code != http.StatusOK {
@@ -82,7 +82,7 @@ func TestEnglishBootstrapCatalogAndPreflightLocalizeBuiltIns(t *testing.T) {
 
 	// 1b. Admin English GET /api/sandboxes -> edit memory -> PUT /api/sandboxes must keep original DB name.
 	sbGetReq := httptest.NewRequest(http.MethodGet, "/api/sandboxes", nil)
-	sbGetReq.Header.Set("X-LoopForge-Language", "en")
+	sbGetReq.Header.Set("X-Orqestra-Language", "en")
 	sbGetRec := httptest.NewRecorder()
 	handler.ServeHTTP(sbGetRec, sbGetReq)
 	if sbGetRec.Code != http.StatusOK {
@@ -106,7 +106,7 @@ func TestEnglishBootstrapCatalogAndPreflightLocalizeBuiltIns(t *testing.T) {
 	sbPutBody, _ := json.Marshal(edited)
 	sbPutReq := httptest.NewRequest(http.MethodPut, "/api/sandboxes", bytes.NewReader(sbPutBody))
 	sbPutReq.Header.Set("Content-Type", "application/json")
-	sbPutReq.Header.Set("X-LoopForge-Language", "en")
+	sbPutReq.Header.Set("X-Orqestra-Language", "en")
 	sbPutRec := httptest.NewRecorder()
 	handler.ServeHTTP(sbPutRec, sbPutReq)
 	if sbPutRec.Code != http.StatusOK {
@@ -136,7 +136,7 @@ func TestEnglishBootstrapCatalogAndPreflightLocalizeBuiltIns(t *testing.T) {
 		t.Fatalf("PUT /api/agents status %d: %s", rolePutRec.Code, rolePutRec.Body)
 	}
 	agentsReq := httptest.NewRequest(http.MethodGet, "/api/agents?projectId=myproj", nil)
-	agentsReq.Header.Set("X-LoopForge-Language", "en")
+	agentsReq.Header.Set("X-Orqestra-Language", "en")
 	agentsRec := httptest.NewRecorder()
 	handler.ServeHTTP(agentsRec, agentsReq)
 	if agentsRec.Code != http.StatusOK {
@@ -178,7 +178,7 @@ func TestEnglishBootstrapCatalogAndPreflightLocalizeBuiltIns(t *testing.T) {
 	})
 	preReq := httptest.NewRequest(http.MethodPost, "/api/runs/preflight", bytes.NewReader(body))
 	preReq.Header.Set("Content-Type", "application/json")
-	preReq.Header.Set("X-LoopForge-Language", "en")
+	preReq.Header.Set("X-Orqestra-Language", "en")
 	preRec := httptest.NewRecorder()
 	handler.ServeHTTP(preRec, preReq)
 	if preRec.Code != http.StatusOK {
@@ -204,7 +204,7 @@ func TestEnglishBootstrapCatalogAndPreflightLocalizeBuiltIns(t *testing.T) {
 
 	// 3. Built-in sandbox delete error in English has no Chinese.
 	delReq := httptest.NewRequest(http.MethodDelete, "/api/sandboxes?id="+repo.GenericDockerSandboxID, nil)
-	delReq.Header.Set("X-LoopForge-Language", "en")
+	delReq.Header.Set("X-Orqestra-Language", "en")
 	delRec := httptest.NewRecorder()
 	handler.ServeHTTP(delRec, delReq)
 	if delRec.Code != http.StatusConflict {

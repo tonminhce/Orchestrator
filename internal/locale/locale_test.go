@@ -26,7 +26,7 @@ func TestRequestLanguage(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			req := httptest.NewRequest(http.MethodGet, "/api/bootstrap", nil)
 			req.Header.Set("Accept-Language", tt.accept)
-			req.Header.Set("X-LoopForge-Language", tt.override)
+			req.Header.Set("X-Orqestra-Language", tt.override)
 			if tt.preference != "" {
 				req.AddCookie(&http.Cookie{Name: Cookie, Value: tt.preference})
 			}

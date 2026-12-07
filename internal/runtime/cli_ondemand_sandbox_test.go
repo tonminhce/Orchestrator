@@ -16,22 +16,22 @@ import (
 func TestDockerSOPExecInstallsMissingCLIOnce(t *testing.T) {
 	t.Setenv("AGENTFLOW_RUNTIME_CLI_DIR", "")
 	setupMarker := filepath.Join(t.TempDir(), "installed")
-	t.Setenv("LOOPFORGE_TEST_CLI_SETUP", setupMarker)
+	t.Setenv("ORQESTRA_TEST_CLI_SETUP", setupMarker)
 	probes := filepath.Join(t.TempDir(), "probes")
-	t.Setenv("LOOPFORGE_TEST_CLI_PROBES", probes)
+	t.Setenv("ORQESTRA_TEST_CLI_PROBES", probes)
 	useFakeCommands(t, map[string]string{"docker": `#!/bin/sh
 set -eu
 case "$*" in
-  *loopforge-cli-probe*)
-    printf 'probe\n' >> "$LOOPFORGE_TEST_CLI_PROBES"
-    test -s "$LOOPFORGE_TEST_CLI_SETUP" || exit 127 ;;
+  *orqestra-cli-probe*)
+    printf 'probe\n' >> "$ORQESTRA_TEST_CLI_PROBES"
+    test -s "$ORQESTRA_TEST_CLI_SETUP" || exit 127 ;;
   *"id -u; id -g"*) printf '1000\n1000\n' ;;
-  *loopforge-cli-available*) test -s "$LOOPFORGE_TEST_CLI_SETUP" || exit 127 ;;
-  *loopforge-cli-setup*)
+  *orqestra-cli-available*) test -s "$ORQESTRA_TEST_CLI_SETUP" || exit 127 ;;
+  *orqestra-cli-setup*)
     for mode do :; done
     test "$mode" = install
-    printf 'install\n' >> "$LOOPFORGE_TEST_CLI_SETUP" ;;
-  *loopforge-cli-verify*) printf '/opt/loopforge/conversation-cli/.local/bin/agy\n' ;;
+    printf 'install\n' >> "$ORQESTRA_TEST_CLI_SETUP" ;;
+  *orqestra-cli-verify*) printf '/opt/orqestra/conversation-cli/.local/bin/agy\n' ;;
   *) for arg do last=$arg; done
      printf '%s\n' "$last" ;;
 esac
@@ -86,25 +86,25 @@ func TestDockerCursorInstallsWhenSharedPackageCannotBePrepared(t *testing.T) {
 	}
 
 	installMarker := filepath.Join(t.TempDir(), "installed")
-	t.Setenv("LOOPFORGE_TEST_CURSOR_INSTALL", installMarker)
+	t.Setenv("ORQESTRA_TEST_CURSOR_INSTALL", installMarker)
 	useFakeCommands(t, map[string]string{"docker": `#!/bin/sh
 set -eu
 case "$*" in
   *"id -u; id -g"*) printf '1000\n1000\n' ;;
-  *loopforge-cli-available*) exit 127 ;;
-  *loopforge-cli-setup*)
+  *orqestra-cli-available*) exit 127 ;;
+  *orqestra-cli-setup*)
     for mode do :; done
     test "$mode" = install
-    touch "$LOOPFORGE_TEST_CURSOR_INSTALL" ;;
-  *loopforge-cli-verify*)
-    test -f "$LOOPFORGE_TEST_CURSOR_INSTALL"
-    printf '/opt/loopforge/conversation-cli/.local/bin/cursor-agent\n' ;;
+    touch "$ORQESTRA_TEST_CURSOR_INSTALL" ;;
+  *orqestra-cli-verify*)
+    test -f "$ORQESTRA_TEST_CURSOR_INSTALL"
+    printf '/opt/orqestra/conversation-cli/.local/bin/cursor-agent\n' ;;
   *) exit 1 ;;
 esac
 `})
 	sandbox := &dockerSandbox{name: "workspace", started: true}
 	path, err := ensureConversationCLI(t.Context(), sandbox, AgentCLICursor, "/workspace/home")
-	if want := "/opt/loopforge/conversation-cli/.local/bin/cursor-agent"; err != nil || path != want {
+	if want := "/opt/orqestra/conversation-cli/.local/bin/cursor-agent"; err != nil || path != want {
 		t.Fatalf("container installation returned %q, want %q: %v", path, want, err)
 	}
 }
@@ -140,7 +140,7 @@ printf '[ "$(id -u)" != 0 ] || export PATH=/root/private/bin:$PATH\n' > /etc/pro
 printf '#!/bin/sh\nexec /bin/sh "$@"\n' > /opt/probe-interpreter/probe-interpreter
 cat > /etc/profile.d/probe-path.sh <<'PROFILE'
 export PATH=/opt/probe-interpreter:$PATH
-case "$PWD" in /tmp/loopforge-cli-version.*) echo 9.9.9 ;; esac
+case "$PWD" in /tmp/orqestra-cli-version.*) echo 9.9.9 ;; esac
 PROFILE
 cat > /usr/local/bin/curl <<'CURL'
 #!/bin/sh
@@ -162,7 +162,7 @@ else
 fi
 AGY
 chmod 755 "$HOME/.local/bin/agy"
-echo install >> /opt/loopforge/conversation-cli/installs
+echo install >> /opt/orqestra/conversation-cli/installs
 INSTALL
 CURL
 printf '#!/bin/sh\nexec /bin/sh "$@"\n' > /usr/local/bin/bash
@@ -184,10 +184,10 @@ chmod 755 /root/private/bin/agy /usr/local/bin/curl /usr/local/bin/bash /usr/loc
 		}
 	}
 	path, err := ensureConversationCLI(ctx, sandbox, AgentCLIAntigravity, "/workspace/home")
-	if err != nil || path != "/opt/loopforge/conversation-cli/.local/bin/agy" {
+	if err != nil || path != "/opt/orqestra/conversation-cli/.local/bin/agy" {
 		t.Fatalf("reusing installed CLI for a conversation: %q: %v", path, err)
 	}
-	if got := docker("", "exec", container, "cat", "/opt/loopforge/conversation-cli/installs"); got != "install" {
+	if got := docker("", "exec", container, "cat", "/opt/orqestra/conversation-cli/installs"); got != "install" {
 		t.Fatalf("expected CLI to be installed once, got %q", got)
 	}
 	sandbox.profile.Environment = map[string]string{"PROBE_FIXTURE_SECRET": "workspace-value"}
@@ -218,7 +218,7 @@ chmod 755 /root/private/bin/agy /usr/local/bin/curl /usr/local/bin/bash /usr/loc
 	}
 	docker("", "exec", container, "sh", "-c", `
 		for i in $(seq 1 80); do
-			set -- /tmp/loopforge-cli-version.*
+			set -- /tmp/orqestra-cli-version.*
 			[ -e "$1" ] || exit 0
 			sleep 0.1
 		done
@@ -228,7 +228,7 @@ chmod 755 /root/private/bin/agy /usr/local/bin/curl /usr/local/bin/bash /usr/loc
 // A failed on-demand install must stop the sandbox exec instead of silently
 // running without the CLI on PATH.
 func TestDockerSandboxOnDemandCLIPathReturnsInstallErrors(t *testing.T) {
-	t.Setenv("AGENTFLOW_ISOLATED_IMAGE", "loopforge-platform:tested")
+	t.Setenv("AGENTFLOW_ISOLATED_IMAGE", "orqestra-platform:tested")
 	t.Setenv("AGENTFLOW_RUNTIME_CLI_DIR", t.TempDir())
 	t.Setenv("NPM_TEST_LOG", filepath.Join(t.TempDir(), "npm.log"))
 	t.Setenv("NPM_TEST_BIN", "kimi")
@@ -249,7 +249,7 @@ func TestDockerSandboxOnDemandCLIPathReturnsInstallErrors(t *testing.T) {
 // Commands that never need an on-demand install must not touch npm at all.
 func TestDockerSandboxOnDemandCLIPathSkipsWithoutInstalling(t *testing.T) {
 	log := filepath.Join(t.TempDir(), "npm.log")
-	t.Setenv("AGENTFLOW_ISOLATED_IMAGE", "loopforge-platform:tested")
+	t.Setenv("AGENTFLOW_ISOLATED_IMAGE", "orqestra-platform:tested")
 	t.Setenv("AGENTFLOW_RUNTIME_CLI_DIR", t.TempDir())
 	t.Setenv("NPM_TEST_LOG", log)
 	t.Setenv("NPM_TEST_BIN", "opencode")

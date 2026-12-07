@@ -368,7 +368,7 @@ func TestNativeSharedRunnerWorkspaceLocationUsesMachineOwner(t *testing.T) {
 	f := cvBNewHTTPFixture(t)
 	const runnerID = "location-runner"
 	const machineName = "Build Mac"
-	const hostPath = "/Volumes/LoopForge Data/runs/location-parent/workspace"
+	const hostPath = "/Volumes/Orqestra Data/runs/location-parent/workspace"
 	if err := f.s.PutRunner(domain.Runner{
 		ID: runnerID, Name: machineName, OwnerUserID: f.user.ID, Status: domain.RunnerStatusOnline,
 	}); err != nil {

@@ -106,9 +106,9 @@ func TestApplyDeepSeekCredentialCustomBaseURL(t *testing.T) {
 		t.Fatalf("patch: %s (%v)", data, err)
 	}
 	inserts := patch[0].Insert
-	if len(inserts) != 2 || inserts[0].ID != "loopforge-reasoning-stream" || inserts[0].Name != dshReasoningModuleURL ||
-		inserts[1].ID != "loopforge-project-credentials" || inserts[1].Name != dshProjectCredentialModuleURL {
-		t.Fatal("missing LoopForge plugins in the headless profile")
+	if len(inserts) != 2 || inserts[0].ID != "orqestra-reasoning-stream" || inserts[0].Name != dshReasoningModuleURL ||
+		inserts[1].ID != "orqestra-project-credentials" || inserts[1].Name != dshProjectCredentialModuleURL {
+		t.Fatal("missing Orqestra plugins in the headless profile")
 	}
 	provider := patch[1].Config["providers"].(map[string]any)["agentflow"].(map[string]any)
 	if patch[1].ID != "llm-pi-ai" || provider["api"] != "anthropic-messages" || provider["baseURL"] != "https://gw.example" {

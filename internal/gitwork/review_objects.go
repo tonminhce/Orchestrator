@@ -28,9 +28,9 @@ func reviewSnapshot(ctx context.Context, workspace *os.Root, metadata checkoutMe
 	}
 	// Start on the checkout's filesystem so a large pack can be reused by
 	// link even when the workspace lives on a different device from /tmp.
-	dir, err = os.MkdirTemp(filepath.Dir(workspace.Name()), ".loopforge-review-")
+	dir, err = os.MkdirTemp(filepath.Dir(workspace.Name()), ".orqestra-review-")
 	if err != nil {
-		dir, err = os.MkdirTemp("", "loopforge-review-")
+		dir, err = os.MkdirTemp("", "orqestra-review-")
 	}
 	if err != nil {
 		return "", "", err

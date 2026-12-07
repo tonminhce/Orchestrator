@@ -623,8 +623,8 @@ const dshOfficialDefaultModel = "deepseek-flash"
 func applyDeepSeekCredential(home AgentCLIHome, homeEnv, key, baseURL, protocol, model, effort string, imageInput bool, argv []string) ([]string, map[string]string, error) {
 	env := map[string]string{dshProjectCredentialKeysEnv: ""}
 	patch := []any{map[string]any{"insert": []map[string]string{
-		{"id": "loopforge-reasoning-stream", "name": dshReasoningModuleURL},
-		{"id": "loopforge-project-credentials", "name": dshProjectCredentialModuleURL},
+		{"id": "orqestra-reasoning-stream", "name": dshReasoningModuleURL},
+		{"id": "orqestra-project-credentials", "name": dshProjectCredentialModuleURL},
 	}}}
 	selection := map[string]any{}
 	if baseURL == "" && model == "" && (effort != "" || slices.Contains(argv, "--session-id")) {

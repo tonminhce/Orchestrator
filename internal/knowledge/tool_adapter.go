@@ -20,7 +20,7 @@ const (
 )
 
 // KnowledgeToolRule declaratively maps a tool's arguments and response fields
-// to LoopForge's unified KnowledgeEvidence model. Adding support for a new MCP
+// to Orqestra's unified KnowledgeEvidence model. Adding support for a new MCP
 // provider requires only adding a rule entry here or setting Extra["tool_rules"].
 type KnowledgeToolRule struct {
 	Tool         string            `json:"tool"`

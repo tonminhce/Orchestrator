@@ -288,7 +288,7 @@ func TestSOPDraftsNeedAProposalUnlessTheUserAskedForTheSOP(t *testing.T) {
 	}
 	session.ExecMode = assistantExecMode{}
 
-	for _, refused := range []string{"不要走 LOOP，你直接改", "不要走 loop，你直接改", "这个不需要走完整流程", "别用交付流水线了", "帮我修 LoopForge 的 bug", "add a for loop"} {
+	for _, refused := range []string{"不要走 LOOP，你直接改", "不要走 loop，你直接改", "这个不需要走完整流程", "别用交付流水线了", "帮我修 Orqestra 的 bug", "add a for loop"} {
 		seed(domain.AssistantMessage{Role: "user", Content: refused})
 		if err := vet(dispatch); err == nil || !strings.Contains(err.Error(), "proposal") {
 			t.Fatalf("%q counted as asking for the LOOP: %v", refused, err)

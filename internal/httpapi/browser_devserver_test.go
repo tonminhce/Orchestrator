@@ -173,7 +173,7 @@ func TestDevServerPreviewProxiesTheSandboxPort(t *testing.T) {
 		t.Fatalf("idle port: %d %s", rec.Code, rec.Body.String())
 	}
 	rec = serve("GET", "/devpreview/shared-run/"+idlePort+"/", map[string]string{
-		"Sec-Fetch-Mode": "navigate", "Cookie": "loopforge_lang=en", "Accept-Language": "zh-CN",
+		"Sec-Fetch-Mode": "navigate", "Cookie": "orqestra_lang=en", "Accept-Language": "zh-CN",
 	})
 	if rec.Code != 502 || rec.Header().Get("Content-Language") != "en" ||
 		!strings.Contains(rec.Body.String(), `<html lang="en">`) ||

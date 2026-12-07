@@ -13,7 +13,7 @@ import (
 	"syscall"
 )
 
-const dockerGitToolsMount = "/run/loopforge-git"
+const dockerGitToolsMount = "/run/orqestra-git"
 
 var errDockerGitToolsMountMissing = errors.New("此 Docker 容器缺少 Git 凭据只读挂载，请在当前任务和终端结束后重新打开工作区")
 
@@ -36,7 +36,7 @@ func nativeGitToolsRoot() (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("locate native Git helper cache: %w", err)
 	}
-	return filepath.Join(cache, "LoopForge", "git-helpers"), nil
+	return filepath.Join(cache, "Orqestra", "git-helpers"), nil
 }
 
 func ensureNativeGitToolsRoot(root string) error {
@@ -67,7 +67,7 @@ func dockerGitToolsDirectory(workspace, name string) (string, error) {
 		return "", err
 	}
 	key := sha256.Sum256([]byte(workspace + "\n" + name))
-	return filepath.Join(filepath.Dir(workspace), ".loopforge-git-helpers", fmt.Sprintf("%x", key[:16])), nil
+	return filepath.Join(filepath.Dir(workspace), ".orqestra-git-helpers", fmt.Sprintf("%x", key[:16])), nil
 }
 
 func ensureDockerGitToolsDirectory(root string) error {
@@ -189,7 +189,7 @@ func prepareNativeGitDistribution(ctx context.Context, root, git string) (string
 	}
 	distribution := filepath.Join(dir, workspaceGitDistribution)
 	if err := publishGitDistribution(distribution, func(stage string) error {
-		if out, err := exec.CommandContext(ctx, "sh", "-ec", copyGitDistribution, "loopforge-git-install", stage, git, installed).CombinedOutput(); err != nil {
+		if out, err := exec.CommandContext(ctx, "sh", "-ec", copyGitDistribution, "orqestra-git-install", stage, git, installed).CombinedOutput(); err != nil {
 			return fmt.Errorf("copy installed Git helpers: %w: %s", err, strings.TrimSpace(string(out)))
 		}
 		return writeWorkspaceGitShim(stage, "exec/git-remote-http", filepath.Join(dir, "bin", "agentflow-helper"), "git-remote-http")
@@ -249,7 +249,7 @@ func prepareDockerGitDistribution(ctx context.Context, root, imageID string) err
 	if err := publishGitDistribution(filepath.Join(root, name), func(stage string) error {
 		args := []string{"run", "--rm", "--network", "none", "--read-only", "--cap-drop=ALL", "--security-opt", "no-new-privileges",
 			"--user", fmt.Sprintf("%d:%d", os.Geteuid(), os.Getegid()), "--mount", "type=bind,src=" + stage + ",dst=/git-install",
-			"--entrypoint", "sh", imageID, "-ec", copyGitDistribution, "loopforge-git-install", "/git-install"}
+			"--entrypoint", "sh", imageID, "-ec", copyGitDistribution, "orqestra-git-install", "/git-install"}
 		if out, err := exec.CommandContext(ctx, "docker", args...).CombinedOutput(); err != nil {
 			return fmt.Errorf("copy Git helpers from sandbox image: %w: %s", err, strings.TrimSpace(string(out)))
 		}

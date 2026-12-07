@@ -13,7 +13,7 @@ func TestDockerNetworkIsolatedRunArgs(t *testing.T) {
 	args := dockerNetworkIsolatedRunArgs(
 		"agentflow-gate-t1",
 		"/tmp/ws",
-		"loopforge:local",
+		"orqestra:local",
 		domain.SandboxProfile{Driver: domain.SandboxDriverDocker, ReadOnlyRootFS: true},
 		dockerSandboxLimits{},
 		false,
@@ -35,7 +35,7 @@ func TestDockerNetworkIsolatedRunArgs(t *testing.T) {
 		"-v /tmp/ws:/workspace",
 		"--user 1000:1000",
 		"--read-only",
-		"--entrypoint sh loopforge:local",
+		"--entrypoint sh orqestra:local",
 	} {
 		if !strings.Contains(joined, want) {
 			t.Fatalf("dockerNetworkIsolatedRunArgs missing %q in %q", want, joined)

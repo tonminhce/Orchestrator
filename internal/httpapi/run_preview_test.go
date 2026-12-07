@@ -364,8 +364,8 @@ func repositoryPreviewBackendFixture(t *testing.T) (http.Handler, string) {
 	}
 	// A legacy picker can include a directory before the site path.
 	picker := `<!doctype html><html><head><link rel="stylesheet" href="/_sites.css"></head><body><main>` +
-		`<a href="preview/_loopforge-sites/1/pages/start.html">Storefront</a>` +
-		`<a href="../_loopforge-sites/3/pages/start.html">Admin</a></main></body></html>`
+		`<a href="preview/_orqestra-sites/1/pages/start.html">Storefront</a>` +
+		`<a href="../_orqestra-sites/3/pages/start.html">Admin</a></main></body></html>`
 	if err := os.WriteFile(pickerEntry, []byte(picker), 0o644); err != nil {
 		t.Fatal(err)
 	}

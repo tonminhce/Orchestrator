@@ -40,7 +40,7 @@ func TestCLIInstallStatusLocalizesFailedJob(t *testing.T) {
 		{locale.Chinese, original},
 	} {
 		req := httptest.NewRequest(http.MethodGet, "/api/assistant/cli-install?engine=pi", nil)
-		req.Header.Set("X-LoopForge-Language", string(tc.lang))
+		req.Header.Set("X-Orqestra-Language", string(tc.lang))
 		req = req.WithContext(context.WithValue(req.Context(), requestUserContextKey{}, &auth.User{ID: 1}))
 		rec := httptest.NewRecorder()
 		c, _ := gin.CreateTestContext(rec)

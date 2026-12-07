@@ -691,7 +691,7 @@ func ParseAssertionFromSentence(sentence string, sampleRuns []domain.Run) []doma
 // BuildAssertionGenPrompt builds a concise LLM prompt to translate one user
 // sentence into structured deterministic EvoSOPAssertion JSON items.
 func BuildAssertionGenPrompt(lang locale.Language, wf domain.WorkflowDefinition, sentence string, sampleRuns []domain.Run) (string, string) {
-	system := lang.Text(`你是 LoopForge 结果验收规则编译器。请把用户的一句话验收要求转换为 1 到 3 条确定性规则 JSON（禁止输出多余解释）。
+	system := lang.Text(`你是 Orqestra 结果验收规则编译器。请把用户的一句话验收要求转换为 1 到 3 条确定性规则 JSON（禁止输出多余解释）。
 支持的 kind：
 - artifact_exists: {"kind":"artifact_exists","name":"...","path":"文件名"}
 - json_valid: {"kind":"json_valid","name":"...","path":"文件名(可空)","requiredFields":["field1","field2"]}
@@ -699,7 +699,7 @@ func BuildAssertionGenPrompt(lang locale.Language, wf domain.WorkflowDefinition,
 - output_regex: {"kind":"output_regex","name":"...","path":"文件名(可空)","contains":["关键字"],"regex":""}
 - gate_verdict: {"kind":"gate_verdict","name":"...","expectedValue":"pass"}
 - command_exit: {"kind":"command_exit","name":"...","expectedValue":"0"}
-输出格式严格为 JSON 对象：{"assertions":[...]}`, `Compile the LoopForge acceptance request into one to three deterministic rules. Use English names and preserve exact filenames, fields, and values. Return only a JSON object {"assertions":[...]}.
+输出格式严格为 JSON 对象：{"assertions":[...]}`, `Compile the Orqestra acceptance request into one to three deterministic rules. Use English names and preserve exact filenames, fields, and values. Return only a JSON object {"assertions":[...]}.
 Supported rule examples:
 - {"kind":"artifact_exists","name":"...","path":"filename"}
 - {"kind":"json_valid","name":"...","path":"optional filename","requiredFields":["field1","field2"]}

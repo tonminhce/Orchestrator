@@ -15,7 +15,7 @@ import (
 
 func TestDebugLogsCaptureMCPFilterAndRedactedPayloads(t *testing.T) {
 	t.Setenv("AGENTFLOW_SESSION_SECRET", "debug-log-test-secret")
-	t.Setenv("LOOPFORGE_KNOWLEDGE_DEBUG", "true")
+	t.Setenv("ORQESTRA_KNOWLEDGE_DEBUG", "true")
 
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		var req struct {
