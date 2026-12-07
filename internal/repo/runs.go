@@ -607,17 +607,115 @@ func (r *RunsRepo) IdleSandboxRunIDs(terminalBefore, waitingBefore time.Time) []
 	return ids
 }
 
-// TerminalWorkspaceCleanupRuns returns every successful and cancelled run for
-// immediate cleanup or cleanup reconciliation.
+const defaultCleanupBatchLimit = 200
+
+// TerminalWorkspaceCleanupRuns returns uncleaned succeeded and cancelled runs
+// whose cleanup eligibility window has arrived, bounded to avoid full-history
+// scans on every periodic sweep.
 func (r *RunsRepo) TerminalWorkspaceCleanupRuns() []domain.Run {
+	now := time.Now().UTC()
 	var rows []runRow
-	err := r.DB.Where("status IN ?", []string{"succeeded", "cancelled"}).Find(&rows).Error
+	err := r.DB.Where("status IN ? AND workspace_cleaned_at IS NULL AND (workspace_cleanup_not_before IS NULL OR workspace_cleanup_not_before <= ?)",
+		[]string{"succeeded", "cancelled"}, now).
+		Order("updated_at ASC").
+		Limit(defaultCleanupBatchLimit).
+		Find(&rows).Error
 	if err != nil {
 		return nil
 	}
 	result := make([]domain.Run, 0, len(rows))
 	for _, row := range rows {
 		result = append(result, runFromRow(row))
+	}
+	return result
+}
+
+// SucceededRunsAwaitingPreviewFinalizer returns uncleaned succeeded runs that
+// do not yet have a run_previews row, bounded per sweep.
+func (r *RunsRepo) SucceededRunsAwaitingPreviewFinalizer(limit int) []domain.Run {
+	if limit <= 0 {
+		limit = defaultCleanupBatchLimit
+	}
+	var rows []runRow
+	err := r.DB.Model(&runRow{}).
+		Select("runs.*").
+		Joins("LEFT JOIN run_previews ON run_previews.run_id = runs.id").
+		Where("runs.status = ? AND runs.workspace_cleaned_at IS NULL AND run_previews.id IS NULL", "succeeded").
+		Order("runs.updated_at ASC").
+		Limit(limit).
+		Find(&rows).Error
+	if err != nil {
+		return nil
+	}
+	result := make([]domain.Run, 0, len(rows))
+	for _, row := range rows {
+		result = append(result, runFromRow(row))
+	}
+	return result
+}
+
+// CleanedRunsNeedingRunnerCleanupRetry finds already-cleaned terminal runs
+// whose durable remote runner cleanup task is missing (while the runner still
+// exists) or failed/canceled and therefore needs another cleanup pass.
+func (r *RunsRepo) CleanedRunsNeedingRunnerCleanupRetry(limit int) []domain.Run {
+	if limit <= 0 {
+		limit = defaultCleanupBatchLimit
+	}
+	seen := make(map[string]bool)
+	var result []domain.Run
+
+	var failedTaskRows []runnerTaskRow
+	if err := r.DB.Select("payload").
+		Where("id LIKE ? AND status IN ?", "rt-cleanup-%", []string{domain.RunnerTaskFailed, domain.RunnerTaskCanceled}).
+		Limit(limit).
+		Find(&failedTaskRows).Error; err == nil && len(failedTaskRows) > 0 {
+		var runIDs []string
+		for _, tr := range failedTaskRows {
+			var task domain.RunnerTask
+			if json.Unmarshal(tr.Payload, &task) == nil && strings.TrimSpace(task.RunID) != "" {
+				runIDs = append(runIDs, task.RunID)
+			}
+		}
+		if len(runIDs) > 0 {
+			var rows []runRow
+			if err := r.DB.Where("id IN ? AND status IN ? AND workspace_cleaned_at IS NOT NULL",
+				runIDs, []string{"succeeded", "cancelled"}).Find(&rows).Error; err == nil {
+				for _, row := range rows {
+					if !seen[row.ID] {
+						seen[row.ID] = true
+						result = append(result, runFromRow(row))
+					}
+				}
+			}
+		}
+	}
+
+	if len(result) >= limit {
+		return result[:limit]
+	}
+
+	var runnerCount int64
+	if err := r.DB.Table("runners").Limit(1).Count(&runnerCount).Error; err == nil && runnerCount > 0 {
+		runnerExpr := r.sqlExecutionContextJSONText("executionRunnerId")
+		concatExpr := "('rt-cleanup-' || runs.id)"
+		if r.isMySQL() {
+			concatExpr = "CONCAT('rt-cleanup-', runs.id)"
+		}
+		var rows []runRow
+		if err := r.DB.Where("status IN ? AND workspace_cleaned_at IS NOT NULL", []string{"succeeded", "cancelled"}).
+			Where("COALESCE(" + runnerExpr + ", '') <> ''").
+			Where("EXISTS (SELECT 1 FROM runners WHERE runners.id = " + runnerExpr + ")").
+			Where("NOT EXISTS (SELECT 1 FROM runner_tasks WHERE runner_tasks.id = " + concatExpr + ")").
+			Order("updated_at ASC").
+			Limit(limit - len(result)).
+			Find(&rows).Error; err == nil {
+			for _, row := range rows {
+				if !seen[row.ID] {
+					seen[row.ID] = true
+					result = append(result, runFromRow(row))
+				}
+			}
+		}
 	}
 	return result
 }
@@ -642,7 +740,10 @@ func (r *RunsRepo) CleanedSOPRunsHoldingAdmission() []domain.Run {
 func (r *RunsRepo) topLevelSOPCleanupRuns(query *gorm.DB) []domain.Run {
 	var rows []runRow
 	if err := query.Where("(kind IS NULL OR kind <> ?) AND (workflow_id IS NULL OR workflow_id <> ?) AND (quota_parent_run_id IS NULL OR quota_parent_run_id = '')",
-		domain.RunKindWorkspace, domain.FreeCollaborationWorkflowID).Find(&rows).Error; err != nil {
+		domain.RunKindWorkspace, domain.FreeCollaborationWorkflowID).
+		Order("updated_at ASC").
+		Limit(defaultCleanupBatchLimit).
+		Find(&rows).Error; err != nil {
 		return nil
 	}
 	var runs []domain.Run

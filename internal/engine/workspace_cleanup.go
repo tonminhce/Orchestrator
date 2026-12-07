@@ -120,6 +120,9 @@ func (e *Engine) reconcileTerminalWorkspaceCleanup() {
 	for _, run := range e.repo.TerminalWorkspaceCleanupRuns() {
 		visit(run)
 	}
+	for _, run := range e.repo.CleanedRunsNeedingRunnerCleanupRetry(200) {
+		visit(run)
+	}
 	for _, id := range e.repo.CheckpointWorkspaceRunIDs() {
 		visit(domain.Run{ID: id})
 	}
@@ -128,6 +131,16 @@ func (e *Engine) reconcileTerminalWorkspaceCleanup() {
 	}
 	for _, run := range e.repo.CleanedSOPRunsHoldingAdmission() {
 		visit(run)
+	}
+	if e.sandboxes != nil {
+		for _, id := range e.sandboxes.DependencyCacheRunIDs() {
+			if seen[id] {
+				continue
+			}
+			if run, err := e.repo.RunWithNodes(id); err == nil && run.ID != "" && !run.WorkspaceCleanedAt.IsZero() && (run.Status == "succeeded" || run.Status == "cancelled") {
+				visit(run)
+			}
+		}
 	}
 }
 
@@ -159,7 +172,7 @@ func (e *Engine) recoverMissingPreviewFinalizers() {
 	if e.preview == nil {
 		return
 	}
-	for _, run := range e.repo.TerminalWorkspaceCleanupRuns() {
+	for _, run := range e.repo.SucceededRunsAwaitingPreviewFinalizer(200) {
 		if run.Status != "succeeded" || !run.WorkspaceCleanedAt.IsZero() {
 			continue
 		}

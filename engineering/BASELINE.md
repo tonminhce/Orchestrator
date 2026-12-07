@@ -27,3 +27,18 @@ Environment:
 
 ### LF-010: `observationContext` with 500 Tasks in DB
 - `BenchmarkObservationContextWith500Tasks-20`: `3,089,318 ns/op`, `1,463,992 B/op`, `25,287 allocs/op`
+
+## Phase 2 Pre-Change Baseline (2026-12-07)
+
+### LF-005: Terminal Workspace Cleanup & Preview Finalizer Sweep (500 cleaned + 1 uncleaned runs)
+- `TestPhase2LF005BaselineMeasurements`: `totalSelectQueries = 526`, `elapsed = 48.190271ms`
+- `BenchmarkReconcileTerminalWorkspaceCleanup500Cleaned-20`: `41,884,496 ns/op`, `15,379,504 B/op`, `155,056 allocs/op`
+
+### LF-002: `PutRun` Write Amplification (10 nodes x 4KB output, 1 dirty node + 16 telemetry + 8 logs)
+- `TestPhase2LF002BaselineMeasurements`: `totalStmts = 37` (`queries = 2`, `creates = 35`, `updates = 0`, `raws = 0`)
+- `BenchmarkPutRunObservationFlush-20`: `5,060,809 ns/op`, `1,241,696 B/op`, `73,109 allocs/op`
+
+### LF-004: SSE Frame Serialization & `clipRunText` (20 subscribers)
+- `BenchmarkStreamRunFrameEncoding20Subscribers-20`: `1,954,240 ns/op`, `1,530,885 B/op`, `2,637 allocs/op`
+- `BenchmarkClipRunTextShortStrings-20`: `421.6 ns/op`, `192 B/op`, `1 allocs/op`
+

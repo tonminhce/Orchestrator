@@ -173,6 +173,24 @@ func (m *Manager) dependencyCacheRoot(workspace string) string {
 	return filepath.Join(m.root, dependencyCacheDirectory, workspace)
 }
 
+func (m *Manager) DependencyCacheRunIDs() []string {
+	if m == nil || strings.TrimSpace(m.root) == "" {
+		return nil
+	}
+	cacheRoot := filepath.Join(m.root, dependencyCacheDirectory)
+	entries, err := os.ReadDir(cacheRoot)
+	if err != nil {
+		return nil
+	}
+	ids := make([]string, 0, len(entries))
+	for _, entry := range entries {
+		if entry.IsDir() {
+			ids = append(ids, entry.Name())
+		}
+	}
+	return ids
+}
+
 func (m *Manager) DiscardRunDependencyCache(runID string) error {
 	id := safeID(runID)
 	if m == nil || strings.TrimSpace(m.root) == "" || id == "" {
