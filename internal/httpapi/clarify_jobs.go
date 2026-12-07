@@ -155,10 +155,8 @@ func (h *streamHandlers) recoverClarifyJobs() {
 	if h == nil || h.repo == nil {
 		return
 	}
-	for _, issue := range h.repo.Issues() {
-		if issue.Clarification.Status == domain.ClarificationAnalyzing {
-			h.resumeClarifyIssue(issue.ID)
-		}
+	for _, issueID := range h.repo.IssueIDsByClarificationStatus(domain.ClarificationAnalyzing) {
+		h.resumeClarifyIssue(issueID)
 	}
 }
 

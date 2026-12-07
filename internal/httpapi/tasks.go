@@ -24,10 +24,13 @@ func (h *tasksHandlers) tasks(c *gin.Context) {
 	tasks := h.repo.Tasks()
 	if allowedProjects, restricted := h.visibleProjectIDSet(c.Request); restricted {
 		user, authenticated := h.requestUser(c.Request, true)
-		issueProjects := map[string]string{}
-		for _, issue := range h.repo.Issues() {
-			issueProjects[issue.ID] = issue.ProjectID
+		issueIDs := make([]string, 0, len(tasks))
+		for _, task := range tasks {
+			if id := strings.TrimSpace(task.IssueID); id != "" {
+				issueIDs = append(issueIDs, id)
+			}
 		}
+		issueProjects := h.repo.IssueProjectIDs(issueIDs)
 		var runHeaders map[string]domain.Run
 		visible := make([]domain.Task, 0, len(tasks))
 		for _, task := range tasks {

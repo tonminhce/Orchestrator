@@ -623,8 +623,14 @@ func mergeBlockers(prev []domain.ScheduleJobBlocker, blocked map[string]domain.S
 	return out
 }
 func (s *Service) matchingIssues(job domain.ScheduleJob) []domain.Issue {
+	var source []domain.Issue
+	if pid := strings.TrimSpace(job.ProjectID); pid != "" {
+		source = s.repo.IssuesByProject(pid)
+	} else {
+		source = s.repo.Issues()
+	}
 	var out []domain.Issue
-	for _, issue := range s.repo.Issues() {
+	for _, issue := range source {
 		if job.ProjectID != "" && issue.ProjectID != job.ProjectID {
 			continue
 		}

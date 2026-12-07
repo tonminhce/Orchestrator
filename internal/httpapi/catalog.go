@@ -1170,18 +1170,8 @@ func (h *catalogHandlers) workflowArchiveBlocker(id string, languages ...locale.
 			}
 		}
 	}
-	for _, issue := range h.repo.Issues() {
-		if issue.Status == "closed" {
-			continue
-		}
-		if issue.WorkflowID == id {
-			return lang.Text("该 LOOP 仍被未关闭的需求使用，请先解除绑定", "This LOOP is still used by an open requirement. Unbind it first."), nil
-		}
-		for _, binding := range issue.SOPBindings {
-			if binding.WorkflowID == id {
-				return lang.Text("该 LOOP 仍被未关闭的需求使用，请先解除绑定", "This LOOP is still used by an open requirement. Unbind it first."), nil
-			}
-		}
+	if h.repo.HasOpenIssueUsingWorkflow(id) {
+		return lang.Text("该 LOOP 仍被未关闭的需求使用，请先解除绑定", "This LOOP is still used by an open requirement. Unbind it first."), nil
 	}
 	for _, workflow := range h.repo.Workflows() {
 		if workflow.ID == id || workflow.Status == "archived" {

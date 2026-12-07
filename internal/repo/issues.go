@@ -87,11 +87,7 @@ func (r *IssuesRepo) IssueAnalyticsViews() []domain.Issue {
 	return out
 }
 
-func (r *IssuesRepo) Issues() []domain.Issue {
-	var rows []issueRow
-	if err := r.DB.Find(&rows).Error; err != nil {
-		return []domain.Issue{}
-	}
+func decodeIssueRows(rows []issueRow) []domain.Issue {
 	out := make([]domain.Issue, 0, len(rows))
 	for _, row := range rows {
 		var issue domain.Issue
@@ -118,6 +114,190 @@ func (r *IssuesRepo) Issues() []domain.Issue {
 	return out
 }
 
+func dedupeTrimmedIDs(ids []string) []string {
+	cleanIDs := make([]string, 0, len(ids))
+	seen := make(map[string]bool, len(ids))
+	for _, id := range ids {
+		id = strings.TrimSpace(id)
+		if id == "" || seen[id] {
+			continue
+		}
+		seen[id] = true
+		cleanIDs = append(cleanIDs, id)
+	}
+	return cleanIDs
+}
+
+func (r *IssuesRepo) Issues() []domain.Issue {
+	var rows []issueRow
+	if err := r.DB.Find(&rows).Error; err != nil {
+		return []domain.Issue{}
+	}
+	return decodeIssueRows(rows)
+}
+
+// IssueListFilter specifies SQL pushdown filters for IssuesRepo.ListIssues.
+type IssueListFilter struct {
+	ProjectID        string
+	StatusesLower    []string
+	SourcesLower     []string
+	RestrictProjects bool
+	AllowedProjects  []string
+}
+
+// ListIssues loads issues matching filter using indexed SQL predicates where
+// available, preserving the same ordering and nil-on-empty behavior as Issues().
+func (r *IssuesRepo) ListIssues(filter IssueListFilter) []domain.Issue {
+	q := r.DB.Model(&issueRow{})
+	if p := strings.TrimSpace(filter.ProjectID); p != "" {
+		q = q.Where("project_id = ?", p)
+	}
+	if len(filter.StatusesLower) > 0 {
+		q = q.Where("LOWER(COALESCE(status, '')) IN ?", filter.StatusesLower)
+	}
+	if len(filter.SourcesLower) > 0 {
+		q = q.Where("LOWER(COALESCE(source, '')) IN ?", filter.SourcesLower)
+	}
+	if filter.RestrictProjects {
+		if len(filter.AllowedProjects) == 0 {
+			q = q.Where("COALESCE(project_id, '') = ''")
+		} else {
+			q = q.Where("(COALESCE(project_id, '') = '' OR project_id IN ?)", filter.AllowedProjects)
+		}
+	}
+	var rows []issueRow
+	if err := q.Find(&rows).Error; err != nil {
+		return nil
+	}
+	return decodeIssueRows(rows)
+}
+
+// IssuesByProject returns all issues belonging to projectID using idx_issues_project_status.
+func (r *IssuesRepo) IssuesByProject(projectID string) []domain.Issue {
+	projectID = strings.TrimSpace(projectID)
+	if projectID == "" {
+		return nil
+	}
+	var rows []issueRow
+	if err := r.DB.Where("project_id = ?", projectID).Find(&rows).Error; err != nil {
+		return nil
+	}
+	return decodeIssueRows(rows)
+}
+
+// IssueProjectIDs returns a map of issue ID -> project ID for the given IDs
+// without reading issue payloads.
+func (r *IssuesRepo) IssueProjectIDs(ids []string) map[string]string {
+	cleanIDs := dedupeTrimmedIDs(ids)
+	if len(cleanIDs) == 0 {
+		return map[string]string{}
+	}
+	type liteRow struct {
+		ID        string `gorm:"column:id"`
+		ProjectID string `gorm:"column:project_id"`
+	}
+	const chunkSize = 500
+	out := make(map[string]string, len(cleanIDs))
+	for start := 0; start < len(cleanIDs); start += chunkSize {
+		end := start + chunkSize
+		if end > len(cleanIDs) {
+			end = len(cleanIDs)
+		}
+		var rows []liteRow
+		if err := r.DB.Table("issues").Select("id", "project_id").
+			Where("id IN ?", cleanIDs[start:end]).Find(&rows).Error; err != nil {
+			continue
+		}
+		for _, row := range rows {
+			out[row.ID] = row.ProjectID
+		}
+	}
+	return out
+}
+
+// IssueReferenceViews returns lightweight issue metadata (id, project_id, number,
+// title) without reading payload blobs, optionally scoped to projectID.
+func (r *IssuesRepo) IssueReferenceViews(projectID string) []domain.Issue {
+	type liteRow struct {
+		ID        string `gorm:"column:id"`
+		ProjectID string `gorm:"column:project_id"`
+		Number    int    `gorm:"column:number"`
+		Title     string `gorm:"column:title"`
+	}
+	q := r.DB.Table("issues").Select("id", "project_id", "number", "title")
+	if p := strings.TrimSpace(projectID); p != "" {
+		q = q.Where("project_id = ?", p)
+	}
+	var rows []liteRow
+	if err := q.Order("project_id ASC, number DESC").Find(&rows).Error; err != nil {
+		return nil
+	}
+	out := make([]domain.Issue, 0, len(rows))
+	for _, row := range rows {
+		out = append(out, domain.Issue{
+			ID:        row.ID,
+			ProjectID: row.ProjectID,
+			Number:    row.Number,
+			Title:     row.Title,
+		})
+	}
+	return out
+}
+
+// IssueIDsByClarificationStatus returns issue IDs whose clarification.status
+// matches status, ordered by project_id ASC, number DESC without full payload decode.
+func (r *IssuesRepo) IssueIDsByClarificationStatus(status string) []string {
+	status = strings.TrimSpace(status)
+	if status == "" {
+		return nil
+	}
+	var ids []string
+	if err := r.DB.Model(&issueRow{}).
+		Where(r.sqlPayloadJSONText("clarification.status")+" = ?", status).
+		Order("project_id ASC, number DESC").
+		Pluck("id", &ids).Error; err != nil {
+		return nil
+	}
+	return ids
+}
+
+// HasOpenIssueUsingWorkflow reports whether any non-closed issue references
+// workflowID directly via workflow_id or via sopBindings in payload.
+func (r *IssuesRepo) HasOpenIssueUsingWorkflow(workflowID string) bool {
+	workflowID = strings.TrimSpace(workflowID)
+	if workflowID == "" {
+		return false
+	}
+	var count int64
+	if err := r.DB.Model(&issueRow{}).
+		Where("status <> ? AND workflow_id = ?", "closed", workflowID).
+		Limit(1).Count(&count).Error; err == nil && count > 0 {
+		return true
+	}
+	expr := "instr(CAST(payload AS TEXT), ?) > 0"
+	if r.isMySQL() {
+		expr = "INSTR(CAST(payload AS CHAR), ?) > 0"
+	}
+	var rows []issueRow
+	if err := r.DB.Select("payload").
+		Where("status <> ? AND "+expr, "closed", "\"sopBindings\"").
+		Find(&rows).Error; err != nil {
+		return false
+	}
+	for _, row := range rows {
+		var issue domain.Issue
+		if jsonUnmarshal(row.Payload, &issue) != nil {
+			continue
+		}
+		for _, binding := range issue.SOPBindings {
+			if binding.WorkflowID == workflowID {
+				return true
+			}
+		}
+	}
+	return false
+}
+
 // OpenIssueIDsByWorkflow returns the IDs of non-closed issues bound to
 // workflowID ordered by project_id ASC, number DESC without decoding payloads.
 func (r *IssuesRepo) OpenIssueIDsByWorkflow(workflowID string) []string {
@@ -137,16 +317,7 @@ func (r *IssuesRepo) OpenIssueIDsByWorkflow(workflowID string) []string {
 // IssueSyncViewsByIDs returns lightweight issue headers for syncIssuesToLatestTask
 // without hydrating full issue payloads.
 func (r *IssuesRepo) IssueSyncViewsByIDs(ids []string) []domain.Issue {
-	cleanIDs := make([]string, 0, len(ids))
-	seen := make(map[string]bool, len(ids))
-	for _, id := range ids {
-		id = strings.TrimSpace(id)
-		if id == "" || seen[id] {
-			continue
-		}
-		seen[id] = true
-		cleanIDs = append(cleanIDs, id)
-	}
+	cleanIDs := dedupeTrimmedIDs(ids)
 	if len(cleanIDs) == 0 {
 		return nil
 	}

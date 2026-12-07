@@ -211,10 +211,7 @@ func (h *assistantHandlers) findBotClarifyIssue(lang locale.Language, bot domain
 	// synced GitHub issue #1 share issue.Number, and either key names exactly
 	// one of them. Looser number or title matches apply only when no key does.
 	var exact, matches []domain.Issue
-	for _, issue := range h.repo.Issues() {
-		if issue.ProjectID != bot.ProjectID {
-			continue
-		}
+	for _, issue := range h.repo.IssuesByProject(bot.ProjectID) {
 		label := h.botIssueLabel(issue)
 		switch {
 		case strings.EqualFold(label, ref):

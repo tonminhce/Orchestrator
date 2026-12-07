@@ -153,14 +153,30 @@ func (h issuesHandlers) issues(c *gin.Context) {
 	r := c.Request
 	if r.Method == http.MethodGet {
 		h.tasks.syncTasks()
-		items := filterIssues(h.repo.Issues(), issueListQuery{
+		query := issueListQuery{
 			ProjectID: strings.TrimSpace(c.Query("projectId")),
 			Status:    strings.TrimSpace(c.Query("status")),
 			Source:    strings.TrimSpace(c.Query("source")),
 			Q:         strings.TrimSpace(c.Query("q")),
 			Assignee:  strings.TrimSpace(c.Query("assignee")),
-		})
-		if allowedProjects, restricted := h.visibleProjectIDSet(r); restricted {
+		}
+		allowedProjects, restricted := h.visibleProjectIDSet(r)
+		listFilter := repo.IssueListFilter{
+			ProjectID:        query.ProjectID,
+			StatusesLower:    parseCSVLower(query.Status),
+			SourcesLower:     parseCSVLower(query.Source),
+			RestrictProjects: restricted,
+		}
+		if restricted {
+			listFilter.AllowedProjects = make([]string, 0, len(allowedProjects))
+			for id, ok := range allowedProjects {
+				if ok {
+					listFilter.AllowedProjects = append(listFilter.AllowedProjects, id)
+				}
+			}
+		}
+		items := filterIssues(h.repo.ListIssues(listFilter), query)
+		if restricted {
 			visible := make([]domain.Issue, 0, len(items))
 			for _, item := range items {
 				if item.ProjectID == "" || allowedProjects[item.ProjectID] {
@@ -921,6 +937,24 @@ func csvContainsFold(csv, value string) bool {
 		}
 	}
 	return false
+}
+
+func parseCSVLower(raw string) []string {
+	if strings.TrimSpace(raw) == "" {
+		return nil
+	}
+	parts := strings.Split(raw, ",")
+	out := make([]string, 0, len(parts))
+	seen := make(map[string]bool, len(parts))
+	for _, part := range parts {
+		normalized := strings.ToLower(strings.TrimSpace(part))
+		if seen[normalized] {
+			continue
+		}
+		seen[normalized] = true
+		out = append(out, normalized)
+	}
+	return out
 }
 
 func parseIssueListInt(raw string, defaultVal int) (int, error) {

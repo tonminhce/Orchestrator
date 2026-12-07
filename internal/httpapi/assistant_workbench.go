@@ -737,8 +737,12 @@ func (h *assistantHandlers) workbenchReferences(c *gin.Context) {
 			add("skill", v.ID, v.Name, v.ProjectID, v.Shared)
 		}
 	}
-	if wants("issue") {
-		for _, v := range h.repo.Issues() {
+	if wants("issue") && (global || project != "") {
+		filterProject := project
+		if global {
+			filterProject = ""
+		}
+		for _, v := range h.repo.IssueReferenceViews(filterProject) {
 			add("issue", v.ID, v.Title, v.ProjectID, false)
 		}
 	}
