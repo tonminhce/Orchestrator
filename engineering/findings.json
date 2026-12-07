@@ -110,8 +110,8 @@
       "evidence_classification": "Confirmed implementation limitation",
       "files": ["internal/httpapi/stream.go", "internal/engine/run_state.go", "internal/repo/runs.go"],
       "symbols": ["streamRun", "Subscribe", "publishRun", "RunStreamView"],
-      "status": "VERIFIED",
-      "milestone": "Phase 3"
+      "status": "RESOLVED",
+      "milestone": "Phase 3B"
     },
     {
       "id": "LF-009",

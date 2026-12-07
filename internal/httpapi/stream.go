@@ -58,6 +58,8 @@ type runStreamFramePayload struct {
 	Run            json.RawMessage         `json:"run"`
 	TelemetryDelta []domain.TelemetryEvent `json:"telemetryDelta"`
 	LogDelta       []domain.LogRecord      `json:"logDelta"`
+	EventDelta     []domain.RunEvent       `json:"eventDelta,omitempty"`
+	EventSequence  *int64                  `json:"eventSequence,omitempty"`
 }
 
 type encodedLiveRun struct {
@@ -95,6 +97,10 @@ func (h *streamHandlers) marshalLiveRun(run domain.Run) (json.RawMessage, error)
 }
 
 func (h *streamHandlers) writeRunStreamFrame(w io.Writer, run domain.Run, after, logsAfter int64) (int64, int64, error) {
+	return h.writeRunStreamFrameWithEvents(w, run, after, logsAfter, nil, nil)
+}
+
+func (h *streamHandlers) writeRunStreamFrameWithEvents(w io.Writer, run domain.Run, after, logsAfter int64, eventDelta []domain.RunEvent, eventSeq *int64) (int64, int64, error) {
 	delta := emptyTelemetryDelta
 	for _, event := range run.Telemetry {
 		if event.Sequence > after {
@@ -134,6 +140,8 @@ func (h *streamHandlers) writeRunStreamFrame(w io.Writer, run domain.Run, after,
 		Run:            rawRun,
 		TelemetryDelta: delta,
 		LogDelta:       logDelta,
+		EventDelta:     eventDelta,
+		EventSequence:  eventSeq,
 	}); err != nil {
 		if buf.Cap() <= 256*1024 {
 			sseFrameBufPool.Put(buf)
@@ -166,6 +174,19 @@ func (h *streamHandlers) streamRun(c *gin.Context) {
 	defer ping.Stop()
 	after, _ := strconv.ParseInt(c.Query("after"), 10, 64)
 	logsAfter, _ := strconv.ParseInt(c.Query("logsAfter"), 10, 64)
+	var eventsAfter int64 = -1
+	replayInitialEvents := false
+	if rawEventsAfter := strings.TrimSpace(c.Query("eventsAfter")); rawEventsAfter != "" {
+		if parsed, parseErr := strconv.ParseInt(rawEventsAfter, 10, 64); parseErr == nil {
+			eventsAfter = parsed
+			replayInitialEvents = true
+		}
+	} else if rawLastID := strings.TrimSpace(c.GetHeader("Last-Event-ID")); rawLastID != "" {
+		if _, parseErr := strconv.ParseInt(rawLastID, 10, 64); parseErr == nil {
+			replayInitialEvents = true
+		}
+	}
+	firstFrame := true
 	for {
 		select {
 		case <-r.Context().Done():
@@ -174,7 +195,23 @@ func (h *streamHandlers) streamRun(c *gin.Context) {
 			if !open {
 				return
 			}
-			after, logsAfter, _ = h.writeRunStreamFrame(w, run, after, logsAfter)
+			var eventDelta []domain.RunEvent
+			var eventSeq *int64
+			if h.repo != nil {
+				if firstFrame && !replayInitialEvents {
+					eventsAfter = h.repo.RunEventSequence(runID)
+				} else {
+					events, maxSeq, qErr := h.repo.QueryRunEvents(runID, eventsAfter, 200)
+					if qErr == nil && len(events) > 0 {
+						eventsAfter = maxSeq
+						eventDelta = events
+						seqCopy := maxSeq
+						eventSeq = &seqCopy
+					}
+				}
+			}
+			firstFrame = false
+			after, logsAfter, _ = h.writeRunStreamFrameWithEvents(w, run, after, logsAfter, eventDelta, eventSeq)
 			c.Writer.Flush()
 		case <-ping.C:
 			_, _ = fmt.Fprint(w, ": heartbeat\n\n")

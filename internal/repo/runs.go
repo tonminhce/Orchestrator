@@ -569,6 +569,47 @@ func (r *RunsRepo) RunRevision(id string) (int, bool) {
 	return row.Revision, err == nil
 }
 
+// RunEventSequence returns the highest durable run_events sequence number for
+// runID, or -1 if no events have been persisted yet.
+func (r *RunsRepo) RunEventSequence(runID string) int64 {
+	var seq int64 = -1
+	_ = r.DB.Raw("SELECT COALESCE(MAX(seq), -1) FROM run_events WHERE run_id = ?", runID).Scan(&seq).Error
+	return seq
+}
+
+// QueryRunEvents returns ordered durable business events after afterSeq, along
+// with the highest sequence number returned.
+func (r *RunsRepo) QueryRunEvents(runID string, afterSeq int64, limit int) ([]domain.RunEvent, int64, error) {
+	if limit <= 0 {
+		limit = 200
+	} else if limit > 500 {
+		limit = 500
+	}
+	var rows []runEventRow
+	if err := r.DB.Select("seq", "payload").
+		Where("run_id = ? AND seq > ?", runID, afterSeq).
+		Order("seq ASC").
+		Limit(limit).
+		Find(&rows).Error; err != nil {
+		return nil, afterSeq, err
+	}
+	if len(rows) == 0 {
+		return nil, afterSeq, nil
+	}
+	events := make([]domain.RunEvent, 0, len(rows))
+	maxSeq := afterSeq
+	for _, row := range rows {
+		var ev domain.RunEvent
+		if json.Unmarshal(row.Payload, &ev) == nil {
+			events = append(events, ev)
+		}
+		if row.Seq > maxSeq {
+			maxSeq = row.Seq
+		}
+	}
+	return events, maxSeq, nil
+}
+
 // SupersededIssueRunIDs lists settled runs of an issue that a newer dispatch
 // has replaced. A failed run keeps its workspace and container only so it can
 // be retried; starting the issue over withdraws that reason, and nothing else

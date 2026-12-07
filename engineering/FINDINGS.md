@@ -37,7 +37,7 @@ Audited commit: `ae9f225fb6bd1a1e60010cb2507c75c0165e1f81` (machine-readable ind
 - **Locations**: [node_outcome.go](file:///c:/Users/tonminh123/Documents/GitHub/Orchestrator/internal/engine/node_outcome.go)
 
 ## LF-008 — Durable Event Delivery & SSE Replay
-- **Priority / Severity**: P1 / High | **Status**: `VERIFIED` | **Classification**: Confirmed implementation limitation
+- **Priority / Severity**: P1 / High | **Status**: `RESOLVED` (Phase 3B) | **Classification**: Confirmed implementation limitation
 - **Locations**: [stream.go](file:///c:/Users/tonminh123/Documents/GitHub/Orchestrator/internal/httpapi/stream.go#L43-L98), [run_state.go](file:///c:/Users/tonminh123/Documents/GitHub/Orchestrator/internal/engine/run_state.go#L93-L212)
 - **Root Cause**: `streamRun` writes `id: <Revision>` but ignores `Last-Event-ID`; channel size 1 drops intermediate state transitions (e.g., approval waiting -> finished) on slow clients or burst updates.
 
