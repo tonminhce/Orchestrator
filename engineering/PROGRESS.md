@@ -32,5 +32,10 @@
   - Implemented, verified (`-race` + benchmarks), reviewed (`APPROVED`), and finalized Phase 4D:
     - Added Direction 7.8 synthetic capacity test & benchmarks (`internal/engine/capacity_benchmark_test.go`): 500 subscribers / 100 runs -> `1` hub goroutine delta, `2` idle polls/1.1s, `0` child reads, `51.5us` fan-out (`0` allocs).
     - Ran full Phase 4 regression verification across `go vet`, `internal/httpapi` (`76.924s`), `internal/repo` (`217.712s`), and `internal/engine` `-race` suites and finalized `ARCHITECTURE.md`, `BENCHMARK_RESULTS.md`, `PROJECT_STATE.md`, `REVIEW_LOG.md`, and `NEXT_ACTION.md`.
+  - Implemented, verified (`-race` + benchmarks), reviewed (`APPROVED`), committed, and pushed Phase 5:
+    - **LF-016** (`b573d995`): Added `TasksRepo.TasksByIssueID` and `TasksRepo.TasksByRunID`; replaced full-table `Tasks()` scans in `settleDeletedRunTasks`, `IssueHasTaskForWorkflow`, `RequirementSnapshot`, and `settleIssueTasks`.
+    - **LF-017** (`021c52ba`): Added column-projected `TasksRepo.TaskSyncViews` and `IssuesRepo.IssueSyncViewsByIDs` for `syncTasks()` / `syncIssuesToLatestTask` (`BenchmarkSyncTasks300Issues600Tasks-10`: `18.59ms`, `0` full-payload reads on steady state).
+    - **LF-018** (`1b260541`): Replaced all remaining `Issues()` callers in `internal/httpapi/` (`runs`, `tasks`, `assistant_workbench`, `bot_clarify`, `clarify_jobs`, `catalog`, `issues`) and project-scoped `schedule.Service.matchingIssues` with indexed queries (`IssueProjectIDs`, `IssueReferenceViews`, `IssuesByProject`, `IssueIDsByClarificationStatus`, `HasOpenIssueUsingWorkflow`, `ListIssues`).
+    - **Phase 5D**: Normalized all hardcoded Windows paths in `engineering/*.md` to relative links, synced `ROADMAP.md`, `BACKLOG.md`, `FINDINGS.md`, `findings.json`, `BENCHMARK_RESULTS.md`, `REVIEW_LOG.md`, `PROJECT_STATE.md`, and `NEXT_ACTION.md`, and passed `-race` regression across `internal/repo` (`206.688s`, including `TestPublicCatalog*`), `internal/schedule` (`23.873s`), `internal/engine` (`17.627s`), and `internal/httpapi` (`32.020s`).
 
 

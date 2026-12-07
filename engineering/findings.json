@@ -241,6 +241,85 @@
       ],
       "status": "RESOLVED",
       "milestone": "Phase 4B"
+    },
+    {
+      "id": "LF-016",
+      "title": "Full-table Tasks() scans for single-issue and single-run lookups",
+      "category": "Database Performance",
+      "priority": "P1",
+      "severity": "Medium",
+      "confidence": "High",
+      "evidence_classification": "Confirmed implementation limitation",
+      "files": [
+        "internal/repo/tasks.go",
+        "internal/repo/issues.go",
+        "internal/repo/requirement.go",
+        "internal/engine/workspace_cleanup.go",
+        "internal/httpapi/tasks.go"
+      ],
+      "symbols": [
+        "TasksByIssueID",
+        "TasksByRunID",
+        "settleDeletedRunTasks",
+        "IssueHasTaskForWorkflow",
+        "RequirementSnapshot",
+        "settleIssueTasks"
+      ],
+      "status": "RESOLVED",
+      "milestone": "Phase 5A"
+    },
+    {
+      "id": "LF-017",
+      "title": "Full Tasks() and Issues() payload hydration in periodic syncTasks()",
+      "category": "Database & CPU Performance",
+      "priority": "P1",
+      "severity": "Medium",
+      "confidence": "High",
+      "evidence_classification": "Confirmed implementation limitation",
+      "files": [
+        "internal/repo/tasks.go",
+        "internal/repo/issues.go",
+        "internal/httpapi/tasks.go"
+      ],
+      "symbols": [
+        "TaskSyncViews",
+        "IssueSyncViewsByIDs",
+        "syncTasks",
+        "syncIssuesToLatestTask"
+      ],
+      "status": "RESOLVED",
+      "milestone": "Phase 5B"
+    },
+    {
+      "id": "LF-018",
+      "title": "Remaining unfiltered Issues() scans in HTTP handlers and project-scoped schedules",
+      "category": "Database Performance",
+      "priority": "P1",
+      "severity": "Medium",
+      "confidence": "High",
+      "evidence_classification": "Confirmed implementation limitation",
+      "files": [
+        "internal/repo/issues.go",
+        "internal/httpapi/runs.go",
+        "internal/httpapi/tasks.go",
+        "internal/httpapi/assistant_workbench.go",
+        "internal/httpapi/bot_clarify.go",
+        "internal/httpapi/clarify_jobs.go",
+        "internal/httpapi/catalog.go",
+        "internal/httpapi/issues.go",
+        "internal/schedule/service.go"
+      ],
+      "symbols": [
+        "IssueProjectIDs",
+        "IssueReferenceViews",
+        "IssuesByProject",
+        "IssueIDsByClarificationStatus",
+        "HasOpenIssueUsingWorkflow",
+        "ListIssues",
+        "IssueListFilter"
+      ],
+      "status": "RESOLVED",
+      "milestone": "Phase 5C"
     }
   ]
 }

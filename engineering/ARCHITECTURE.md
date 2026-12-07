@@ -16,8 +16,8 @@
 
 ## Boundaries & State Machine
 
-- **Orchestration vs Sandbox/Workspace Lifecycle (`LF-006`)**: `RunEnvironmentLifecycle` ([run_environment.go](file:///c:/Users/tonminh123/Documents/GitHub/Orchestrator/internal/engine/run_environment.go)) encapsulates environment registry access (`getRunEnvironment`, `putRunEnvironment`, `hasRunEnvironment`, `takeRunEnvironment`, `activeRunEnvironmentIDs`) and execution-machine workspace facts, keeping `runEnvMu` strictly a leaf map guard.
-- **Deterministic Node Outcome Transitions (`LF-007`)**: `decideNodeFailure` ([node_outcome.go](file:///c:/Users/tonminh123/Documents/GitHub/Orchestrator/internal/engine/node_outcome.go)) isolates retry/recovery/escalation/failure classification from persistence and side effects, verified with table tests and `FuzzDecideNodeFailure`.
+- **Orchestration vs Sandbox/Workspace Lifecycle (`LF-006`)**: `RunEnvironmentLifecycle` ([run_environment.go](../internal/engine/run_environment.go)) encapsulates environment registry access (`getRunEnvironment`, `putRunEnvironment`, `hasRunEnvironment`, `takeRunEnvironment`, `activeRunEnvironmentIDs`) and execution-machine workspace facts, keeping `runEnvMu` strictly a leaf map guard.
+- **Deterministic Node Outcome Transitions (`LF-007`)**: `decideNodeFailure` ([node_outcome.go](../internal/engine/node_outcome.go)) isolates retry/recovery/escalation/failure classification from persistence and side effects, verified with table tests and `FuzzDecideNodeFailure`.
 
 ## Evaluation of Architectural Directions (7.1–7.8)
 

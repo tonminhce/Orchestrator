@@ -1,18 +1,29 @@
 # Engineering Backlog
 
-Canonical details live in [FINDINGS.md](file:///c:/Users/tonminh123/Documents/GitHub/Orchestrator/engineering/FINDINGS.md) and [findings.json](file:///c:/Users/tonminh123/Documents/GitHub/Orchestrator/engineering/findings.json).
+Canonical details live in [FINDINGS.md](./FINDINGS.md) and [findings.json](./findings.json). All 18 findings (**LF-001** through **LF-018**) are `RESOLVED`.
 
-## Active (Phase 1)
-1. **LF-003 + LF-011** (P0/P1): Replace per-subscriber `pollRun` goroutines with a shared `runSubscription` hub + batched `RunRevisions` poller; gate `RunStreamView`/`RunState` on `hasSubscribers(id)`.
-2. **LF-001** (P1): Replace global `Engine.stateMu` with per-run `keyedLocks` (`lockRunState`), releasing before SSE publishing.
-3. **LF-010** (P0): Replace full `e.repo.Tasks()` scan in `observationContext` with indexed `TasksRepo.TaskByRunID`.
+## Completed (Phase 1)
+1. **LF-003 + LF-011** (P0/P1, `RESOLVED`): Replaced per-subscriber `pollRun` goroutines with a shared `runSubscription` hub + batched `RunRevisions` poller; gated `RunStreamView`/`RunState` on `hasSubscribers(id)`.
+2. **LF-001** (P1, `RESOLVED`): Replaced global `Engine.stateMu` with per-run `keyedLocks` (`lockRunState`), releasing before SSE publishing.
+3. **LF-010** (P0, `RESOLVED`): Replaced full `e.repo.Tasks()` scan in `observationContext` with indexed `TasksRepo.TaskByRunID`.
 
-## Next Up (Phase 2)
-4. **LF-005** (P1): Bound `TerminalWorkspaceCleanupRuns` with `workspace_cleaned_at IS NULL` / admission filters and keyset/limit batching; avoid duplicate calls in `sandboxSweep`.
-5. **LF-002** (P1): Reduce `PutRun`/`persistRun` DB write amplification (dirty-node tracking, batch inserts, skip unchanged snapshot/node rewrites).
-6. **LF-004** (P1): Share serialized SSE payload snapshots per run revision across subscribers; optimize `clipRunText` (avoid unconditional `[]rune` allocation).
-7. **LF-009** (P1) & **LF-012** (P2): Narrow `runEnvMu` scope off I/O; drop synchronous `ReadRunStatus` in `observe`.
+## Completed (Phase 2)
+4. **LF-005** (P1, `RESOLVED`): Bounded `TerminalWorkspaceCleanupRuns` with `workspace_cleaned_at IS NULL` / admission filters and keyset/limit batching; removed duplicate calls in `sandboxSweep`.
+5. **LF-002** (P1, `RESOLVED`): Reduced `PutRun`/`persistRun` DB write amplification (dirty-node tracking, batch inserts, skipped unchanged snapshot/node rewrites).
+6. **LF-004** (P1, `RESOLVED`): Shared serialized SSE payload snapshots per run revision across subscribers; optimized `clipRunText` (zero-alloc ASCII fast path).
 
-## Planned (Phase 3+)
-8. **LF-008** (P1): Support `Last-Event-ID` replay and durable event delivery across SSE disconnects.
-9. **LF-006** (P2) & **LF-007** (P2): Extract sandbox lifecycle interface from `Engine`; separate pure node outcome transition logic from persistence/side-effects.
+## Completed (Phase 3)
+7. **LF-009** (P1, `RESOLVED`) & **LF-012** (P2, `RESOLVED`): Narrowed `runEnvMu` scope off I/O via per-run `lockRunEnv`; dropped synchronous `ReadRunStatus` in `observe`.
+8. **LF-013** (P0, `RESOLVED`): Replaced full-history `Runs()` N+1 scan in `ResumeInterruptedRuns` with `RecoverableRuns`.
+9. **LF-008** (P1, `RESOLVED`): Added `Last-Event-ID` / `?eventsAfter` replay and durable coalesced event delivery across SSE disconnects.
+10. **LF-007** (P2, `RESOLVED`): Separated pure deterministic node outcome transition logic (`decideNodeFailure`) from persistence/side-effects with table & fuzz tests.
+
+## Completed (Phase 4)
+11. **LF-014** (P1, `RESOLVED`): Eliminated all remaining non-test `.Runs()` callers and workflow-bound `.Issues()` scans in HTTP handlers.
+12. **LF-015** (P1, `RESOLVED`): Replaced flat `obsPending` slice with per-run map, run-scoped flushes (`flushRunObservations`), and bounded parallel `flushAllObservations`.
+13. **LF-006** (P2, `RESOLVED`): Extracted `RunEnvironmentLifecycle` boundary from `Engine` and removed global `runEnvMu` from `acquireConversationEnvironment`.
+
+## Completed (Phase 5)
+14. **LF-016** (P1, `RESOLVED`): Replaced single-issue/single-run `Tasks()` scans in `settleDeletedRunTasks`, `IssueHasTaskForWorkflow`, `RequirementSnapshot`, and `settleIssueTasks` with indexed `TasksByIssueID` & `TasksByRunID`.
+15. **LF-017** (P1, `RESOLVED`): Replaced full-payload `Tasks()`/`Issues()` hydration in `syncTasks()` & `syncIssuesToLatestTask` with column-projected `TaskSyncViews` & `IssueSyncViewsByIDs`.
+16. **LF-018** (P1, `RESOLVED`): Replaced remaining HTTP & project-scoped schedule `Issues()` scans with indexed `IssueProjectIDs`, `IssueReferenceViews`, `IssuesByProject`, `IssueIDsByClarificationStatus`, `HasOpenIssueUsingWorkflow`, and `ListIssues`.

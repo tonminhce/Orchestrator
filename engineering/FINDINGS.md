@@ -1,79 +1,94 @@
 # Canonical Finding Registry
 
-Audited commit: `ae9f225fb6bd1a1e60010cb2507c75c0165e1f81` (machine-readable index: [findings.json](file:///c:/Users/tonminh123/Documents/GitHub/Orchestrator/engineering/findings.json)).
+Audited commit: `ae9f225fb6bd1a1e60010cb2507c75c0165e1f81` (machine-readable index: [findings.json](./findings.json)).
 
 ## LF-001 — Global `Engine.stateMu` Contention
 - **Priority / Severity**: P1 / High | **Status**: `RESOLVED` (Phase 1) | **Classification**: Confirmed implementation limitation
-- **Locations**: [engine.go](file:///c:/Users/tonminh123/Documents/GitHub/Orchestrator/internal/engine/engine.go#L25), [run_state.go](file:///c:/Users/tonminh123/Documents/GitHub/Orchestrator/internal/engine/run_state.go#L41), [run_ops.go](file:///c:/Users/tonminh123/Documents/GitHub/Orchestrator/internal/engine/run_ops.go), [node_execute.go](file:///c:/Users/tonminh123/Documents/GitHub/Orchestrator/internal/engine/node_execute.go#L257), [node_outcome.go](file:///c:/Users/tonminh123/Documents/GitHub/Orchestrator/internal/engine/node_outcome.go#L390), [run_events.go](file:///c:/Users/tonminh123/Documents/GitHub/Orchestrator/internal/engine/run_events.go#L299), [workspace_cleanup.go](file:///c:/Users/tonminh123/Documents/GitHub/Orchestrator/internal/engine/workspace_cleanup.go#L668)
+- **Locations**: [engine.go](../internal/engine/engine.go#L25), [run_state.go](../internal/engine/run_state.go#L41), [run_ops.go](../internal/engine/run_ops.go), [node_execute.go](../internal/engine/node_execute.go#L257), [node_outcome.go](../internal/engine/node_outcome.go#L390), [run_events.go](../internal/engine/run_events.go#L299), [workspace_cleanup.go](../internal/engine/workspace_cleanup.go#L668)
 - **Root Cause**: A single process-wide `sync.Mutex` (`stateMu`) is held across DB reads (`RunProgress`/`RunState`), JSON decode/encode, DB writes (`PutRun`), `RunStreamView`, and container teardown (`discardIdleRunContainer`).
 - **Expected**: Unrelated workflow runs synchronize independently via per-run keyed locks (`keyedLocks`), and SSE post-write publishing occurs after releasing the lock.
 
 ## LF-002 — Database Write Amplification in `RunsRepo.persistRun`
 - **Priority / Severity**: P1 / High | **Status**: `RESOLVED` (Phase 2, commit `15ec2c83`) | **Classification**: Confirmed implementation limitation
-- **Locations**: [runs.go](file:///c:/Users/tonminh123/Documents/GitHub/Orchestrator/internal/repo/runs.go#L1103-L1312)
+- **Locations**: [runs.go](../internal/repo/runs.go#L1103-L1312)
 - **Root Cause**: Every `PutRun` re-upserts all `run_nodes`, re-serializes `snapshot` and header columns, queries `MAX(seq)` on 3 tables, upserts telemetry/logs row-by-row, and plucks all `run_artifacts` IDs.
 
 ## LF-003 — Per-Subscriber SSE Polling & Redundant Refetches
 - **Priority / Severity**: P0 / High | **Status**: `RESOLVED` (Phase 1) | **Classification**: Confirmed implementation limitation
-- **Locations**: [run_state.go](file:///c:/Users/tonminh123/Documents/GitHub/Orchestrator/internal/engine/run_state.go#L93-L212), [stream.go](file:///c:/Users/tonminh123/Documents/GitHub/Orchestrator/internal/httpapi/stream.go#L43-L98), [runs.go](file:///c:/Users/tonminh123/Documents/GitHub/Orchestrator/internal/repo/runs.go#L506-L525)
+- **Locations**: [run_state.go](../internal/engine/run_state.go#L93-L212), [stream.go](../internal/httpapi/stream.go#L43-L98), [runs.go](../internal/repo/runs.go#L506-L525)
 - **Root Cause**: Each `Subscribe(runID)` spawns its own 500ms `pollRun` goroutine calling `RunRevision(runID)`. Multiple subscribers to the same run duplicate DB polls and trigger $N$ redundant `RunStreamView` calls and $N^2$ broadcasts on change; `pollRun` never updates its local `revision` on `publishRun`, causing another `RunStreamView` on the next tick after local writes. `RunsRepo.RunRevisions` already exists unused by `Subscribe`.
 
 ## LF-004 — SSE Streaming Serialization & Allocation Overhead
 - **Priority / Severity**: P1 / Medium | **Status**: `RESOLVED` (Phase 2) | **Classification**: Confirmed implementation limitation
-- **Locations**: [stream.go](file:///c:/Users/tonminh123/Documents/GitHub/Orchestrator/internal/httpapi/stream.go#L43-L98), [runs.go](file:///c:/Users/tonminh123/Documents/GitHub/Orchestrator/internal/httpapi/runs.go#L602-L739)
+- **Locations**: [stream.go](../internal/httpapi/stream.go#L43-L98), [runs.go](../internal/httpapi/runs.go#L602-L739)
 - **Root Cause**: Each SSE subscriber independently runs `publicLiveRun`, `slimTelemetryEvent`, `slimLogRecord`, and `json.Marshal` per frame, plus `[]rune` conversions in `clipRunText`.
 
 ## LF-005 — Unbounded Full-History Scan in `TerminalWorkspaceCleanupRuns`
 - **Priority / Severity**: P1 / High | **Status**: `RESOLVED` (Phase 2, commit `b8ab0bb3`) | **Classification**: Confirmed implementation limitation
-- **Locations**: [workspace_cleanup.go](file:///c:/Users/tonminh123/Documents/GitHub/Orchestrator/internal/engine/workspace_cleanup.go#L103-L174), [runs.go](file:///c:/Users/tonminh123/Documents/GitHub/Orchestrator/internal/repo/runs.go#L612-L623)
+- **Locations**: [workspace_cleanup.go](../internal/engine/workspace_cleanup.go#L103-L174), [runs.go](../internal/repo/runs.go#L612-L623)
 - **Root Cause**: `TerminalWorkspaceCleanupRuns` queries `WHERE status IN ('succeeded', 'cancelled')` with no `workspace_cleaned_at IS NULL` or admission filter and no `LIMIT`, and is called twice every 20s in `sandboxSweep`.
 
 ## LF-006 — Orchestration / Sandbox Lifecycle Coupling
 - **Priority / Severity**: P2 / Medium | **Status**: `RESOLVED` (Phase 4C) | **Classification**: Architectural improvement opportunity
-- **Locations**: [engine.go](file:///c:/Users/tonminh123/Documents/GitHub/Orchestrator/internal/engine/engine.go), [run_environment.go](file:///c:/Users/tonminh123/Documents/GitHub/Orchestrator/internal/engine/run_environment.go), [workspace_preparation.go](file:///c:/Users/tonminh123/Documents/GitHub/Orchestrator/internal/engine/workspace_preparation.go), [integrate.go](file:///c:/Users/tonminh123/Documents/GitHub/Orchestrator/internal/engine/integrate.go), [workspace_cleanup.go](file:///c:/Users/tonminh123/Documents/GitHub/Orchestrator/internal/engine/workspace_cleanup.go)
+- **Locations**: [engine.go](../internal/engine/engine.go), [run_environment.go](../internal/engine/run_environment.go), [workspace_preparation.go](../internal/engine/workspace_preparation.go), [integrate.go](../internal/engine/integrate.go), [workspace_cleanup.go](../internal/engine/workspace_cleanup.go)
 - **Resolution**: Defined explicit `RunEnvironmentLifecycle` boundary and cohesive environment registry helpers (`getRunEnvironment`, `putRunEnvironment`, `hasRunEnvironment`, `takeRunEnvironment`, `activeRunEnvironmentIDs`) in `run_environment.go`. Replaced scattered raw `runEnvMu` map accesses across `workspace_preparation.go`, `integrate.go`, and `workspace_cleanup.go`, and switched `acquireConversationEnvironment` from holding global `runEnvMu` to per-run `lockRunEnv(run.ID)` during credential resolution and sandbox acquisition.
 
 ## LF-007 — Node Outcome & State Machine Coupling
 - **Priority / Severity**: P2 / Medium | **Status**: `RESOLVED` (Phase 3B) | **Classification**: Architectural improvement opportunity
-- **Locations**: [node_outcome.go](file:///c:/Users/tonminh123/Documents/GitHub/Orchestrator/internal/engine/node_outcome.go)
+- **Locations**: [node_outcome.go](../internal/engine/node_outcome.go)
 
 ## LF-008 — Durable Event Delivery & SSE Replay
 - **Priority / Severity**: P1 / High | **Status**: `RESOLVED` (Phase 3B) | **Classification**: Confirmed implementation limitation
-- **Locations**: [stream.go](file:///c:/Users/tonminh123/Documents/GitHub/Orchestrator/internal/httpapi/stream.go#L43-L98), [run_state.go](file:///c:/Users/tonminh123/Documents/GitHub/Orchestrator/internal/engine/run_state.go#L93-L212)
+- **Locations**: [stream.go](../internal/httpapi/stream.go#L43-L98), [run_state.go](../internal/engine/run_state.go#L93-L212)
 - **Root Cause**: `streamRun` writes `id: <Revision>` but ignores `Last-Event-ID`; channel size 1 drops intermediate state transitions (e.g., approval waiting -> finished) on slow clients or burst updates.
 
 ## LF-009 — Global `Engine.runEnvMu` Contention During Container/Credential Setup
 - **Priority / Severity**: P1 / Medium | **Status**: `RESOLVED` (Phase 3A) | **Classification**: Confirmed implementation limitation
-- **Locations**: [run_environment.go](file:///c:/Users/tonminh123/Documents/GitHub/Orchestrator/internal/engine/run_environment.go#L175-L225)
+- **Locations**: [run_environment.go](../internal/engine/run_environment.go#L175-L225)
 - **Root Cause**: `runEnvMu` is held while querying user/Git/MCP credentials, acquiring Docker containers (`AcquireRunIn`), updating DB workspace bindings, and reclaiming orphaned workloads.
 
 ## LF-010 — Full `tasks` Table Scan in `Engine.observationContext`
 - **Priority / Severity**: P0 / High | **Status**: `RESOLVED` (Phase 1) | **Classification**: Confirmed implementation limitation
-- **Locations**: [run_events.go](file:///c:/Users/tonminh123/Documents/GitHub/Orchestrator/internal/engine/run_events.go#L237-L247), [tasks.go](file:///c:/Users/tonminh123/Documents/GitHub/Orchestrator/internal/repo/tasks.go#L16-L20)
+- **Locations**: [run_events.go](../internal/engine/run_events.go#L237-L247), [tasks.go](../internal/repo/tasks.go#L16-L20)
 - **Root Cause**: On every telemetry observation (while holding `stateMu`!), `observationContext` calls `e.repo.Tasks()` which selects, JSON-unmarshals, and sorts every row in `tasks`, even though `tasks` has `idx_tasks_run` on `run_id`.
 
 ## LF-011 — Unconditional `RunStreamView` / `RunState` Hydration with Zero Subscribers
 - **Priority / Severity**: P1 / Medium | **Status**: `RESOLVED` (Phase 1) | **Classification**: Confirmed implementation limitation
-- **Locations**: [run_state.go](file:///c:/Users/tonminh123/Documents/GitHub/Orchestrator/internal/engine/run_state.go#L55,L82-L84,L187-L193)
+- **Locations**: [run_state.go](../internal/engine/run_state.go#L55,L82-L84,L187-L193)
 - **Root Cause**: `updateRunAfterCheck` and `publish` query `RunStreamView` / `RunState` (7-8 DB queries) even when `e.subs[id]` has zero subscribers.
 
 ## LF-012 — Synchronous `ReadRunStatus` on Every `Engine.observe`
 - **Priority / Severity**: P2 / Low | **Status**: `RESOLVED` (Phase 3B) | **Classification**: Confirmed implementation limitation
-- **Locations**: [run_events.go](file:///c:/Users/tonminh123/Documents/GitHub/Orchestrator/internal/engine/run_events.go#L22-L27), [engine_observe.go](file:///c:/Users/tonminh123/Documents/GitHub/Orchestrator/internal/engine/engine_observe.go#L108-L111)
+- **Locations**: [run_events.go](../internal/engine/run_events.go#L22-L27), [engine_observe.go](../internal/engine/engine_observe.go#L108-L111)
 - **Root Cause**: `observe` performs a synchronous DB query `ReadRunStatus` before enqueueing into `obsPending`, even though `applyObservation` already checks `domain.TerminalRunStatus(r.Status)` when flushing.
 
 ## LF-013 — Full-History N+1 `Runs()` Scan in `ResumeInterruptedRuns`
 - **Priority / Severity**: P0 / High | **Status**: `RESOLVED` (Phase 3B) | **Classification**: Measured performance bottleneck
-- **Locations**: [run_recovery.go](file:///c:/Users/tonminh123/Documents/GitHub/Orchestrator/internal/engine/run_recovery.go#L125), [runs.go](file:///c:/Users/tonminh123/Documents/GitHub/Orchestrator/internal/repo/runs.go#L123-L164)
+- **Locations**: [run_recovery.go](../internal/engine/run_recovery.go#L125), [runs.go](../internal/repo/runs.go#L123-L164)
 - **Root Cause**: `StartClaimLoop` ticks every 2s and called `e.repo.Runs()`, which loaded every historical run plus N+1 `run_nodes` and `run_artifacts` rows (`602` queries for 300 runs). Fixed via `RunsRepo.RecoverableRuns()` filtering to `status IN ('running','waiting')` and batch-loading `run_nodes`.
 
 ## LF-014 — Full-History `Runs()` Calls in HTTP Handlers
 - **Priority / Severity**: P1 / Medium | **Status**: `RESOLVED` (Phase 4A) | **Classification**: Confirmed implementation limitation
-- **Locations**: [runs.go](file:///c:/Users/tonminh123/Documents/GitHub/Orchestrator/internal/repo/runs.go), [issues.go](file:///c:/Users/tonminh123/Documents/GitHub/Orchestrator/internal/repo/issues.go), [assistant_approval.go](file:///c:/Users/tonminh123/Documents/GitHub/Orchestrator/internal/httpapi/assistant_approval.go), [catalog.go](file:///c:/Users/tonminh123/Documents/GitHub/Orchestrator/internal/httpapi/catalog.go), [schedule.go](file:///c:/Users/tonminh123/Documents/GitHub/Orchestrator/internal/httpapi/schedule.go)
+- **Locations**: [runs.go](../internal/repo/runs.go), [issues.go](../internal/repo/issues.go), [assistant_approval.go](../internal/httpapi/assistant_approval.go), [catalog.go](../internal/httpapi/catalog.go), [schedule.go](../internal/httpapi/schedule.go)
 - **Root Cause**: The final 4 non-test `repo.Runs()` call sites in `assistant_approval.go`, `catalog.go`, and `schedule.go` executed full N+1 `Runs()` scans (loading snapshots, `run_nodes`, and `run_artifacts`), and workflow delete checks also scanned all `Issues()`. Replaced with `RunsRepo.ActiveWorkflowRunCount`, `RunsRepo.ActiveWorkflowRunIDsForRepository`, and `IssuesRepo.OpenIssueIDsByWorkflow`. Zero non-test `.Runs()` callers remain in `internal/`.
 
 ## LF-015 — Flat Observation Queue (`O(R^2)` Scan) & Global Flush Head-of-Line Blocking
 - **Priority / Severity**: P1 / Medium | **Status**: `RESOLVED` (Phase 4B) | **Classification**: Confirmed implementation limitation
-- **Locations**: [engine.go](file:///c:/Users/tonminh123/Documents/GitHub/Orchestrator/internal/engine/engine.go), [engine_observe.go](file:///c:/Users/tonminh123/Documents/GitHub/Orchestrator/internal/engine/engine_observe.go), [run_state.go](file:///c:/Users/tonminh123/Documents/GitHub/Orchestrator/internal/engine/run_state.go), [node_execute.go](file:///c:/Users/tonminh123/Documents/GitHub/Orchestrator/internal/engine/node_execute.go), [run_events.go](file:///c:/Users/tonminh123/Documents/GitHub/Orchestrator/internal/engine/run_events.go), [runner_dispatch.go](file:///c:/Users/tonminh123/Documents/GitHub/Orchestrator/internal/engine/runner_dispatch.go)
+- **Locations**: [engine.go](../internal/engine/engine.go), [engine_observe.go](../internal/engine/engine_observe.go), [run_state.go](../internal/engine/run_state.go), [node_execute.go](../internal/engine/node_execute.go), [run_events.go](../internal/engine/run_events.go), [runner_dispatch.go](../internal/engine/runner_dispatch.go)
 - **Root Cause**: `Engine.obsPending` used a single flat `[]pendingObservation` slice scanned linearly per `takePendingObservations(runID)` call (`O(R^2)` across `R` active runs) while single-run callers (`node_execute.go`, `IngestWorkerEnvelope`, `awaitRunnerTask`) called global `flushAllObservations()` sequentially across all runs. Replaced with per-run `map[string][]pendingObservation`, run-scoped `flushRunObservations(runID)`, and bounded 4-worker parallel `flushAllObservations()`.
+
+## LF-016 — Full-Table `Tasks()` Scans for Single-Issue and Single-Run Lookups
+- **Priority / Severity**: P1 / Medium | **Status**: `RESOLVED` (Phase 5A, commit `b573d995`) | **Classification**: Confirmed implementation limitation
+- **Locations**: [tasks.go](../internal/repo/tasks.go), [issues.go](../internal/repo/issues.go), [requirement.go](../internal/repo/requirement.go), [workspace_cleanup.go](../internal/engine/workspace_cleanup.go), [tasks.go](../internal/httpapi/tasks.go)
+- **Root Cause**: `settleDeletedRunTasks`, `IssueHasTaskForWorkflow`, `RequirementSnapshot`, and `settleIssueTasks` called full-table `Tasks()` (decoding every historical task JSON payload) only to filter by a single `issue_id` or `run_id`, despite existing `idx_tasks_issue` and `idx_tasks_run` indexes. Replaced with `TasksRepo.TasksByIssueID` and `TasksRepo.TasksByRunID`.
+
+## LF-017 — Full `Tasks()` and `Issues()` Payload Hydration in Periodic `syncTasks()`
+- **Priority / Severity**: P1 / Medium | **Status**: `RESOLVED` (Phase 5B, commit `021c52ba`) | **Classification**: Confirmed implementation limitation
+- **Locations**: [tasks.go](../internal/repo/tasks.go), [issues.go](../internal/repo/issues.go), [tasks.go](../internal/httpapi/tasks.go)
+- **Root Cause**: `syncTasks()` (triggered every 2s by Issues/Tasks list endpoints) called `h.repo.Tasks()` and `h.repo.Issues()`, unmarshaling full `Task` and `Issue` JSON payloads (including descriptions, clarification histories, and audit operations) even when zero statuses changed. Replaced with column-projected `TasksRepo.TaskSyncViews()` and `IssuesRepo.IssueSyncViewsByIDs()`, reloading full `Task` via `Task(id)` only for rows requiring `UpdateTaskStatus` so payload fields stay intact.
+
+## LF-018 — Remaining Unfiltered `Issues()` Scans in HTTP Handlers and Project-Scoped Schedules
+- **Priority / Severity**: P1 / Medium | **Status**: `RESOLVED` (Phase 5C, commit `1b260541`) | **Classification**: Confirmed implementation limitation
+- **Locations**: [issues.go](../internal/repo/issues.go), [runs.go](../internal/httpapi/runs.go), [tasks.go](../internal/httpapi/tasks.go), [assistant_workbench.go](../internal/httpapi/assistant_workbench.go), [bot_clarify.go](../internal/httpapi/bot_clarify.go), [clarify_jobs.go](../internal/httpapi/clarify_jobs.go), [catalog.go](../internal/httpapi/catalog.go), [issues.go](../internal/httpapi/issues.go), [service.go](../internal/schedule/service.go)
+- **Root Cause**: HTTP handlers (`runs`, `tasks`, `workbenchReferences`, `bot_clarify`, `recoverClarifyJobs`, `workflowArchiveBlocker`, `issues`) and `schedule.Service.matchingIssues` called unfiltered `Issues()`, decoding all issues across all projects. Replaced with `IssueProjectIDs`, `IssueReferenceViews`, `IssuesByProject`, `IssueIDsByClarificationStatus`, `HasOpenIssueUsingWorkflow` (using `instr(CAST(payload AS TEXT), ...)` / `INSTR(CAST(payload AS CHAR), ...)` for `sopBindings`), and `ListIssues(IssueListFilter)` SQL pushdown. Zero `.Issues()` callers remain in `internal/httpapi/`.
 

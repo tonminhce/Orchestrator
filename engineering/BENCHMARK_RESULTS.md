@@ -106,4 +106,23 @@ Scenario: 100 active runs and 500 concurrent SSE subscribers (5 subscribers/run)
 | `BenchmarkCapacityObservationPipeline100Runs-20` | `65,982,449 ns/op` | `16,261,973 B/op`, `171,864 allocs/op` (100 runs x 5 observations flushed via `flushAllObservations`) |
 | `BenchmarkCapacitySharedSSEHub500Subscribers-20` | `51,544 ns/op` | `20 B/op`, `0 allocs/op` (100 runs x 500 subscriber channel fan-out) |
 
+---
+
+## Phase 5: LF-016, LF-017, LF-018
+
+Environment for Phase 5 benchmarks: macOS (`darwin/arm64`, `Apple M4`, Go `1.26.11`) with SQLite (`repo.OpenTest()`).
+
+### 1. Column-Projected `syncTasks()` & `syncIssuesToLatestTask()` (`LF-017`)
+Scenario: 300 issues (each with ~16KB description, clarification history, and audit operation payload) and 600 settled tasks across 600 runs.
+
+| Measurement | Observed Value | Notes |
+| --- | --- | --- |
+| `BenchmarkSyncTasks300Issues600Tasks-10` | `18,589,269 ns/op` | `2,414,386 B/op`, `29,735 allocs/op` |
+| Steady-state full-payload `SELECT`s (`tasks`/`issues`) | `0` | Verified via GORM query callback (`TaskSyncViews` + `IssueSyncViewsByIDs`) |
+| Steady-state `issues` `UPDATE`s | `0` | Unchanged issues skipped without `PatchIssue` |
+
+### 2. Indexed Task & Issue Query Pushdown (`LF-016`, `LF-018`)
+- `TestPhase5LF016TasksByIssueAndRunID` & `TestPhase5LF016SettleDeletedRunTasksUsesIndexedLookup`: `0` unfiltered `tasks` table scans across 300 seeded tasks.
+- `TestPhase5LF018RestrictedRunsAndTasksUseIssueProjectIDs`, `TestPhase5LF018WorkbenchIssueReferences`, & `TestPhase5LF018ListIssuesSQLPushdownAndVisibility`: `0` unfiltered `issues` scans and `0` full-payload reads on restricted runs/tasks/references paths.
+
 

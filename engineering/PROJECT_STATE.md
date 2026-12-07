@@ -8,13 +8,15 @@
   - Phase 2 (`b8ab0bb3`, `15ec2c83`, `7be78256`): **LF-005** (bounded cleanup/preview queries), **LF-002** (`PutRun` minimal diff/dirty nodes/batched telemetry+logs), **LF-004** (shared `liveRunCache`, `sync.Pool` framing, `clipRunText` fast path)
   - Phase 3A (`7068a9f9`): **LF-009** (per-run `lockRunEnv` in `acquireRunEnvironment`)
   - Phase 3B (`9e183027`, `961b1941`, `cd95ea13`, `f06a66ed`): **LF-013** (`RecoverableRuns`), **LF-012** (0 DB reads in `observe`), **LF-008** (`Last-Event-ID`/`?eventsAfter` SSE replay), **LF-007** (`decideNodeFailure` state machine + `FuzzDecideNodeFailure`)
-  - Phase 4 (`9ba9d43d`, `ada83dd4`, `1b439717`, + 4D): **LF-014** (HTTP `ActiveWorkflowRunCount`/`ActiveWorkflowRunIDsForRepository`/`OpenIssueIDsByWorkflow`), **LF-015** (per-run `obsPending` map & `flushRunObservations`), **LF-006** (`RunEnvironmentLifecycle` + conversation `lockRunEnv`), Direction 7.8 capacity benchmarks (`capacity_benchmark_test.go`)
-- **Finding Registry**: All 15 findings (**LF-001** through **LF-015**) marked `RESOLVED`.
+  - Phase 4 (`9ba9d43d`, `ada83dd4`, `1b439717`, `8287e762`): **LF-014** (HTTP `ActiveWorkflowRunCount`/`ActiveWorkflowRunIDsForRepository`/`OpenIssueIDsByWorkflow`), **LF-015** (per-run `obsPending` map & `flushRunObservations`), **LF-006** (`RunEnvironmentLifecycle` + conversation `lockRunEnv`), Direction 7.8 capacity benchmarks (`capacity_benchmark_test.go`)
+  - Phase 5 (`b573d995`, `021c52ba`, `1b260541`, + 5D): **LF-016** (`TasksByIssueID`/`TasksByRunID`), **LF-017** (`TaskSyncViews`/`IssueSyncViewsByIDs` in `syncTasks`), **LF-018** (`ListIssues`/`IssuesByProject`/`IssueProjectIDs`/`IssueReferenceViews`/`IssueIDsByClarificationStatus`/`HasOpenIssueUsingWorkflow` — zero `.Issues()` callers in `internal/httpapi/`), normalized `engineering/` links & docs sync
+- **Finding Registry**: All 18 findings (**LF-001** through **LF-018**) marked `RESOLVED`.
 - **Test & Benchmark Environment**:
-  - Containerized Go toolchain: `loopforge-test:go1.26.11` (`golang:1.26.11-bookworm` + `bubblewrap`, `--privileged`) with cache volumes `loopforge-gomod`, `loopforge-gobuild`.
+  - Primary macOS environment (`darwin/arm64`, Apple M4): native Go `1.26.11` (`GOCACHE=/tmp/agentflow-gocache`), Node `v24.18.0` for `web/native-chat` bundle.
+  - Prior Phase 1–4 containerized environment: `loopforge-test:go1.26.11` (`golang:1.26.11-bookworm` + `bubblewrap`, `--privileged`) with cache volumes `loopforge-gomod`, `loopforge-gobuild`.
   - Frontend bundle `web/native-chat` built locally (gitignored) for `internal/httpapi` embedding.
 - **Known Environment Constraints**:
-  - 3 `public_catalog_test.go` tests fail only on Windows CRLF checkout of `migrations/seed/001_public_catalog.sql`.
+  - `TestPublicCatalog`, `TestPublicCodeSOPs`, and `TestPublicMRGate` pass on LF checkout (macOS/Linux; fail only on Windows CRLF checkout of `migrations/seed/001_public_catalog.sql`).
   - `TestEnsureRunBrowserRestoresReclaimedWorkspaceWithStaleRun` requires a Chromium binary.
-  - Under parallel `-race` load (`547.573s`), `TestDownstreamPromptRendersArtifactBody/inline` hit its `20s` subtest deadline (`20.53s`), passing standalone `-race` in `18.76s` (`28.154s` total).
+  - Under heavy parallel `-race` load (`547.573s`), `TestDownstreamPromptRendersArtifactBody/inline` previously hit its `20s` subtest deadline (`20.53s`), passing standalone `-race` in `18.76s` (`28.154s` total).
 - **Next Horizon**: Items in `NEXT_ACTION.md` involve infrastructure changes (multi-instance Redis/NATS SSE pub-sub, out-of-process sandbox daemon, or dedicated MySQL load harness) and require explicit user approval before implementation.

@@ -1,17 +1,28 @@
 # Engineering Roadmap
 
-- **M0 (In Progress)**: Repository discovery, baseline capture, persistent engineering workspace (`engineering/`).
-- **Phase 1 (M1 + LF-001 + LF-010 + LF-011)**:
-  - Shared SSE subscription hub (`pollSubscriptions` + `RunRevisions`), zero-subscriber skip (`hasSubscribers`)
-  - Per-run state locking (`stateLocks` via `keyedLocks`)
-  - Indexed `TasksRepo.TaskByRunID` in `observationContext`
-- **Phase 2 (M2 + M3 + M5)**:
+- **M0 (Completed)**: Repository discovery, baseline capture, persistent engineering workspace (`engineering/`).
+- **Phase 1 (Completed — `3a5ad4b6`)**:
+  - LF-003 + LF-011: Shared SSE subscription hub (`pollSubscriptions` + `RunRevisions`), zero-subscriber skip (`hasSubscribers`)
+  - LF-001: Per-run state locking (`stateLocks` via `keyedLocks`)
+  - LF-010: Indexed `TasksRepo.TaskByRunID` in `observationContext`
+- **Phase 2 (Completed — `b8ab0bb3`, `15ec2c83`, `7be78256`)**:
   - LF-005: Bounded/indexed terminal workspace cleanup & preview recovery
   - LF-002: Dirty-node & minimal-diff persistence in `RunsRepo.persistRun`
   - LF-004: Shared encoded SSE snapshots & reduced allocations in `httpapi/stream.go`
-  - LF-009 & LF-012: Narrow `runEnvMu` I/O scope, remove redundant `observe` DB read
-- **Phase 3 (M6 + M7 + M8)**:
-  - LF-008: `Last-Event-ID` & durable event replay
-  - LF-006 & LF-007: Execution environment boundary & pure node outcome state machine
-- **Phase 4+ (M9–M14)**:
-  - Worker pools, backpressure, distributed scheduling, warm sandbox pools, 1k–10k synthetic concurrency validation, additional discoveries.
+- **Phase 3 (Completed — `7068a9f9`, `9e183027`, `961b1941`, `cd95ea13`, `f06a66ed`)**:
+  - LF-009: Per-run `lockRunEnv` decoupling I/O from `runEnvMu`
+  - LF-013 & LF-012: Indexed `RecoverableRuns` & zero-DB-read `observe`
+  - LF-008: `Last-Event-ID` / `?eventsAfter` durable SSE replay
+  - LF-007: Pure deterministic `decideNodeFailure` state machine + fuzz testing
+- **Phase 4 (Completed — `9ba9d43d`, `ada83dd4`, `1b439717`, `8287e762`)**:
+  - LF-014: Eliminated remaining HTTP/schedule `Runs()` scans
+  - LF-015: Per-run `obsPending` map & bounded parallel `flushAllObservations`
+  - LF-006: `RunEnvironmentLifecycle` boundary & conversation `lockRunEnv`
+  - Direction 7.8 synthetic capacity benchmarks (`capacity_benchmark_test.go`)
+- **Phase 5 (Completed — `b573d995`, `021c52ba`, `1b260541` + 5D)**:
+  - LF-016: Indexed `TasksByIssueID` & `TasksByRunID` replacing single-issue/run `Tasks()` scans
+  - LF-017: Column-projected `TaskSyncViews` & `IssueSyncViewsByIDs` in `syncTasks()`
+  - LF-018: Indexed `IssuesRepo` projections & `ListIssues` SQL pushdown across HTTP & schedule callers
+  - Normalized portable relative links and synchronized `engineering/` records
+- **Next Horizon (Requires Explicit Infrastructure Approval)**:
+  - Cross-instance Redis/NATS SSE pub-sub, MySQL multi-worker load harness (`AGENTFLOW_TEST_MYSQL_DSN`), and out-of-process sandbox daemon extraction.
