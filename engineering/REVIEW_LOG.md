@@ -35,3 +35,11 @@
   - `persistRun` preserves `tx.Statement.Dest.(map[string]any)` on `run_nodes` so GORM test hooks and MySQL error wrapping remain intact; exporting `Logs`/`Telemetry`/`Events` in `cur` fixed silent zero-scan behavior in GORM.
   - `writeRunStreamFrame` writes pooled `bytes.Buffer` synchronously before returning it to `sseFrameBufPool`, preserves exact `json.Marshal` HTML escaping and `[]` non-null empty arrays, and keeps `liveRunCache` bounded at 512 entries.
 
+## Review 3 — Phase 3A (LF-009)
+- **Date**: 2026-12-07
+- **Verdict**: `APPROVED`
+- **Scope Inspected**: [parallel_exec.go](file:///c:/Users/tonminh123/Documents/GitHub/Orchestrator/internal/engine/parallel_exec.go) (`lockRunEnv`), [run_environment.go](file:///c:/Users/tonminh123/Documents/GitHub/Orchestrator/internal/engine/run_environment.go) (`acquireRunEnvironment`)
+- **Verification Evidence**: `go vet ./internal/engine` and `go test -race -v -count=1 ./internal/engine -run 'TestRunEnvMuNotHeld|TestAcquireRunEnvironment|TestParallel'` passed (`21.978s`).
+- **Invariants & Findings**: `acquireRunEnvironment` now serializes per `runID` via `lockRunEnv(run.ID)` while acquiring `runEnvMu` strictly for brief in-memory map reads/inserts after credential resolution, sandbox creation, workspace binding, and orphan workload reclamation succeed. `lockRunEnv` is released before the `defer` run-event log so `lockRunState` is never taken under `lockRunEnv`.
+
+

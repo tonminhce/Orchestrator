@@ -123,8 +123,8 @@
       "evidence_classification": "Strong static-analysis finding",
       "files": ["internal/engine/run_environment.go", "internal/engine/workspace_cleanup.go"],
       "symbols": ["runEnvMu", "acquireRunEnvironment", "resolveRunCredentials", "reclaimOrphanedWorkload"],
-      "status": "INVESTIGATED",
-      "milestone": "Phase 2"
+      "status": "RESOLVED",
+      "milestone": "Phase 3A"
     },
     {
       "id": "LF-010",

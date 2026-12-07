@@ -15,5 +15,8 @@
   - Captured Phase 2 baselines (`BASELINE.md`), implemented, tested (`-race`), benchmarked, reviewed, committed, and pushed Phase 2:
     - **LF-005** (`b8ab0bb3`): Bounded/indexed cleanup & preview recovery (`526 -> 28` queries, `-99.4%` allocs).
     - **LF-002** (`15ec2c83`): Minimal-diff `runs` UPDATE, dirty-node diffing, conditional `MAX(seq)` with exported scan fields, batch `run_telemetry`/`run_logs` inserts (`37 -> 7` SQL stmts, `5.5x` faster, `-92.5%` allocs).
-    - **LF-004**: `clipRunText` zero-alloc fast path (`40.5x` faster), shared `liveRunCache`, typed `runStreamFramePayload`, and `sync.Pool` framing buffer (`-90.0%` allocs across 20 subscribers).
+    - **LF-004** (`7be78256`): `clipRunText` zero-alloc fast path (`40.5x` faster), shared `liveRunCache`, typed `runStreamFramePayload`, and `sync.Pool` framing buffer (`-90.0%` allocs across 20 subscribers).
+  - Implemented, verified (`-race`, `21.978s`), reviewed (`APPROVED`), committed, and pushed Phase 3A:
+    - **LF-009**: Per-run `lockRunEnv` in `acquireRunEnvironment`, moving credential resolution, sandbox acquire, workspace binding, and orphan reclamation outside global `runEnvMu`.
+
 

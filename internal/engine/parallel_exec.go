@@ -74,6 +74,10 @@ func (e *Engine) lockPoolBinding(runID string) func() {
 	return e.execLocks.lock("pool\x00" + runID)
 }
 
+func (e *Engine) lockRunEnv(runID string) func() {
+	return e.execLocks.lock("env\x00" + runID)
+}
+
 // nodeExecution is a started node attempt this instance is running. Its
 // cancel stops only that node, so a rework that resets a running sibling
 // does not wait for it to finish on its own.

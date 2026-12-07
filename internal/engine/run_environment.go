@@ -164,7 +164,7 @@ func (e *Engine) acquireRunEnvironment(ctx context.Context, run domain.Run, prof
 		return nil, false, err
 	}
 	// Recording a run event takes lockRunState, which idle reclamation holds while
-	// it takes runEnvMu; write it after runEnvMu is released.
+	// it takes runEnvMu; write it after lockRunEnv and runEnvMu are released.
 	var reclaimed string
 	defer func() {
 		if reclaimed != "" {
@@ -172,14 +172,17 @@ func (e *Engine) acquireRunEnvironment(ctx context.Context, run domain.Run, prof
 			e.observe(run.ID, "", domain.TelemetryEvent{Category: "sandbox", Name: "sandbox.orphans_reclaimed", Phase: "finish", Level: "warn", Message: reclaimed})
 		}
 	}()
-	e.runEnvMu.Lock()
-	defer e.runEnvMu.Unlock()
+	unlockEnv := e.lockRunEnv(run.ID)
+	defer unlockEnv()
 	// Credentials are resolved from the responsible user on every entry. The
 	// sandbox directory stays; only the in-memory handle is refreshed. A retry
 	// otherwise keeps the token captured at the first acquire, including an
 	// empty token from a run that had no responsible user yet.
 	credentials := e.resolveRunCredentials(current)
-	if existing := e.runEnvs[run.ID]; existing != nil {
+	e.runEnvMu.Lock()
+	existing := e.runEnvs[run.ID]
+	e.runEnvMu.Unlock()
+	if existing != nil {
 		existing.setCredentials(credentials)
 		return existing, false, nil
 	}
@@ -200,7 +203,6 @@ func (e *Engine) acquireRunEnvironment(ctx context.Context, run domain.Run, prof
 		sandbox:     sandbox,
 		credentials: credentials,
 	}
-	e.runEnvs[run.ID] = env
 	first, err := e.repo.BindRunWorkspace(run.ID, e.instanceID, run.Generation, e.workspaceHost, e.sandboxes.Root())
 	if errors.Is(err, repo.ErrRunWorkspaceBound) && sharesWorkspace(current) {
 		// The owner may have restored its checkout on this worker. A child
@@ -217,10 +219,12 @@ func (e *Engine) acquireRunEnvironment(ctx context.Context, run domain.Run, prof
 		reclaimed, err = reclaimOrphanedWorkload(ctx, sandbox)
 	}
 	if err != nil {
-		delete(e.runEnvs, run.ID)
 		_ = env.Close(context.Background())
 		return nil, false, err
 	}
+	e.runEnvMu.Lock()
+	e.runEnvs[run.ID] = env
+	e.runEnvMu.Unlock()
 	return env, first, nil
 }
 

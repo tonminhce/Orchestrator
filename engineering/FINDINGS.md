@@ -42,7 +42,7 @@ Audited commit: `ae9f225fb6bd1a1e60010cb2507c75c0165e1f81` (machine-readable ind
 - **Root Cause**: `streamRun` writes `id: <Revision>` but ignores `Last-Event-ID`; channel size 1 drops intermediate state transitions (e.g., approval waiting -> finished) on slow clients or burst updates.
 
 ## LF-009 — Global `Engine.runEnvMu` Contention During Container/Credential Setup
-- **Priority / Severity**: P1 / Medium | **Status**: `INVESTIGATED` | **Classification**: Strong static-analysis finding
+- **Priority / Severity**: P1 / Medium | **Status**: `RESOLVED` (Phase 3A) | **Classification**: Confirmed implementation limitation
 - **Locations**: [run_environment.go](file:///c:/Users/tonminh123/Documents/GitHub/Orchestrator/internal/engine/run_environment.go#L175-L225)
 - **Root Cause**: `runEnvMu` is held while querying user/Git/MCP credentials, acquiring Docker containers (`AcquireRunIn`), updating DB workspace bindings, and reclaiming orphaned workloads.
 
