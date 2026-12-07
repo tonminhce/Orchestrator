@@ -590,7 +590,7 @@ describe("QuickAccessWizard demo project name in English (#1851)", () => {
       await userAction.click(screen.getByRole("button", { name: /下一步|Next/ }));
       await screen.findByText(/项目与仓库|Projects & repositories/, { selector: "h3" });
       // The preselected welcome project shows its English display name.
-      await waitFor(() => expect(screen.getByText("LoopForge demo project")).toBeInTheDocument());
+      await waitFor(() => expect(screen.getByText("Orqestra Demo Project")).toBeInTheDocument());
       // Any leftover raw demo name must be in a data-i18n-skip span (a name
       // shown as typed), never in a DOM-pass-translatable position.
       for (const node of screen.queryAllByText("LoopForge 体验项目")) {

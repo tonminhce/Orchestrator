@@ -8,13 +8,13 @@ test('the version notice waits for the background check only for administrators'
   const app = await loadApp();
   t.after(app.close);
   const meta = app.document.createElement('meta');
-  meta.name = 'loopforge-release-version';
+  meta.name = 'orqestra-release-version';
   meta.content = 'v0.4.3';
   app.document.head.append(meta);
   let checks = 0;
   app.router.get('/api/platform/release', () => ++checks === 1
     ? { checking: true }
-    : { version: 'v0.4.5', url: 'https://github.com/Tencent/LoopForge/releases/tag/v0.4.5' });
+    : { version: 'v0.4.5', url: 'https://github.com/tonminhce/Orchestrator/releases/tag/v0.4.5' });
   app.evaluate(`state.currentUser={id:1,loginName:'member'};renderUserProfilePopover()`);
   assert.equal(checks, 0);
   const notice = () => app.document.querySelector('[data-platform-release]');

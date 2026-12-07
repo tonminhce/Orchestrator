@@ -10,7 +10,7 @@ import { WEB_ROOT, loadApp, settle } from '../lib/load-app.mjs';
 // only; the login page shows them in its own language.
 async function loginPage({ lang = 'zh', status, error, code, search = '' }) {
   const html = (await readFile(path.join(WEB_ROOT, 'login.html'), 'utf8')).replace(/<script[^>]*><\/script>/g, '');
-  const dom = new JSDOM(lang === 'en' ? html.replace('<html', '<html data-lang="en"') : html, { runScripts: 'outside-only', url: 'http://127.0.0.1/login.html' + search });
+  const dom = new JSDOM(html.replace('<html', `<html data-lang="${lang}"`), { runScripts: 'outside-only', url: 'http://127.0.0.1/login.html' + search });
   const { window } = dom;
   window.matchMedia = () => ({ matches: false, addEventListener() {}, removeEventListener() {} });
   const reply = (code, body) => ({ ok: code < 400, status: code, json: async () => body });
@@ -34,21 +34,21 @@ async function submit(window, { register = false } = {}) {
   return document.getElementById('loginError').textContent;
 }
 
-test('a wrong password is reported in the page language', async () => {
+test('a wrong password is reported in English', async () => {
   let window = await loginPage({ status: 401, error: 'Invalid username or password' });
-  assert.equal(await submit(window), '用户名或密码错误');
+  assert.equal(await submit(window), 'Invalid username or password');
   window.close();
   window = await loginPage({ lang: 'en', status: 401, error: 'Invalid username or password' });
   assert.equal(await submit(window), 'Invalid username or password');
   window.close();
 });
 
-test('the rate limit is reported in the page language for sign-in and sign-up', async () => {
+test('the rate limit is reported in English for sign-in and sign-up', async () => {
   let window = await loginPage({ status: 429, error: 'Too many attempts. Try again in a minute.' });
-  assert.equal(await submit(window), '尝试次数过多，请一分钟后再试');
+  assert.equal(await submit(window), 'Too many attempts. Try again in a minute.');
   window.close();
   window = await loginPage({ status: 429, error: 'Too many attempts. Try again in a minute.' });
-  assert.equal(await submit(window, { register: true }), '尝试次数过多，请一分钟后再试');
+  assert.equal(await submit(window, { register: true }), 'Too many attempts. Try again in a minute.');
   window.close();
 });
 
@@ -60,7 +60,7 @@ test('other server messages are still shown as returned', async () => {
 
 test('switching the language keeps the sign-up form and the typed user name', async () => {
   const html = (await readFile(path.join(WEB_ROOT, 'login.html'), 'utf8')).replace(/<script[^>]*><\/script>/g, '');
-  const dom = new JSDOM(html, { runScripts: 'outside-only', url: 'http://127.0.0.1/login.html' });
+  const dom = new JSDOM(html.replace('<html', '<html data-lang="zh"'), { runScripts: 'outside-only', url: 'http://127.0.0.1/login.html' });
   let { window } = dom;
   window.matchMedia = () => ({ matches: true, addEventListener() {}, removeEventListener() {} });
   window.fetch = async () => ({ ok: true, status: 200, json: async () => ({ signupEnabled: true }) });
@@ -74,9 +74,9 @@ test('switching the language keeps the sign-up form and the typed user name', as
   assert.ok(!document.getElementById('confirmField').hidden);
   document.getElementById('loginForm').elements.login.value = 'testuser_lang';
   document.getElementById('loginForm').elements.password.value = 'secret-pass';
-  // jsdom cannot reload; capture what the page stashes right before it would.
-  try { window.lfSetLang('en'); } catch { /* location.reload is not implemented in jsdom. */ }
-  const stored = JSON.parse(window.sessionStorage.getItem('loopforge.login.draft'));
+  // Capture what the page stashes right before a navigation/reload event.
+  window.dispatchEvent(new window.Event('orqestra:lang-leave'));
+  const stored = JSON.parse(window.sessionStorage.getItem('orqestra.login.draft'));
   assert.deepEqual(stored, { mode: 'register', login: 'testuser_lang' });
   assert.ok(!JSON.stringify(stored).includes('secret-pass'), 'passwords are never stored');
 
@@ -85,7 +85,7 @@ test('switching the language keeps the sign-up form and the typed user name', as
   window = next.window;
   window.matchMedia = () => ({ matches: true, addEventListener() {}, removeEventListener() {} });
   window.fetch = async () => ({ ok: true, status: 200, json: async () => ({ signupEnabled: true }) });
-  window.sessionStorage.setItem('loopforge.login.draft', JSON.stringify(stored));
+  window.sessionStorage.setItem('orqestra.login.draft', JSON.stringify(stored));
   for (const file of ['i18n-en.js', 'i18n.js', 'login.js']) {
     new vm.Script(await readFile(path.join(WEB_ROOT, file), 'utf8'), { filename: file }).runInContext(next.getInternalVMContext());
   }
@@ -95,23 +95,23 @@ test('switching the language keeps the sign-up form and the typed user name', as
   assert.ok(!doc.getElementById('confirmField').hidden, 'still on the sign-up form');
   assert.equal(doc.getElementById('loginSubmit').textContent, 'Sign up');
   assert.equal(window.location.hash, '#register');
-  assert.equal(window.sessionStorage.getItem('loopforge.login.draft'), null, 'the stash is used once');
+  assert.equal(window.sessionStorage.getItem('orqestra.login.draft'), null, 'the stash is used once');
   window.close();
   dom.window.close();
 });
 
 // Issue #11: a 停用 account is told why it cannot sign in, both when the
 // password is refused and when the workbench sends its ended session here.
-test('a disabled account is told so in the page language', async () => {
+test('a disabled account is told so in English', async () => {
   let window = await loginPage({ status: 403, error: '账号已停用，请联系平台管理员', code: 'account_disabled' });
-  assert.equal(await submit(window), '账号已停用，请联系平台管理员');
+  assert.equal(await submit(window), 'This account has been disabled. Contact a platform administrator.');
   window.close();
   window = await loginPage({ lang: 'en', status: 403, error: '账号已停用，请联系平台管理员', code: 'account_disabled' });
   assert.equal(await submit(window), 'This account has been disabled. Contact a platform administrator.');
   window.close();
   window = await loginPage({ status: 200, search: '?reason=disabled' });
   for (let i = 0; i < 5; i += 1) await new Promise((resolve) => window.setTimeout(resolve, 0));
-  assert.equal(window.document.getElementById('loginError').textContent, '账号已停用，请联系平台管理员');
+  assert.equal(window.document.getElementById('loginError').textContent, 'This account has been disabled. Contact a platform administrator.');
   window.close();
 });
 

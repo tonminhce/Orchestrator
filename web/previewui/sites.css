@@ -1,5 +1,5 @@
 /* Self-contained site picker styles for embedded previews, new tabs, and extracted ZIPs.
- * Mirrors LoopForge Harness UI tokens (--hui-*) with light/dark fallbacks. */
+ * Mirrors Orqestra Harness UI tokens (--hui-*) with light/dark fallbacks. */
 :root {
   color-scheme: light dark;
   --site-canvas: #fafafb;

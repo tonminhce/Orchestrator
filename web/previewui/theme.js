@@ -5,14 +5,14 @@
 
   const resolveInitialTheme = () => {
     try {
-      const keys = ['agentflow.theme.v3', 'agentflow.native-chat.theme', 'loopforge.theme.v3'];
+      const keys = ['agentflow.theme.v3', 'agentflow.native-chat.theme', 'orqestra.theme.v3', 'loopforge.theme.v3'];
       for (const k of keys) {
         const pref = localStorage.getItem(k);
         if (pref === 'light' || pref === 'dark') return pref;
         if (pref === 'system') return matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
       }
       if (!embedded) {
-        const saved = localStorage.getItem('loopforge.preview.theme');
+        const saved = localStorage.getItem('orqestra.preview.theme') || localStorage.getItem('loopforge.preview.theme');
         if (saved === 'light' || saved === 'dark') return saved;
       }
     } catch {}
@@ -24,16 +24,14 @@
   };
   applyTheme(resolveInitialTheme());
 
-  let lang = /^zh(?:-|$)/i.test(navigator.language || '') ? 'zh' : 'en';
+  let lang = 'en';
   try {
-    const saved = localStorage.getItem('loopforge.lang');
-    if (saved === 'en' || saved === 'zh') lang = saved;
+    const saved = localStorage.getItem('orqestra.lang');
+    if (saved === 'en') lang = saved;
   } catch {}
-  const applyLang = nextLang => {
-    if (nextLang !== 'en' && nextLang !== 'zh') return;
-    lang = nextLang;
-    root.lang = lang === 'en' ? 'en' : 'zh-CN';
-    if (lang !== 'en') return;
+  const applyLang = () => {
+    lang = 'en';
+    root.lang = 'en';
     const titleEl = document.querySelector('[data-i18n-key="title"]');
     if (titleEl) titleEl.textContent = 'Select Preview Site';
     const countEl = document.querySelector('[data-site-count]');
@@ -93,13 +91,13 @@
 
   if (embedded) {
     window.addEventListener('message', event => {
-      if (event.source !== window.parent || event.data?.type !== 'loopforge:preview-theme') return;
+      if (event.source !== window.parent || event.data?.type !== 'orqestra:preview-theme') return;
       if (event.origin && event.origin !== 'null') parentOrigin = event.origin;
       const { theme, lang: nextLang } = event.data;
       applyTheme(theme);
       if (nextLang) applyLang(nextLang);
       if (document.readyState !== 'loading') {
-        postToParent({ type: 'loopforge:preview-sites', sites: collectSites() });
+        postToParent({ type: 'orqestra:preview-sites', sites: collectSites() });
       }
     });
   }
@@ -108,13 +106,13 @@
     applyLang(lang);
     const sites = collectSites();
     if (embedded) {
-      postToParent({ type: 'loopforge:preview-sites', sites });
+      postToParent({ type: 'orqestra:preview-sites', sites });
     }
     document.querySelector('main')?.addEventListener('click', event => {
       const link = event.target.closest?.('a[href]');
       if (!link || !embedded) return;
       const item = sites.find(s => s.href === link.href) || { name: link.dataset.siteName || link.textContent.trim(), dir: link.dataset.siteDir || '', href: link.href };
-      postToParent({ type: 'loopforge:preview-site-selected', ...item });
+      postToParent({ type: 'orqestra:preview-site-selected', ...item });
     });
     const search = document.querySelector('[data-site-search]');
     const empty = document.querySelector('[data-site-empty]');
@@ -138,7 +136,7 @@
         const current = root.dataset.previewTheme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
         const next = current === 'dark' ? 'light' : 'dark';
         applyTheme(next);
-        try { localStorage.setItem('loopforge.preview.theme', next); } catch {}
+        try { localStorage.setItem('orqestra.preview.theme', next); } catch {}
       });
     }
   });

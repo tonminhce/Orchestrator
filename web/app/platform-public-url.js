@@ -24,10 +24,10 @@ function platformPublicURLHTML() {
       <form class="platform-shared-key-form" autocomplete="off">
         <label class="platform-field">
           <span>${lfT('访问地址', 'Public address')}</span>
-          <input name="value" type="url" placeholder="https://loopforge.example.com" maxlength="512" spellcheck="false" autocapitalize="off" required>
+          <input name="value" type="url" placeholder="https://orqestra.example.com" maxlength="512" spellcheck="false" autocapitalize="off" required>
           <small class="platform-field-hint">${lfT(
-            '只填到主机和端口，例如 https://loopforge.example.com 或 http://203.0.113.10:8090。必须是用户手机上的 IM 能打开的地址。',
-            'Host and port only, e.g. https://loopforge.example.com or http://203.0.113.10:8090. It must be reachable from the phone that opens the chat link.',
+            '只填到主机和端口，例如 https://orqestra.example.com 或 http://203.0.113.10:8090。必须是用户手机上的 IM 能打开的地址。',
+            'Host and port only, e.g. https://orqestra.example.com or http://203.0.113.10:8090. It must be reachable from the phone that opens the chat link.',
           )}</small>
         </label>
         <div class="platform-shared-key-actions">
@@ -69,7 +69,7 @@ async function loadPlatformPublicURL(host) {
     if (view.updatedBy) lines.push(`<small>${lfT('最后修改', 'Last changed by')}：${escapeHTML(view.updatedBy)}${view.updatedAt ? ` · ${escapeHTML(new Date(view.updatedAt).toLocaleString())}` : ''}</small>`);
     current.innerHTML = lines.join('');
     field.value = view.stored || '';
-    field.placeholder = view.envValue || 'https://loopforge.example.com';
+    field.placeholder = view.envValue || 'https://orqestra.example.com';
     clear.hidden = !view.stored;
   }
 

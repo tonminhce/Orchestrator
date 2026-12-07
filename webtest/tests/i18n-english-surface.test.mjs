@@ -21,7 +21,7 @@ test('built-in project names and new role presets render in English before editi
     openAgentWizard();
   `);
   const options = [...app.document.querySelectorAll('#projectSwitcher option')];
-  assert.equal(options[0].textContent, 'LOOP · LoopForge demo project');
+  assert.equal(options[0].textContent, 'LOOP · Orqestra Demo Project');
   assert.equal(options[1].textContent, 'QA · 交班项目');
   const grid = app.document.querySelector('#agentPresetHost');
   assert.doesNotMatch(grid.textContent, HAN);
@@ -115,7 +115,7 @@ async function standalonePage(name, script, hash, reply, lang = 'en') {
   const html = await readFile(path.join(WEB_ROOT, name), 'utf8');
   const dom = new JSDOM(html, { runScripts: 'outside-only', url: `http://127.0.0.1/${name}${hash}` });
   const { window } = dom;
-  window.localStorage.setItem('loopforge.lang', lang);
+  window.localStorage.setItem('orqestra.lang', lang);
   window.fetch = async (url) => {
     const body = reply(new URL(url, 'http://127.0.0.1/').pathname);
     return { ok: true, status: 200, json: async () => body };
@@ -150,7 +150,7 @@ test('the injected build badge localizes its title while keeping the full commit
   const commit = '7c7148e9524ea5571ebf1b970339e0a7ddfd5f9d';
   const originalTitle = '镜像版本 ' + commit;
   const badge = window.document.createElement('span');
-  badge.className = 'loopforge-build';
+  badge.className = 'orqestra-build';
   badge.title = originalTitle;
   badge.textContent = commit.slice(0, 7);
   const unrelated = window.document.createElement('span');
@@ -518,7 +518,7 @@ test('English project cards and default LOOP options localize the built-in demo 
     return projectCardHTML(seed) + projectCardHTML(user) + projectDefaultSOPField(seed);
   })()`);
   const [demo, user] = panel.querySelectorAll('.pa-card');
-  assert.equal(demo.getAttribute('aria-label'), 'Open project LoopForge demo project');
+  assert.equal(demo.getAttribute('aria-label'), 'Open project Orqestra Demo Project');
   assert.equal(user.querySelector('h3 [data-i18n-skip]').textContent, '新建项目');
   assert.equal(panel.querySelector('option:checked').textContent, 'Platform check · script & approval');
 });

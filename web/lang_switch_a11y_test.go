@@ -8,7 +8,7 @@ import (
 	"golang.org/x/net/html"
 )
 
-func TestLanguageSwitchOptionsAreRadios(t *testing.T) {
+func TestHTMLPagesDefaultToEnglishWithoutLanguageSwitcher(t *testing.T) {
 	attr := func(node *html.Node, key string) string {
 		for _, a := range node.Attr {
 			if a.Key == key {
@@ -17,45 +17,22 @@ func TestLanguageSwitchOptionsAreRadios(t *testing.T) {
 		}
 		return ""
 	}
-	for path, want := range map[string][]string{"index.html": {"langToggle"}, "login.html": {"loginLang"}} {
+	for _, path := range []string{"index.html", "login.html"} {
 		doc, err := html.Parse(strings.NewReader(readThemeSource(t, path)))
 		if err != nil {
 			t.Fatal(err)
 		}
-		var groups []string
-		for group := range doc.Descendants() {
-			if !slices.Contains(strings.Fields(attr(group, "class")), "lang-switch") {
-				continue
+		lang := ""
+		for node := range doc.Descendants() {
+			if node.Data == "html" {
+				lang = attr(node, "lang")
 			}
-			id := attr(group, "id")
-			groups = append(groups, id)
-			if attr(group, "role") != "radiogroup" {
-				t.Errorf("%s #%s should expose role=radiogroup", path, id)
-			}
-			var languages []string
-			checked := 0
-			for button := range group.Descendants() {
-				value := attr(button, "data-lang-value")
-				if button.Data != "button" || value == "" {
-					continue
-				}
-				languages = append(languages, value)
-				state := attr(button, "aria-checked")
-				if attr(button, "role") != "radio" || (state != "true" && state != "false") {
-					t.Errorf("%s #%s %s should expose role=radio and a valid aria-checked", path, id, value)
-				}
-				if state == "true" {
-					checked++
-				}
-			}
-			slices.Sort(languages)
-			if !slices.Equal(languages, []string{"en", "zh"}) || checked != 1 {
-				t.Errorf("%s #%s has languages %v and %d selected; want English and Chinese with one selected", path, id, languages, checked)
+			if slices.Contains(strings.Fields(attr(node, "class")), "lang-switch") {
+				t.Errorf("%s should not expose a .lang-switch control", path)
 			}
 		}
-		slices.Sort(groups)
-		if !slices.Equal(groups, want) {
-			t.Errorf("%s language switches = %v; want %v", path, groups, want)
+		if lang != "en" {
+			t.Errorf("%s <html lang> = %q; want en", path, lang)
 		}
 	}
 }

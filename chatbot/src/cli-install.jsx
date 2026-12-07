@@ -40,7 +40,7 @@ export function displayCLIInstallNotice(text) {
 }
 
 function installMemory(engine) {
-  return `loopforge.cli-install.${engine}`;
+  return `orqestra.cli-install.${engine}`;
 }
 
 function rememberedInstall(engine) {

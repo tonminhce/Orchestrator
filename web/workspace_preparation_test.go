@@ -122,7 +122,7 @@ async function openIDE({ status, readOnly = false, preparation, language, editor
   }
   assert.equal(typeof startWorkbench, 'function', 'the workbench should load in parallel with preparation');
   return {
-    terminal: document.querySelector(language === 'en' ? 'button[aria-label="New terminal"]' : 'button[aria-label="新建终端"]'),
+    terminal: document.querySelector('button[aria-label="New terminal"]'),
     status: document.querySelector('.vscode-toolbar-status'),
     preparationMethods, restoreMethods, commands, startWorkbench, settle: dom.settle, document
   };
@@ -145,11 +145,11 @@ async function openIDE({ status, readOnly = false, preparation, language, editor
   cold.startWorkbench();
   await cold.settle();
   assert.equal(cold.terminal.disabled, true);
-  assert.match(cold.status.textContent, /正在准备终端环境/);
+  assert.match(cold.status.textContent, /Preparing the terminal/);
   finishPreparation({ status: 'ready' });
   await cold.settle();
   assert.equal(cold.terminal.disabled, false);
-  assert.doesNotMatch(cold.status.textContent, /正在准备终端环境/);
+  assert.doesNotMatch(cold.status.textContent, /Preparing the terminal/);
 
   const viewer = await openIDE({ status: 'unprepared', readOnly: true });
   viewer.startWorkbench();

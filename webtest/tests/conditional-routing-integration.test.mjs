@@ -3,11 +3,11 @@ import assert from 'node:assert/strict';
 import { loadApp } from '../lib/load-app.mjs';
 
 // Opt-in: connects the actual designer and run-detail code to an isolated
-// LoopForge server, rather than mocking its workflow/run endpoints.
+// Orqestra server, rather than mocking its workflow/run endpoints.
 // Run from the repository root: go run ./webtest/fixtures/conditional-routing-server.go
-// Then: LOOPFORGE_ROUTING_TEST_URL=http://127.0.0.1:39154 node --test webtest/tests/conditional-routing-integration.test.mjs
-test('conditional routing designer and real engine', { skip: !process.env.LOOPFORGE_ROUTING_TEST_URL }, async (t) => {
-  const base = process.env.LOOPFORGE_ROUTING_TEST_URL;
+// Then: ORQESTRA_ROUTING_TEST_URL=http://127.0.0.1:39154 node --test webtest/tests/conditional-routing-integration.test.mjs
+test('conditional routing designer and real engine', { skip: !process.env.ORQESTRA_ROUTING_TEST_URL }, async (t) => {
+  const base = process.env.ORQESTRA_ROUTING_TEST_URL;
   const app = await loadApp();
   t.after(app.close);
   const fetchReal = async (path, options = {}) => {
@@ -23,7 +23,7 @@ test('conditional routing designer and real engine', { skip: !process.env.LOOPFO
   const workflowID = `issue354-ui-smoke-${Date.now()}`;
   app.evaluate(`switchView('flow');state.projectFilter='platform';state.data.projects=[{id:'platform',name:'Test'}];state.data.sandboxes=[{id:'test-native',projectId:'platform',driver:'native',name:'测试轻量沙箱'}];
     state.workflow={id:${JSON.stringify(workflowID)},projectId:'platform',name:'Conditional routing simulation',status:'draft',sandboxProfileId:'test-native',nodes:[
-      {id:'route',name:'Classify',type:'script',script:${JSON.stringify(`printf '%s' '{"route":"small"}' > "$LOOPFORGE_ROUTE_FILE"`)},maxAttempts:1,position:{x:20,y:30}},
+      {id:'route',name:'Classify',type:'script',script:${JSON.stringify(`printf '%s' '{"route":"small"}' > "$ORQESTRA_ROUTE_FILE"`)},maxAttempts:1,position:{x:20,y:30}},
       {id:'small',name:'Small branch',type:'script',script:'echo small',maxAttempts:1,position:{x:300,y:30}},
       {id:'large',name:'Large branch',type:'script',script:'echo large',maxAttempts:1,position:{x:300,y:150}},
       {id:'join',name:'Join',type:'script',script:'echo joined',maxAttempts:1,position:{x:600,y:80}}
@@ -46,7 +46,7 @@ test('conditional routing designer and real engine', { skip: !process.env.LOOPFO
 
   for (const route of ['small', 'large']) {
     if (route === 'large') {
-      app.evaluate(`state.workflow.nodes[0].script=${JSON.stringify(`printf '%s' '{"route":"large"}' > "$LOOPFORGE_ROUTE_FILE"`)}`);
+      app.evaluate(`state.workflow.nodes[0].script=${JSON.stringify(`printf '%s' '{"route":"large"}' > "$ORQESTRA_ROUTE_FILE"`)}`);
       await app.evaluate('saveWorkflow()');
     }
     const started = await fetchReal('/api/runs', { method:'POST', headers:{'content-type':'application/json'}, body:JSON.stringify({workflowId:saved.id,projectId:'platform'}) });

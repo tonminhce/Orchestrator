@@ -57,7 +57,7 @@ test('token management renders CLI-agnostic MCP prompt, standing setup card, and
   assert.match(body.textContent, /访问密钥已创建/);
   assert.match(body.textContent, /我的访问密钥/);
   assert.doesNotMatch(body.textContent, /Token/);
-  assert.match(body.textContent, /连接 LoopForge 平台 MCP/);
+  assert.match(body.textContent, /Connect to Orqestra platform MCP/);
   assert.match(body.querySelector('[data-copy-mcp-prompt]').textContent, /复制 MCP 接入提示词/);
   assert.equal(body.querySelector('[data-revealed-client]'), null, 'CLI picker must not be rendered');
   assert.equal(body.querySelector('.token-client-picker'), null, 'client selector must not be rendered');
@@ -241,7 +241,7 @@ test('personal token UI shows standing MCP prompt, key selector, and translates 
   await settle(2);
   const body = app.document.querySelector('#accessBody');
   assert.ok(body.querySelector('.token-reveal'), 'MCP setup card is visible even with zero keys');
-  assert.ok(body.querySelector('img[src="/favicon.svg?v=2"]'), 'uses the updated LoopForge logo');
+  assert.ok(body.querySelector('img[src="/favicon.svg?v=2"]'), 'uses the updated Orqestra logo');
   assert.equal(body.querySelector('img[src*="loopforge-logo.png"]'), null, 'legacy PNG logo is removed');
   assert.equal(body.querySelector('[data-mcp-token-select]'), null, 'key selector is omitted when zero keys exist');
   assert.deepEqual(leftoverChinese(app.window, body), [], 'English mode leaves no untranslated Chinese copy with zero keys');

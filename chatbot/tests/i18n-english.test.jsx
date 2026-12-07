@@ -41,7 +41,7 @@ test("API requests and gateway errors use the workbench language", async () => {
   try {
     await expect(api("/api/health")).rejects.toThrow("Request failed (HTTP 503).");
     expect(fetch).toHaveBeenCalledWith("/api/health", expect.objectContaining({
-      headers: expect.objectContaining({ "X-LoopForge-Language": "en" }),
+      headers: expect.objectContaining({ "X-Orqestra-Language": "en" }),
     }));
   } finally {
     vi.unstubAllGlobals();

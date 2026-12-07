@@ -123,5 +123,5 @@ export function mountPromptEditor(host, { value, onChange, onError }) {
     },
   };
 }
-window.LoopForgePromptEditor = { mount: mountPromptEditor };
-window.dispatchEvent(new Event("loopforge-prompt-editor-ready"));
+window.OrqestraPromptEditor = { mount: mountPromptEditor };
+window.dispatchEvent(new Event("orqestra-prompt-editor-ready"));

@@ -4,7 +4,7 @@ import { loadApp, settle } from '../lib/load-app.mjs';
 
 function installPromptEditor(app) {
   let options;
-  app.window.LoopForgePromptEditor = {
+  app.window.OrqestraPromptEditor = {
     mount(_host, input) {
       options = input;
       return {

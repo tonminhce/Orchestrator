@@ -314,13 +314,13 @@ func TestMCPSetupInstructionsAreEmbedded(t *testing.T) {
 		t.Fatal(err)
 	}
 	text := string(setup)
-	for _, want := range []string{"Cursor", "Claude Code", "CodeBuddy", "Codex", "API_TOKEN", "ENDPOINT", "tools/list", "失败排查", "汇报", "时间戳的备份"} {
+	for _, want := range []string{"Cursor", "Claude Code", "Codex", "API_TOKEN", "ENDPOINT", "tools/list", "Troubleshooting", "Orqestra"} {
 		if !strings.Contains(text, want) {
 			t.Fatalf("MCP setup instructions are missing %q", want)
 		}
 	}
-	if strings.Contains(text, "AgentFlow") {
-		t.Fatal("MCP setup instructions should name the product LoopForge, not AgentFlow")
+	if strings.Contains(text, "AgentFlow") || strings.Contains(text, "LoopForge") {
+		t.Fatal("MCP setup instructions should name the product Orqestra, not AgentFlow or LoopForge")
 	}
 	embedSource, err := os.ReadFile("embed.go")
 	if err != nil {
@@ -340,7 +340,7 @@ func TestAccessGuideIsTheSingleOnboardingEntry(t *testing.T) {
 	if strings.Contains(page, `id="accessView"`) || strings.Contains(page, `data-view="access"`) {
 		t.Fatal("legacy access page or navigation entry is still present")
 	}
-	for _, want := range []string{`id="guideView"`, `<h1>访问密钥</h1>`, `id="accessBody"`} {
+	for _, want := range []string{`id="guideView"`, `<h1>Access tokens</h1>`, `id="accessBody"`} {
 		if !strings.Contains(page, want) {
 			t.Fatalf("token management page is missing %q", want)
 		}
@@ -385,7 +385,7 @@ func TestRenderUserBadgeScope(t *testing.T) {
 	script := `
 const fs = require("fs");
 const appCode = fs.readFileSync("` + appBundlePath(t) + `", "utf8");
-global.window = { location: { href: "http://loopforge.example.com/", pathname: "/", search: "", hash: "", hostname: "loopforge.example.com" } };
+global.window = { location: { href: "http://orqestra.example.com/", pathname: "/", search: "", hash: "", hostname: "orqestra.example.com" } };
 global.sessionStorage = { _s: {}, getItem(k){return this._s[k]||null;}, setItem(k,v){this._s[k]=String(v);}, removeItem(k){delete this._s[k];} };
 const makeEl = () => ({
   classList: { add(){}, remove(){} },
@@ -445,13 +445,13 @@ const cases = [
   [{isGuest:true, hostname:"localhost", loginUrl}, false],
   [{isGuest:true, hostname:"127.0.0.1", loginUrl}, false],
   [{isGuest:true, hostname:"[::1]", loginUrl}, false],
-  [{isGuest:true, hostname:"loopforge.example.com", loginUrl}, false],
-  [{isGuest:true, hostname:"loopforge.example.com", loginUrl}, false],
-  [{isGuest:true, hostname:"loopforge.example.com", loginUrl, bypassAutoAuth:true}, false],
-  [{isGuest:true, hostname:"loopforge.example.com", loginUrl, authErr:"exchange_failed"}, false],
+  [{isGuest:true, hostname:"orqestra.example.com", loginUrl}, false],
+  [{isGuest:true, hostname:"orqestra.example.com", loginUrl}, false],
+  [{isGuest:true, hostname:"orqestra.example.com", loginUrl, bypassAutoAuth:true}, false],
+  [{isGuest:true, hostname:"orqestra.example.com", loginUrl, authErr:"exchange_failed"}, false],
   [{isGuest:true, hostname:"oa.example.com", loginUrl}, true],
   [{isGuest:true, hostname:"oa.example.com", loginUrl, accountDisabled:true}, false],
-  [{isGuest:false, hostname:"loopforge.example.com", loginUrl}, false],
+  [{isGuest:false, hostname:"orqestra.example.com", loginUrl}, false],
 ];
 for (const [input, want] of cases) {
   const got = shouldAutoSSORedirect(input);
@@ -1013,7 +1013,7 @@ const assert = require('node:assert/strict');
 const code = require('node:fs').readFileSync('` + appBundlePath(t) + `', 'utf8');
 const state = { data: {} };
 eval(require('node:fs').readFileSync('app/git-ssh.js', 'utf8'));
-assert.equal(globalThis.LoopForgeGongfengRepository('Tencent/LoopForge', 'git.review.test'), null);
+assert.equal(globalThis.OrqestraGongfengRepository('Tencent/LoopForge', 'git.review.test'), null);
 eval(code.slice(code.indexOf('function parseGongfengRepoURL(raw){'), code.indexOf('function fillRepositoryFromLink(')));
 const web = parseGongfengRepoURL('https://git.example.com/example/agent-flow');
 assert.equal(web.project, 'example/agent-flow');
@@ -1033,7 +1033,7 @@ assert.equal(http.name, 'agent-flow');
 const plain = parseGongfengRepoURL('git clone http://git.example.com/example/agent-flow.git');
 assert.equal(plain.provider, 'http');
 assert.equal(plain.cloneUrl, 'http://git.example.com/example/agent-flow.git');
-assert.equal(parseGongfengRepoURL(globalThis.LoopForgeGitRepositoryReference(plain)).provider, 'http');
+assert.equal(parseGongfengRepoURL(globalThis.OrqestraGitRepositoryReference(plain)).provider, 'http');
 assert.equal(ssh.name, 'agent-flow');
 const html = require('node:fs').readFileSync('index.html', 'utf8');
 assert.ok(html.includes('集成分支用于检查多个 LOOP 执行后工作分支之间是否存在合并冲突'));
@@ -2244,10 +2244,10 @@ const end = code.indexOf('async function resolvePreviewSessionURL(');
 assert.ok(start >= 0 && end > start);
 eval(code.slice(start, end));
 
-global.window = { location: { href: 'https://loopforge-test.example.com/runs', protocol: 'https:' } };
-assert.equal(previewCandidateHttpsURL('http://loopforge-test.example.com/preview/token/'), 'https://loopforge-test.example.com/preview/token/');
-assert.equal(previewCandidateHttpsURL('http://loopforge-test.example.com:80/preview/token/'), 'https://loopforge-test.example.com/preview/token/');
-assert.equal(previewCandidateHttpsURL('https://loopforge-test.example.com/preview/token/'), 'https://loopforge-test.example.com/preview/token/');
+global.window = { location: { href: 'https://orqestra-test.example.com/runs', protocol: 'https:' } };
+assert.equal(previewCandidateHttpsURL('http://orqestra-test.example.com/preview/token/'), 'https://orqestra-test.example.com/preview/token/');
+assert.equal(previewCandidateHttpsURL('http://orqestra-test.example.com:80/preview/token/'), 'https://orqestra-test.example.com/preview/token/');
+assert.equal(previewCandidateHttpsURL('https://orqestra-test.example.com/preview/token/'), 'https://orqestra-test.example.com/preview/token/');
 assert.equal(previewCandidateHttpsURL(''), '');
 `
 	out, err := exec.Command(node, "-e", script).CombinedOutput()

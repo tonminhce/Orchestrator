@@ -2443,9 +2443,9 @@ function renderUserProfilePopover() {
   const isGuest = !user || user.isGuest;
   const displayName = user?.chineseName || user?.loginName || '访客';
   const initial = (displayName[0] || '访').toUpperCase();
-  const version = document.querySelector('meta[name="loopforge-release-version"]')?.content;
-  const buildDate = document.querySelector('meta[name="loopforge-build-date"]')?.content;
-  const build = $('.loopforge-build');
+  const version = document.querySelector('meta[name="orqestra-release-version"]')?.content;
+  const buildDate = document.querySelector('meta[name="orqestra-build-date"]')?.content;
+  const build = $('.orqestra-build');
   const buildLabel = [version, buildDate, build?.textContent].filter(Boolean).join(' · ');
   const versionRow = buildLabel ? `<div class="upp-build" title="${escapeHTML(build?.title||'')}">
     <span>${version?'版本':'构建'}</span><code>${escapeHTML(buildLabel)}</code>
@@ -2523,7 +2523,7 @@ function renderUserProfilePopover() {
         </div>
         <div class="upp-info-item">
           <span class="upp-label">认证方式</span>
-          <span class="upp-value">LoopForge 本地账号</span>
+          <span class="upp-value">Orqestra local account</span>
         </div>
       </div>
       <div class="upp-divider"></div>
@@ -2568,7 +2568,7 @@ function renderAvailablePlatformRelease(popover) {
     const label = lfT('新版本可用', 'Update available');
     notice.innerHTML = `<strong data-i18n-data>${escapeHTML(label)} · ${escapeHTML(release.version)}${release.date ? ` · ${escapeHTML(release.date)}` : ''}</strong><div>
       <a href="${escapeHTML(release.url)}" target="_blank" rel="noopener noreferrer" data-i18n-data>${lfT('发布说明', 'Release notes')}</a>
-      <a href="https://github.com/Tencent/LoopForge/blob/${encodeURIComponent(release.version)}/docs/deployment.md#container-installation" target="_blank" rel="noopener noreferrer" data-i18n-data>${lfT('升级方式', 'Upgrade instructions')}</a>
+      <a href="https://github.com/tonminhce/Orchestrator/blob/${encodeURIComponent(release.version)}/docs/deployment.md#container-installation" target="_blank" rel="noopener noreferrer" data-i18n-data>${lfT('升级方式', 'Upgrade instructions')}</a>
     </div>`;
     notice.hidden = false;
     const badge = $('#userBadge');

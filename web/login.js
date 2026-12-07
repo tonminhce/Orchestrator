@@ -5,11 +5,9 @@ document.getElementById('loginTheme').onclick = () => {
 };
 
 const $ = id => document.getElementById(id);
-const t = window.lfT || ((zh) => zh);
+const t = (_zh, en) => en ?? _zh;
 let mode = 'login', signup = false;
 
-// The password endpoints answer a wrong password and the rate limit in English
-// only; show them in the page language like every other message here.
 const DISABLED_MESSAGE = () => t('账号已停用，请联系平台管理员', 'This account has been disabled. Contact a platform administrator.');
 function authErrorMessage(status, payload, creating) {
   if (payload?.code === 'account_disabled') return DISABLED_MESSAGE();
@@ -46,8 +44,8 @@ $('switchMode').onclick = () => setMode(mode === 'login' ? 'register' : 'login')
 
 // Switching the language reloads the page; carry the form mode and the user
 // name across that one reload. Passwords are never written to storage.
-const DRAFT_KEY = 'loopforge.login.draft';
-window.addEventListener('loopforge:lang-leave', () => {
+const DRAFT_KEY = 'orqestra.login.draft';
+window.addEventListener('orqestra:lang-leave', () => {
   try { sessionStorage.setItem(DRAFT_KEY, JSON.stringify({mode, login: $('loginForm').elements.login.value})); } catch { /* Storage blocked: the form starts empty. */ }
 });
 let draft = null;

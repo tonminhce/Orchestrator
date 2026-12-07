@@ -12,14 +12,14 @@ test('the preview toolbar switches gateway sites and restores the saved site bac
   let sessionCount = 0;
   const origin = 'https://preview.example';
   const sessionRoot = () => origin + '/preview/' + String(sessionCount).padStart(32, '0') + '/';
-  const siteURL = id => sessionRoot() + '_loopforge-sites/' + id + '/';
+  const siteURL = id => sessionRoot() + '_orqestra-sites/' + id + '/';
   app.router.get(api, () => preview());
   app.router.post(api + '/session', () => {
     sessionCount++;
     return {id:'ps-test', previewId:'pv-test', url:sessionRoot()};
   });
   app.router.put(api + '/sites/3/backend', ({body}) => {
-    siteBackends['_loopforge-sites/3'] = body.backendUrl;
+    siteBackends['_orqestra-sites/3'] = body.backendUrl;
     return {preview:preview()};
   });
   const query = s => app.document.querySelector(s);
@@ -36,7 +36,7 @@ test('the preview toolbar switches gateway sites and restores the saved site bac
     app.window.dispatchEvent(new app.window.MessageEvent('message', {
       source:frame().contentWindow,
       origin,
-      data:{type:'loopforge:preview-sites', sites:sites.map((id, i)=>({name:names[i],href:siteURL(id)}))}
+      data:{type:'orqestra:preview-sites', sites:sites.map((id, i)=>({name:names[i],href:siteURL(id)}))}
     }));
     assert.equal(frame().getAttribute('src'), siteURL('1'));
     assert.equal(menu().textContent.trim(), 'Storefront');

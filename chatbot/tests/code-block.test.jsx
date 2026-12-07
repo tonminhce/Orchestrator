@@ -17,9 +17,9 @@ describe("code block reference parsing and syntax highlighting", () => {
   test("cleans internal workspace and sandbox path prefixes", () => {
     expect(
       cleanCodeFilePath(
-        "/root/LoopForge-test/.data/conversations/shared/6f5756c4dfbf6116aaa00b4acc246f5fb9220ffb11ef2f53e254ac0910009961/ws/LoopForge/internal/domain/assistant.go",
+        "/root/Orqestra-test/.data/conversations/shared/6f5756c4dfbf6116aaa00b4acc246f5fb9220ffb11ef2f53e254ac0910009961/ws/Orqestra/internal/domain/assistant.go",
       ),
-    ).toBe("LoopForge/internal/domain/assistant.go");
+    ).toBe("Orqestra/internal/domain/assistant.go");
     expect(
       cleanCodeFilePath("/root/.agentflow/assistant/9101/ws/src/main.go"),
     ).toBe("src/main.go");
@@ -51,13 +51,13 @@ describe("code block reference parsing and syntax highlighting", () => {
   test("parses various code reference and fence info formats", () => {
     expect(
       parseCodeBlockMeta(
-        "968:1005:/root/LoopForge-test/.data/conversations/shared/abc/ws/LoopForge/internal/httpapi/stream.go",
+        "968:1005:/root/Orqestra-test/.data/conversations/shared/abc/ws/Orqestra/internal/httpapi/stream.go",
       ),
     ).toEqual({
       language: "go",
-      filePath: "LoopForge/internal/httpapi/stream.go",
+      filePath: "Orqestra/internal/httpapi/stream.go",
       rawPath:
-        "/root/LoopForge-test/.data/conversations/shared/abc/ws/LoopForge/internal/httpapi/stream.go",
+        "/root/Orqestra-test/.data/conversations/shared/abc/ws/Orqestra/internal/httpapi/stream.go",
       startLine: 968,
       endLine: 1005,
       isReference: true,
@@ -227,8 +227,8 @@ describe("code block reference parsing and syntax highlighting", () => {
       visual: false,
     });
 
-    expect(splitPathParts("LoopForge/internal/httpapi/stream.go")).toEqual({
-      dir: "LoopForge/internal/httpapi/",
+    expect(splitPathParts("Orqestra/internal/httpapi/stream.go")).toEqual({
+      dir: "Orqestra/internal/httpapi/",
       file: "stream.go",
     });
     expect(formatLineRange(21, 30)).toBe("21-30");
@@ -238,7 +238,7 @@ describe("code block reference parsing and syntax highlighting", () => {
 
   test("renders code references with clean header, copy button, stripped leading blank lines, and syntax highlighting", () => {
     const rawPath =
-      "/root/LoopForge-test/.data/conversations/shared/6f5756c4dfbf6116aaa0ed/ws/LoopForge/internal/httpapi/stream.go";
+      "/root/Orqestra-test/.data/conversations/shared/6f5756c4dfbf6116aaa0ed/ws/Orqestra/internal/httpapi/stream.go";
     const md = [
       `\`\`\`968:1005:${rawPath}`,
       "",
@@ -253,7 +253,7 @@ describe("code block reference parsing and syntax highlighting", () => {
     const title = container.querySelector(".code-toolbar-title");
     expect(title).toHaveAttribute("title", `${rawPath}:968-1005`);
     expect(container.querySelector(".code-toolbar-dir")?.textContent).toBe(
-      "LoopForge/internal/httpapi/",
+      "Orqestra/internal/httpapi/",
     );
     expect(container.querySelector(".code-toolbar-file")?.textContent).toBe(
       "stream.go",
@@ -346,7 +346,7 @@ describe("code block reference parsing and syntax highlighting", () => {
           role: "assistant",
           content: JSON.stringify({
             message: [
-              "```968:1005:/root/LoopForge-test/.data/conversations/shared/abc/ws/LoopForge/internal/httpapi/stream.go",
+              "```968:1005:/root/Orqestra-test/.data/conversations/shared/abc/ws/Orqestra/internal/httpapi/stream.go",
               "func x() {}",
               "```",
               "```1:5:/workspace/web/index.html",
@@ -371,7 +371,7 @@ describe("code block reference parsing and syntax highlighting", () => {
       name: "stream.go",
       kind: "code",
       language: "go",
-      source: "代码引用 · LoopForge/internal/httpapi/stream.go:968-1005",
+      source: "代码引用 · Orqestra/internal/httpapi/stream.go:968-1005",
     });
     expect(artifacts[1]).toMatchObject({
       name: "index.html",

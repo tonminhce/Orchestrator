@@ -1653,7 +1653,7 @@ function previewSiteLink(href,base){
     const target=new URL(href,base);
     const baseDir=base.pathname.slice(0,base.pathname.lastIndexOf('/')+1);
     if(target.origin!==base.origin||!target.pathname.startsWith(baseDir))return null;
-    const id=/^_loopforge-sites\/([1-9][0-9]*)(?:\/|$)/.exec(target.pathname.slice(baseDir.length))?.[1];
+    const id=/^_orqestra-sites\/([1-9][0-9]*)(?:\/|$)/.exec(target.pathname.slice(baseDir.length))?.[1];
     return id?{id,href:target.href}:null;
   }catch{return null}
 }
@@ -1662,7 +1662,7 @@ function activePreviewSite(pv){
 }
 function previewBackendState(pv){
   const site=activePreviewSite(pv);
-  const key=site?`_loopforge-sites/${site.id}`:'';
+  const key=site?`_orqestra-sites/${site.id}`:'';
   const url=String(pv?.info?.siteBackends?.[key]??pv?.session?.backendUrl??pv?.backendUrl??pv?.info?.backendUrl??'').trim();
   return {site,key,url,label:url?'更改后端地址':'配置后端地址',disabled:!!pv?.info?.repositorySites&&!site};
 }
@@ -2047,7 +2047,7 @@ function bindPreviewPane(run,pane){
     window.__lfPreviewMsgBound=true;
     window.addEventListener('message',event=>{
       const type=event.data?.type;
-      if(type!=='loopforge:preview-sites'&&type!=='loopforge:preview-site-selected')return;
+      if(type!=='orqestra:preview-sites'&&type!=='orqestra:preview-site-selected')return;
       const activePane=document.querySelector?.('#runDetail [data-run-pane="preview"]');
       const activeFrame=activePane?.querySelector?.('iframe[data-preview-frame]');
       const activeSessionUrl=activeFrame?.getAttribute('data-session-url')||activeFrame?.getAttribute('src')||'';
@@ -2057,7 +2057,7 @@ function bindPreviewPane(run,pane){
       let base;
       try{base=new URL(activeSessionUrl,window.location.href)}catch{return}
       if(event.origin!==base.origin)return;
-      if(type==='loopforge:preview-sites'&&Array.isArray(event.data.sites)){
+      if(type==='orqestra:preview-sites'&&Array.isArray(event.data.sites)){
         const nextSites=new Map();
         for(const item of event.data.sites){
           const link=previewSiteLink(item?.href,base);
@@ -2072,7 +2072,7 @@ function bindPreviewPane(run,pane){
         pv.activeSiteName=next?.name||'';
         activePane.__lfRenderSitesWrap?.();
         if(navigate)activeFrame.src=next.href;
-      }else if(type==='loopforge:preview-site-selected'){
+      }else if(type==='orqestra:preview-site-selected'){
         const link=previewSiteLink(event.data.href,base);
         const known=link&&pv.sites?.find(site=>site.id===link.id);
         if(known){
@@ -2128,7 +2128,7 @@ function syncPreviewPickerTheme(frame=document.querySelector('[data-preview-mult
   const lang=document.documentElement.dataset.lang;
   const target=frame.src||frame.getAttribute?.('src')||frame.getAttribute?.('data-session-url');
   if(!target)return;
-  frame.contentWindow.postMessage(lang?{type:'loopforge:preview-theme',theme,lang}:{type:'loopforge:preview-theme',theme},new URL(target).origin);
+  frame.contentWindow.postMessage(lang?{type:'orqestra:preview-theme',theme,lang}:{type:'orqestra:preview-theme',theme},new URL(target).origin);
 }
 if(typeof MutationObserver==='function'){
   new MutationObserver(()=>syncPreviewPickerTheme()).observe(document.documentElement,{attributeFilter:['data-theme']});

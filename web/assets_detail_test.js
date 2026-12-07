@@ -59,7 +59,7 @@ function reset(type, data) {
 // ---------- Cards: three share states, no actions on the card ----------
 reset('rules', {
   rules: [
-    { id: 'core', name: 'LoopForge 核心规则', description: '通用纪律', projectId: 'p1', shared: false, priority: 110, global: true, workflowIds: ['a', 'b'] },
+    { id: 'core', name: 'Orqestra core rule', description: 'General guidelines', projectId: 'p1', shared: false, priority: 110, global: true, workflowIds: ['a', 'b'] },
     { id: 'go-sql', name: 'Go/SQL', description: '', projectId: 'p1', shared: true, priority: 100 },
     { id: 'tapd', name: 'TAPD 同步', description: '回写约定', projectId: 'p2', shared: true, priority: 80 },
   ],
@@ -90,7 +90,7 @@ for (const [type, icon] of [['rules', 'gate'], ['skills', 'skills'], ['sandboxes
 assert.deepStrictEqual(ctx.assetFilteredItems().map(a => a.id), ['core', 'go-sql']);
 ctx.state.assetQuery = 'GO';
 assert.deepStrictEqual(ctx.assetFilteredItems().map(a => a.id), ['go-sql']);
-ctx.state.assetQuery = '纪律';
+ctx.state.assetQuery = 'guidelines';
 assert.deepStrictEqual(ctx.assetFilteredItems().map(a => a.id), ['core'], 'description matches');
 ctx.state.assetQuery = 'zzz';
 assert.strictEqual(ctx.assetFilteredItems().length, 0);

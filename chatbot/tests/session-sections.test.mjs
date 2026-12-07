@@ -153,7 +153,7 @@ describe("splitSidebarSections with LOOP run conversations", () => {
 
   test("a search still finds a hidden run, by its title or its LOOP", () => {
     const hidden = run("r1", {
-      title: "通用后端交付 LOOP（LoopForge）",
+      title: "通用后端交付 LOOP（Orqestra）",
       displayTitle: "#7 修复登录失败",
       sopName: "通用后端交付",
     });

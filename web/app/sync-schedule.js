@@ -292,7 +292,7 @@ function syncSchedulePromptEditor(){
   const f=$('#scheduleJobForm'),host=$('#schedulePromptEditor');
   if(!f||!host||f.elements.jobKind.value!=='assistant'){renderScheduleReferenceWarning();return}
   renderScheduleReferenceWarning();
-  const mount=window.LoopForgePromptEditor?.mount;
+  const mount=window.OrqestraPromptEditor?.mount;
   if(!mount){
     if(!document.getElementById('schedulePromptEditorModule')){
       const script=document.createElement('script');script.id='schedulePromptEditorModule';
@@ -315,7 +315,7 @@ function syncSchedulePromptEditor(){
   f.querySelector('[data-schedule-reference-editor]').hidden=false;
   f.elements.assistantPrompt.required=false;
 }
-window.addEventListener('loopforge-prompt-editor-ready',()=>{if($('#scheduleModal')?.classList.contains('open'))syncSchedulePromptEditor()});
+window.addEventListener('orqestra-prompt-editor-ready',()=>{if($('#scheduleModal')?.classList.contains('open'))syncSchedulePromptEditor()});
 function clarifyModelPickerHTML(disabled){
   return `<div class="feature-model-picker clarify-model-picker" data-clarify-model ${disabled?'data-picker-readonly':''}>${scheduleModelAPI()?.featurePickerHTML()||''}</div>`;
 }

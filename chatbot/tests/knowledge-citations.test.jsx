@@ -400,8 +400,8 @@ describe("knowledge citations & two-layer summary", () => {
         tool: "read_document",
         status: "hit",
         evidences: [
-          { id: "ev_fn_1", sourceName: "loopforge-knowledge", documentId: "d1", title: "我是谁", fileName: "我是谁.md", locator: "#chunk-0", cited: true },
-          { id: "ev_fn_2", sourceName: "loopforge-knowledge", documentId: "d2", title: "部署规范", fileName: "deploy.pdf", locator: "#chunk-1", cited: false },
+          { id: "ev_fn_1", sourceName: "orqestra-knowledge", documentId: "d1", title: "我是谁", fileName: "我是谁.md", locator: "#chunk-0", cited: true },
+          { id: "ev_fn_2", sourceName: "orqestra-knowledge", documentId: "d2", title: "部署规范", fileName: "deploy.pdf", locator: "#chunk-1", cited: false },
         ],
       },
     ], ["见 [[knowledge:ev_fn_1]]"]);

@@ -1,5 +1,5 @@
 {
-  "name": "loopforge-webtest",
+  "name": "orqestra-webtest",
   "private": true,
   "type": "module",
   "scripts": {

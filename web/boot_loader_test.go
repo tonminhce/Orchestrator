@@ -18,8 +18,8 @@ func TestBootLoaderIsFirstPaint(t *testing.T) {
 			t.Errorf("#bootLoader should carry %s", want)
 		}
 	}
-	if !strings.Contains(html, "正在进入工作台…") {
-		t.Error("#bootLoader should show 正在进入工作台…")
+	if !strings.Contains(html, "Opening workbench…") {
+		t.Error("#bootLoader should show Opening workbench…")
 	}
 	if !regexp.MustCompile(`body\.booting \.app-shell\{visibility:hidden\}`).MatchString(html) {
 		t.Error("the shell must stay hidden while body.booting is set")

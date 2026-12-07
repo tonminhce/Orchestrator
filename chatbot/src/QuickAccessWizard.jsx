@@ -61,7 +61,7 @@ const wizardSteps = () => [
 
 const buildFallbackRoles = () => [
   {
-    id: "loopforge-requirement",
+    id: "orqestra-requirement",
     name: uiText("需求定型", "Requirements clarification"),
     description: uiText("澄清需求边界与验收标准", "Clarify scope and acceptance criteria"),
     prompt: uiText(
@@ -72,7 +72,7 @@ const buildFallbackRoles = () => [
     artifactPath: "requirement-report.md",
   },
   {
-    id: "loopforge-design",
+    id: "orqestra-design",
     name: uiText("方案设计", "Technical design"),
     description: uiText("产出技术方案与实现计划", "Produce a technical design and implementation plan"),
     prompt: uiText(
@@ -83,7 +83,7 @@ const buildFallbackRoles = () => [
     artifactPath: "tech-design.md",
   },
   {
-    id: "loopforge-implement",
+    id: "orqestra-implement",
     name: uiText("代码实现", "Implementation"),
     description: uiText("在工作分支实现并自测", "Implement and test the changes on the working branch"),
     prompt: uiText(
@@ -94,7 +94,7 @@ const buildFallbackRoles = () => [
     artifactPath: "change-report.md",
   },
   {
-    id: "loopforge-review",
+    id: "orqestra-review",
     name: uiText("独立评审", "Independent review"),
     description: uiText("审查改动质量与规范", "Review the changes for quality and conformance"),
     prompt: uiText(
@@ -105,7 +105,7 @@ const buildFallbackRoles = () => [
     artifactPath: "review-report.md",
   },
   {
-    id: "loopforge-test",
+    id: "orqestra-test",
     name: uiText("测试验证", "Test validation"),
     description: uiText("运行测试并给出验收结论", "Run tests and report the acceptance results"),
     prompt: uiText(
@@ -116,7 +116,7 @@ const buildFallbackRoles = () => [
     artifactPath: "test-report.md",
   },
   {
-    id: "loopforge-mr",
+    id: "orqestra-mr",
     name: uiText("发起 MR", "Open a pull request"),
     description: uiText("推送分支并创建合并请求", "Push the branch and open a pull request"),
     prompt: uiText(
@@ -127,7 +127,7 @@ const buildFallbackRoles = () => [
     artifactPath: "mr-body.md",
   },
   {
-    id: "loopforge-summary",
+    id: "orqestra-summary",
     name: uiText("交付汇总", "Delivery summary"),
     description: uiText("汇总产物与沉淀知识", "Summarize the artifacts and capture reusable findings"),
     prompt: uiText(
@@ -152,7 +152,7 @@ const FALLBACK_STAGES = [
 function buildFallbackTemplate() {
   const roles = buildFallbackRoles();
   const nodes = FALLBACK_STAGES.map((node) => {
-    const agentId = `loopforge-${node.id}`;
+    const agentId = `orqestra-${node.id}`;
     return {
       ...node,
       agentId,
@@ -613,17 +613,17 @@ function parseGitHubRepo(raw) {
 // An ordinary managed link keeps its provider identity. Clone commands can
 // explicitly choose plaintext transport.
 export function parseGongfengRepo(raw, host = "") {
-  if (globalThis.LoopForgeExplicitHTTPClone(raw)) {
-    return globalThis.LoopForgeGitHTTPRepository(raw);
+  if (globalThis.OrqestraExplicitHTTPClone(raw)) {
+    return globalThis.OrqestraGitHTTPRepository(raw);
   }
-  return globalThis.LoopForgeGitSSH(raw) ||
-    globalThis.LoopForgeGongfengRepository(raw, host) ||
+  return globalThis.OrqestraGitSSH(raw) ||
+    globalThis.OrqestraGongfengRepository(raw, host) ||
     parseGitHubRepo(raw) ||
-    globalThis.LoopForgeGitHTTPRepository(raw);
+    globalThis.OrqestraGitHTTPRepository(raw);
 }
 
 function parseSavedRepo(repo, host) {
-  return parseGongfengRepo(repo?.provider === "http" ? globalThis.LoopForgeGitRepositoryReference(repo) : repo?.cloneUrl, host);
+  return parseGongfengRepo(repo?.provider === "http" ? globalThis.OrqestraGitRepositoryReference(repo) : repo?.cloneUrl, host);
 }
 
 function slugifyProjectId(value) {
@@ -1147,7 +1147,7 @@ export default function QuickAccessWizard({
   const hasGit = gitHubReady || gongfengReady || Boolean(storedUser?.gitSshKeyConfigured) || gitHttpHosts.length > 0;
   const sshKeysLoaded = sshCredentials.userId === user?.id && sshCredentials.keys !== null;
   const hasSSHKey = (remote) => sshKeysLoaded && !sshCredentials.error && sshCredentials.keys.some(
-    (key) => globalThis.LoopForgeGitSSHHost(key.host) === remote?.host,
+    (key) => globalThis.OrqestraGitSSHHost(key.host) === remote?.host,
   );
   const gitAccess = (repo) => {
     if (repo?.provider === "ssh") return { label: "Git SSH", ready: hasSSHKey(repo) };

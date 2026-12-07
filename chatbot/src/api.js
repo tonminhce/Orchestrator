@@ -6,7 +6,7 @@ export async function api(path, options = {}) {
   const lang = globalThis.document?.documentElement?.dataset?.lang;
   const headers = { accept: "application/json" };
   if (typeof path === "string" && path.startsWith("/api/") && (lang === "en" || lang === "zh"))
-    headers["X-LoopForge-Language"] = lang;
+    headers["X-Orqestra-Language"] = lang;
   Object.assign(headers, options.headers);
   if (options.body && !(options.body instanceof FormData))
     headers["content-type"] = "application/json";

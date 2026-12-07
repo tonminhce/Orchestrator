@@ -50,7 +50,7 @@ test('platform admin tabs separate all five settings sections and support keyboa
   app.router.get('/api/platform/admins', [{ userId: 1, loginName: 'owner', chineseName: '', source: 'granted', revocable: true }]);
   app.router.get('/api/platform/accounts', { signupEnabled: true, accounts: [1, 2, 3].map((id) => ({ userId: id, loginName: `user${id}`, admin: id === 1, password: true, codeBuddyApiKeyConfigured: false })) });
   app.router.get(/^\/api\/platform\/codebuddy-key/, { configured: true, internetEnvironment: '', models: ['glm-5.1'], updatedBy: 'owner', catalog: [{ id: 'glm-5.1', name: 'GLM-5.1' }, { id: 'kimi-k2.6', name: 'Kimi-K2.6' }] });
-  app.router.get('/api/platform/public-url', { source: 'env', value: 'https://loopforge.example.com', envValue: 'https://loopforge.example.com' });
+  app.router.get('/api/platform/public-url', { source: 'env', value: 'https://orqestra.example.com', envValue: 'https://orqestra.example.com' });
   app.evaluate(`renderPlatformAdminPanel()`);
   await settle(8);
   const host = app.document.querySelector('#platformAdminPanel');
@@ -75,7 +75,7 @@ test('platform admin tabs separate all five settings sections and support keyboa
   assert.ok(panel('gitHostTrust').querySelector('#platformSSHHostTrustCard'));
   arrow('ArrowRight');
   assert.deepEqual(shown(), ['publicUrl']);
-  assert.match(panel('publicUrl').textContent, /https:\/\/loopforge\.example\.com/);
+  assert.match(panel('publicUrl').textContent, /https:\/\/orqestra\.example\.com/);
   assert.equal(tab('publicUrl').getAttribute('aria-selected'), 'true');
   assert.equal(app.document.activeElement, tab('publicUrl'));
   arrow('ArrowRight');
@@ -99,7 +99,7 @@ test('clearing the public address requires confirmation and reports the resultin
       t.after(app.close);
       app.evaluate(`state.currentUser={...state.data.users[0],isGuest:false,isPlatformAdmin:true}`);
       const endpoint = '/api/platform/public-url';
-      const stored = 'https://loopforge.example.com';
+      const stored = 'https://orqestra.example.com';
       app.router.get(endpoint, { source: 'settings', value: stored, stored, envValue: env });
       app.router.delete(endpoint, { source: env ? 'env' : 'none', value: env, stored: '', envValue: env, updatedBy: 'owner' });
       app.evaluate(`renderPlatformAdminPanel()`);

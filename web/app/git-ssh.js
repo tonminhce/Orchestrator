@@ -1,5 +1,5 @@
 // Canonicalize IPv6 spellings for comparisons with the server's host metadata.
-globalThis.LoopForgeGitSSHHost = function normalizeSSHHost(endpoint) {
+globalThis.OrqestraGitSSHHost = function normalizeSSHHost(endpoint) {
   const match = /^(\[[^\]]+\]|[^:]+):(\d+)$/.exec(String(endpoint || ''));
   if (!match) return '';
   let host = match[1].toLowerCase();
@@ -10,7 +10,7 @@ globalThis.LoopForgeGitSSHHost = function normalizeSSHHost(endpoint) {
 };
 
 // Address preview only. The repository API validates and pins the SSH host.
-globalThis.LoopForgeGitSSH = function parseSSHRepository(raw) {
+globalThis.OrqestraGitSSH = function parseSSHRepository(raw) {
   const address = String(raw || '').trim().replace(/^['"]|['"]$/g, '').replace(/^git clone /, '').replace(/^['"]|['"]$/g, '');
   if (!address || /[\s%?#\\]/.test(address)) return null;
   let user, host, port = '22', path, cloneUrl;
@@ -31,7 +31,7 @@ globalThis.LoopForgeGitSSH = function parseSSHRepository(raw) {
   if (segments.some(segment => !/^[a-z0-9_.~-]+$/i.test(segment) || segment === '.' || segment === '..')) return null;
   const name = segments[segments.length - 1].replace(/\.git$/, '');
   if (!name) return null;
-  const endpoint = globalThis.LoopForgeGitSSHHost(`${host}:${port}`);
+  const endpoint = globalThis.OrqestraGitSSHHost(`${host}:${port}`);
   if (!endpoint) return null;
   // git@github.com: stays a GitHub repository (HTTPS + token, automatic PRs),
   // the same as on the server; only an explicit provider "ssh" uses SSH there.
@@ -39,7 +39,7 @@ globalThis.LoopForgeGitSSH = function parseSSHRepository(raw) {
 };
 
 // Use the URL parser to compress IPv6 and omit the HTTPS default port.
-globalThis.LoopForgeGitHTTPSHost = function normalizeHTTPSHost(raw) {
+globalThis.OrqestraGitHTTPSHost = function normalizeHTTPSHost(raw) {
   const input = String(raw || '').trim().toLowerCase();
   let authority = input.replace(/^https:\/\//, '').replace(/\/$/, '');
   if (!authority || /[\/@?#*%\s\\]/.test(authority)) return '';
@@ -60,20 +60,20 @@ globalThis.LoopForgeGitHTTPSHost = function normalizeHTTPSHost(raw) {
 };
 
 // A pasted clone command explicitly selects plaintext transport.
-globalThis.LoopForgeExplicitHTTPClone = function isHTTPCloneCommand(raw) {
+globalThis.OrqestraExplicitHTTPClone = function isHTTPCloneCommand(raw) {
   const input = String(raw || '').trim();
   return input.startsWith('git clone ') && /^http:\/\//i.test(input.slice('git clone '.length).trimStart());
 };
 
 // Keep the stored transport when displaying a repository in an editable field.
-globalThis.LoopForgeGitRepositoryReference = function gitRepositoryReference(repository) {
+globalThis.OrqestraGitRepositoryReference = function gitRepositoryReference(repository) {
   if (repository?.provider === 'http' && repository.cloneUrl) return `git clone ${repository.cloneUrl}`;
   if (repository?.provider === 'ssh') return repository.cloneUrl || '';
   return repository?.webUrl || repository?.cloneUrl || repository?.gongfengProjectId || '';
 };
 
 // Generic HTTP(S) hosts use Git transport without a hosting API.
-globalThis.LoopForgeGitHTTPRepository = function parseHTTPRepository(raw) {
+globalThis.OrqestraGitHTTPRepository = function parseHTTPRepository(raw) {
   const address=String(raw||'').trim().replace(/^git clone\s+/i,'');
   if(!/^https?:\/\//i.test(address)||/[\s\\]/.test(address))return null;
   try{
@@ -84,7 +84,7 @@ globalThis.LoopForgeGitHTTPRepository = function parseHTTPRepository(raw) {
     const ipv4=/^\d+(?:\.\d+){3}$/.test(u.hostname);
     const validHost=ipv4
       ? plain && rawAuthority.split(':')[0]===u.hostname
-      : !!globalThis.LoopForgeGitHTTPSHost(`https://${u.host}`);
+      : !!globalThis.OrqestraGitHTTPSHost(`https://${u.host}`);
     if(!validHost)return null;
     const parts=u.pathname.replace(/^\/+|\/+$/g,'').split('/');
     if(parts.some(part=>!part||decodeURIComponent(part)==='.'||decodeURIComponent(part)==='..'))return null;
@@ -97,7 +97,7 @@ globalThis.LoopForgeGitHTTPRepository = function parseHTTPRepository(raw) {
 
 // The managed host is supplied by the deployment. Explicit old links remain
 // readable so existing repositories can be opened and edited.
-globalThis.LoopForgeGongfengRepository = function parseManagedRepository(raw, host = '') {
+globalThis.OrqestraGongfengRepository = function parseManagedRepository(raw, host = '') {
   const legacyHost = 'git.example.com';
   const managedHost = host || legacyHost;
   let value = String(raw || '').trim().replace(/^['"]+|['"]+$/g, '');

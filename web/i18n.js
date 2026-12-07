@@ -1,79 +1,17 @@
-// Runtime UI translation. The app renders Chinese copy directly; in English
-// mode this layer rewrites text nodes and a few attributes as they appear,
-// using the zh→en dictionary in i18n-en.js. Chinese mode is a no-op.
+// Runtime UI translation. Product defaults and HTML chrome are English-only;
+// this layer still translates any legacy Chinese strings via i18n-en.js.
 (() => {
   const root = document.documentElement;
-  const lang = root.dataset.lang === 'en' ? 'en' : 'zh';
+  const lang = root.dataset.lang === 'zh' ? 'zh' : 'en';
+  root.lang = lang === 'en' ? 'en' : 'zh-CN';
+  root.dataset.lang = lang;
   window.lfLang = () => lang;
-  window.lfSetLang = next => {
-    const value = next === 'en' ? 'en' : 'zh';
-    const current = root.dataset.lang === 'en' ? 'en' : 'zh';
-    if (value === current || root.classList.contains('lang-leaving')) return;
-    window.lfLanguageCookie?.(value);
-    try { localStorage.setItem('loopforge.lang', value); } catch { /* A blocked store keeps the previous language after reload. */ }
-    // Pages that hold unsaved input (the login form) stash it before the reload.
-    try { window.dispatchEvent(new Event('loopforge:lang-leave')); } catch { /* Listeners must not block the switch. */ }
-    const groups = [...document.querySelectorAll('.lang-switch')];
-    for (const group of groups) {
-      group.querySelectorAll('[data-lang-value]').forEach(btn => {
-        const on = btn.dataset.langValue === value;
-        btn.classList.toggle('active', on);
-        btn.setAttribute('aria-checked', String(on));
-      });
-    }
-    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (reduce) { location.reload(); return; }
-    try { sessionStorage.setItem('loopforge.lang.motion', 'in'); } catch { /* Fade-in is skipped when the flag cannot be stored. */ }
-    root.classList.add('lang-leaving');
-    let done = false;
-    const finish = () => { if (!done) { done = true; location.reload(); } };
-    const indicator = groups.find(group => group.getClientRects().length)?.querySelector(':scope > [data-sliding-indicator]');
-    if (indicator) {
-      indicator.addEventListener('transitionend', event => {
-        if (event.target === indicator && (event.propertyName === 'transform' || event.propertyName === 'width')) finish();
-      });
-    }
-    setTimeout(finish, 560);
-  };
-  window.lfT = (zh, en) => (lang === 'en' ? en : zh);
+  window.lfSetLang = () => {};
+  window.lfT = (zh, en) => (lang === 'en' && en !== undefined ? en : zh);
 
-  function bindLangSwitch() {
-    const current = root.dataset.lang === 'en' ? 'en' : 'zh';
-    document.querySelectorAll('.lang-switch').forEach(group => {
-      if (current === 'en') group.setAttribute('aria-label', 'Language');
-      group.querySelectorAll('[data-lang-value]').forEach(btn => {
-        const on = btn.dataset.langValue === current;
-        if (current === 'en') {
-          const chinese = btn.dataset.langValue === 'zh';
-          if (chinese && btn.textContent.trim() === '中') btn.textContent = 'ZH';
-          btn.setAttribute('aria-label', chinese ? 'Chinese' : 'English');
-        }
-        btn.classList.toggle('active', on);
-        btn.setAttribute('aria-checked', String(on));
-        btn.tabIndex = on ? 0 : -1;
-        if (btn.dataset.langBound) return;
-        btn.dataset.langBound = '1';
-        btn.addEventListener('click', () => window.lfSetLang(btn.dataset.langValue));
-      });
-      if (!group.dataset.langKeys) {
-        group.dataset.langKeys = '1';
-        group.addEventListener('keydown', event => {
-          if (event.altKey || event.ctrlKey || event.metaKey || !['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
-          const buttons = [...group.querySelectorAll('[data-lang-value]')];
-          if (!buttons.length) return;
-          event.preventDefault();
-          const index = Math.max(0, buttons.findIndex(btn => btn.classList.contains('active')));
-          const nextIndex = event.key === 'Home' ? 0 : event.key === 'End' ? buttons.length - 1 : (index + (event.key === 'ArrowRight' ? 1 : -1) + buttons.length) % buttons.length;
-          buttons[nextIndex].focus();
-          buttons[nextIndex].click();
-        });
-      }
-      window.AgentFlowSlidingTabs?.mount(group, { activeSelector: '.active', auto: true, compact: true, cacheKey: group.id || 'lang-switch' });
-    });
-  }
   function finishLangEnter() {
     if (!root.classList.contains('lang-enter')) return;
-    try { sessionStorage.removeItem('loopforge.lang.motion'); } catch { /* The flag only skips the splash on the next load. */ }
+    try { sessionStorage.removeItem('orqestra.lang.motion'); } catch { /* Ignore */ }
     const shell = document.querySelector('.app-shell, .login-card');
     const clear = () => root.classList.remove('lang-enter', 'lang-shown');
     requestAnimationFrame(() => requestAnimationFrame(() => {
@@ -85,12 +23,8 @@
       setTimeout(clear, 700);
     }));
   }
-  function startLangMotion() {
-    bindLangSwitch();
-    finishLangEnter();
-  }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', startLangMotion, { once: true });
-  else startLangMotion();
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', finishLangEnter, { once: true });
+  else finishLangEnter();
 
   if (lang !== 'en') return;
 
@@ -200,7 +134,7 @@
   // A slot in the chat sentences below holds either a placeholder the chat
   // writes itself or a name someone typed. Only the placeholders are product
   // copy; a name stays as typed even when it equals a dictionary key.
-  const PLACEHOLDERS = new Set(['LoopForge 云端', '加载执行机器…', '执行机器加载失败', '由 Agent 选择', '任务运行环境']);
+  const PLACEHOLDERS = new Set(['Orqestra cloud', 'Orqestra 云端', 'LoopForge 云端', '加载执行机器…', '执行机器加载失败', '由 Agent 选择', '任务运行环境']);
   const placeholder = name => PLACEHOLDERS.has(name) && Object.prototype.hasOwnProperty.call(dict, name) ? dict[name] : name;
   const nword = (n, one, many) => `${n} ${n === '1' ? one : many}`;
   const spoke = (n, partial) => `${nword(n, 'person', 'people')} spoke${partial ? ', some earlier speakers were not recorded' : ''}`;
@@ -335,7 +269,7 @@
       if (el.getAttribute && skipAttr(el, name)) continue;
       const value = el.getAttribute && el.getAttribute(name);
       if (value && HAN.test(value)) {
-        const buildTitle = name === 'title' && el.classList.contains('loopforge-build');
+        const buildTitle = name === 'title' && el.classList.contains('orqestra-build');
         const next = buildTitle ? value.replace(/^镜像版本 /, 'Build commit ')
           : dataAttr(el, name) ? translateExact(value) : translate(value);
         if (next !== value) el.setAttribute(name, next);

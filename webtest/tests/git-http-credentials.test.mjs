@@ -93,9 +93,9 @@ test('an authorized IPv6 HTTPS instance needs only a personal token', async (t) 
   t.after(app.close);
   const endpoint = '/api/users/1/git-http-credentials';
   const instance = { host: '[fd00::2]:8443', platform: 'gitlab' };
-  assert.equal(app.evaluate("LoopForgeGitHTTPSHost('FD00::0443')"), '[fd00::443]');
-  assert.equal(app.evaluate("LoopForgeGitHTTPRepository('https://[FD00:0::2]:8443/team/app.git').host"), instance.host);
-  assert.equal(app.evaluate("LoopForgeGitHTTPRepository('https://[::ffff:10.0.0.1]/team/app.git')"), null);
+  assert.equal(app.evaluate("OrqestraGitHTTPSHost('FD00::0443')"), '[fd00::443]');
+  assert.equal(app.evaluate("OrqestraGitHTTPRepository('https://[FD00:0::2]:8443/team/app.git').host"), instance.host);
+  assert.equal(app.evaluate("OrqestraGitHTTPRepository('https://[::ffff:10.0.0.1]/team/app.git')"), null);
   app.router.get('/api/git-https-hosts', [instance]);
   app.router.get(endpoint, []);
   app.router.put(endpoint, [{ ...instance, id: 'instance-token', name: instance.host }]);
@@ -130,10 +130,10 @@ test('generic HTTP credentials select the authorized endpoint and check a reposi
   const endpoint = '/api/users/1/git-http-credentials';
   const instance = {host:'http://192.0.2.13:8080', platform:'other'};
   const remote = instance.host + '/team/app.git';
-  assert.equal(app.evaluate(`LoopForgeGitHTTPRepository(${JSON.stringify(remote)}).host`), instance.host);
+  assert.equal(app.evaluate(`OrqestraGitHTTPRepository(${JSON.stringify(remote)}).host`), instance.host);
   assert.equal(app.evaluate("parseGongfengRepoURL('http://github.com/team/app.git').provider"), 'github');
   assert.equal(app.evaluate("parseGongfengRepoURL('git clone http://github.com/team/app.git').provider"), 'http');
-  assert.equal(app.evaluate("LoopForgeGitHTTPRepository('http://0x7f000001/team/app.git')"), null);
+  assert.equal(app.evaluate("OrqestraGitHTTPRepository('http://0x7f000001/team/app.git')"), null);
   app.router.get('/api/git-http-hosts', [instance]);
   app.router.get(endpoint, []);
   app.router.put(endpoint, [{...instance, id:'plain-token', name:'HTTP instance', username:'git-user'}]);

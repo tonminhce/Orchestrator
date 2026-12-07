@@ -138,8 +138,8 @@ test("a new project drafted inside another project's chat is not shown as belong
       .fields.find(([label]) => label === "LOOP")?.[1];
   assert.equal(sopOf({ id: "okr", name: "OKR系统" }), "通用后端交付 LOOP（默认）");
   assert.equal(
-    sopOf({ id: "okr", name: "OKR系统" }, [{ type: "sop", id: "generic-backend-delivery", name: "通用后端交付 LOOP（LoopForge）" }]),
-    "通用后端交付 LOOP（LoopForge）（默认）",
+    sopOf({ id: "okr", name: "OKR系统" }, [{ type: "sop", id: "generic-backend-delivery", name: "通用后端交付 LOOP（Orqestra）" }]),
+    "通用后端交付 LOOP（Orqestra）（默认）",
   );
   assert.equal(
     sopOf({ id: "okr", name: "OKR系统", workflowId: "generic-frontend-delivery" }, [{ type: "sop", id: "generic-frontend-delivery", name: "通用前端交付 LOOP" }]),
@@ -215,7 +215,7 @@ test("confirmation cards name the LOOP, repositories and target instead of inter
   const projects = [{ id: "unitkit", name: "unitkit 走查" }];
   const references = [
     { type: "sop", id: "sop-mx2wdu0t-00nl", name: "后端交付 LOOP" },
-    { type: "repository", id: "repo-1796", name: "loopforge-sweep" },
+    { type: "repository", id: "repo-1796", name: "orqestra-sweep" },
     { type: "issue", id: "gh-repo-1796-3", name: "wrap_words 遇到超长单词应强制断行" },
     { type: "run", id: "run-1", name: "缺陷修复 LOOP · run-1" },
   ];
@@ -236,7 +236,7 @@ test("confirmation cards name the LOOP, repositories and target instead of inter
     },
   });
   assert.equal(edit["LOOP"], "后端交付 LOOP");
-  assert.equal(edit["代码仓库"], "loopforge-sweep");
+  assert.equal(edit["代码仓库"], "orqestra-sweep");
   assert.equal(edit["目标"], undefined);
   // Dispatching a requirement names it.
   assert.equal(

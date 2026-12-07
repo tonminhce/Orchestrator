@@ -252,7 +252,7 @@ function openGitHTTPCredentials(options = {}) {
   };
   host.addEventListener('change', () => {
     if (editing) return;
-    const scope = globalThis.LoopForgeGitHTTPSHost(host.value);
+    const scope = globalThis.OrqestraGitHTTPSHost(host.value);
     if (scope === 'github.com') platform.value = 'github';
     else if (/(^|\.)gitlab\./.test(scope)) platform.value = 'gitlab';
     username.placeholder = gitHTTPDefaultUsername(platform.value);
@@ -268,7 +268,7 @@ function openGitHTTPCredentials(options = {}) {
       host:selected.host, platform:selected.platform, name:selected.host.slice(0, 80), token:token.value,
       ...(selected.host.startsWith('http://') && username.value.trim() ? {username:username.value.trim()} : {}),
     } : {
-      host:host.value, platform:platform.value, name:name.value.trim() || globalThis.LoopForgeGitHTTPSHost(host.value),
+      host:host.value, platform:platform.value, name:name.value.trim() || globalThis.OrqestraGitHTTPSHost(host.value),
       username:username.value.trim() || (editing ? '' : gitHTTPDefaultUsername(platform.value)),
       token:token.value,
     };

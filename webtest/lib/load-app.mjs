@@ -206,7 +206,7 @@ export async function loadApp({ routes = [], hash = '', dispatchReady = true, or
   });
   const { window } = dom;
   // boot.js reads the saved language before the app scripts run.
-  if (lang) window.localStorage.setItem('loopforge.lang', lang);
+  if (lang) window.localStorage.setItem('orqestra.lang', lang);
   const router = createFetchRouter(routes);
 
   window.fetch = router.fetch;

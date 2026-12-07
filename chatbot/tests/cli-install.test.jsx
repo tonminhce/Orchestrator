@@ -156,7 +156,7 @@ test("recovers the server result when the install request times out", async () =
 });
 
 test("a reload confirms a remembered install with the server", () => {
-  sessionStorage.setItem("loopforge.cli-install.opencode", "installing");
+  sessionStorage.setItem("orqestra.cli-install.opencode", "installing");
   vi.stubGlobal("fetch", vi.fn(() => new Promise(() => {})));
   render(
     <CLIInstallAction text="OpenCode（opencode）没有安装在当前服务器上。安装后即可在对话里使用。" />,

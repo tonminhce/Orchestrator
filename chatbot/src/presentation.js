@@ -13,7 +13,7 @@ const plain = (s) =>
     .replace(/`([^`]+)`/g, "$1")
     .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1");
 export function presentationTitle(source) {
-  return plain(source.match(/^#{1,6}\s+(.+)$/m)?.[1] || "演示文稿")
+  return plain(source.match(/^#{1,6}\s+(.+)$/m)?.[1] || "Presentation")
     .replace(/[\\/:*?"<>|]/g, " ")
     .slice(0, 80);
 }
@@ -21,14 +21,14 @@ export async function createPresentation(source) {
   const { default: PptxGenJS } = await import("pptxgenjs");
   const pptx = new PptxGenJS();
   pptx.layout = "LAYOUT_WIDE";
-  pptx.author = "LoopForge";
-  pptx.subject = "会话生成的演示文稿";
+  pptx.author = "Orqestra";
+  pptx.subject = "Conversation presentation";
   pptx.title = presentationTitle(source);
-  pptx.lang = "zh-CN";
+  pptx.lang = "en-US";
   pptx.theme = {
-    headFontFace: "Microsoft YaHei",
-    bodyFontFace: "Microsoft YaHei",
-    lang: "zh-CN",
+    headFontFace: "Arial",
+    bodyFontFace: "Arial",
+    lang: "en-US",
   };
   const pages = presentationPages(source);
   pages.forEach((page, index) => {

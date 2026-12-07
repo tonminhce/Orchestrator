@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>LoopForge · AI 协作交付平台</title>
+  <title>Orqestra · AI Delivery Platform</title>
   <script src="/boot-theme.js?v=20261031boot1"></script>
   <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2">
   <link rel="icon" type="image/png" sizes="32x32" href="/favicon.png?v=2">
@@ -73,7 +73,7 @@
     <div class="boot-loader-box">
       <svg class="boot-loader-logo" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="bootLoaderLogoGradient" x1="0" y1="8" x2="0" y2="58" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#3b8eea"/><stop offset="1" stop-color="#8b5cf6"/></linearGradient></defs><g fill="none" stroke="url(#bootLoaderLogoGradient)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"><path d="M10.5 27 A11.5 11.5 0 0 1 33.5 27 V45"/><circle cx="43.5" cy="45" r="10"/></g></svg>
       <div class="boot-loader-spin" aria-hidden="true"></div>
-      <p class="boot-loader-text">正在进入工作台…</p>
+      <p class="boot-loader-text">Opening workbench…</p>
     </div>
   </div>
   <div id="globalProgress" class="global-progress" aria-hidden="true"></div>
@@ -174,7 +174,7 @@
   <!-- 顶栏：页面上下文 + 全局项目切换 + 关键操作 -->
   <header class="topbar">
     <button type="button" id="settingsSidebarExpand" class="settings-navigation-toggle settings-navigation-reopen" aria-label="展开设置导航" title="展开设置导航" aria-controls="settingsSidebar" aria-expanded="false" hidden><svg class="agent-icon harness-icon" data-icon="panel-left" data-icon-motion="idle" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18"/><path d="m13 9 3 3-3 3"/></svg></button>
-    <div class="page-context"><b id="pageTitle">AI 工作台</b><span>／ Agent 原生研发协作平台</span></div>
+    <div class="page-context"><b id="pageTitle">AI Workbench</b><span> / Agent-native delivery platform</span></div>
     <button id="commandPaletteTrigger" class="command-trigger" type="button"><span><svg class="agent-icon harness-icon" data-icon="search" data-icon-motion="idle" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg></span><b>搜索需求、运行、LOOP 或 Agent</b><kbd>⌘K</kbd></button>
     <div class="topbar-spacer"></div>
     <div class="topbar-project">
@@ -182,10 +182,6 @@
       <select id="projectSwitcher" class="select project-global-switch" aria-label="切换项目" title="全局切换项目：需求、执行与交付数据按项目过滤"></select>
     </div>
     <div class="top-actions">
-      <div id="langToggle" class="lang-switch" role="radiogroup" aria-label="中文 / English" data-i18n-skip>
-        <button type="button" role="radio" data-lang-value="zh" aria-checked="true">中</button>
-        <button type="button" role="radio" data-lang-value="en" aria-checked="false">EN</button>
-      </div>
       <button id="themeToggle" class="theme-toggle" type="button" title="切换亮色/深色主题"><span><svg class="agent-icon harness-icon" data-icon="sun" data-icon-motion="idle" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></span><b>亮色</b></button>
       <span id="saveState" class="save-state">已同步</span>
       <button id="runButton" class="button primary" style="display:none">▶ 运行流程</button>
@@ -195,7 +191,7 @@
   <main>
     <section id="collaborationView" class="view page-view">
       <div class="chat-next-host" id="chatNextHost">
-        <iframe id="chatNextFrame" class="chat-next-frame" aria-label="LoopForge 工作台" src="about:blank"></iframe>
+        <iframe id="chatNextFrame" class="chat-next-frame" aria-label="Orqestra Workbench" src="about:blank"></iframe>
       </div>
     </section>
     <section id="settingsView" class="view page-view">
@@ -839,7 +835,7 @@
             <p class="runner-workspace-hint" id="bindWorkspaceHint">安装时设为初始目录。接入后可在执行机器卡片上更改新工作区的默认目录。</p>
           </div>
           <div class="runner-workspace-control">
-            <input id="bindWorkspaceRoot" class="input" type="text" placeholder="/mnt/loopforge-workspaces" autocomplete="off" spellcheck="false" aria-describedby="bindWorkspaceHint" aria-errormessage="bindWorkspaceError">
+            <input id="bindWorkspaceRoot" class="input" type="text" placeholder="/mnt/orqestra-workspaces" autocomplete="off" spellcheck="false" aria-describedby="bindWorkspaceHint" aria-errormessage="bindWorkspaceError">
             <p class="runner-workspace-error" id="bindWorkspaceError" role="status" hidden>请输入执行机器上的绝对路径。</p>
           </div>
         </div>
@@ -882,7 +878,7 @@
     <!-- 开放与平台：访问密钥 -->
     <section id="guideView" class="view page-view">
       <div class="page-heading">
-        <div><p class="eyebrow">开放与平台</p><h1>访问密钥</h1><p>使用访问密钥将 AI 客户端接入 LoopForge 平台 MCP，或在脚本中调用 REST API。</p></div>
+        <div><p class="eyebrow">Open platform</p><h1>Access tokens</h1><p>Use access tokens to connect AI clients to the Orqestra platform MCP or call REST APIs from scripts.</p></div>
       </div>
       <div id="accessBody"></div>
     </section>

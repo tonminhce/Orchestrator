@@ -730,7 +730,7 @@ describe("content and panels", () => {
       const q = new URLSearchParams(path.split("?")[1]);
       const rows = {
         "sop:sop-mx2wdu0t-00nl": { type: "sop", id: "sop-mx2wdu0t-00nl", name: "后端交付 LOOP" },
-        "repository:repo-1796": { type: "repository", id: "repo-1796", name: "loopforge-sweep" },
+        "repository:repo-1796": { type: "repository", id: "repo-1796", name: "orqestra-sweep" },
         "issue:gh-3": { type: "issue", id: "gh-3", name: "wrap_words 强制断行" },
       };
       const row = q.get("projectId") === "p1" && rows[`${q.get("type")}:${q.get("q")}`];
@@ -756,7 +756,7 @@ describe("content and panels", () => {
         />,
       );
       expect(await screen.findByText("后端交付 LOOP")).toBeInTheDocument();
-      expect(screen.getByText("loopforge-sweep")).toBeInTheDocument();
+      expect(screen.getByText("orqestra-sweep")).toBeInTheDocument();
       // The resolved target only repeats the title, so it is not listed again.
       expect(screen.queryByText("目标")).not.toBeInTheDocument();
       expect(screen.queryByText("sop-mx2wdu0t-00nl")).not.toBeInTheDocument();

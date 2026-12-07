@@ -4,9 +4,9 @@
   const embedded = params.get('embed') === '1';
   const host = document.getElementById('workbench') || document.body;
   const english = document.documentElement.dataset.lang === 'en';
-  document.documentElement.lang = english ? 'en' : 'zh-CN';
-  if (english) document.addEventListener('DOMContentLoaded', () => {
-    const build = document.querySelector('.loopforge-build');
+  document.documentElement.lang = 'en';
+  document.addEventListener('DOMContentLoaded', () => {
+    const build = document.querySelector('.orqestra-build');
     if (build) build.title = build.title.replace(/^镜像版本 /, 'Build commit ');
   });
   const t = (zh, en) => english ? en : zh;
@@ -496,8 +496,8 @@
           'agentflow.repositories': repositories
         },
         productConfiguration: {
-          nameShort: 'LoopForge VS Code',
-          nameLong: 'LoopForge VS Code',
+          nameShort: 'Orqestra VS Code',
+          nameLong: 'Orqestra VS Code',
           applicationName: 'agentflow-vscode',
           dataFolderName: '.agentflow-vscode',
           version: '1.91.1',
