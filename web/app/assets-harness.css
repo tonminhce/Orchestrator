@@ -2,7 +2,7 @@
  * （MIT，见 harness-ui-LICENSE.txt）。令牌、按钮与 ⋯ 菜单来自 app/harness-ui.css，
  * 外层 1200px 居中容器由其设置区规则统一提供。Every rule stays inside #assetsView.
  */
-#assetsView.page-view.active { background: var(--hui-surface); }
+#assetsView.page-view.active { background: var(--hui-canvas); }
 #assetsView [hidden] { display: none !important; }
 #assetsView .harness-icon { flex: none; }
 #assetsView > .asset-list-pane,
@@ -114,12 +114,13 @@
   min-height: 178px;
   padding: 16px 16px 12px;
   border: 1px solid var(--hui-border);
-  border-radius: 10px;
+  border-radius: 12px;
   background: var(--hui-surface);
+  box-shadow: var(--hui-panel-shadow);
   cursor: pointer;
   transition: border-color .2s var(--hui-ease-flow), box-shadow .2s var(--hui-ease-flow), transform .2s var(--hui-ease-flow);
 }
-#assetsView .asset-card:hover { border-color: var(--hui-border-strong); box-shadow: var(--hui-popover-shadow); transform: translateY(-1px); }
+#assetsView .asset-card:hover { border-color: color-mix(in srgb, var(--hui-accent) 40%, var(--hui-border)); box-shadow: var(--hui-popover-shadow); transform: translateY(-1px); }
 #assetsView .asset-card:focus-visible { outline: 2px solid color-mix(in srgb, var(--hui-accent) 55%, transparent); outline-offset: 1px; }
 #assetsView .asset-card-top { display: flex; align-items: flex-start; gap: 11px; min-width: 0; }
 #assetsView .asset-tile {

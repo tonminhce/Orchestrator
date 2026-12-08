@@ -6,13 +6,13 @@
  */
 #sopsView {
   --sop-ease-spring: cubic-bezier(.22, 1.25, .36, 1);
-  --sop-hover-shadow: 0 12px 28px -16px rgb(108 82 172 / .33);
+  --sop-hover-shadow: 0 14px 32px -14px rgba(37, 99, 235, .24);
   /* The shared token block also sets type and colour; the heading, metrics and toolbar keep theirs. */
   font-family: inherit;
   color: inherit;
 }
 html[data-theme="dark"] #sopsView {
-  --sop-hover-shadow: 0 14px 30px -16px rgb(0 0 0 / .8);
+  --sop-hover-shadow: 0 16px 34px -14px rgba(2, 6, 23, .85);
 }
 
 /* ---------- Grid ---------- */
@@ -48,7 +48,7 @@ html[data-theme="dark"] #sopsView {
 #sopsView .sop-card::before { display: none; }
 #sopsView .sop-card:hover {
   transform: none;
-  border-color: var(--hui-border-strong);
+  border-color: color-mix(in srgb, var(--hui-accent) 42%, var(--hui-border));
   box-shadow: var(--sop-hover-shadow);
 }
 #sopsView .sop-card:focus-visible {

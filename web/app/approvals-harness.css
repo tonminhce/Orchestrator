@@ -3,7 +3,7 @@
  * so the shared decision / paused panels keep their look in the issue drawer
  * and run detail.
  */
-#approvalsView.page-view.active { background: var(--hui-surface); }
+#approvalsView.page-view.active { background: var(--hui-canvas); }
 #approvalsView [hidden] { display: none !important; }
 #approvalsView .harness-icon { flex: none; }
 
@@ -74,7 +74,11 @@
   border: 1px solid var(--hui-border);
   border-radius: 13px;
   background: var(--hui-surface);
-  box-shadow: none;
+  box-shadow: var(--hui-panel-shadow);
+  transition: border-color .18s var(--hui-ease-flow), box-shadow .18s var(--hui-ease-flow);
+}
+#approvalsView .ap-card:hover {
+  border-color: color-mix(in srgb, var(--hui-accent) 32%, var(--hui-border));
 }
 #approvalsView .ap-card-head { display: flex; align-items: flex-start; gap: 12px; }
 #approvalsView .ap-main { flex: 1 1 auto; min-width: 0; }

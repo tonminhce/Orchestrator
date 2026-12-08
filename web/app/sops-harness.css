@@ -6,7 +6,7 @@
  * Fonts are set with font-family/font-size/font-weight: an `inherit` inside the
  * `font` shorthand invalidates the whole declaration.
  */
-#sopsView.page-view.active { background: var(--hui-surface); color: var(--hui-text); font-family: var(--hui-sans); }
+#sopsView.page-view.active { background: var(--hui-canvas); color: var(--hui-text); font-family: var(--hui-sans); }
 
 /* ---------- Buttons ---------- */
 #sopsView .button {

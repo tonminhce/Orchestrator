@@ -71,7 +71,7 @@
   border: 1px solid var(--hui-border);
   border-radius: 13px;
   background: var(--hui-surface);
-  box-shadow: none;
+  box-shadow: var(--hui-panel-shadow);
   overflow: hidden;
 }
 #issuesView .project-context-main { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 14px 18px; }
@@ -181,7 +181,7 @@
 
 /* ---------- Table card ---------- */
 #issuesView .issue-board:not(.kanban-mode) { overflow: visible; }
-#issuesView .issue-table-card { border: 1px solid var(--hui-border); border-radius: 13px; background: var(--hui-surface); overflow: hidden; }
+#issuesView .issue-table-card { border: 1px solid var(--hui-border); border-radius: 13px; background: var(--hui-surface); box-shadow: var(--hui-panel-shadow); overflow: hidden; }
 #issuesView .issue-table-scroll { overflow-x: auto; }
 #issuesView .issue-table {
   --issue-cols: var(--issue-col-key, 76px) minmax(132px, 1.5fr) 80px minmax(88px, .7fr) minmax(76px, .6fr) 60px minmax(96px, .8fr) minmax(76px, .6fr) minmax(116px, 184px) 92px 140px;
@@ -402,7 +402,7 @@ html[data-theme="dark"] #issuesView .issue-progress-cell:is(.warn, .confirm) b {
   transform: none;
   transition: border-color .18s var(--hui-ease-flow), box-shadow .18s var(--hui-ease-flow);
 }
-#issuesView .kanban-card:hover { border-color: var(--hui-border-strong); box-shadow: var(--hui-ind-shadow); transform: none; }
+#issuesView .kanban-card:hover { border-color: color-mix(in srgb, var(--hui-accent) 42%, var(--hui-border)); box-shadow: var(--hui-ind-shadow); transform: none; }
 #issuesView .kanban-card.is-selected { border-color: var(--hui-accent); background: var(--hui-accent-soft); }
 #issuesView .kanban-card.dragging { opacity: .55; transform: none; }
 #issuesView .kanban-card :is(h4, h4 b) { color: var(--hui-text); }
