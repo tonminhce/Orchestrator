@@ -803,7 +803,7 @@ bash scripts/scan-secrets.sh
 **试点顺序。** 依次启用：企微兼容版本 → 一个项目的飞书 → 一个项目的钉钉 → 主动通知。迁移按第 5.4 节执行，所有副本同步配置密钥和新租约协议。公开地址沿用 `AGENTFLOW_PUBLIC_URL`，确保用户能从 IM 打开绑定页和运行页。
 
 ```dotenv
-AGENTFLOW_PUBLIC_URL=https://loopforge.example.com
+AGENTFLOW_PUBLIC_URL=https://orqestra.example.com
 AGENTFLOW_CREDENTIAL_KEYS=<current-kid>:<base64-encoded-32-byte-key>
 AGENTFLOW_BOT_WORKERS_ENABLED=true
 AGENTFLOW_BOT_MESSAGE_RETENTION_DAYS=90

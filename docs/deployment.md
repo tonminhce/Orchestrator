@@ -52,13 +52,13 @@ Use `AGENTFLOW_MYSQL_DSN` for your own MySQL deployment. A fresh account command
 For a single-machine evaluation, start with 2 vCPUs, 4 GiB RAM and 20 GiB of free disk for the platform, database and a small checkout. Start with 4 vCPUs and 8 GiB RAM if the same host will run Docker sandboxes and Chromium. These are planning estimates. Size production hosts based on simultaneous executions, checkout size and artifact retention, and attach more execution machines as needed. The Compose installer supports Linux x86_64 and arm64 and Docker Desktop on macOS.
 
 ```bash
-./start.sh                        # build & start in the background (same as bash scripts/install.sh)
+./start.sh                        # pull & start ghcr.io/tonminhce/orchestrator:latest in the background
 ./start.sh logs                   # follow platform logs
 ./start.sh stop                   # stop; ./start.sh down removes containers but keeps data volumes
 ./start.sh restart                # restart the platform container
-./start.sh pull                   # pull prebuilt images when ORQESTRA_IMAGE is set
+./start.sh pull                   # pull updated prebuilt images (or rebuild if in dev mode)
 ./start.sh dev                    # build this checkout from source (compose.dev.yaml)
-./start.sh release                # switch back to a prebuilt ORQESTRA_IMAGE in compose.yaml
+./start.sh release                # switch back from local source build to compose.yaml / ORQESTRA_IMAGE
 ```
 
 The installer checks Docker, Compose, Python 3 and curl. It offers to install missing Python/curl packages using apt, dnf or yum on Linux (Homebrew on macOS), Docker using its official installer, and the missing Linux x86_64/arm64 Compose plugin using the pinned official release with SHA-256 verification. A plugin is installed for the active Docker user, or system-wide when Docker requires sudo. macOS Compose comes from Docker Desktop. Set `ORQESTRA_YES=1` to accept installation prompts; internet access and package-manager/administrator permissions are still required. The installer generates `.env` with unique secrets, builds or pulls and starts the containers, installs the observability columns and applies `migrations/seed/*.sql`. It is safe to re-run. Set `AGENTFLOW_HTTP_PORT` or `ORQESTRA_MYSQL_PORT` in the environment before the first run (or edit `.env` later) when the default ports are taken.
@@ -67,7 +67,7 @@ New installations save generated secrets, data paths and explicit overrides in `
 
 Run it as the installation owner, including an ordinary Linux user. If that user cannot access Docker directly, the installer validates sudo and uses `sudo -n docker` consistently for Compose, schema installation and seeds. Before each operation it checks whether sudo credentials expired during a long build, prompting again in a terminal or failing with instructions in unattended mode. It does not require adding the user to the Docker group or logging out. For unattended installations run `sudo -v` first; `ORQESTRA_YES=1` accepts installation prompts but does not bypass operating-system permissions. Without sudo or Docker access it fails immediately with instructions. Rootless Docker uses its active context's Unix socket; remote Docker contexts need a separately configured deployment because sandbox workspaces are local bind mounts.
 
-By default `./start.sh` and `scripts/install.sh` build this checkout locally from source (`compose.yaml` + `compose.dev.yaml` -> `orqestra-platform:local`). Set `ORQESTRA_IMAGE=<image>` (with `ORQESTRA_BUILD_FROM_SOURCE=0` or `./start.sh release`) to run a prebuilt image instead; a value saved in `.env` takes precedence over defaults.
+By default `./start.sh` and `scripts/install.sh` pull the prebuilt image pinned in `compose.yaml` (`ghcr.io/tonminhce/orchestrator:latest`). Run `./start.sh dev` (or set `ORQESTRA_BUILD_FROM_SOURCE=1`) to build locally from source (`compose.dev.yaml` -> `orqestra-platform:local`), or set `ORQESTRA_IMAGE=<image>` to run a different image; a value saved in `.env` takes precedence over defaults.
 
 To upgrade, pull the latest checkout, apply any manual migrations required by the release, then rebuild or refresh the containers. The Compose upgrade applies sandbox migration 041 before starting the platform when needed. See [Migrating existing sandboxes to inline assets](#migrating-existing-sandboxes-to-inline-assets).
 
@@ -80,7 +80,7 @@ The profile menu shows the installed version and build date when available. By d
 
 Online installs and upgrades also prefetch the enabled browser sidecar before starting the platform when configured. Set `AGENTFLOW_BROWSER_IMAGE` to use a different sidecar or `AGENTFLOW_BROWSER=off` to skip the browser.
 
-`./start.sh dev` (or `ORQESTRA_BUILD_FROM_SOURCE=1 bash scripts/install.sh`, now the default) builds this checkout as `orqestra-platform:local` from `compose.dev.yaml`. It saves `COMPOSE_FILE=compose.yaml:compose.dev.yaml` in `.env`, so later runs and plain `docker compose` commands keep using the source build until `./start.sh release` (with `ORQESTRA_IMAGE`). Source builds reuse npm, Go module and Go compiler caches.
+`./start.sh dev` (or `ORQESTRA_BUILD_FROM_SOURCE=1 bash scripts/install.sh`) builds this checkout as `orqestra-platform:local` from `compose.dev.yaml`. It saves `COMPOSE_FILE=compose.yaml:compose.dev.yaml` in `.env`, so later runs and plain `docker compose` commands keep using the source build until `./start.sh release`. Source builds reuse npm, Go module and Go compiler caches.
 
 ### Offline installation and private registries
 
@@ -111,7 +111,7 @@ Enable **Keep dependency download cache** on a platform-hosted Docker sandbox pr
 
 ### Access and release publishing
 
-Pushing a `vX.Y.Z` tag on `main` runs the `release` workflow once the `platform` workflow has passed on that commit. The tagged `compose.yaml` must specify `orqestra:X.Y.Z` when using published tags. It publishes `ghcr.io/<owner>/orqestra` as `X.Y.Z`, `X.Y`, `latest` and `sha-<commit>`, smoke-tests the pushed digest with `./start.sh`, and creates the GitHub Release. Forks publish under their own owner; set the GHCR package visibility/access for your team before distributing the image. Images are pulled only when missing by default; use an immutable tag/digest, or set `ORQESTRA_PULL_POLICY=always` when updating a mutable tag. Existing `.env` values take precedence; change the saved image or URL there when updating an installation. Compose waits for the API's health check with a bounded timeout before installing schema extensions and seeds.
+Pushing a `vX.Y.Z` tag on `main` runs the `release` workflow once the `platform` workflow has passed on that commit. The tagged `compose.yaml` must specify `ghcr.io/<owner>/<repo>:<X.Y.Z>` when using release-pinned tags, while pushes to `main` publish `ghcr.io/<owner>/<repo>:latest` and `sha-<commit>` via `image.yml`. It publishes `ghcr.io/<owner>/<repo>` as `X.Y.Z`, `X.Y`, `latest` and `sha-<commit>`, smoke-tests the pushed digest with `./start.sh`, and creates the GitHub Release. Forks publish under their own owner; set the GHCR package visibility/access for your team before distributing the image. Images are pulled only when missing by default; use an immutable tag/digest, or set `ORQESTRA_PULL_POLICY=always` when updating a mutable tag. Existing `.env` values take precedence; change the saved image or URL there when updating an installation. Compose waits for the API's health check with a bounded timeout before installing schema extensions and seeds.
 
 On a password-only installation, open the platform and create the first account in the browser. If no administrator is configured, the login page offers this setup step and grants the account platform administration.
 

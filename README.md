@@ -70,7 +70,7 @@ cd Orchestrator
 ./start.sh
 ```
 
-By default, `./start.sh` (and `bash scripts/install.sh`) builds the `orqestra-platform:local` image from the local checkout (`compose.yaml` + `compose.dev.yaml`). It creates the MySQL and platform services, generates configuration and session secrets, and installs the built-in sandboxes, starter LOOPs and demo project. Host Go and Node.js installations are not required when running via Docker. Configure model API keys and GitHub authorization after startup. Use `./start.sh logs`, `stop`, `restart` or `pull` to manage it, or pass `ORQESTRA_IMAGE=<image>` to run a prebuilt container image.
+By default, `./start.sh` (and `bash scripts/install.sh`) pulls the prebuilt `ghcr.io/tonminhce/orchestrator:latest` image configured in `compose.yaml`, starts the MySQL and platform services, generates secrets, and installs the built-in sandboxes, starter LOOPs and demo project. Host Go and Node.js installations are not required. Configure model API keys and GitHub authorization after startup. Use `./start.sh logs`, `stop`, `restart` or `pull` to manage it, run `./start.sh dev` (or set `ORQESTRA_BUILD_FROM_SOURCE=1`) to build `orqestra-platform:local` from your local checkout, or set `ORQESTRA_IMAGE=<image>` to run a custom image.
 
 Open the address printed by the installer (`http://127.0.0.1:8090` by default) and create your account; the first one becomes the administrator. The service listens on `0.0.0.0:8090` by default; place an HTTPS reverse proxy in front when exposing beyond localhost, and restrict access to your own IP until the administrator account exists. The home page's quick-access guide walks you through adding a model key, connecting a repository and choosing a LOOP.
 

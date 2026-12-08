@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# One-command container installation. Builds the platform image from this
-# checkout by default (set ORQESTRA_IMAGE and ORQESTRA_BUILD_FROM_SOURCE=0 to
-# run a prebuilt image instead). Installs Docker when missing (Linux, or macOS
+# One-command container installation. Pulls the prebuilt platform image pinned in
+# compose.yaml by default (use ./start.sh dev or ORQESTRA_BUILD_FROM_SOURCE=1 to
+# build from local source instead). Installs Docker when missing (Linux, or macOS
 # with Homebrew) and needs Python 3 and curl (apt/dnf/yum, or Homebrew).
 # Re-running is safe: secrets, data and catalog edits are kept.
 set -euo pipefail
@@ -163,10 +163,10 @@ if [[ "${ORQESTRA_OFFLINE:-}" == 1 && ( "${ORQESTRA_BUILD_FROM_SOURCE:-0}" == 1 
 fi
 build_from_source="${ORQESTRA_BUILD_FROM_SOURCE:-}"
 if [[ -z "$build_from_source" ]]; then
-  if [[ "${ORQESTRA_OFFLINE:-0}" == 1 || -n "${ORQESTRA_IMAGE:-}" ]]; then
-    build_from_source=0
-  else
+  if [[ "${COMPOSE_FILE:-}" == "$dev_compose" && "${ORQESTRA_OFFLINE:-0}" != 1 ]]; then
     build_from_source=1
+  else
+    build_from_source=0
   fi
 fi
 if [[ "$build_from_source" == 1 && "${COMPOSE_FILE:-}" != "$dev_compose" ]]; then

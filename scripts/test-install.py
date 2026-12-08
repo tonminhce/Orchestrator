@@ -67,11 +67,11 @@ if [[ "$1" == inspect && "${@: -1}" == container-to-upgrade ]]; then
   exit 0
 fi
 if [[ "$*" == 'compose --profile platform config --format json platform' ]]; then
-  printf '{"services":{"mysql":{"image":"mysql:8.4"},"platform":{"image":"%s","environment":{"AGENTFLOW_BROWSER":"%s","AGENTFLOW_BROWSER_IMAGE":"%s"}}}}\\n' "${ORQESTRA_IMAGE:-orqestra-platform:local}" "${MOCK_BROWSER_ENABLED:-}" "${MOCK_BROWSER_OVERRIDE:-}"
+  printf '{"services":{"mysql":{"image":"mysql:8.4"},"platform":{"image":"%s","environment":{"AGENTFLOW_BROWSER":"%s","AGENTFLOW_BROWSER_IMAGE":"%s"}}}}\\n' "${ORQESTRA_IMAGE:-ghcr.io/tonminhce/orchestrator:latest}" "${MOCK_BROWSER_ENABLED:-}" "${MOCK_BROWSER_OVERRIDE:-}"
   exit 0
 fi
 if [[ "$*" == 'compose --profile platform config --images' ]]; then
-  printf '%s\\n' mysql:8.4 "${ORQESTRA_IMAGE:-orqestra-platform:local}" mysql:8.4
+  printf '%s\\n' mysql:8.4 "${ORQESTRA_IMAGE:-ghcr.io/tonminhce/orchestrator:latest}" mysql:8.4
   exit 0
 fi
 if [[ "$1" == image && "$2" == inspect && "$3" == --format ]]; then
@@ -176,11 +176,19 @@ exec "$@"
         self.assertEqual((self.root / '.env').read_text(), secrets)
         self.assertEqual((self.root / '.env').stat().st_mode & 0o777, 0o600)
 
-    def test_default_install_builds_from_source_without_china_mirrors(self):
+    def test_default_install_pulls_published_image_without_china_mirrors(self):
         self.assert_success(self.install())
         log = (self.root / 'docker.log').read_text()
-        self.assertIn('build platform', log)
+        self.assertIn('pull --policy missing platform mysql', log)
         self.assertNotIn('ghcr.nju.edu.cn', log)
+        self.assertNotIn('build platform', log)
+        config = (self.root / '.env').read_text()
+        self.assertNotIn('COMPOSE_FILE=', config)
+
+    def test_dev_install_builds_from_source(self):
+        self.assert_success(self.install(ORQESTRA_BUILD_FROM_SOURCE='1'))
+        log = (self.root / 'docker.log').read_text()
+        self.assertIn('build platform', log)
         self.assertNotIn('pull --policy missing platform', log)
         config = (self.root / '.env').read_text()
         self.assertIn('COMPOSE_FILE=compose.yaml:compose.dev.yaml', config)
@@ -344,15 +352,21 @@ exec "$@"
         self.assertNotIn('build platform', log)
         self.assertIn('--no-build --wait --wait-timeout 180', log)
 
-    def test_start_switches_source_build_to_release_image_when_configured(self):
-        self.assert_success(self.install())
+    def test_start_switches_source_build_to_release_image(self):
+        self.assert_success(self.install(ORQESTRA_BUILD_FROM_SOURCE='1'))
         (self.root / 'docker.log').unlink()
-        missing = subprocess.run([self.shell(), 'start.sh', 'release'], cwd=self.root, env=self.environ, text=True, capture_output=True, stdin=subprocess.DEVNULL, timeout=15)
-        self.assertNotEqual(missing.returncode, 0)
-        self.assertIn('Set ORQESTRA_IMAGE', missing.stderr)
-
-        result = subprocess.run([self.shell(), 'start.sh', 'release'], cwd=self.root, env=dict(self.environ, ORQESTRA_IMAGE='registry.example.test/orqestra:v1.0.0'), text=True, capture_output=True, stdin=subprocess.DEVNULL, timeout=15)
+        result = subprocess.run([self.shell(), 'start.sh', 'release'], cwd=self.root, env=self.environ, text=True, capture_output=True, stdin=subprocess.DEVNULL, timeout=15)
         self.assert_success(result)
+        self.assertNotIn('COMPOSE_FILE=', (self.root / '.env').read_text())
+        log = (self.root / 'docker.log').read_text()
+        self.assertIn('pull --policy missing platform mysql', log)
+        self.assertNotIn('build platform', log)
+
+        (self.root / 'docker.log').unlink()
+        self.assert_success(self.install(ORQESTRA_BUILD_FROM_SOURCE='1'))
+        (self.root / 'docker.log').unlink()
+        override = subprocess.run([self.shell(), 'start.sh', 'release'], cwd=self.root, env=dict(self.environ, ORQESTRA_IMAGE='registry.example.test/orqestra:v1.0.0'), text=True, capture_output=True, stdin=subprocess.DEVNULL, timeout=15)
+        self.assert_success(override)
         self.assertNotIn('COMPOSE_FILE=', (self.root / '.env').read_text())
         log = (self.root / 'docker.log').read_text()
         self.assertIn('pull --policy missing platform mysql', log)

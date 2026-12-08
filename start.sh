@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Start Orqestra from a local source build by default (compose.dev.yaml), or
-# from an explicit container image set via ORQESTRA_IMAGE.
+# Start Orqestra from the prebuilt GHCR image by default (compose.yaml), or
+# build locally from source via ./start.sh dev (compose.dev.yaml).
 #
 # Usage:
 #   ./start.sh            build and start in the background (same as -d)
@@ -107,9 +107,6 @@ import pathlib,re
 p=pathlib.Path('.env')
 p.write_text(re.sub(r'(?m)^COMPOSE_FILE=.*\n?','',p.read_text()))
 PY
-    if [[ -z "${ORQESTRA_IMAGE:-}" ]] && [[ ! -f .env || -z "$(grep -E '^[[:space:]]*(export[[:space:]]+)?ORQESTRA_IMAGE=' .env | tail -n 1 | cut -d= -f2- | tr -d "[:space:]'\"")" ]]; then
-      docker_access_fail 'Set ORQESTRA_IMAGE before switching from a local source build with ./start.sh release.'
-    fi
     ORQESTRA_BUILD_FROM_SOURCE=0 bash scripts/install.sh
     ;;
   pull)
@@ -123,7 +120,7 @@ PY
     [[ -n "${AGENTFLOW_PROJECT_CREDENTIAL_KEY:-}" ]] || unset AGENTFLOW_PROJECT_CREDENTIAL_KEY
     if offline_install_enabled; then
       require_offline_images
-    elif [[ "${COMPOSE_FILE:-}" == 'compose.yaml:compose.dev.yaml' || -z "${ORQESTRA_IMAGE:-}" ]]; then
+    elif [[ "${COMPOSE_FILE:-}" == 'compose.yaml:compose.dev.yaml' ]]; then
       compose pull --policy always mysql
       if [[ -z "${ORQESTRA_COMMIT:-}" ]]; then
         ORQESTRA_COMMIT="$(git rev-parse HEAD 2>/dev/null || true)"
@@ -170,7 +167,7 @@ PY
     ;;
   restart) compose restart platform ;;
   build)
-    echo 'Use ./start.sh (or ./start.sh dev) to build and start Orqestra from source.' >&2
+    echo 'Use ./start.sh (prebuilt GHCR image) or ./start.sh dev (build from source).' >&2
     exit 1
     ;;
   *)

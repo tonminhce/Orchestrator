@@ -41,8 +41,8 @@ services:
     profiles: [platform]
     # Workspace ownership includes the host name, even when the data volume survives a recreate.
     hostname: ${ORQESTRA_WORKSPACE_HOSTNAME:-orqestra-platform}
-    # Defaults to the local source-built image; override ORQESTRA_IMAGE to run a prebuilt image.
-    image: ${ORQESTRA_IMAGE:-orqestra-platform:local}
+    # Defaults to the prebuilt GHCR image; run ./start.sh dev (or ORQESTRA_BUILD_FROM_SOURCE=1) to build from source.
+    image: ${ORQESTRA_IMAGE:-ghcr.io/tonminhce/orchestrator:latest}
     ports:
       - "${ORQESTRA_BIND:-0.0.0.0}:${AGENTFLOW_HTTP_PORT:-8090}:8080"
     extra_hosts:
@@ -84,7 +84,7 @@ services:
       AGENTFLOW_DOCKER_SANDBOX_MEMORY_MIB: ${AGENTFLOW_DOCKER_SANDBOX_MEMORY_MIB:-}
       AGENTFLOW_DOCKER_SANDBOX_STORAGE_MIB: ${AGENTFLOW_DOCKER_SANDBOX_STORAGE_MIB:-}
       AGENTFLOW_DOCKER_SANDBOX_PIDS: ${AGENTFLOW_DOCKER_SANDBOX_PIDS:-}
-      AGENTFLOW_ISOLATED_IMAGE: ${ORQESTRA_IMAGE:-orqestra-platform:local}
+      AGENTFLOW_ISOLATED_IMAGE: ${ORQESTRA_IMAGE:-ghcr.io/tonminhce/orchestrator:latest}
       ORQESTRA_OFFLINE: ${ORQESTRA_OFFLINE:-0}
       ORQESTRA_RELEASE_CHECK: ${ORQESTRA_RELEASE_CHECK:-1}
       AGENTFLOW_BROWSER: ${AGENTFLOW_BROWSER:-}

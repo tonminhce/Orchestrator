@@ -57,11 +57,11 @@ jobs:
             exit 1
           fi
           version="${TAG#v}"
-          if [[ "$(grep -cF "/orqestra:${version}}" compose.yaml)" != 2 ]]; then
-            echo "compose.yaml must pin orqestra:${version} (platform image and AGENTFLOW_ISOLATED_IMAGE) before tagging ${TAG}" >&2
+          image="ghcr.io/${GITHUB_REPOSITORY,,}"
+          if [[ "$(grep -cF "${image}:${version}}" compose.yaml)" != 2 ]]; then
+            echo "compose.yaml must pin ${image}:${version} (platform image and AGENTFLOW_ISOLATED_IMAGE) before tagging ${TAG}" >&2
             exit 1
           fi
-          image="ghcr.io/${GITHUB_REPOSITORY,,}"
           prerelease=false
           [[ "${version}" == *-* ]] && prerelease=true
           {
