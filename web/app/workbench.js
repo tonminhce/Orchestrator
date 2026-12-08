@@ -110,8 +110,15 @@ const CREDENTIAL_KINDS=[
     protocols:[['gemini','Gemini 官方 API'],['chat','OpenAI 兼容网关（Chat Completions）']]}),
   agentCliCredentialKind('kimi',{name:'Kimi Code',logo:'kimi-code.png',baseUrl:'https://api.kimi.com/coding/v1',
     note:'未填写 Base URL 时连接 Kimi Code 官方服务。',protocols:[['chat','Chat Completions'],['responses','Responses'],['messages','Messages（Anthropic）']]}),
-  agentCliCredentialKind('pi',{name:'Pi',logo:'pi',baseUrl:'https://api.example.com/v1',required:()=>true,
-    note:'Pi 没有自己的模型服务，需要填写 Base URL。',protocols:[['chat','Chat Completions'],['responses','Responses'],['messages','Messages（Anthropic）']]}),
+  agentCliCredentialKind('pi',{name:'Pi',logo:'pi',baseUrl:'https://api.example.com/v1',required:protocol=>protocol!=='qoder'&&protocol!=='qoder-cn',
+    note:'使用 Qoder (PAT) 时无需填写 Base URL；使用自定义网关时需填写 Base URL。',
+    extraNote:'自定义网关必填（Qoder 模式留空）',
+    guide:[
+      ['在 Qoder 控制台创建 Personal Access Token（pt-...），或准备模型服务商的 API Key','https://qoder.com/account/integrations',lfT('前往 Qoder 创建 PAT','Create a PAT in Qoder')],
+      ['若使用 OpenAI / Anthropic 兼容网关，记下 Base URL 与接口协议'],
+      ['粘贴密钥，选择对应协议（Qoder / Qoder CN 或 Chat / Responses / Messages），保存后即可使用']
+    ],
+    protocols:[['chat','Chat Completions'],['responses','Responses'],['messages','Messages（Anthropic）'],['qoder','Qoder (Global · PAT)'],['qoder-cn','Qoder CN (China · PAT)']]}),
   agentCliCredentialKind('dsh',{name:'DeepSeek Harness',logo:'deepseek',baseUrl:'https://api.deepseek.com',
     note:'未填写 Base URL 时连接 DeepSeek 官方服务。',protocols:[['chat','Chat Completions'],['responses','Responses'],['messages','Messages（Anthropic）']]}),
   agentCliCredentialKind('zcode',{name:'ZCode',logo:'glm',baseUrl:'https://open.bigmodel.cn/api/anthropic',

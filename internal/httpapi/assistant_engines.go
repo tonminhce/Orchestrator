@@ -375,10 +375,28 @@ func assistantSavedModels(user domain.User, engine string) []assistantDiscovered
 	return listed
 }
 
-// A custom gateway owns its model names. Its catalog may be empty even when
-// it accepts completions for a model supplied by the user.
+func assistantEngineBuiltinModelsFor(user domain.User, engine string) []assistantDiscoveredModel {
+	if engine == runtime.AgentCLIPi {
+		if protocol := assistantEngineProtocol(user, engine); runtime.IsPiQoderProtocol(protocol) {
+			models := runtime.PiQoderModels(protocol)
+			out := make([]assistantDiscoveredModel, 0, len(models))
+			for _, model := range models {
+				out = append(out, assistantDiscoveredModel{ID: model.ID, Name: model.ID})
+			}
+			return out
+		}
+	}
+	return assistantEngineBuiltinModels(engine)
+}
+
+// assistantUsesBuiltinModels reports whether engine should fall back to its
+// built-in catalog when no personal catalog is saved. OpenCode and standard Pi
+// have no official endpoint; Pi with Qoder protocols uses the bundled Qoder catalog.
 func assistantUsesBuiltinModels(user domain.User, engine string) bool {
 	_, baseURL := assistantEngineCredential(user, engine)
+	if engine == runtime.AgentCLIPi {
+		return baseURL == "" && runtime.IsPiQoderProtocol(assistantEngineProtocol(user, engine))
+	}
 	return baseURL == "" && !(engine == runtime.AgentCLIAntigravity && antigravityUsesCustomEndpoint(user))
 }
 
@@ -393,7 +411,7 @@ func assistantModelsForEngine(ctx context.Context, user domain.User, engine stri
 		listed, pending = assistantDiscoveredModelsFor(ctx, user, engine)
 	}
 	if len(listed) == 0 && (runnerLogin || assistantUsesBuiltinModels(user, engine)) {
-		listed = assistantEngineBuiltinModels(engine)
+		listed = assistantEngineBuiltinModelsFor(user, engine)
 	}
 	_, baseURL := assistantEngineCredential(user, engine)
 	catalog := cliModelsOf(listed)

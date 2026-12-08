@@ -49,6 +49,10 @@ SOFTWARE.
 
 ## Executor CLI packages
 
-The Docker build installs Codex (`@openai/codex`) and Claude Code (`@anthropic-ai/claude-code`) packages from npm (`https://registry.npmjs.org`). When a conversation or workflow requests another optional CLI (such as OpenCode or Pi), the platform downloads its package into the installation's data directory. Cursor CLI and Antigravity are installed with their providers' installers. A LOOP sandbox installs the requested CLI package on first use. These packages and their bundled dependencies retain the licenses/notices shipped by their providers and are subject to those providers' terms; they are not relicensed under Orqestra's MIT license. Provider accounts, credentials and service terms apply separately. The installed packages retain their original license/readme files.
+The Docker build installs Codex (`@openai/codex`), Claude Code (`@anthropic-ai/claude-code`), and Pi (`@earendil-works/pi-coding-agent`) packages from npm (`https://registry.npmjs.org`). When a conversation or workflow requests another optional CLI (such as OpenCode), the platform downloads its package into the installation's data directory. Cursor CLI and Antigravity are installed with their providers' installers. A LOOP sandbox installs the requested CLI package on first use. These packages and their bundled dependencies retain the licenses/notices shipped by their providers and are subject to those providers' terms; they are not relicensed under Orqestra's MIT license. Provider accounts, credentials and service terms apply separately. The installed packages retain their original license/readme files.
+
+### Bundled Pi Provider Extension
+
+- `internal/runtime/pi_provider_qoder/`: Vendored distribution bundle (`package.json`, `dist/index.js`) of `pi-provider-qoder@0.6.16` (<https://github.com/simonsmh/pi-provider-qoder>), distributed under the MIT License (`internal/runtime/pi_provider_qoder/LICENSE`).
 
 The platform source was contributed by the repository owner and is distributed under the root MIT license.

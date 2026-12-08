@@ -258,3 +258,108 @@ gemini-4-argon-high - Gemini 4 Argon High
 		t.Fatalf("families:\n got %v\nwant %v", got, want)
 	}
 }
+
+func TestProbePiQoderModelsAndCatalog(t *testing.T) {
+	h, owner := workbenchFixture(t)
+	originalExchange := qoderPATExchangeURL
+	t.Cleanup(func() { qoderPATExchangeURL = originalExchange })
+
+	var lastPath, lastToken string
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		lastPath = r.URL.Path
+		if r.Method != http.MethodPost || r.Header.Get("Cosy-Version") != "1.0.1" || r.Header.Get("Cosy-ClientType") != "5" {
+			w.WriteHeader(http.StatusBadRequest)
+			return
+		}
+		raw, _ := io.ReadAll(r.Body)
+		lastToken = string(raw)
+		if strings.Contains(lastToken, "pt-bad") {
+			w.WriteHeader(http.StatusUnauthorized)
+			return
+		}
+		_, _ = io.WriteString(w, `{"token":"jt-session-ok"}`)
+	}))
+	t.Cleanup(server.Close)
+
+	qoderPATExchangeURL = func(protocol string) string {
+		if protocol == domain.AgentCLIProtocolQoderCN {
+			return server.URL + "/cn/api/v1/jobToken/exchange"
+		}
+		return server.URL + "/global/api/v1/jobToken/exchange"
+	}
+
+	handlers := &usersHandlers{deps: h.deps}
+	for _, tc := range []struct {
+		protocol  string
+		wantPath  string
+		wantModel string
+	}{
+		{domain.AgentCLIProtocolQoder, "/global/api/v1/jobToken/exchange", `"id":"Qwen3.8-Max"`},
+		{domain.AgentCLIProtocolQoderCN, "/cn/api/v1/jobToken/exchange", `"id":"Qwen3.7-Plus"`},
+	} {
+		t.Run(tc.protocol, func(t *testing.T) {
+			input := bytes.NewBufferString(`{"engine":"pi","apiKey":"pt-valid","baseUrl":"","protocol":"` + tc.protocol + `"}`)
+			c, w := workbenchContext(owner, http.MethodPost, "/", input)
+			c.Params = gin.Params{{Key: "id", Value: strconv.FormatInt(owner.ID, 10)}}
+			handlers.probeCLIModels(c)
+			if w.Code != http.StatusOK || lastPath != tc.wantPath || !strings.Contains(lastToken, `"personal_token":"pt-valid"`) {
+				t.Fatalf("unexpected probe: status=%d path=%s body=%s req=%s", w.Code, lastPath, w.Body.String(), lastToken)
+			}
+			if !strings.Contains(w.Body.String(), `"source":"official"`) || !strings.Contains(w.Body.String(), `"connected":true`) || !strings.Contains(w.Body.String(), tc.wantModel) {
+				t.Fatalf("probe body missing expected Qoder fields: %s", w.Body.String())
+			}
+		})
+	}
+
+	badInput := bytes.NewBufferString(`{"engine":"pi","apiKey":"pt-bad","baseUrl":"","protocol":"qoder"}`)
+	c, w := workbenchContext(owner, http.MethodPost, "/", badInput)
+	c.Params = gin.Params{{Key: "id", Value: strconv.FormatInt(owner.ID, 10)}}
+	handlers.probeCLIModels(c)
+	if w.Code != http.StatusOK || !strings.Contains(w.Body.String(), "HTTP 401") || strings.Contains(w.Body.String(), `"connected":true`) {
+		t.Fatalf("unauthorized probe should return clean error: %d %s", w.Code, w.Body.String())
+	}
+
+	// Configured user with Pi Qoder protocol gets built-in Qoder models without BaseURL;
+	// standard Pi chat protocol without BaseURL does not invent built-in models.
+	owner.AgentCLICredentials = map[string]domain.AgentCLICredential{
+		"pi": {APIKey: "pt-valid", Protocol: domain.AgentCLIProtocolQoder},
+	}
+	if _, err := h.repo.UpdateUserCredentials(owner.ID, repo.UserCredentialUpdate{
+		AgentCLICredentials: map[string]repo.AgentCLICredentialUpdate{
+			"pi": {APIKey: "pt-valid", Protocol: strPtr(domain.AgentCLIProtocolQoder)},
+		},
+	}); err != nil {
+		t.Fatalf("UpdateUserCredentials: %v", err)
+	}
+	stored, _ := h.repo.User(owner.ID)
+	listed, _ := assistantEngineModels(context.Background(), stored, nil)
+	foundQoder := false
+	for _, m := range listed {
+		if m.ID == "pi:Qwen3.8-Max" {
+			foundQoder = true
+			break
+		}
+	}
+	if !foundQoder {
+		t.Fatalf("assistantEngineModels missing pi:Qwen3.8-Max: %+v", listed)
+	}
+	c, w = workbenchContext(owner, http.MethodGet, "/api/executor-models", &bytes.Buffer{})
+	(&catalogHandlers{deps: h.deps}).executorModels(c)
+	if w.Code != http.StatusOK || !strings.Contains(w.Body.String(), `"Qwen3.8-Max"`) {
+		t.Fatalf("executorModels missing Qoder catalog: %d %s", w.Code, w.Body.String())
+	}
+
+	if _, err := h.repo.UpdateUserCredentials(owner.ID, repo.UserCredentialUpdate{
+		AgentCLICredentials: map[string]repo.AgentCLICredentialUpdate{
+			"pi": {Protocol: strPtr(domain.AgentCLIProtocolChat)},
+		},
+	}); err != nil {
+		t.Fatalf("UpdateUserCredentials chat: %v", err)
+	}
+	stored, _ = h.repo.User(owner.ID)
+	if chatModels, _ := assistantEngineModels(context.Background(), stored, nil); len(chatModels) != 0 {
+		t.Fatalf("standard Pi without BaseURL should not return built-in models: %+v", chatModels)
+	}
+}
+
+func strPtr(v string) *string { return &v }

@@ -582,6 +582,11 @@ assert.ok(geminiOfficial.includes('value="gemini-4-neon-high"') && geminiOfficia
 const geminiGateway = credentialCatalogHTML(agyKind, {agentCliCredentials: {agy: {baseUrl: 'https://gw.example/v1', protocol: 'gemini'}}});
 assert.match(geminiGateway, /data-catalog-mode="remote"/);
 assert.ok(geminiGateway.includes('跟随服务发布的模型') && geminiGateway.includes('data-catalog-endpoint>/v1beta/models') && geminiGateway.includes('data-catalog-act="probe"'), 'a Gemini gateway uses its own model listing');
+const piKind = cred.kind('agentCli.pi');
+assert.equal(credentialExtraError(piKind, '', 'qoder'), '');
+assert.equal(credentialExtraError(piKind, '', 'qoder-cn'), '');
+assert.equal(credentialExtraError(piKind, '', 'chat'), '请填写 Base URL');
+assert.deepEqual(credentialSavePayload(piKind, {secret: 'pt-test', extra: '', protocol: 'qoder'}), {agentCliCredentials: {pi: {apiKey: 'pt-test', baseUrl: '', protocol: 'qoder'}}});
 assert.ok(credentialEditorHTML(cred.kind('codexApiKey'), catalogUser).includes('data-credential-catalog') && credentialEditorHTML(cred.kind('codexApiKey'), catalogUser).includes('has-catalog'));
 assert.ok(credentialEditorHTML(cred.kind('agentCli.cursor'), {agentCliCredentials: {cursor: {apiKeyConfigured: true}}}).includes('data-credential-catalog'), 'Cursor can fetch the models of its account');
 assert.equal(credentialCatalogKey([{id: 'a', name: 'a'}, {id: '', name: ''}]), credentialCatalogKey([{id: 'a'}]));

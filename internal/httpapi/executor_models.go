@@ -252,10 +252,15 @@ func (h *catalogHandlers) executorModels(c *gin.Context) {
 			if engine != assistantEngineCodeBuddy && !assistantUsesBuiltinModels(user, engine) {
 				catalog.Models = []executorModelInfo{}
 				catalogs[id] = catalog
+				continue
 			}
-			continue
+			if engine != runtime.AgentCLIPi || !assistantUsesBuiltinModels(user, engine) {
+				continue
+			}
+			models = assistantEngineBuiltinModelsFor(user, engine)
+		} else {
+			catalog.Source = "personal"
 		}
-		catalog.Source = "personal"
 		catalog.Models = make([]executorModelInfo, 0, len(models))
 		personal := cliModelsOf(models)
 		for _, model := range models {

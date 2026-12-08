@@ -54,12 +54,15 @@ func AgentCLIProtocol(kind, protocol string) string {
 }
 
 // AgentCLINeedsBaseURL reports whether a credential is unusable without a
-// Base URL: OpenCode and Pi have no official endpoint of their own, and
-// Antigravity only reaches an OpenAI-compatible gateway through one.
+// Base URL: OpenCode has no official endpoint of its own, Pi needs one unless
+// using the bundled Qoder provider, and Antigravity only reaches an
+// OpenAI-compatible gateway through one.
 func AgentCLINeedsBaseURL(kind, protocol string) bool {
 	switch kind {
-	case AgentCLIOpenCode, AgentCLIPi:
+	case AgentCLIOpenCode:
 		return true
+	case AgentCLIPi:
+		return !IsPiQoderProtocol(AgentCLIProtocol(kind, protocol))
 	case AgentCLIAntigravity:
 		return AgentCLIProtocol(kind, protocol) == AgentCLIProtocolChat
 	}
@@ -118,6 +121,8 @@ var agentCLIHostEnv = append([]string{
 	"DEEPSEEK_API_KEY", "DSH_HOME", "MOONSHOT_API_KEY", "KIMI_API_KEY", "KIMI_BASE_URL", "KIMI_CODE_HOME",
 	"KIMI_MODEL_NAME", "KIMI_MODEL_API_KEY", "KIMI_MODEL_BASE_URL", "KIMI_MODEL_PROVIDER_TYPE", kimiThinkingEffortEnv,
 	"OPENCODE_CONFIG", "OPENCODE_CONFIG_CONTENT", "OPENCODE_CONFIG_DIR", "PI_CODING_AGENT_DIR",
+	"QODER_API_KEY", "QODER_PERSONAL_ACCESS_TOKEN", "QODER_PAT",
+	"QODERCN_API_KEY", "QODERCN_PERSONAL_ACCESS_TOKEN", "QODERCN_PAT", "PI_PROVIDER_QODER_SKIP_UPDATE_CHECK",
 	"ZCODE_DATA_BASE_DIR", zcodePersonalFileEnv,
 }, zcodeHostEnv...)
 
@@ -536,20 +541,41 @@ func ApplyAgentCLICredential(kind string, cred ProviderCredential, options Agent
 		env["KIMI_CODE_HOME"] = homeEnv + "/.kimi-code"
 		env["KIMI_DISABLE_TELEMETRY"] = "1"
 	case AgentCLIPi:
-		api := agentCLIPiAPI(protocol)
-		modelConfig := map[string]any{"id": model, "reasoning": true}
-		if options.ImageInput {
-			modelConfig["input"] = []string{"text", "image"}
-		}
-		models, _ := json.MarshalIndent(map[string]any{"providers": map[string]any{"agentflow": map[string]any{
-			"baseUrl": baseURL, "api": api, "apiKey": "$" + agentCLIKeyEnv,
-			"models": []map[string]any{modelConfig},
-		}}}, "", "  ")
-		if err := writeAgentCLIFile(home, ".pi/agent/models.json", models); err != nil {
-			return nil, nil, err
-		}
-		env[agentCLIKeyEnv] = key
 		env["PI_CODING_AGENT_DIR"] = homeEnv + "/.pi/agent"
+		if IsPiQoderProtocol(protocol) {
+			if err := writePiQoderExtension(home); err != nil {
+				return nil, nil, err
+			}
+			if err := writeAgentCLIFile(home, ".pi/agent/models.json", []byte("{\"providers\":{}}\n")); err != nil {
+				return nil, nil, err
+			}
+			if protocol == AgentCLIProtocolQoderCN {
+				env["QODERCN_API_KEY"] = key
+			} else {
+				env["QODER_API_KEY"] = key
+			}
+			env["PI_PROVIDER_QODER_SKIP_UPDATE_CHECK"] = "1"
+			if model != "" {
+				argv = withCursorModelArg(argv, piQoderModelArg(protocol, model))
+			}
+		} else {
+			if err := removePiQoderExtension(home); err != nil {
+				return nil, nil, err
+			}
+			api := agentCLIPiAPI(protocol)
+			modelConfig := map[string]any{"id": model, "reasoning": true}
+			if options.ImageInput {
+				modelConfig["input"] = []string{"text", "image"}
+			}
+			models, _ := json.MarshalIndent(map[string]any{"providers": map[string]any{"agentflow": map[string]any{
+				"baseUrl": baseURL, "api": api, "apiKey": "$" + agentCLIKeyEnv,
+				"models": []map[string]any{modelConfig},
+			}}}, "", "  ")
+			if err := writeAgentCLIFile(home, ".pi/agent/models.json", models); err != nil {
+				return nil, nil, err
+			}
+			env[agentCLIKeyEnv] = key
+		}
 	case AgentCLIDeepSeek:
 		return applyDeepSeekCredential(home, homeEnv, key, baseURL, protocol, model, strings.TrimSpace(options.Effort), options.ImageInput, argv)
 	case AgentCLIZCode:

@@ -322,14 +322,21 @@ const (
 	AgentCLIProtocolResponses = "responses" // OpenAI Responses
 	AgentCLIProtocolMessages  = "messages"  // Anthropic Messages
 	AgentCLIProtocolGemini    = "gemini"    // Google Gemini API
+	AgentCLIProtocolQoder     = "qoder"     // Qoder Global via pi-provider-qoder
+	AgentCLIProtocolQoderCN   = "qoder-cn"  // Qoder China via pi-provider-qoder
 )
+
+// IsPiQoderProtocol reports whether protocol uses the embedded pi-provider-qoder extension.
+func IsPiQoderProtocol(protocol string) bool {
+	return protocol == AgentCLIProtocolQoder || protocol == AgentCLIProtocolQoderCN
+}
 
 // AgentCLIProtocolOptions lists the protocols each agent CLI speaks against a
 // user Base URL; the first one is the default. Cursor only talks to Cursor.
 var AgentCLIProtocolOptions = map[string][]string{
 	"opencode": {AgentCLIProtocolChat, AgentCLIProtocolResponses, AgentCLIProtocolMessages},
 	"kimi":     {AgentCLIProtocolChat, AgentCLIProtocolResponses, AgentCLIProtocolMessages},
-	"pi":       {AgentCLIProtocolChat, AgentCLIProtocolResponses, AgentCLIProtocolMessages},
+	"pi":       {AgentCLIProtocolChat, AgentCLIProtocolResponses, AgentCLIProtocolMessages, AgentCLIProtocolQoder, AgentCLIProtocolQoderCN},
 	"dsh":      {AgentCLIProtocolChat, AgentCLIProtocolResponses, AgentCLIProtocolMessages},
 	"zcode":    {AgentCLIProtocolMessages, AgentCLIProtocolChat, AgentCLIProtocolResponses},
 	"agy":      {AgentCLIProtocolGemini, AgentCLIProtocolChat},

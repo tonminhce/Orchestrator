@@ -138,6 +138,16 @@ func (h *usersHandlers) probeCLIModels(c *gin.Context) {
 		h.probeCursorModels(c, apiKey)
 		return
 	}
+	if engine == runtime.AgentCLIPi && runtime.IsPiQoderProtocol(protocol) {
+		if apiKey == "" {
+			c.JSON(http.StatusOK, cliModelProbeResult{Error: "请先填写 " + assistantEngineLabel(engine) + " API Key"})
+			return
+		}
+		ctx, cancel := context.WithTimeout(c.Request.Context(), 10*time.Second)
+		defer cancel()
+		c.JSON(http.StatusOK, probePiQoderModels(ctx, protocol, apiKey))
+		return
+	}
 	if baseURL == "" && apiKey == "" {
 		c.JSON(http.StatusOK, cliModelProbeResult{Models: cliModelsWithEfforts(engine, cliModelsOf(assistantEngineBuiltinModels(engine)), ""), Source: "builtin"})
 		return
@@ -369,4 +379,55 @@ func cliModelsWithEfforts(engine string, models []domain.CLIModel, baseURL strin
 		models[i].DiscoveredReasoningEfforts = &levels
 	}
 	return models
+}
+
+var qoderPATExchangeURL = func(protocol string) string {
+	if protocol == runtime.AgentCLIProtocolQoderCN {
+		return "https://openapi.qoder.com.cn/api/v1/jobToken/exchange"
+	}
+	return "https://openapi.qoder.sh/api/v1/jobToken/exchange"
+}
+
+func probePiQoderModels(ctx context.Context, protocol, apiKey string) cliModelProbeResult {
+	endpoint := qoderPATExchangeURL(protocol)
+	payload, _ := json.Marshal(map[string]string{"personal_token": strings.TrimSpace(apiKey)})
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, endpoint, strings.NewReader(string(payload)))
+	if err != nil {
+		return cliModelProbeResult{Error: "校验 Qoder PAT 失败：" + err.Error()}
+	}
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Accept", "application/json")
+	req.Header.Set("User-Agent", "pi-provider-qoder")
+	req.Header.Set("Cosy-Version", "1.0.1")
+	req.Header.Set("Cosy-ClientType", "5")
+	client := &http.Client{
+		Timeout:       10 * time.Second,
+		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
+	}
+	resp, err := client.Do(req)
+	if err != nil {
+		return cliModelProbeResult{Error: "无法连接 Qoder 认证服务：" + err.Error()}
+	}
+	body, err := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
+	resp.Body.Close()
+	if err != nil {
+		return cliModelProbeResult{Error: "读取 Qoder 响应失败：" + err.Error()}
+	}
+	if resp.StatusCode == http.StatusUnauthorized || resp.StatusCode == http.StatusForbidden {
+		return cliModelProbeResult{Error: fmt.Sprintf("Qoder PAT 校验失败（HTTP %d）", resp.StatusCode)}
+	}
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		return cliModelProbeResult{Error: fmt.Sprintf("Qoder 认证服务返回 HTTP %d", resp.StatusCode)}
+	}
+	var parsed struct {
+		Token string `json:"token"`
+	}
+	if err := json.Unmarshal(body, &parsed); err != nil || strings.TrimSpace(parsed.Token) == "" {
+		return cliModelProbeResult{Error: "Qoder PAT 校验未返回有效会话令牌"}
+	}
+	return cliModelProbeResult{
+		Models:    cliModelsWithEfforts(runtime.AgentCLIPi, runtime.PiQoderModels(protocol), ""),
+		Source:    "official",
+		Connected: true,
+	}
 }

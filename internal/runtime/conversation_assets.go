@@ -159,6 +159,8 @@ var conversationManagedFiles = []string{
 	"home/.config/opencode/opencode.json", "home/.cursor/mcp.json", "home/.cursor/cli-config.json",
 	"home/.gemini/config/mcp_config.json", "home/.gemini/antigravity-cli/settings.json",
 	"home/.kimi-code/mcp.json", "home/.pi/agent/mcp.json", "home/.pi/agent/models.json",
+	"home/.pi/agent/extensions/pi-provider-qoder/package.json",
+	"home/.pi/agent/extensions/pi-provider-qoder/dist/index.js",
 	"home/.dsh/agentflow-mcp.json", "home/.dsh/agentflow-model.json",
 	"home/.zcode/v2", "home/.codex/auth.json", "home/.claude/.credentials.json",
 }

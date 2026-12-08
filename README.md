@@ -103,7 +103,8 @@ New accounts join the **Orqestra Demo Project**, which includes a LOOP made only
   | --- | --- | --- |
   | **Codex** | Personal key; a connected execution machine can use its local login | In the Docker image |
   | **Claude Code** | Personal key; a connected execution machine can use its local login | In the Docker image |
-  | **OpenCode · Pi** | Personal key only | Installed from npm on first use, then cached |
+  | **OpenCode** | Personal key only | Installed from npm on first use, then cached |
+  | **Pi** | Personal key (or built-in Qoder `qoder` / `qoder-cn` PAT) | In the Docker image (with bundled `pi-provider-qoder`) |
   | **Cursor CLI** | Personal key only | Provider installer on first chat use; not installed into LOOP sandboxes |
   | **Antigravity** | Personal key, or the connected execution machine owner's existing account login | Install the official CLI on the execution machine and in Docker images used for LOOP runs |
   | **ZCode** | Personal key only | Not bundled; install it on the service or execution machine PATH |
