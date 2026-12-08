@@ -29,7 +29,7 @@ func TestStoreIsPlatformAdminUsesAllowlistAndRole(t *testing.T) {
 	if s.IsPlatformAdmin("alice") {
 		t.Fatal("unknown user must not be admin")
 	}
-	if err := s.PutUser(domain.User{LoginName: "alice", ChineseName: "爱丽丝"}); err != nil {
+	if err := s.PutUser(domain.User{LoginName: "alice", ChineseName: "Alice"}); err != nil {
 		t.Fatal(err)
 	}
 	if s.IsPlatformAdmin("alice") {

@@ -61,16 +61,16 @@ var projectCredentialReservedPrefixes = []string{
 
 func ValidateProjectCredentialVariable(name string) error {
 	if !projectCredentialVariableName.MatchString(name) {
-		return fmt.Errorf("环境变量名无效")
+		return fmt.Errorf("invalid environment variable name")
 	}
 	// Credential names must also be safe on case-insensitive execution hosts.
 	key := strings.ToUpper(name)
 	if slices.Contains(projectCredentialReservedNames, key) {
-		return fmt.Errorf("环境变量名 %s 由沙箱保留", name)
+		return fmt.Errorf("environment variable %s is reserved by the sandbox", name)
 	}
 	for _, prefix := range projectCredentialReservedPrefixes {
 		if strings.HasPrefix(key, prefix) {
-			return fmt.Errorf("环境变量名 %s 由沙箱保留", name)
+			return fmt.Errorf("environment variable %s is reserved by the sandbox", name)
 		}
 	}
 	return nil
@@ -79,28 +79,28 @@ func ValidateProjectCredentialVariable(name string) error {
 func (v ProjectCredentialInput) Validate() error {
 	name := strings.TrimSpace(v.Name)
 	if count := len([]rune(name)); count < 1 || count > 80 {
-		return fmt.Errorf("请输入 1 到 80 个字符的凭据名称")
+		return fmt.Errorf("enter a credential name between 1 and 80 characters")
 	}
 	count := len(v.Fields)
 	switch v.Kind {
 	case ProjectCredentialPassword:
 		if count != 2 {
-			return fmt.Errorf("账号密码需要填写账号和密码")
+			return fmt.Errorf("username/password credentials require both username and password")
 		}
 	case ProjectCredentialToken:
 		if count != 1 {
-			return fmt.Errorf("API Token / API Key 需要填写一个变量")
+			return fmt.Errorf("API Token / API Key credentials require 1 variable")
 		}
 	case ProjectCredentialAKSK:
 		if count != 2 && count != 3 {
-			return fmt.Errorf("AK/SK 需要填写访问密钥和密钥值，可添加 Session Token")
+			return fmt.Errorf("AK/SK credentials require access key and secret key, plus an optional Session Token")
 		}
 	case ProjectCredentialCustom:
 		if count < 1 || count > 16 {
-			return fmt.Errorf("自定义凭据需要 1 到 16 个变量")
+			return fmt.Errorf("custom credentials require 1 to 16 variables")
 		}
 	default:
-		return fmt.Errorf("请选择有效的凭据类型")
+		return fmt.Errorf("select a valid credential type")
 	}
 	names := make(map[string]bool, count)
 	for _, field := range v.Fields {
@@ -109,7 +109,7 @@ func (v ProjectCredentialInput) Validate() error {
 		}
 		key := strings.ToUpper(field.Name)
 		if names[key] {
-			return fmt.Errorf("环境变量 %s 重复", field.Name)
+			return fmt.Errorf("duplicate environment variable %s", field.Name)
 		}
 		names[key] = true
 	}

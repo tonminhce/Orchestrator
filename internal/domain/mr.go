@@ -196,7 +196,7 @@ func SummarizeDeliveries(items []AnalyticsDelivery) AnalyticsDeliverySummary {
 			out.SOPSucceeded++
 			out.CompletedIssues++
 		}
-		// 按受控标签归类需求，同一需求只计一次（items 已按 Issue 聚合）。
+		// Classify each requirement by its controlled metric category; count each requirement once (items are aggregated by Issue).
 		switch NormalizeMetricCategory(item.Category) {
 		case MetricCategoryRequirement:
 			out.RequirementCount++
@@ -301,7 +301,7 @@ func analyticsMRKey(mr DeliveryMR) string {
 	return strings.TrimSpace(mr.URL)
 }
 
-// analyticsPercentile 取最近邻分位数，输入允许无序（内部排序副本）。
+// analyticsPercentile returns the nearest-rank percentile; input may be unsorted (sorts a copy internally).
 func analyticsPercentile(values []int64, pct int) int64 {
 	if len(values) == 0 || pct <= 0 {
 		return 0
@@ -316,19 +316,19 @@ func analyticsPercentile(values []int64, pct int) int64 {
 	return sorted[idx]
 }
 
-// 受控统计标签：用于交付指标归类与前端筛选。
+// Controlled metric categories used for delivery analytics classification and UI filtering.
 const (
 	MetricCategoryRequirement = "requirement"
 	MetricCategoryBugfix      = "bugfix"
 	MetricCategoryOther       = "other"
 )
 
-// NormalizeMetricCategory 将受控标签归一到枚举值，空值归为 other。
+// NormalizeMetricCategory normalizes a controlled metric category into its enum value, defaulting to other.
 func NormalizeMetricCategory(raw string) string {
 	switch strings.ToLower(strings.TrimSpace(raw)) {
-	case "requirement", "需求开发", "feature", "需求":
+	case "requirement", "requirement development", "feature", "\u9700\u6c42\u5f00\u53d1", "\u9700\u6c42":
 		return MetricCategoryRequirement
-	case "bugfix", "bug", "bug 修复", "bug修复", "缺陷修复":
+	case "bugfix", "bug", "bug fix", "defect fix", "bug \u4fee\u590d", "bug\u4fee\u590d", "\u7f3a\u9677\u4fee\u590d":
 		return MetricCategoryBugfix
 	default:
 		return MetricCategoryOther
@@ -388,7 +388,7 @@ func IsMainlineBranch(target, defaultBranch string) bool {
 // ClassifyMRDeliveryState maps Gongfeng merge state + target onto analytics states.
 // "merged" means the change is on the repository default branch.
 // A merge into the integrate baseline (or any other non-default branch) is "integrated".
-// A Gongfeng merged MR with an empty target is "unknown" so we never claim 已合入.
+// A Gongfeng merged MR with an empty target is "unknown" so we never claim it is merged.
 func ClassifyMRDeliveryState(gongfengState, targetBranch, defaultBranch, integrateBranch string) string {
 	state := strings.ToLower(strings.TrimSpace(gongfengState))
 	if state != "merged" {

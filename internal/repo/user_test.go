@@ -20,16 +20,16 @@ func TestStore_UserMemory(t *testing.T) {
 	u1 := domain.User{
 		StaffID:     1001,
 		LoginName:   "alice",
-		ChineseName: "爱丽丝",
+		ChineseName: "Alice",
 		DeptID:      10,
-		DeptName:    "基础架构部",
+		DeptName:    "Core Infrastructure",
 	}
 
 	if err := st.PutUser(u1); err != nil {
 		t.Fatalf("PutUser failed: %v", err)
 	}
 
-	// 验证按 LoginName 读取及自动生成的自增 ID
+	// Verify lookup by LoginName and auto-generated auto-increment ID.
 	got, ok := st.UserByLoginName("alice")
 	if !ok {
 		t.Fatalf("expected user 'alice' to be found by login name")
@@ -37,44 +37,44 @@ func TestStore_UserMemory(t *testing.T) {
 	if got.ID <= 0 {
 		t.Errorf("expected auto-generated ID > 0, got %d", got.ID)
 	}
-	if got.ChineseName != "爱丽丝" || got.StaffID != 1001 || got.CreatedAt.IsZero() {
+	if got.ChineseName != "Alice" || got.StaffID != 1001 || got.CreatedAt.IsZero() {
 		t.Errorf("unexpected user data: %+v", got)
 	}
 
-	// 验证按主键 ID 读取
+	// Verify lookup by primary key ID.
 	gotByID, ok := st.User(got.ID)
 	if !ok || gotByID.LoginName != "alice" {
 		t.Fatalf("expected user to be found by ID %d", got.ID)
 	}
 
-	// 验证按 LoginName 读取
+	// Verify lookup by LoginName.
 	gotByLogin, ok := st.UserByLoginName("alice")
 	if !ok || gotByLogin.StaffID != 1001 {
 		t.Errorf("UserByLoginName failed: %+v", gotByLogin)
 	}
 
-	// 验证大小写不敏感检索
+	// Verify case-insensitive lookup.
 	gotByLoginUpper, ok := st.UserByLoginName("ALICE")
 	if !ok || gotByLoginUpper.StaffID != 1001 {
 		t.Errorf("UserByLoginName case-insensitive failed: %+v", gotByLoginUpper)
 	}
 
-	// 验证按 StaffID 读取
+	// Verify lookup by StaffID.
 	gotByStaff, ok := st.UserByStaffID(1001)
 	if !ok || gotByStaff.LoginName != "alice" {
 		t.Errorf("UserByStaffID failed: %+v", gotByStaff)
 	}
 
-	// 验证更新保留 CreatedAt 并更新 UpdatedAt
+	// Verify update preserves CreatedAt and updates UpdatedAt.
 	time.Sleep(10 * time.Millisecond)
 	u1Update := got
-	u1Update.ChineseName = "爱丽丝新"
+	u1Update.ChineseName = "Alice Updated"
 	if err := st.PutUser(u1Update); err != nil {
 		t.Fatalf("PutUser update failed: %v", err)
 	}
 
 	updated, ok := st.User(got.ID)
-	if !ok || updated.ChineseName != "爱丽丝新" {
+	if !ok || updated.ChineseName != "Alice Updated" {
 		t.Fatalf("update failed: %+v", updated)
 	}
 	if !updated.CreatedAt.Equal(got.CreatedAt) {
@@ -84,11 +84,11 @@ func TestStore_UserMemory(t *testing.T) {
 		t.Errorf("expected UpdatedAt >= prev UpdatedAt: got %v, prev %v", updated.UpdatedAt, got.UpdatedAt)
 	}
 
-	// 验证列表
+	// Verify user listing.
 	u2 := domain.User{
 		StaffID:     1002,
 		LoginName:   "bob",
-		ChineseName: "鲍勃",
+		ChineseName: "Bob",
 	}
 	if err := st.PutUser(u2); err != nil {
 		t.Fatalf("PutUser u2 failed: %v", err)
@@ -106,7 +106,7 @@ func TestIssueResponsibilityFallsBackToProjectOwner(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer st.Close()
-	if err := st.PutUser(domain.User{ID: 42, LoginName: "zhangsan", ChineseName: "张三", GitToken: "git-user", CodeBuddyAPIKey: "ck-user"}); err != nil {
+	if err := st.PutUser(domain.User{ID: 42, LoginName: "zhangsan", ChineseName: "Zhang San", GitToken: "git-user", CodeBuddyAPIKey: "ck-user"}); err != nil {
 		t.Fatal(err)
 	}
 	if err := st.PutProject(domain.Project{ID: "owned", Name: "Owned", OwnerID: 42, Members: []domain.ProjectMember{{UserID: 42, Role: "maintainer"}}}); err != nil {
@@ -135,7 +135,7 @@ func TestResponsibleUserReportsMissingOwnerAndAssignee(t *testing.T) {
 		t.Fatal(err)
 	}
 	_, err = st.ResponsibleUser(domain.Issue{ID: "req", ProjectID: "ownerless"})
-	if err == nil || !strings.Contains(err.Error(), "项目未配置 Owner") {
+	if err == nil || !strings.Contains(err.Error(), "neither the project owner") {
 		t.Fatalf("unexpected error: %v", err)
 	}
 }
@@ -160,9 +160,9 @@ func TestStore_UserMySQL(t *testing.T) {
 	u := domain.User{
 		StaffID:     999988,
 		LoginName:   testLogin,
-		ChineseName: "CI测试员",
+		ChineseName: "CI Tester",
 		DeptID:      12345,
-		DeptName:    "效能工程部",
+		DeptName:    "Engineering Productivity",
 	}
 
 	if err := st.PutUser(u); err != nil {
@@ -176,7 +176,7 @@ func TestStore_UserMySQL(t *testing.T) {
 	if gotByLogin.ID <= 0 {
 		t.Fatalf("expected auto-increment ID > 0, got %d", gotByLogin.ID)
 	}
-	if gotByLogin.ChineseName != "CI测试员" || gotByLogin.StaffID != 999988 || gotByLogin.DeptName != "效能工程部" {
+	if gotByLogin.ChineseName != "CI Tester" || gotByLogin.StaffID != 999988 || gotByLogin.DeptName != "Engineering Productivity" {
 		t.Errorf("unexpected user data: %+v", gotByLogin)
 	}
 
@@ -185,14 +185,14 @@ func TestStore_UserMySQL(t *testing.T) {
 		t.Fatalf("expected user to be found by ID: %d", gotByLogin.ID)
 	}
 
-	// 更新
-	gotByLogin.ChineseName = "CI测试员修改"
+	// Update user
+	gotByLogin.ChineseName = "CI Tester Updated"
 	if err := st.PutUser(gotByLogin); err != nil {
 		t.Fatalf("PutUser update mysql failed: %v", err)
 	}
 
 	updated, ok := st.User(gotByLogin.ID)
-	if !ok || updated.ChineseName != "CI测试员修改" {
+	if !ok || updated.ChineseName != "CI Tester Updated" {
 		t.Fatalf("expected updated ChineseName, got %+v", updated)
 	}
 }
@@ -216,7 +216,7 @@ func TestMySQLUserOwnershipRelations(t *testing.T) {
 		st.DB.Exec(`DELETE FROM projects WHERE id=?`, projectID)
 		st.DB.Exec(`DELETE FROM users WHERE login_name=?`, login)
 	}()
-	if err := st.PutUser(domain.User{LoginName: login, ChineseName: "关系测试", GitToken: "git-secret", CodeBuddyAPIKey: "ck-secret", CodeBuddyInternetEnvironment: "ioa"}); err != nil {
+	if err := st.PutUser(domain.User{LoginName: login, ChineseName: "Relation Test", GitToken: "git-secret", CodeBuddyAPIKey: "ck-secret", CodeBuddyInternetEnvironment: "ioa"}); err != nil {
 		t.Fatal(err)
 	}
 	owner, _ := st.UserByLoginName(login)
@@ -246,8 +246,8 @@ func TestMySQLUserOwnershipRelations(t *testing.T) {
 	}
 }
 
-// 停用 only flips the status columns. Doing it again keeps the first time and
-// the administrator who did it; 启用 clears them and the password stays.
+// Disable only flips the status columns. Doing it again keeps the first time and
+// the administrator who did it; enable clears them and the password stays.
 func TestSetUserDisabledKeepsDataAndTheFirstTimestamp(t *testing.T) {
 	st, err := OpenTest()
 	if err != nil {
@@ -270,14 +270,14 @@ func TestSetUserDisabledKeepsDataAndTheFirstTimestamp(t *testing.T) {
 		t.Fatalf("re-disable moved the stamp: %+v %v", again, err)
 	}
 	if !st.CheckLocalPassword(created.ID, "ada-password") {
-		t.Fatal("停用 removed the password")
+		t.Fatal("disable removed the password")
 	}
 	enabled, err := st.SetUserDisabled(created.ID, false, "root")
 	if err != nil || enabled.Disabled() || enabled.DisabledBy != "" {
 		t.Fatalf("enable: %+v %v", enabled, err)
 	}
 	if !st.CheckLocalPassword(created.ID, "ada-password") {
-		t.Fatal("启用 removed the password")
+		t.Fatal("enable removed the password")
 	}
 	accounts, err := st.ListPlatformAccounts()
 	if err != nil {

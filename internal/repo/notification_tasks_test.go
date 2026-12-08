@@ -11,7 +11,7 @@ import (
 func testScheduleNotifications(t *testing.T, s *Store, suffix string) {
 	t.Helper()
 	bot, _ := notificationFixture(t, s, "job-"+suffix)
-	job := domain.ScheduleJob{ID: "job-" + suffix, ProjectID: bot.ProjectID, Name: "每日汇总", SkipDispatch: true, AssistantPrompt: "汇总进展", IntervalSec: 3600, Notifications: []domain.NotificationBinding{{BotID: bot.ID, Events: []string{"succeeded", "failed"}, Template: "{{task.name}}：{{ai.summary}}", AIInstruction: "总结结果"}}}
+	job := domain.ScheduleJob{ID: "job-" + suffix, ProjectID: bot.ProjectID, Name: "Daily Summary", SkipDispatch: true, AssistantPrompt: "Summarize progress", IntervalSec: 3600, Notifications: []domain.NotificationBinding{{BotID: bot.ID, Events: []string{"succeeded", "failed"}, Template: "{{task.name}}: {{ai.summary}}", AIInstruction: "Summarize result"}}}
 	if err := s.PutScheduleJob(job); err != nil {
 		t.Fatal(err)
 	}
@@ -22,12 +22,12 @@ func testScheduleNotifications(t *testing.T, s *Store, suffix string) {
 	}
 	// Editing the task while it runs must not rewrite this occurrence's notification.
 	changed, _ := s.ScheduleJob(job.ID)
-	changed.Notifications[0].Template = "下次运行的模板"
+	changed.Notifications[0].Template = "Template for next run"
 	if err := s.PutScheduleJob(changed); err != nil {
 		t.Fatal(err)
 	}
 	changed.LastStatus = "success"
-	changed.LastAssistantMessage = "报告\n```notification\n{\"summary\":\"今天交付了三项需求\",\"body\":\"日报正文\"}\n```"
+	changed.LastAssistantMessage = "Report\n```notification\n{\"summary\":\"Delivered three requirements today\",\"body\":\"Daily report body\"}\n```"
 	if err := s.PutScheduleJob(changed); err != nil {
 		t.Fatal(err)
 	}
@@ -39,7 +39,7 @@ func testScheduleNotifications(t *testing.T, s *Store, suffix string) {
 		t.Fatalf("duplicate completion %v %+v", err, items)
 	}
 	item := items[0]
-	if item.SourceType != "schedule_job" || item.Content != "每日汇总：今天交付了三项需求" || item.ContentSource != "ai" {
+	if item.SourceType != "schedule_job" || item.Content != "Daily Summary: Delivered three requirements today" || item.ContentSource != "ai" {
 		t.Fatalf("bad task content %+v", item)
 	}
 	// Deleting a bound Bot mid-run does not prevent recording task completion.
@@ -53,7 +53,7 @@ func testScheduleNotifications(t *testing.T, s *Store, suffix string) {
 		t.Fatal(err)
 	}
 	next.LastStatus = "failed"
-	next.LastError = "测试失败"
+	next.LastError = "Test failed"
 	if err := s.PutScheduleJob(next); err != nil {
 		t.Fatal("deleted bot blocked task result", err)
 	}
@@ -85,7 +85,7 @@ func TestPrivateAssistantTaskNotificationResults(t *testing.T) {
 	}
 	defer s.Close()
 	bot, _ := notificationFixture(t, s, "private-task")
-	task := domain.AssistantTask{ID: "personal-summary", ProjectID: bot.ProjectID, Name: "巡检", IntervalSec: 3600, Notifications: []domain.NotificationBinding{{BotID: bot.ID, Events: []string{"succeeded", "failed"}, Template: "{{task.name}} · {{ai.summary}}"}}}
+	task := domain.AssistantTask{ID: "personal-summary", ProjectID: bot.ProjectID, Name: "Inspection", IntervalSec: 3600, Notifications: []domain.NotificationBinding{{BotID: bot.ID, Events: []string{"succeeded", "failed"}, Template: "{{task.name}} · {{ai.summary}}"}}}
 	if err = s.PutAssistantTask(1, task); err != nil {
 		t.Fatal(err)
 	}
@@ -95,13 +95,13 @@ func TestPrivateAssistantTaskNotificationResults(t *testing.T) {
 		t.Fatal(err)
 	}
 	task.LastStatus = "ok"
-	task.LastMessage = "短摘要"
-	task.NotificationResult = "完整的执行结果，比列表摘要更长"
+	task.LastMessage = "Short summary"
+	task.NotificationResult = "Full execution result, longer than the list summary"
 	if err = s.PutAssistantTask(1, task); err != nil {
 		t.Fatal(err)
 	}
 	items, _ := s.NotificationDeliveries(bot.ProjectID)
-	if len(items) != 1 || items[0].SourceType != "assistant_task" || items[0].Content != "巡检 · 完整的执行结果，比列表摘要更长" {
+	if len(items) != 1 || items[0].SourceType != "assistant_task" || items[0].Content != "Inspection · Full execution result, longer than the list summary" {
 		t.Fatalf("wrong personal content %+v", items)
 	}
 	if err = s.PutAssistantTask(1, task); err != nil {
@@ -122,7 +122,7 @@ func TestWorkflowScopeAndIssueTitle(t *testing.T) {
 	}
 	defer s.Close()
 	bot, run := notificationFixture(t, s, "scope")
-	if err = s.PutIssue(domain.Issue{ID: "demand", ProjectID: bot.ProjectID, Title: "登录优化", Status: "in_progress"}); err != nil {
+	if err = s.PutIssue(domain.Issue{ID: "demand", ProjectID: bot.ProjectID, Title: "Login optimization", Status: "in_progress"}); err != nil {
 		t.Fatal(err)
 	}
 	run.ExecutionContext.IssueID = "demand"
@@ -130,7 +130,7 @@ func TestWorkflowScopeAndIssueTitle(t *testing.T) {
 	binding := &run.WorkflowSnapshot.Nodes[0].Notifications[0]
 	binding.Scope = "run"
 	binding.Events = []string{"succeeded"}
-	binding.Template = "需求 {{issue.title}} 的流程已完成"
+	binding.Template = "Workflow for requirement {{issue.title}} completed"
 	if err = s.PutRun(run); err != nil {
 		t.Fatal(err)
 	}
@@ -144,7 +144,7 @@ func TestWorkflowScopeAndIssueTitle(t *testing.T) {
 		t.Fatal(err)
 	}
 	items, _ = s.NotificationDeliveries(bot.ProjectID)
-	if len(items) != 1 || items[0].NodeID != "" || items[0].Content != "需求 登录优化 的流程已完成" {
+	if len(items) != 1 || items[0].NodeID != "" || items[0].Content != "Workflow for requirement Login optimization completed" {
 		t.Fatalf("wrong workflow notification %+v", items)
 	}
 }
@@ -156,7 +156,7 @@ func TestDeletedTaskResultsAreNotResurrected(t *testing.T) {
 	}
 	defer s.Close()
 	bot, _ := notificationFixture(t, s, "deleted-result")
-	job := domain.ScheduleJob{ID: "deleted-job", ProjectID: bot.ProjectID, Name: "任务", LastRunAt: time.Now().UTC(), LastStatus: "running", Notifications: []domain.NotificationBinding{{BotID: bot.ID, Events: []string{"succeeded"}}}}
+	job := domain.ScheduleJob{ID: "deleted-job", ProjectID: bot.ProjectID, Name: "Task", LastRunAt: time.Now().UTC(), LastStatus: "running", Notifications: []domain.NotificationBinding{{BotID: bot.ID, Events: []string{"succeeded"}}}}
 	if err = s.PutScheduleJob(job); err != nil {
 		t.Fatal(err)
 	}
@@ -170,7 +170,7 @@ func TestDeletedTaskResultsAreNotResurrected(t *testing.T) {
 	if _, ok := s.ScheduleJob(job.ID); ok {
 		t.Fatal("deleted schedule recreated")
 	}
-	task := domain.AssistantTask{ID: "deleted-personal", ProjectID: bot.ProjectID, Name: "个人任务", LastStatus: "running", LastRunAt: time.Now().UTC(), Notifications: job.Notifications}
+	task := domain.AssistantTask{ID: "deleted-personal", ProjectID: bot.ProjectID, Name: "Personal task", LastStatus: "running", LastRunAt: time.Now().UTC(), Notifications: job.Notifications}
 	if err = s.PutAssistantTask(1, task); err != nil {
 		t.Fatal(err)
 	}

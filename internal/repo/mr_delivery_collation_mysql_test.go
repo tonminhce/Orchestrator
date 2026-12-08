@@ -58,7 +58,7 @@ func TestMySQLMRDeliveryArtifactDiscoveryCollation(t *testing.T) {
 	}
 	defer store.DB.Exec("DELETE FROM runs WHERE id = ?", runID)
 	if err := store.DB.Exec("INSERT INTO run_artifacts (id, run_id, node_id, name, content, created_at) VALUES (?, ?, 'mr', 'mr-body', ?, NOW(3))",
-		artifactID, runID, "交付完成 https://git.example.com/example/collation-demo/-/merge_requests/1234 详情见产物").Error; err != nil {
+		artifactID, runID, "Delivery complete https://git.example.com/example/collation-demo/-/merge_requests/1234 see artifact for details").Error; err != nil {
 		t.Fatal(err)
 	}
 	defer store.DB.Exec("DELETE FROM run_artifacts WHERE id = ?", artifactID)

@@ -25,8 +25,8 @@ func TestKnowledgeUsageRepoCountsAndIsolation(t *testing.T) {
 		Search:      1,
 		CalledAt:    t1,
 		Documents: []domain.KnowledgeDocumentUsageDelta{
-			{SourceID: "kb1", SourceName: "研发规范", DocumentID: "doc-1", Title: "部署指南", SearchHit: 1},
-			{SourceID: "kb1", SourceName: "研发规范", DocumentID: "doc-2", Title: "排障手册", SearchHit: 1},
+			{SourceID: "kb1", SourceName: "R&D Standards", DocumentID: "doc-1", Title: "Deployment Guide", SearchHit: 1},
+			{SourceID: "kb1", SourceName: "R&D Standards", DocumentID: "doc-2", Title: "Troubleshooting Manual", SearchHit: 1},
 		},
 	}); err != nil {
 		t.Fatal(err)
@@ -38,7 +38,7 @@ func TestKnowledgeUsageRepoCountsAndIsolation(t *testing.T) {
 		Read:        1,
 		CalledAt:    t2,
 		Documents: []domain.KnowledgeDocumentUsageDelta{
-			{SourceID: "kb1", SourceName: "研发规范", DocumentID: "doc-1", Title: "部署指南", Read: 1},
+			{SourceID: "kb1", SourceName: "R&D Standards", DocumentID: "doc-1", Title: "Deployment Guide", Read: 1},
 		},
 	}); err != nil {
 		t.Fatal(err)
@@ -127,23 +127,23 @@ func TestKnowledgeUsageEventsCallersCitedAndFilters(t *testing.T) {
 		ReadID:      "read-sop-1",
 		ConnectorID: "conn-feishu",
 		Tool:        "search_knowledge",
-		Query:       "灰度发布",
+		Query:       "canary release",
 		Search:      1,
 		CalledAt:    now.Add(-2 * time.Minute),
 		Caller: domain.KnowledgeUsageCaller{
 			Kind:         domain.KnowledgeCallerSOP,
 			WorkflowID:   "wf-release",
-			WorkflowName: "发布交付 SOP",
+			WorkflowName: "Release Delivery SOP",
 			RunID:        "run-100",
 			NodeID:       "node-dev",
-			NodeName:     "研发实现",
+			NodeName:     "Dev Implementation",
 			AgentID:      "agent-dev",
-			AgentName:    "后端架构师",
+			AgentName:    "Backend Architect",
 			ProjectID:    "proj-1",
 		},
 		Documents: []domain.KnowledgeDocumentUsageDelta{
-			{SourceID: "space-1", SourceName: "研发空间", DocumentID: "doc-a", Title: "灰度发布规范", SearchHit: 1},
-			{SourceID: "space-1", SourceName: "研发空间", DocumentID: "doc-b", Title: "回滚手册", SearchHit: 1},
+			{SourceID: "space-1", SourceName: "R&D Space", DocumentID: "doc-a", Title: "Canary Release Standards", SearchHit: 1},
+			{SourceID: "space-1", SourceName: "R&D Space", DocumentID: "doc-b", Title: "Rollback Manual", SearchHit: 1},
 		},
 	}); err != nil {
 		t.Fatal(err)
@@ -160,11 +160,11 @@ func TestKnowledgeUsageEventsCallersCitedAndFilters(t *testing.T) {
 		Caller: domain.KnowledgeUsageCaller{
 			Kind:         domain.KnowledgeCallerChat,
 			SessionID:    "chat-1",
-			SessionTitle: "线上灰度排障",
+			SessionTitle: "Production Canary Troubleshooting",
 			ProjectID:    "proj-1",
 		},
 		Documents: []domain.KnowledgeDocumentUsageDelta{
-			{SourceID: "space-1", SourceName: "研发空间", DocumentID: "doc-a", Title: "灰度发布规范", Read: 1},
+			{SourceID: "space-1", SourceName: "R&D Space", DocumentID: "doc-a", Title: "Canary Release Standards", Read: 1},
 		},
 	}); err != nil {
 		t.Fatal(err)
@@ -206,12 +206,12 @@ func TestKnowledgeUsageEventsCallersCitedAndFilters(t *testing.T) {
 	if chatPage.Total != 1 || len(chatPage.Items) != 1 || !chatPage.Items[0].Cited || chatPage.Items[0].Action != domain.KnowledgeUsageActionRead {
 		t.Fatalf("unexpected chat events: %+v", chatPage)
 	}
-	if chatPage.Items[0].Caller.SessionTitle != "线上灰度排障" {
+	if chatPage.Items[0].Caller.SessionTitle != "Production Canary Troubleshooting" {
 		t.Fatalf("expected session title preserved, got %+v", chatPage.Items[0].Caller)
 	}
 	// Filter by documentId + query.
-	docPage := s.ListKnowledgeUsageEvents(11, domain.KnowledgeUsageEventFilter{DocumentID: "doc-a", Query: "架构师"})
-	if docPage.Total != 1 || docPage.Items[0].Caller.WorkflowName != "发布交付 SOP" || !docPage.Items[0].Cited {
+	docPage := s.ListKnowledgeUsageEvents(11, domain.KnowledgeUsageEventFilter{DocumentID: "doc-a", Query: "Architect"})
+	if docPage.Total != 1 || docPage.Items[0].Caller.WorkflowName != "Release Delivery SOP" || !docPage.Items[0].Cited {
 		t.Fatalf("unexpected doc+query filter result: %+v", docPage)
 	}
 

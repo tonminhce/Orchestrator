@@ -320,12 +320,12 @@ func (r *RunsRepo) RunWouldQueueOnAdmission(run domain.Run) (bool, error) {
 
 func queuedMessage(key string) string {
 	if strings.HasPrefix(key, runnerBucketPrefix) {
-		return "等待执行机器可用运行名额"
+		return "Waiting for an available run slot on the runner"
 	}
 	if strings.HasPrefix(key, projectAutoBucketPrefix) {
-		return "等待项目内可用执行机器名额"
+		return "Waiting for an available runner slot in the project"
 	}
-	return "等待平台执行机器可用运行名额"
+	return "Waiting for an available run slot on the platform runner"
 }
 
 // prepareRunAdmission freezes the run's quota identity and decides whether a
@@ -528,7 +528,7 @@ func (r *RunsRepo) checkParentAdmission(tx *gorm.DB, run *domain.Run) error {
 			return fmt.Errorf("parent run unavailable: %w", err)
 		}
 		if parent.Status == "succeeded" || parent.Status == "queued" || parent.WorkspaceCleaned != nil || parent.AdmissionState == "unstarted" || parent.AdmissionState == "released" {
-			return fmt.Errorf("请从顶层 LOOP 重新运行，父流程尚未获得运行名额")
+			return fmt.Errorf("rerun from the top-level LOOP; the parent workflow has not acquired a run slot yet")
 		}
 		if parentID == run.ExecutionContext.ParentRunID && run.ExecutionContext.ExecutionPool == domain.ExecutionPoolProjectAuto {
 			run.ConcurrencyExempt = parent.QuotaExempt != nil && *parent.QuotaExempt

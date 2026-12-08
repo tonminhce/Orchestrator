@@ -6,7 +6,7 @@ import (
 )
 
 func TestValidateResourceID(t *testing.T) {
-	for _, id := range []string{"wa", "proj-ab12", "E2E_auto.v2", "需求-评审", strings.Repeat("a", 64)} {
+	for _, id := range []string{"wa", "proj-ab12", "E2E_auto.v2", "\u9700\u6c42-\u8bc4\u5ba1", strings.Repeat("a", 64)} {
 		if err := ValidateResourceID(id); err != nil {
 			t.Errorf("%q rejected: %v", id, err)
 		}

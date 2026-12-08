@@ -21,9 +21,9 @@ func TestAssistantSessionListsDoNotTransferTranscripts(t *testing.T) {
 	rootID := RunAssistantSessionID(runID)
 	transcript := strings.Repeat("large-chat-history-", 100000)
 	items := []domain.AssistantSession{
-		{ID: prefix, Title: "个人会话", ProjectID: prefix, Model: "test-model", Archived: true},
-		{ID: rootID, Title: "共享会话", ProjectID: prefix, RunID: runID, Shared: true},
-		{ID: "sop-branch-" + prefix, Title: "共享分支", ProjectID: prefix, RunID: runID, Shared: true, ParentSessionID: rootID, RootSessionID: rootID, HistoryRevision: 3, ForkMessageIndex: 2},
+		{ID: prefix, Title: "Personal chat", ProjectID: prefix, Model: "test-model", Archived: true},
+		{ID: rootID, Title: "Shared chat", ProjectID: prefix, RunID: runID, Shared: true},
+		{ID: "sop-branch-" + prefix, Title: "Shared branch", ProjectID: prefix, RunID: runID, Shared: true, ParentSessionID: rootID, RootSessionID: rootID, HistoryRevision: 3, ForkMessageIndex: 2},
 	}
 	want := map[string]domain.AssistantSession{}
 	for _, item := range items {

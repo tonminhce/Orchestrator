@@ -89,46 +89,46 @@ type AnalyticsSummary struct {
 	USDToCNY           float64 `json:"usdToCny"`
 	CostPricingVersion string  `json:"costPricingVersion"`
 
-	// Token 四分项：输入/输出/缓存读/缓存写，合计不等于 TotalTokens（TotalTokens 为账单口径）。
+	// Token breakdown: input, output, cache read, and cache write. Their sum does not equal TotalTokens (which uses billing totals).
 	InputTokens      int64 `json:"inputTokens"`
 	OutputTokens     int64 `json:"outputTokens"`
 	CacheReadTokens  int64 `json:"cacheReadTokens"`
 	CacheWriteTokens int64 `json:"cacheWriteTokens"`
 	ReasoningTokens  int64 `json:"reasoningTokens,omitempty"`
-	// CacheHitRate = ΣCacheRead ÷ Σ(Input + CacheRead) × 100，同源口径内的缓存命中率。
+	// CacheHitRate = sum(CacheRead) / sum(Input + CacheRead) * 100 across matching sources.
 	CacheHitRate float64 `json:"cacheHitRate"`
 
-	// SuccessRate 排除 cancelled（success ÷ (success + failed)）；CompletionRate 保留原闭环率（cancelled 在分母内）。
+	// SuccessRate excludes cancelled (success / (success + failed)); CompletionRate keeps the legacy ratio with cancelled in the denominator.
 	SuccessRate float64 `json:"successRate"`
-	// CancelRate = cancelled ÷ 全部终态执行 × 100。
+	// CancelRate = cancelled / total terminal runs * 100.
 	CancelRate float64 `json:"cancelRate"`
 
-	// 执行耗时 = Σ(LOOP 节点 FinishedAt−StartedAt)，不含审批/排队/恢复等待；
-	// AverageDurationMs 系列仍为端到端墙钟（Run 创建 → 最后结束），作为参考列保留。
+	// Execution duration = sum(LOOP node FinishedAt - StartedAt), excluding approval, queueing, and recovery waits;
+	// AverageDurationMs remains end-to-end wall-clock (run created -> final finish) as a reference column.
 	ExecutionAverageDurationMs int64 `json:"executionAverageDurationMs"`
 	ExecutionP50DurationMs     int64 `json:"executionP50DurationMs"`
 	ExecutionP95DurationMs     int64 `json:"executionP95DurationMs"`
 	ExecutionP99DurationMs     int64 `json:"executionP99DurationMs"`
-	// WaitAverageDurationMs = 平均端到端墙钟 − 平均执行耗时，回答"卡在等什么"。
+	// WaitAverageDurationMs = average wall-clock duration - average execution duration, showing where runs wait.
 	WaitAverageDurationMs int64 `json:"waitAverageDurationMs"`
 
-	// 成本识别：costStatus=reported/estimated 视为已识别，unknown 展示为"未识别"而非 ¥0。
+	// Cost recognition: costStatus=reported/estimated counts as known; unknown is displayed as "Unknown" rather than $0/¥0.
 	CostCoveragePct float64 `json:"costCoveragePct"`
 	CostReportedUSD float64 `json:"costReportedUsd"`
 	CostReportedCNY float64 `json:"costReportedCny"`
 	CostUnknownRuns int     `json:"costUnknownRuns"`
 
-	// 需求维度：UniqueIssues 为关联到执行的需求数（去重），后两项为单需求平均执行/失败次数。
+	// Requirement metrics: UniqueIssues is the deduplicated count of requirements linked to runs; the next two are per-requirement averages.
 	UniqueIssues     int     `json:"uniqueIssues"`
 	RunsPerIssue     float64 `json:"runsPerIssue"`
 	FailuresPerIssue float64 `json:"failuresPerIssue"`
-	// InProgressIssues 为窗口结束时仍未交付的需求数（WIP 快照）。
+	// InProgressIssues is the WIP snapshot of requirements still undelivered at window end.
 	InProgressIssues int `json:"inProgressIssues"`
-	// 需求耗时分布：按需求聚合的节点求和耗时。
+	// Requirement duration distribution: node-summed execution duration aggregated per requirement.
 	IssueP50ExecutionDurationMs int64 `json:"issueP50ExecutionDurationMs"`
 	IssueP95ExecutionDurationMs int64 `json:"issueP95ExecutionDurationMs"`
 
-	// 人均周吞吐：近 7 天唯一交付需求数 ÷ 近 7 天有交付成员数。
+	// Weekly throughput per contributor: unique delivered requirements over the last 7 days / active contributors over the last 7 days.
 	WeeklyDeliveredIssues    int     `json:"weeklyDeliveredIssues"`
 	WeeklyActiveContributors int     `json:"weeklyActiveContributors"`
 	WeeklyThroughputPerUser  float64 `json:"weeklyThroughputPerUser"`
@@ -151,14 +151,14 @@ type AnalyticsTrendPoint struct {
 	CostUSD         float64 `json:"costUsd"`
 	CostCNY         float64 `json:"costCny"`
 
-	// 执行耗时（节点求和）与 Token 四分项，随趋势一并输出。
+	// Node-summed execution duration and 4-part token breakdown emitted alongside the trend.
 	ExecutionDurationMs int64 `json:"executionDurationMs"`
 	InputTokens         int64 `json:"inputTokens"`
 	OutputTokens        int64 `json:"outputTokens"`
 	CacheReadTokens     int64 `json:"cacheReadTokens"`
 	CacheWriteTokens    int64 `json:"cacheWriteTokens"`
 
-	// Issues 为当日有执行的去重需求数，供周/月需求量趋势使用。
+	// Issues is the deduplicated count of requirements with runs on that day, used by weekly/monthly requirement volume trends.
 	Issues    int `json:"issues,omitempty"`
 	MergedMRs int `json:"mergedMrs"`
 
@@ -213,7 +213,7 @@ type AnalyticsBreakdown struct {
 	CostCNY            float64 `json:"costCny"`
 
 	Cancelled int `json:"cancelled"`
-	// CancelRate/ReworkRate 单位 %：cancelled ÷ 终态、reworks ÷ runs。
+	// CancelRate/ReworkRate in percent: cancelled / terminal runs, reworks / runs.
 	CancelRate float64 `json:"cancelRate"`
 	ReworkRate float64 `json:"reworkRate"`
 
@@ -222,20 +222,20 @@ type AnalyticsBreakdown struct {
 	CacheReadTokens  int64 `json:"cacheReadTokens"`
 	CacheWriteTokens int64 `json:"cacheWriteTokens"`
 
-	// AverageExecutionDurationMs/P95ExecutionDurationMs 为节点求和口径。
+	// AverageExecutionDurationMs/P95ExecutionDurationMs use node-summed execution duration.
 	AverageExecutionDurationMs int64 `json:"averageExecutionDurationMs"`
 	P95ExecutionDurationMs     int64 `json:"p95ExecutionDurationMs"`
 
-	// TokenSharePct/CostSharePct 为该维度占全局总量的比例（%）。
+	// TokenSharePct/CostSharePct is this dimension's percentage share of the global total.
 	TokenSharePct float64 `json:"tokenSharePct"`
 	CostSharePct  float64 `json:"costSharePct"`
 
 	ToolCalls int `json:"toolCalls"`
 
-	// CompletedIssues 为按需求去重后的成功交付数（分类、需求来源等维度使用）。
+	// CompletedIssues is the deduplicated count of successfully delivered requirements (used by category and issue source breakdowns).
 	CompletedIssues int `json:"completedIssues,omitempty"`
 
-	// 节点维度：重试/失败/返工节点数与比率。
+	// Node breakdown: retried, failed, and reworked node counts and rates.
 	NodeRuns     int     `json:"nodeRuns,omitempty"`
 	RetriedNodes int     `json:"retriedNodes,omitempty"`
 	RetryRate    float64 `json:"retryRate,omitempty"`
@@ -245,7 +245,7 @@ type AnalyticsBreakdown struct {
 	NodeStatuses map[string]int `json:"nodeStatuses,omitempty"`
 	StartedNodes int            `json:"startedNodes"`
 
-	// 模型与编排画像。
+	// Model and orchestration profile.
 	Model     string            `json:"model,omitempty"`
 	ModelMix  map[string]int    `json:"modelMix,omitempty"`
 	NodeCount int               `json:"nodeCount,omitempty"`
@@ -302,14 +302,14 @@ type AnalyticsDelivery struct {
 	MRs       []DeliveryMR `json:"mrs,omitempty"`
 	Delivered bool         `json:"delivered"`
 
-	// 该需求全部关联执行（含失败与返工）的聚合结果。
+	// Aggregated results across all linked runs for this requirement (including failures and reworks).
 	RunCount   int `json:"runCount"`
 	FailedRuns int `json:"failedRuns"`
-	// Reworks 为该需求全部关联执行中的节点退回/返工次数。
+	// Reworks is the total node rejections/reworks across all runs linked to this requirement.
 	Reworks int `json:"reworks"`
-	// ExecutionDurationMs 为该需求全部执行按节点求和的累计耗时。
+	// ExecutionDurationMs is the cumulative node-summed duration across all runs for this requirement.
 	ExecutionDurationMs int64 `json:"executionDurationMs"`
-	// CycleDurationMs 为需求首次执行开始 → 最后一次执行结束（端到端）。
+	// CycleDurationMs is the end-to-end span from the requirement's first run start to its last run finish.
 	CycleDurationMs int64 `json:"cycleDurationMs"`
 	// ClarificationDurationMs is the wall-clock interval from the first observed
 	// clarification start to the first development node start. Development and
@@ -325,16 +325,16 @@ type AnalyticsDelivery struct {
 	PhaseEvidence []AnalyticsPhaseEvidence `json:"phaseEvidence,omitempty"`
 	// UnclassifiedPhaseNodes are completed nodes without an explicit or legacy phase.
 	UnclassifiedPhaseNodes int `json:"unclassifiedPhaseNodes"`
-	// FirstRunAt/LastRunAt 交付周期计算的时间边界。
+	// FirstRunAt/LastRunAt are the time bounds for delivery cycle calculation.
 	FirstRunAt time.Time `json:"firstRunAt,omitempty"`
 	LastRunAt  time.Time `json:"lastRunAt,omitempty"`
-	// UserID 为该需求的责任人（取最近一次执行的 ResponsibleUserID）。
+	// UserID is the requirement owner (taken from the latest run's ResponsibleUserID).
 	UserID string `json:"userId,omitempty"`
-	// Category 来自 LOOP 的受控统计标签 metricCategory。
+	// Category comes from the LOOP's controlled metricCategory tag.
 	Category string `json:"category,omitempty"`
-	// CostKnown 为 false 表示成本未识别，前端展示"未识别"而非 ¥0。
+	// CostKnown is false when cost could not be identified; the frontend shows "Unknown" instead of $0/¥0.
 	CostKnown bool `json:"costKnown"`
-	// Lanes 按产品/前端/后端等角色链拆开该需求的执行。
+	// Lanes splits this requirement's runs by role chain (product, frontend, backend, etc.).
 	Lanes []RequirementLane `json:"lanes,omitempty"`
 }
 
@@ -374,20 +374,20 @@ type AnalyticsDeliverySummary struct {
 	TotalCostUSD       float64 `json:"totalCostUsd"`
 	TotalCostCNY       float64 `json:"totalCostCny"`
 
-	// CompletedIssues 按 IssueID 去重后的成功需求数（同一需求多次成功只计一次）。
+	// CompletedIssues is the count of succeeded requirements deduplicated by IssueID (repeated successes count once).
 	CompletedIssues int `json:"completedIssues"`
-	// AverageExecutionDurationMs/IssueP50 为节点求和口径的交付周期。
+	// AverageExecutionDurationMs/IssueP50 use node-summed delivery duration.
 	AverageExecutionDurationMs int64 `json:"averageExecutionDurationMs"`
 	P50ExecutionDurationMs     int64 `json:"p50ExecutionDurationMs"`
 	P95ExecutionDurationMs     int64 `json:"p95ExecutionDurationMs"`
-	// RequirementCount 按 metricCategory 去重统计的需求数（如需求开发/Bug 修复）。
+	// RequirementCount is the deduplicated count of requirements by metricCategory (e.g. requirement vs bugfix).
 	RequirementCount int `json:"requirementCount"`
 	BugFixCount      int `json:"bugFixCount"`
-	// CostUnknownIssues 表示成本未识别的需求数。
+	// CostUnknownIssues is the number of requirements with unknown cost.
 	CostUnknownIssues int `json:"costUnknownIssues"`
 }
 
-// AnalyticsWorkflowVersion 对比同一 LOOP 不同版本的执行效果。
+// AnalyticsWorkflowVersion compares execution outcomes across versions of the same LOOP.
 type AnalyticsWorkflowVersion struct {
 	CostUnknownRuns int    `json:"costUnknownRuns"`
 	WorkflowID      string `json:"workflowId"`
@@ -400,14 +400,14 @@ type AnalyticsWorkflowVersion struct {
 	InsufficientSample bool    `json:"insufficientSample"`
 	SuccessRate        float64 `json:"successRate"`
 	AverageDurationMs  int64   `json:"averageDurationMs"`
-	// AverageExecutionDurationMs 为节点求和口径。
+	// AverageExecutionDurationMs uses node-summed execution duration.
 	AverageExecutionDurationMs int64   `json:"averageExecutionDurationMs"`
 	Tokens                     int64   `json:"tokens"`
 	CostUSD                    float64 `json:"costUsd"`
 	CostCNY                    float64 `json:"costCny"`
 }
 
-// AnalyticsUserUsage 为"每用户每日"用量：责任人 × 自然日。
+// AnalyticsUserUsage holds per-user daily usage: responsible user x calendar day.
 type AnalyticsUserUsage struct {
 	UserID  string `json:"userId"`
 	Date    string `json:"date"`
@@ -424,14 +424,14 @@ type AnalyticsUserUsage struct {
 	CostUSD float64 `json:"costUsd"`
 
 	CostCNY float64 `json:"costCny"`
-	// CostKnown 为 false 表示当日成本未识别。
+	// CostKnown is false when that day's cost could not be identified.
 	CostKnown bool `json:"costKnown"`
 
 	DurationMs          int64 `json:"durationMs"`
 	ExecutionDurationMs int64 `json:"executionDurationMs"`
 }
 
-// AnalyticsProjectUsage 按项目汇总用量，跨项目看个人时拆开各项目。
+// AnalyticsProjectUsage aggregates usage by project so cross-project user views split by project.
 type AnalyticsProjectUsage struct {
 	ProjectID    string  `json:"projectId"`
 	Runs         int     `json:"runs"`
@@ -555,20 +555,20 @@ type AnalyticsSnapshot struct {
 
 	TokenUsage []AnalyticsTokenUsagePoint `json:"tokenUsage,omitempty"`
 
-	// IssueSources 为需求类型分布（local/gongfeng/tapd）。
+	// IssueSources is the breakdown by requirement source (local/gongfeng/tapd).
 	IssueSources []AnalyticsBreakdown `json:"issueSources,omitempty"`
-	// Categories 按 LOOP 受控标签 metricCategory 拆解。
+	// Categories breaks down runs by the LOOP's controlled metricCategory tag.
 	Categories []AnalyticsBreakdown `json:"categories,omitempty"`
-	// WorkflowVersions 为 LOOP 版本对比。
+	// WorkflowVersions compares versions of a LOOP.
 	WorkflowVersions []AnalyticsWorkflowVersion `json:"workflowVersions,omitempty"`
-	// UserUsage 为每用户每日 Token/成本/运行数。
+	// UserUsage holds per-user daily tokens, cost, and run counts.
 	UserUsage []AnalyticsUserUsage `json:"userUsage,omitempty"`
-	// ProjectUsage 按项目拆开当前筛选下的用量。
+	// ProjectUsage splits usage under the active filter by project.
 	ProjectUsage []AnalyticsProjectUsage `json:"projectUsage,omitempty"`
 	// Demo/RunTraces provide the minimum Loop metrics loop and its drill-down index.
 	Demo      AnalyticsDemoSummary `json:"demo"`
 	RunTraces []AnalyticsRunTrace  `json:"runTraces,omitempty"`
-	// WeekHour 按星期×小时聚合运行，时间口径与 Trend 相同，只含非零格。
+	// WeekHour aggregates runs by weekday x hour using the same time basis as Trend, omitting zero cells.
 	WeekHour []AnalyticsWeekHourCell `json:"weekHour,omitempty"`
 }
 

@@ -22,8 +22,9 @@ func issueRun(t *testing.T, s *Store, id, issueID, status string) {
 	}
 }
 
-// 需求被重新触发时会新建一个 run，旧 run 停在 failed。失败的 run 为了重试保留
-// 工作区，连带把容器也一直留着；重新从头跑之后已经没人会去重试它了。
+// When a requirement is retriggered, a new run is created and the old run stays
+// in failed. Failed runs keep their workspace (and container) for retry; once
+// restarted from scratch, nobody will retry the old run.
 func TestSupersededIssueRunIDsFindsReplacedRuns(t *testing.T) {
 	s, err := OpenTest()
 	if err != nil {
@@ -51,13 +52,13 @@ func TestSupersededIssueRunIDsFindsReplacedRuns(t *testing.T) {
 	if got["run-other-issue"] {
 		t.Fatal("another issue's run must not be touched")
 	}
-	// 成功的 run 由终态清理流程负责，不走这条路径。
+	// Succeeded runs are handled by the terminal cleanup flow, not this path.
 	if got["run-old-succeeded"] {
 		t.Fatal("succeeded runs are handled by terminal cleanup")
 	}
 }
 
-// 工作区已经清理过的 run 不需要再回收一次。
+// Runs whose workspace was already cleaned do not need to be reclaimed again.
 func TestSupersededIssueRunIDsSkipsAlreadyCleaned(t *testing.T) {
 	s, err := OpenTest()
 	if err != nil {
@@ -122,8 +123,9 @@ func TestSupersededIssueRunIDsIgnoresEmptyIssue(t *testing.T) {
 	}
 }
 
-// 闲置容器被回收后，重试要用同一个镜像重建容器；目录里的 Dockerfile
-// 改过之后，只有 run 快照还引用旧镜像。
+// After an idle container is reclaimed, retrying needs to rebuild the container
+// with the same image; once the Dockerfile in the catalog changes, only the
+// run snapshot still references the old image.
 func TestLiveSandboxDockerfilesReadsFrozenSnapshots(t *testing.T) {
 	s, err := OpenTest()
 	if err != nil {

@@ -19,7 +19,7 @@ func TestNodeMetricStage(t *testing.T) {
 		{
 			name:       "explicit stage from frozen snapshot",
 			nodeID:     "build",
-			definition: domain.WorkflowNode{Name: "需求澄清", MetricStage: " development "},
+			definition: domain.WorkflowNode{Name: "Clarify requirements", MetricStage: " development "},
 			frozen:     true,
 			wantStage:  "development",
 			wantSource: "explicit",
@@ -35,7 +35,7 @@ func TestNodeMetricStage(t *testing.T) {
 		{
 			name:       "explicit none is passed through",
 			nodeID:     "notify",
-			definition: domain.WorkflowNode{Name: "测试通知", MetricStage: "none"},
+			definition: domain.WorkflowNode{Name: "Test notification", MetricStage: "none"},
 			frozen:     true,
 			wantStage:  "none",
 			wantSource: "explicit",
@@ -43,7 +43,7 @@ func TestNodeMetricStage(t *testing.T) {
 		{
 			name:       "blank stage on frozen snapshot falls back to name inference",
 			nodeID:     "verify",
-			definition: domain.WorkflowNode{Name: "测试验证", MetricStage: "   "},
+			definition: domain.WorkflowNode{Name: "Run tests", MetricStage: "   "},
 			frozen:     true,
 			wantStage:  "testing",
 			wantSource: "inferred",
@@ -51,7 +51,7 @@ func TestNodeMetricStage(t *testing.T) {
 		{
 			name:       "blank stage falls back to lane inference",
 			nodeID:     "draft",
-			definition: domain.WorkflowNode{Name: "整理"},
+			definition: domain.WorkflowNode{Name: "Organize"},
 			lane:       domain.SOPLaneProduct,
 			frozen:     true,
 			wantStage:  "clarification",
@@ -60,7 +60,7 @@ func TestNodeMetricStage(t *testing.T) {
 		{
 			name:       "unrecognised node stays unclassified",
 			nodeID:     "misc",
-			definition: domain.WorkflowNode{Name: "杂项"},
+			definition: domain.WorkflowNode{Name: "Misc"},
 			frozen:     false,
 			wantStage:  "",
 			wantSource: "inferred",

@@ -38,7 +38,7 @@ func (r Run) RepositoryPreviewBuild(attempt int) *RepositoryPreviewBuild {
 		IndexFile:  contract.Index(),
 	}
 	for _, repo := range repos {
-		name := cmp.Or(strings.TrimSpace(repo.Name), repo.WorkspaceDir, repo.RepositoryID, "工作区")
+		name := cmp.Or(strings.TrimSpace(repo.Name), repo.WorkspaceDir, repo.RepositoryID, "workspace")
 		build.Repositories = append(build.Repositories, PreviewRepository{Name: name, WorkspaceDir: repo.WorkspaceDir})
 	}
 	return build

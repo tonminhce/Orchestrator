@@ -7,7 +7,7 @@ import (
 	"agentflow/internal/domain"
 )
 
-// 对话工作区的趋势点与需求集合必须按 grain 分桶，而不是固定按天。
+// Conversation workspace trend points and issue sets must bucket by grain rather than always by day.
 func TestAccumulateConversationRunUsesGrainBucket(t *testing.T) {
 	cases := []struct {
 		grain  string
@@ -35,7 +35,7 @@ func TestAccumulateConversationRunUsesGrainBucket(t *testing.T) {
 				accumulateConversationRun(&summary, issues, trends, trendIssues, users, projects, sources, runs[i], domain.Issue{ID: "issue-1"}, tc.grain)
 			}
 			if tc.bucket == "" {
-				// 按天粒度：两天各一个点，每个桶各登记一次同一需求。
+				// Day grain: one point per day, recording the same requirement once per bucket.
 				if len(trends) != 2 || trends["2026-11-10"] == nil || trends["2026-11-12"] == nil {
 					t.Fatalf("day grain trends = %v", trends)
 				}

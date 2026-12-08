@@ -142,7 +142,7 @@ func TestPutIssueUsesProjectDefaultRequirementWorkflow(t *testing.T) {
 }
 
 // When a new project's default LOOP is the built-in generic template (Orqestra backend delivery),
-// 工蜂缺陷都默认使用它，保证开箱即用。
+// Gongfeng issues default to it as well so it works out of the box.
 func TestPutIssueBindsGenericProjectDefaultForAllIssues(t *testing.T) {
 	s, err := OpenTest()
 	if err != nil {
@@ -164,7 +164,7 @@ func TestPutIssueBindsGenericProjectDefaultForAllIssues(t *testing.T) {
 	if bug, _ := s.Issue("bug-np"); bug.WorkflowID != GenericBackendDeliveryWorkflowID || bug.Kind != "issue" {
 		t.Fatalf("gongfeng issue should use generic project default, got %+v", bug)
 	}
-	// 项目专属缺陷 LOOP 仍然优先于项目通用默认。
+	// Project-specific issue-fix LOOP still takes precedence over the generic project default.
 	if err := s.PutWorkflow(domain.WorkflowDefinition{ID: "newproj-issue-fix", Name: "Newproj fix", SandboxProfileID: "test-native"}); err != nil {
 		t.Fatal(err)
 	}

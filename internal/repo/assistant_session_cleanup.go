@@ -9,7 +9,7 @@ import (
 
 // scheduledAssistantTitlePrefix is how scheduled conversations were named
 // before the source column existed.
-const scheduledAssistantTitlePrefix = "定时 · "
+const scheduledAssistantTitlePrefix = "Scheduled · "
 
 // ListAssistantSessionsBySource returns conversation metadata for one source
 // (chat / sop / scheduled). Transcripts stay in the database.

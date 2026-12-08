@@ -77,7 +77,7 @@ func TestAgentCLICredentialsRoundTrip(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := st.PutUser(domain.User{ID: user.ID, LoginName: "agent-cli-owner", ChineseName: "刷新"}); err != nil {
+	if err := st.PutUser(domain.User{ID: user.ID, LoginName: "agent-cli-owner", ChineseName: "Refreshed"}); err != nil {
 		t.Fatal(err)
 	}
 	got, ok := st.User(user.ID)
@@ -140,7 +140,7 @@ func TestProviderUserCredentials(t *testing.T) {
 				t.Fatal(err)
 			}
 			// A login refresh and a partial credential save must preserve all providers.
-			if err := st.PutUser(domain.User{ID: u.ID, LoginName: login, ChineseName: "更新姓名"}); err != nil {
+			if err := st.PutUser(domain.User{ID: u.ID, LoginName: login, ChineseName: "Updated Name"}); err != nil {
 				t.Fatal(err)
 			}
 			err = st.SaveGitHTTPCredential(u.ID, "", domain.GitHTTPCredentialSecret{GitHTTPCredential: domain.GitHTTPCredential{Host: "github.com", Name: "GitHub", Platform: domain.GitPlatformGitHub}, Token: "git-secret"})

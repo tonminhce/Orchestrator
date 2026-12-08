@@ -8,7 +8,7 @@ import (
 func TestValidateWorkflowRejectTargets(t *testing.T) {
 	chain := func(rejectTo string) WorkflowDefinition {
 		return WorkflowDefinition{
-			Nodes: []WorkflowNode{{ID: "a", Name: "实现"}, {ID: "g", Name: "门禁", RejectTo: rejectTo}, {ID: "b", Name: "完成验收"}, {ID: "x", Name: "旁路"}},
+			Nodes: []WorkflowNode{{ID: "a", Name: "Implement"}, {ID: "g", Name: "Gate", RejectTo: rejectTo}, {ID: "b", Name: "Acceptance"}, {ID: "x", Name: "Bypass"}},
 			Edges: []WorkflowEdge{{Source: "a", Target: "g"}, {Source: "g", Target: "b"}},
 		}
 	}
@@ -18,7 +18,7 @@ func TestValidateWorkflowRejectTargets(t *testing.T) {
 	if err := ValidateWorkflowRejectTargets(chain("")); err != nil {
 		t.Fatalf("no target must pass: %v", err)
 	}
-	for target, want := range map[string]string{"b": "不在它的上游", "g": "不能打回到自己", "x": "不在它的上游", "ghost": "不存在"} {
+	for target, want := range map[string]string{"b": "is not upstream", "g": "cannot reject back to itself", "x": "is not upstream", "ghost": "does not exist"} {
 		err := ValidateWorkflowRejectTargets(chain(target))
 		if err == nil || !strings.Contains(err.Error(), want) {
 			t.Fatalf("rejectTo=%s: err=%v, want %q", target, err, want)

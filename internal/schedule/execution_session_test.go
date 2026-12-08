@@ -90,7 +90,7 @@ func TestStartNowReturnsOpenedSessionWhileStillRunning(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(st.Close)
-	job := domain.ScheduleJob{ID: "job-live", Name: "巡检", ProjectID: "platform", SkipDispatch: true, AssistantPrompt: "p", Enabled: true, IntervalSec: 3600}
+	job := domain.ScheduleJob{ID: "job-live", Name: "Patrol", ProjectID: "platform", SkipDispatch: true, AssistantPrompt: "p", Enabled: true, IntervalSec: 3600}
 	if err := st.PutScheduleJob(job); err != nil {
 		t.Fatal(err)
 	}

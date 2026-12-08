@@ -18,7 +18,7 @@ func retentionCase(t *testing.T, s *Store, suffix string) {
 	id := func(name string) string { return name + "-" + suffix }
 	interaction := func(name, status string, age time.Duration) {
 		at := now.Add(-age)
-		item := domain.BotInteraction{ID: id(name), BotID: "cfg-" + suffix, Content: "问题 " + name, Reply: "答复 " + name, ReplyRoute: "sealed", Status: status, CreatedAt: at, UpdatedAt: at}
+		item := domain.BotInteraction{ID: id(name), BotID: "cfg-" + suffix, Content: "Question " + name, Reply: "Reply " + name, ReplyRoute: "sealed", Status: status, CreatedAt: at, UpdatedAt: at}
 		if err := s.DB.Create(&item).Error; err != nil {
 			t.Fatal(err)
 		}
@@ -36,7 +36,7 @@ func retentionCase(t *testing.T, s *Store, suffix string) {
 
 	delivery := func(name, status string, age time.Duration) {
 		at := now.Add(-age)
-		d := domain.NotificationDelivery{ID: id(name), ProjectID: "p-" + suffix, BotID: "cfg-" + suffix, EventType: "failed", Content: "通知 " + name, ReportRequest: "{}", Status: status, CreatedAt: at, NextAttemptAt: at}
+		d := domain.NotificationDelivery{ID: id(name), ProjectID: "p-" + suffix, BotID: "cfg-" + suffix, EventType: "failed", Content: "Notification " + name, ReportRequest: "{}", Status: status, CreatedAt: at, NextAttemptAt: at}
 		if status == "sent" {
 			d.SentAt = &at
 		}
@@ -57,7 +57,7 @@ func retentionCase(t *testing.T, s *Store, suffix string) {
 
 	draft := func(name, status string, age time.Duration) {
 		at := now.Add(-age)
-		row := botPendingDraftRow{ID: id(name), ConfigID: "cfg-" + suffix, UserID: 1, Summary: "1. 保存需求", Drafts: `[{"tool":"issues_save"}]`, Status: status, ExpiresAt: at.Add(30 * time.Minute), CreatedAt: at, UpdatedAt: at}
+		row := botPendingDraftRow{ID: id(name), ConfigID: "cfg-" + suffix, UserID: 1, Summary: "1. Save requirement", Drafts: `[{"tool":"issues_save"}]`, Status: status, ExpiresAt: at.Add(30 * time.Minute), CreatedAt: at, UpdatedAt: at}
 		if err := s.DB.Create(&row).Error; err != nil {
 			t.Fatal(err)
 		}

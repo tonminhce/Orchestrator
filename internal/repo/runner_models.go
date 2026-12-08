@@ -22,7 +22,7 @@ func (r *RunnersRepo) SetRunnerLoginModels(id string, ownerID int64, provider st
 		}
 		runner := runnerFromRow(row)
 		if ownerID <= 0 || runner.OwnerUserID != ownerID {
-			return apperr.New(apperr.Forbidden, "只能管理自己绑定的执行机器")
+			return apperr.New(apperr.Forbidden, "you can only manage runners bound to yourself")
 		}
 		catalogs := runner.LoginModels
 		if catalogs == nil {

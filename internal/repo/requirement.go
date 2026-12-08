@@ -586,7 +586,7 @@ func overallRequirementStatus(issue domain.Issue, lanes []domain.RequirementLane
 
 // requirementStatusLanes returns the lanes that decide a requirement's current
 // status. An orphan lane is a LOOP the requirement no longer binds; once it has
-// finished it is history (the drawer lists it under 「还跑过」) and must not
+// finished it is history (the drawer lists it under "Also ran") and must not
 // override the bound LOOP that ran after it, e.g. a default LOOP that failed to
 // start before the requirement was switched to another one. Orphans that are
 // still running or waiting are live work and keep counting. The console's

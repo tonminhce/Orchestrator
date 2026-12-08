@@ -103,15 +103,15 @@ func TestRunJobDispatchLimitCountsOnlySuccessfulDispatches(t *testing.T) {
 	svc := New(st, tracker.NewService(), func(_ domain.ScheduleJob, issue domain.Issue, _ string) error {
 		switch issue.ID {
 		case "duplicate":
-			return errors.New("已经跑过")
+			return errors.New("already run")
 		case "unclarified":
-			return errors.New("澄清未达标")
+			return errors.New("clarification not ready")
 		}
 		dispatched = append(dispatched, issue.ID)
 		return nil
 	})
 	svc.SetBaselineGuard(func(domain.ScheduleJob, []domain.Issue) (map[string]domain.ScheduleJobBlocker, error) {
-		return map[string]domain.ScheduleJobBlocker{"blocked-repo": {RepositoryID: "blocked-repo", Reason: "基线冲突"}}, nil
+		return map[string]domain.ScheduleJobBlocker{"blocked-repo": {RepositoryID: "blocked-repo", Reason: "baseline conflict"}}, nil
 	})
 	result, err := svc.RunJob(job.ID)
 	if err != nil {
@@ -142,7 +142,7 @@ func TestRunJobOnlyDispatchesEligibleUnprocessedIssues(t *testing.T) {
 	if err := st.PutTask(domain.Task{ID: "manual-task", IssueID: "manual", RunID: "manual-run", Status: "completed"}); err != nil {
 		t.Fatal(err)
 	}
-	// 需求已经人工跑过另一条 LOOP，定时任务不能再给它追加这条 LOOP。
+	// Requirement has already manually run another LOOP; the scheduled job must not append this LOOP.
 	if err := st.PutTask(domain.Task{ID: "other-task", IssueID: "other-sop", WorkflowID: "another-sop", RunID: "other-run", Status: "failed"}); err != nil {
 		t.Fatal(err)
 	}
@@ -217,13 +217,13 @@ func TestRunJobWaitsWhenBaselineGuardBlocksRepo(t *testing.T) {
 		return nil
 	})
 	svc.SetBaselineGuard(func(domain.ScheduleJob, []domain.Issue) (map[string]domain.ScheduleJobBlocker, error) {
-		return map[string]domain.ScheduleJobBlocker{"repo": {Reason: "集成分支 agentflow/integration 与默认分支 master 存在冲突（same.txt）"}}, nil
+		return map[string]domain.ScheduleJobBlocker{"repo": {Reason: "integration branch agentflow/integration conflicts with default branch master (same.txt)"}}, nil
 	})
 	result, err := svc.RunJob(job.ID)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(dispatched) != 0 || result.LastStatus != "waiting" || !strings.Contains(result.LastError, "存在冲突") {
+	if len(dispatched) != 0 || result.LastStatus != "waiting" || !strings.Contains(result.LastError, "conflicts with") {
 		t.Fatalf("blocked repo must wait: dispatched=%v result=%+v", dispatched, result)
 	}
 	if len(result.Blockers) != 1 || result.Blockers[0].RepositoryID != "repo" || result.Blockers[0].Reason == "" {
@@ -243,7 +243,7 @@ func TestRunJobAssistantPrepBeforeDispatch(t *testing.T) {
 	if err := st.PutIssue(domain.Issue{ID: "todo", ProjectID: "platform", Source: "gongfeng", Status: "todo"}); err != nil {
 		t.Fatal(err)
 	}
-	job := domain.ScheduleJob{ID: "job", ProjectID: "platform", Source: "gongfeng", WorkflowID: "wf", Enabled: true, AssistantPrompt: "标 ignored"}
+	job := domain.ScheduleJob{ID: "job", ProjectID: "platform", Source: "gongfeng", WorkflowID: "wf", Enabled: true, AssistantPrompt: "mark ignored"}
 	if err := st.PutScheduleJob(job); err != nil {
 		t.Fatal(err)
 	}
@@ -281,7 +281,7 @@ func TestRunJobSkipDispatchDoesNotStartSOP(t *testing.T) {
 	if err := st.PutIssue(domain.Issue{ID: "todo", ProjectID: "platform", Source: "gongfeng", Status: "todo"}); err != nil {
 		t.Fatal(err)
 	}
-	job := domain.ScheduleJob{ID: "job", ProjectID: "platform", SkipDispatch: true, Enabled: true, AssistantPrompt: "巡检"}
+	job := domain.ScheduleJob{ID: "job", ProjectID: "platform", SkipDispatch: true, Enabled: true, AssistantPrompt: "Patrol"}
 	if err := st.PutScheduleJob(job); err != nil {
 		t.Fatal(err)
 	}
@@ -539,7 +539,7 @@ func TestRunJobPersistsRunningStatus(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(st.Close)
-	job := domain.ScheduleJob{ID: "job", ProjectID: "platform", SkipDispatch: true, Enabled: true, AssistantPrompt: "巡检"}
+	job := domain.ScheduleJob{ID: "job", ProjectID: "platform", SkipDispatch: true, Enabled: true, AssistantPrompt: "Patrol"}
 	if err := st.PutScheduleJob(job); err != nil {
 		t.Fatal(err)
 	}
@@ -581,7 +581,7 @@ func TestStartNowReturnsBeforeCompletion(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(st.Close)
-	job := domain.ScheduleJob{ID: "job", ProjectID: "platform", SkipDispatch: true, Enabled: true, AssistantPrompt: "巡检"}
+	job := domain.ScheduleJob{ID: "job", ProjectID: "platform", SkipDispatch: true, Enabled: true, AssistantPrompt: "Patrol"}
 	if err := st.PutScheduleJob(job); err != nil {
 		t.Fatal(err)
 	}
@@ -742,7 +742,7 @@ func TestRecoverInterruptedJobs(t *testing.T) {
 	svc := New(st, tracker.NewService(), nil)
 	svc.recoverInterruptedJobs()
 	got, ok := st.ScheduleJob(job.ID)
-	if !ok || got.LastStatus != "failed" || !strings.Contains(got.LastError, "服务重启") {
+	if !ok || got.LastStatus != "failed" || !strings.Contains(got.LastError, "service restart") {
 		t.Fatalf("stale running job: %+v", got)
 	}
 }

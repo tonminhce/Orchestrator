@@ -11,8 +11,8 @@ func TestAttachPreviewBuildUsesSelectedExecutor(t *testing.T) {
 		ID:      "front",
 		Preview: &PreviewContract{Enabled: true, ExecutorID: "codex", Model: "test-model"},
 		Nodes: []WorkflowNode{
-			{ID: "impl", Name: "实现", Type: "script"},
-			{ID: "test", Name: "测试", Type: "script"},
+			{ID: "impl", Name: "Implementation", Type: "script"},
+			{ID: "test", Name: "Testing", Type: "script"},
 		},
 		Edges: []WorkflowEdge{{ID: "e1", Source: "impl", Target: "test", When: "success"}},
 	}
@@ -31,10 +31,10 @@ func TestAttachPreviewBuildUsesSelectedExecutor(t *testing.T) {
 		t.Fatalf("preview join rule = %q", last.JoinRule)
 	}
 	prompt := PreviewBuildPrompt(got.Preview)
-	if !strings.Contains(prompt, "base: './'") || !strings.Contains(prompt, "./assets/") || !strings.Contains(prompt, "拦截 fetch/XHR") {
+	if !strings.Contains(prompt, "base: './'") || !strings.Contains(prompt, "./assets/") || !strings.Contains(prompt, "intercepts fetch/XHR") {
 		t.Fatalf("preview build prompt must force a relative asset base and gateway-intercepted backend: %s", prompt)
 	}
-	if !strings.Contains(prompt, "没有前端工程") || !strings.Contains(prompt, "禁止在非前端仓库里编造静态站点") {
+	if !strings.Contains(prompt, "no frontend project") || !strings.Contains(prompt, "Do not fabricate a static site in a non-frontend repository") {
 		t.Fatalf("preview build prompt must refuse to fabricate a site: %s", prompt)
 	}
 	if len(last.ArtifactOutputs) != 1 || last.ArtifactOutputs[0].Path != "dist/index.html" {

@@ -43,8 +43,8 @@ func TestInitializeFallbackAndStructuredContent(t *testing.T) {
 			_ = json.NewEncoder(w).Encode(map[string]any{
 				"jsonrpc": "2.0", "id": req.ID,
 				"result": map[string]any{
-					"content":           []map[string]any{{"type": "text", "text": "正文摘要"}},
-					"structuredContent": map[string]any{"document_id": "d-1", "title": "结构化标题"},
+					"content":           []map[string]any{{"type": "text", "text": "Body summary"}},
+					"structuredContent": map[string]any{"document_id": "d-1", "title": "Structured title"},
 				},
 			})
 		}
@@ -59,7 +59,7 @@ func TestInitializeFallbackAndStructuredContent(t *testing.T) {
 	if len(initVersions) != 2 || initVersions[0] != "2025-06-18" || initVersions[1] != "2024-11-05" {
 		t.Fatalf("expected initialize fallback [2025-06-18, 2024-11-05], got %v", initVersions)
 	}
-	if text != "正文摘要" {
+	if text != "Body summary" {
 		t.Fatalf("unexpected text: %q", text)
 	}
 	if string(structured) == "" {

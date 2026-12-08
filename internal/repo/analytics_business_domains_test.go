@@ -56,8 +56,8 @@ func TestBusinessDomainDeliveryBatchesAndGormColumns(t *testing.T) {
 	}
 }
 
-// 业务域报表把一次不带时间窗的 run 扫描同时喂给概览与交付指标。概览必须仍按
-// 时间窗过滤（与自行取数的 Analytics 完全一致），不能因为预取范围变大而多算。
+// BusinessDomainReport feeds a single unscoped run scan (without a time window) to both overview and delivery metrics.
+// Overview must still filter by the time window (identical to standalone Analytics) and never overcount due to the wider prefetch.
 func TestAnalyticsWithPrefetchedRunsKeepsTimeWindow(t *testing.T) {
 	s, err := OpenTest()
 	if err != nil {

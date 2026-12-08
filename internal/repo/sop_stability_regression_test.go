@@ -16,7 +16,7 @@ func TestWriteRunArtifactsNormalizesLongIDAndMetadata(t *testing.T) {
 	defer store.Close()
 
 	longID := "artifact-" + strings.Repeat("x", 100)
-	longName := strings.Repeat("中文产物名称", 40)
+	longName := strings.Repeat("\u4e2d\u6587\u4ea7\u7269\u540d\u79f0", 40)
 	run := domain.Run{
 		ID:         "run-long-artifact",
 		WorkflowID: "wf-1",

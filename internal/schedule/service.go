@@ -17,7 +17,7 @@ import (
 
 // ErrAlreadyRunning is returned when a job is started while that same job is
 // still executing on this instance. Different jobs run concurrently.
-var ErrAlreadyRunning = errors.New("该定时任务正在运行")
+var ErrAlreadyRunning = errors.New("scheduled job is already running")
 
 var errNotDue = errors.New("schedule job is not due")
 
@@ -27,7 +27,7 @@ type Dispatcher func(domain.ScheduleJob, domain.Issue, string) error
 // execution record can link to the run.
 type RunDispatcher func(domain.ScheduleJob, domain.Issue, string) (runID string, err error)
 
-const interruptedReason = "上次运行中断（服务重启）"
+const interruptedReason = "previous run interrupted (service restart)"
 
 // BaselineGuard inspects eligible issues before dispatch. blocked[repoID]
 // carries the structured blocker (repository, conflict files, alignment run)
@@ -200,7 +200,7 @@ func jobDue(job domain.ScheduleJob, now time.Time) bool {
 // from the later of the last run and when the job was switched on (its
 // creation for jobs saved before EnabledAt existed), so saving a new job or
 // re-enabling a stopped one waits a full period instead of running on the
-// next poll; use RunNow / 保存并立即执行 to run at once. A restart does not
+// next poll; use RunNow / Save & Run Now to run at once. A restart does not
 // change the anchor, so it starts nothing early. ok is false for a disabled
 // job or an invalid cron.
 func NextRunAt(job domain.ScheduleJob) (next time.Time, ok bool) {
@@ -423,7 +423,7 @@ func (s *Service) executeJob(job domain.ScheduleJob, triggerOrigin string, exec 
 		}
 		runID, err := s.dispatchIssue(job, issue, triggerOrigin)
 		if err != nil {
-			if strings.Contains(err.Error(), "已经跑过") || strings.Contains(err.Error(), "澄清未达标") {
+			if strings.Contains(err.Error(), "already run") || strings.Contains(err.Error(), "already ran") || strings.Contains(err.Error(), "clarification") {
 				continue
 			}
 			job.LastStatus = "failed"
@@ -594,7 +594,7 @@ func joinBlockReasons(blocked map[string]domain.ScheduleJobBlocker) string {
 		seen[reason] = true
 		parts = append(parts, reason)
 	}
-	return strings.Join(parts, "；")
+	return strings.Join(parts, "; ")
 }
 
 // mergeBlockers merges freshly reported blockers into the job's blocker list.

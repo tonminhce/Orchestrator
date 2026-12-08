@@ -6,18 +6,18 @@ import (
 )
 
 func TestSOPReportIncludesAllNodeTypesAndAIContributions(t *testing.T) {
-	run := Run{WorkflowSnapshot: WorkflowDefinition{Name: "交付", Nodes: []WorkflowNode{{ID: "a", Name: "需求分析", Type: "agent"}, {ID: "s", Name: "脚本验证", Type: "script"}, {ID: "g", Name: "人工确认", Type: "approval"}, {ID: "skip", Name: "备用方案", Type: "agent"}}}, Nodes: map[string]*NodeRun{"a": {Status: "succeeded", Output: "```notification\n{\"title\":\"单节点标题\",\"summary\":\"明确验收标准\",\"body\":\"明确验收标准\"}\n```"}, "s": {Status: "succeeded", Output: "测试通过"}, "g": {Status: "succeeded"}, "skip": {Status: "skipped"}}}
+	run := Run{WorkflowSnapshot: WorkflowDefinition{Name: "Delivery", Nodes: []WorkflowNode{{ID: "a", Name: "Requirement analysis", Type: "agent"}, {ID: "s", Name: "Script verification", Type: "script"}, {ID: "g", Name: "Human approval", Type: "approval"}, {ID: "skip", Name: "Fallback plan", Type: "agent"}}}, Nodes: map[string]*NodeRun{"a": {Status: "succeeded", Output: "```notification\n{\"title\":\"Single node title\",\"summary\":\"Acceptance criteria clarified\",\"body\":\"Acceptance criteria clarified\"}\n```"}, "s": {Status: "succeeded", Output: "Tests passed"}, "g": {Status: "succeeded"}, "skip": {Status: "skipped"}}}
 	result := BuildWorkflowNotificationResult(run)
-	content, source, err := RenderNotification(NotificationBinding{Scope: "run", Events: []string{"succeeded"}, ContentMode: "ai"}, NotificationContext{SourceType: "run", Result: result, Values: map[string]string{"status": "LOOP 已完成"}})
+	content, source, err := RenderNotification(NotificationBinding{Scope: "run", Events: []string{"succeeded"}, ContentMode: "ai"}, NotificationContext{SourceType: "run", Result: result, Values: map[string]string{"status": "LOOP completed"}})
 	if err != nil || source != "ai" {
 		t.Fatalf("%s %v", source, err)
 	}
-	for _, want := range []string{"交付 · LOOP 已完成", "需求分析（已完成）", "明确验收标准", "脚本验证（已完成）", "测试通过", "人工确认（已完成）", "备用方案（已跳过）"} {
+	for _, want := range []string{"Delivery · LOOP completed", "Requirement analysis (Completed)", "Acceptance criteria clarified", "Script verification (Completed)", "Tests passed", "Human approval (Completed)", "Fallback plan (Skipped)"} {
 		if !strings.Contains(content, want) {
 			t.Fatalf("missing %q: %s", want, content)
 		}
 	}
-	if strings.Contains(content, "单节点标题") {
+	if strings.Contains(content, "Single node title") {
 		t.Fatal("report reused a single node title")
 	}
 }

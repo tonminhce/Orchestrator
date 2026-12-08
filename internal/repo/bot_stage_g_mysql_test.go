@@ -73,7 +73,7 @@ func TestMySQLStageGPushAndDrafts(t *testing.T) {
 	if again, _, resumed, _ := s.BeginNotificationPush(d); !resumed || again.SendKey != begun.SendKey {
 		t.Fatalf("second begin = %+v %v", again, resumed)
 	}
-	if err := s.FinishNotificationPush(d, NotificationPushResult{Status: "send_unknown", Detail: "未知", Next: now}); err != nil {
+	if err := s.FinishNotificationPush(d, NotificationPushResult{Status: "send_unknown", Detail: "unknown", Next: now}); err != nil {
 		t.Fatal(err)
 	}
 	if err := s.ConfirmNotificationReceived(bot.ProjectID, d.ID, 1); err != nil {
@@ -92,17 +92,17 @@ func TestMySQLStageGPushAndDrafts(t *testing.T) {
 	}
 
 	// Expired reply switched to a push.
-	item := domain.BotInteraction{ID: "gi-" + suffix, BotID: bot.ID, ProjectID: bot.ProjectID, SenderID: "staff", Reply: "答复", Status: domain.BotReplyFailed, TerminalReason: "route_expired", DeliveryGeneration: 1, SendKey: "old", CreatedAt: now, UpdatedAt: now}
+	item := domain.BotInteraction{ID: "gi-" + suffix, BotID: bot.ID, ProjectID: bot.ProjectID, SenderID: "staff", Reply: "Reply", Status: domain.BotReplyFailed, TerminalReason: "route_expired", DeliveryGeneration: 1, SendKey: "old", CreatedAt: now, UpdatedAt: now}
 	if err := s.DB.Create(&item).Error; err != nil {
 		t.Fatal(err)
 	}
-	out, err := s.PushResendBotInteraction(item.ID, 1, 1, "k", "过期")
+	out, err := s.PushResendBotInteraction(item.ID, 1, 1, "k", "expired")
 	if err != nil || out.SendRoute != BotSendRoutePush || out.DeliveryGeneration != 2 {
 		t.Fatalf("push resend = %+v %v", out, err)
 	}
 
 	// Pending drafts: concurrent confirmations, revocation.
-	draft, err := s.CreateBotPendingDraft(domain.BotPendingDraft{ConfigID: bot.ID, IdentityScope: bot.IdentityScope(), SenderID: "staff", ProjectID: bot.ProjectID, UserID: 1, Summary: "1. 保存需求：😀", Drafts: `[{"tool":"issues_save","body":{"title":"` + strings.Repeat("长", 3000) + `"}}]`}, now)
+	draft, err := s.CreateBotPendingDraft(domain.BotPendingDraft{ConfigID: bot.ID, IdentityScope: bot.IdentityScope(), SenderID: "staff", ProjectID: bot.ProjectID, UserID: 1, Summary: "1. Save requirement: 😀", Drafts: `[{"tool":"issues_save","body":{"title":"` + strings.Repeat("a", 3000) + `"}}]`}, now)
 	if err != nil {
 		t.Fatal(err)
 	}

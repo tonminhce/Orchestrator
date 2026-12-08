@@ -255,9 +255,10 @@ func unionDuration(intervals []domain.RunExecutionInterval) time.Duration {
 	return total
 }
 
-// populateBusinessDeliveryMetrics 计算业务域交付指标。prefetchedRuns/prefetchedEvents
-// 可复用调用方已经取回的同一批 run 摘要与计时事件（业务域报表路径），传 nil 则
-// 自行查询，两种方式的入参与结果完全一致。
+// populateBusinessDeliveryMetrics computes business domain delivery metrics.
+// prefetchedRuns/prefetchedEvents can reuse the same batch of run summaries and
+// timing events already fetched by the caller (business domain report path);
+// passing nil queries them directly, with identical inputs and results.
 func (r *AnalyticsRepo) populateBusinessDeliveryMetrics(out *domain.BusinessDomainReport, filter domain.AnalyticsFilter, prefetchedRuns []domain.Run, prefetchedEvents map[string][]domain.RunEvent) error {
 	location, err := time.LoadLocation(filter.TimeZone)
 	if filter.TimeZone == "" {

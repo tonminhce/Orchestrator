@@ -82,7 +82,7 @@ func TestUpdateGenericAgentStaysInTemplateAndIgnoresProjectCatalog(t *testing.T)
 	if err := s.PutProject(domain.Project{ID: "skillhub", Key: "SH", Name: "SkillHub"}); err != nil {
 		t.Fatal(err)
 	}
-	hijack := domain.AgentDefinition{ID: GenericAgentReview, Name: "SkillHub 评审", ProjectID: "skillhub", Version: 9, Prompt: "project copy"}
+	hijack := domain.AgentDefinition{ID: GenericAgentReview, Name: "SkillHub Review", ProjectID: "skillhub", Version: 9, Prompt: "project copy"}
 	if err := s.PutAgent(hijack); err != nil {
 		t.Fatal(err)
 	}
@@ -127,7 +127,7 @@ func TestUpdateGenericAgentRejectsStaleWrite(t *testing.T) {
 		t.Fatal("review role missing")
 	}
 	first, second := base, base
-	first.Description = "先保存的人写的"
+	first.Description = "written by first saver"
 	first.Version = base.Version
 	saved, err := s.UpdateGenericAgent(GenericBackendDeliveryWorkflowID, first)
 	if err != nil {
@@ -136,13 +136,13 @@ func TestUpdateGenericAgentRejectsStaleWrite(t *testing.T) {
 	if saved.Version != base.Version+1 {
 		t.Fatalf("version = %d, want %d", saved.Version, base.Version+1)
 	}
-	second.Description = "后保存的人写的"
+	second.Description = "written by second saver"
 	second.Version = base.Version
 	if _, err := s.UpdateGenericAgent(GenericBackendDeliveryWorkflowID, second); err == nil {
 		t.Fatal("a stale write silently overwrote the other admin's edit")
 	}
 	got, _ := s.GenericAgentByID(GenericAgentReview)
-	if got.Description != "先保存的人写的" {
+	if got.Description != "written by first saver" {
 		t.Fatalf("stored description = %q", got.Description)
 	}
 }
@@ -152,7 +152,7 @@ func TestUpdateGenericAgentAcceptsUnversionedWrite(t *testing.T) {
 	base, _ := s.GenericAgentByID(GenericAgentReview)
 	patch := base
 	patch.Version = 0
-	patch.Description = "脚本改的"
+	patch.Description = "updated by script"
 	saved, err := s.UpdateGenericAgent(GenericBackendDeliveryWorkflowID, patch)
 	if err != nil {
 		t.Fatal(err)

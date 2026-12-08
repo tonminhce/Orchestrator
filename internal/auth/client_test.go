@@ -44,9 +44,9 @@ func TestSignAndParseSignedUser(t *testing.T) {
 	user := &User{
 		StaffID:     998877,
 		LoginName:   "developer",
-		ChineseName: "开发者",
+		ChineseName: "Developer",
 		DeptID:      42,
-		DeptName:    "研发中心",
+		DeptName:    "R&D Center",
 		IsGuest:     false,
 		AuthTime:    time.Now().Truncate(time.Second),
 	}
@@ -65,13 +65,13 @@ func TestSignAndParseSignedUser(t *testing.T) {
 		t.Errorf("parsed user mismatch: got %+v, want %+v", parsed, user)
 	}
 
-	// 篡改测试
+	// Tamper check
 	tampered := token + "bad"
 	if _, err := ParseSignedUser(tampered, secret); err == nil {
 		t.Errorf("expected error on tampered token, got nil")
 	}
 
-	// 错误密钥测试
+	// Wrong secret check
 	if _, err := ParseSignedUser(token, "wrong-secret"); err == nil {
 		t.Errorf("expected error with wrong secret, got nil")
 	}
@@ -99,9 +99,9 @@ func TestExchangeCode_Success(t *testing.T) {
 			Data: &IOAAuthData{
 				StaffId:     12345,
 				LoginName:   "example-maintainer",
-				ChineseName: "示例丙",
+				ChineseName: "Example User C",
 				DeptId:      678,
-				DeptName:    "技术工程事业群",
+				DeptName:    "Technology Engineering Group",
 			},
 		}
 		w.Header().Set("Content-Type", "application/json")
@@ -125,7 +125,7 @@ func TestExchangeCode_Success(t *testing.T) {
 	if user.IsGuest {
 		t.Errorf("expected non-guest user, got guest")
 	}
-	if user.StaffID != 12345 || user.LoginName != "example-maintainer" || user.ChineseName != "示例丙" {
+	if user.StaffID != 12345 || user.LoginName != "example-maintainer" || user.ChineseName != "Example User C" {
 		t.Errorf("user mismatch: %+v", user)
 	}
 }
@@ -140,7 +140,7 @@ func TestExchangeCode_Degradation(t *testing.T) {
 		if err != nil {
 			t.Fatalf("expected no error, got %v", err)
 		}
-		if !user.IsGuest || user.ChineseName != "访客" {
+		if !user.IsGuest || user.ChineseName != "Guest" {
 			t.Errorf("expected guest user, got %+v", user)
 		}
 	})

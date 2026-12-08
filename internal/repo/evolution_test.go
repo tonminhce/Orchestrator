@@ -32,7 +32,7 @@ func TestEvolutionRepoVersionsAndProposals(t *testing.T) {
 		t.Fatal("unsupported asset kind must be rejected")
 	}
 
-	for i, body := range []string{"v1 正文", "v2 正文", "v1 正文"} {
+	for i, body := range []string{"v1 body", "v2 body", "v1 body"} {
 		v, err := st.AppendAssetVersion(domain.AssetVersion{AssetKind: domain.EvoAssetAgent, AssetID: "coder", Content: body, Source: domain.EvoVersionManual})
 		if err != nil {
 			t.Fatal(err)
@@ -42,29 +42,29 @@ func TestEvolutionRepoVersionsAndProposals(t *testing.T) {
 		}
 	}
 	versions := st.AssetVersions(domain.EvoAssetAgent, "coder")
-	if len(versions) != 3 || versions[0].Version != 3 || versions[0].Content != "v1 正文" {
+	if len(versions) != 3 || versions[0].Version != 3 || versions[0].Content != "v1 body" {
 		t.Fatalf("versions newest first: %+v", versions)
 	}
 	if latest, ok := st.LatestAssetVersion(domain.EvoAssetAgent, "coder"); !ok || latest.Version != 3 {
 		t.Fatalf("latest: %+v", latest)
 	}
-	if byHash, ok := st.AssetVersionByHash(domain.EvoAssetAgent, "coder", domain.ContentHash("v1 正文")); !ok || byHash.Version != 3 {
+	if byHash, ok := st.AssetVersionByHash(domain.EvoAssetAgent, "coder", domain.ContentHash("v1 body")); !ok || byHash.Version != 3 {
 		t.Fatalf("by hash should return newest match: %+v", byHash)
 	}
-	if v2, ok := st.AssetVersion(domain.EvoAssetAgent, "coder", 2); !ok || v2.Content != "v2 正文" {
+	if v2, ok := st.AssetVersion(domain.EvoAssetAgent, "coder", 2); !ok || v2.Content != "v2 body" {
 		t.Fatalf("v2: %+v", v2)
 	}
 	if other, err := st.AppendAssetVersion(domain.AssetVersion{AssetKind: domain.EvoAssetRule, AssetID: "coder", Content: "rule"}); err != nil || other.Version != 1 {
 		t.Fatalf("versions are numbered per asset: %+v %v", other, err)
 	}
 
-	p := domain.EvoProposal{ID: "evp-1", ProjectID: "p1", AssetKind: domain.EvoAssetAgent, AssetID: "coder", Status: domain.EvoProposalValidating, BaseContent: "v1 正文"}
+	p := domain.EvoProposal{ID: "evp-1", ProjectID: "p1", AssetKind: domain.EvoAssetAgent, AssetID: "coder", Status: domain.EvoProposalValidating, BaseContent: "v1 body"}
 	p.Replays = []domain.EvoReplay{{ID: "ignored"}}
 	if err := st.PutEvoProposal(p); err != nil {
 		t.Fatal(err)
 	}
 	replay := domain.EvoReplay{ID: "evr-1", ProposalID: "evp-1", Group: domain.EvoGroupDiagnosis, SourceRunID: "run-a", Status: "running",
-		Overrides: domain.EvoAssetOverride{AgentPrompts: map[string]string{"coder": "候选正文"}}}
+		Overrides: domain.EvoAssetOverride{AgentPrompts: map[string]string{"coder": "candidate body"}}}
 	if err := st.PutEvoReplay(replay); err != nil {
 		t.Fatal(err)
 	}
@@ -72,7 +72,7 @@ func TestEvolutionRepoVersionsAndProposals(t *testing.T) {
 	if !ok || len(got.Replays) != 1 || got.Replays[0].ID != "evr-1" {
 		t.Fatalf("proposal should carry stored replays only: %+v", got)
 	}
-	if ov, ok := st.EvoReplayOverrides("evr-1"); !ok || ov.AgentPrompts["coder"] != "候选正文" {
+	if ov, ok := st.EvoReplayOverrides("evr-1"); !ok || ov.AgentPrompts["coder"] != "candidate body" {
 		t.Fatalf("overrides: %+v", ov)
 	}
 	if open, ok := st.OpenEvoProposalForAsset(domain.EvoAssetAgent, "coder"); !ok || open.ID != "evp-1" {
@@ -96,13 +96,13 @@ func TestEvolutionRepoVersionsAndProposals(t *testing.T) {
 
 func evolutionQueueFixture(t *testing.T, st *Store, id string) []domain.EvoProposal {
 	t.Helper()
-	if err := st.PutRule(domain.RuleDefinition{ID: id, Name: "共享规则", Shared: true, Content: "initial"}); err != nil {
+	if err := st.PutRule(domain.RuleDefinition{ID: id, Name: "Shared rule", Shared: true, Content: "initial"}); err != nil {
 		t.Fatal(err)
 	}
 	out := []domain.EvoProposal{}
 	for i := 0; i < 2; i++ {
 		f := domain.EvoFinding{ID: fmt.Sprintf("%s-f%d", id, i), ProjectID: fmt.Sprintf("p%d", i), AssetKind: domain.EvoAssetRule,
-			AssetID: id, Status: domain.EvoFindingOpen, Title: fmt.Sprintf("问题%d", i)}
+			AssetID: id, Status: domain.EvoFindingOpen, Title: fmt.Sprintf("Issue %d", i)}
 		if err := st.PutEvoFinding(f); err != nil {
 			t.Fatal(err)
 		}
@@ -450,7 +450,7 @@ func TestEvolutionRepoFindingsPinsSignalsSamples(t *testing.T) {
 	if err := st.AddEvoSignal(domain.EvoSignal{ID: "evs-old", ProjectID: "p1", RunID: "run-a", Kind: "user_feedback", CreatedAt: old}); err != nil {
 		t.Fatal(err)
 	}
-	if err := st.AddEvoSignal(domain.EvoSignal{ID: "evs-new", ProjectID: "p1", RunID: "run-a", Kind: "user_feedback", Detail: "差"}); err != nil {
+	if err := st.AddEvoSignal(domain.EvoSignal{ID: "evs-new", ProjectID: "p1", RunID: "run-a", Kind: "user_feedback", Detail: "poor"}); err != nil {
 		t.Fatal(err)
 	}
 	if sigs := st.EvoSignals("p1", time.Now().UTC().AddDate(0, 0, -14)); len(sigs) != 1 || sigs[0].ID != "evs-new" {

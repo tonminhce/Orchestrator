@@ -22,7 +22,7 @@ func TestNoteBotSenderNameUpdatesLegacyBinding(t *testing.T) {
 	if err := s.DB.Omit("SenderName").Create(&row).Error; err != nil {
 		t.Fatal(err)
 	}
-	name := strings.Repeat("张", domain.BotSenderNameMaxRunes)
+	name := strings.Repeat("\u5f20", domain.BotSenderNameMaxRunes)
 	if err := s.NoteBotSenderName(bot, sender, name); err != nil {
 		t.Fatal(err)
 	}

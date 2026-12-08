@@ -113,7 +113,7 @@ func TestFetchPhoto_SuccessAndCache(t *testing.T) {
 
 	ctx := context.Background()
 
-	// 第一次调用：网络请求
+	// First call: network request
 	data, ct, err := client.FetchPhoto(ctx, "zhangsan", 100)
 	if err != nil {
 		t.Fatalf("first FetchPhoto failed: %v", err)
@@ -128,7 +128,7 @@ func TestFetchPhoto_SuccessAndCache(t *testing.T) {
 		t.Fatalf("expected 1 server call, got %d", callCount)
 	}
 
-	// 第二次调用：应当命中缓存，不发起网络请求
+	// Second call: should hit cache without making a network request
 	dataCached, ctCached, err := client.FetchPhoto(ctx, "zhangsan.png", 100)
 	if err != nil {
 		t.Fatalf("cached FetchPhoto failed: %v", err)
@@ -143,7 +143,7 @@ func TestFetchPhoto_SuccessAndCache(t *testing.T) {
 		t.Fatalf("expected still 1 server call due to cache, got %d", callCount)
 	}
 
-	// 清理缓存后再调用
+	// Call again after clearing cache
 	client.ClearPhotoCache()
 	_, _, err = client.FetchPhoto(ctx, "zhangsan", 100)
 	if err != nil {

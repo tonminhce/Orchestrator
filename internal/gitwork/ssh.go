@@ -21,14 +21,14 @@ import (
 
 const SSHKnownHostsEnv = "AGENTFLOW_GIT_SSH_KNOWN_HOSTS"
 
-const SSHKeyHint = "请到「个人配置 → Git SSH 密钥」为该 SSH 主机添加私钥，并在代码托管平台为对应公钥授予仓库权限"
+const SSHKeyHint = "Please add a private key for this SSH host in Personal settings -> Git SSH Keys, and grant repository access to the corresponding public key on your code hosting platform"
 
-var ErrSSHKeyRequired = errors.New("未配置 Git SSH 密钥。" + SSHKeyHint)
+var ErrSSHKeyRequired = errors.New("Git SSH key is not configured. " + SSHKeyHint)
 
 func NormalizeSSHPrivateKey(value string) (string, error) {
 	value = strings.ReplaceAll(strings.TrimSpace(value), "\r\n", "\n") + "\n"
 	if len(value) > 16<<10 {
-		return "", errors.New("Git SSH 私钥不能超过 16 KiB")
+		return "", errors.New("Git SSH private key cannot exceed 16 KiB")
 	}
 	if _, _, err := parseSSHIdentity(value); err != nil {
 		return "", err
@@ -43,14 +43,14 @@ func parseSSHIdentity(value string) (any, ssh.Signer, error) {
 	key, err := ssh.ParseRawPrivateKey([]byte(value))
 	var passphrase *ssh.PassphraseMissingError
 	if errors.As(err, &passphrase) {
-		return nil, nil, errors.New("Git SSH 密钥需要口令，无法用于无人值守；请使用单独生成的无口令部署密钥")
+		return nil, nil, errors.New("Git SSH key requires a passphrase and cannot be used unattended; please use a dedicated passphrase-free deploy key")
 	}
 	if err == nil {
 		if signer, err := ssh.NewSignerFromKey(key); err == nil {
 			return key, signer, nil
 		}
 	}
-	return nil, nil, errors.New("Git SSH 私钥格式无效，请粘贴完整的 OpenSSH 或 PEM 私钥")
+	return nil, nil, errors.New("invalid Git SSH private key format; please paste a complete OpenSSH or PEM private key")
 }
 
 // builtinKnownHosts pins GitHub's published SSH host keys (api.github.com/meta,
@@ -175,7 +175,7 @@ func startSSHSession(ctx context.Context, environment map[string]string, binding
 	environment["GIT_SSH_VARIANT"] = "ssh"
 	if len(bindings) == 0 {
 		// Keep terminals usable for editing without using a host identity.
-		environment["GIT_SSH_COMMAND"] = `sh -c 'echo "未配置 Git SSH 密钥，请在个人配置中添加" >&2; exit 1' --`
+		environment["GIT_SSH_COMMAND"] = `sh -c 'echo "Git SSH key is not configured; please add one in Personal settings" >&2; exit 1' --`
 		return SSHSession{}, nil
 	}
 	pinned, err := sshHostKeys(ctx, remotes)
@@ -198,7 +198,7 @@ func startSSHSession(ctx context.Context, environment map[string]string, binding
 				return SSHSession{}, err
 			}
 			if err := keyring.Add(agent.AddedKey{PrivateKey: key}); err != nil {
-				return SSHSession{}, errors.New("无法将 Git SSH 密钥加载到临时代理")
+				return SSHSession{}, errors.New("failed to load Git SSH key into temporary agent")
 			}
 			keyFile = ssh.MarshalAuthorizedKey(signer.PublicKey())
 			publicKeys[item.key] = keyFile

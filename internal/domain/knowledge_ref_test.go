@@ -56,15 +56,15 @@ func TestMarkKnowledgeReadCitedSourcesAndStripMarkers(t *testing.T) {
 		Tool:     "search_knowledge",
 		Status:   KnowledgeStatusHit,
 		Evidences: []KnowledgeEvidence{
-			{ID: "ev_code_only", Title: "代码样例.md"},
-			{ID: "ev_out", Title: "端口规范.md"},
-			{ID: "ev_art", Title: "发布手册.md"},
+			{ID: "ev_code_only", Title: "code-samples.md"},
+			{ID: "ev_out", Title: "port-spec.md"},
+			{ID: "ev_art", Title: "release-guide.md"},
 		},
 	}
-	nodeOut := "真实结论 [[knowledge:ev_out]]。\n\n```markdown\n示例格式 [[knowledge:ev_code_only]]\n```\n\n~~~text\n[[knowledge:ev_code_only]]\n~~~\n\n行内代码 `` [[knowledge:ev_code_only]] `` 不算引用。"
-	art := "交付物正文引用 [[knowledge:ev_out]] 和 [[knowledge:ev_art]]。"
+	nodeOut := "Real conclusion [[knowledge:ev_out]].\n\n```markdown\nExample format [[knowledge:ev_code_only]]\n```\n\n~~~text\n[[knowledge:ev_code_only]]\n~~~\n\nInline code `` [[knowledge:ev_code_only]] `` does not count as a citation."
+	art := "Deliverable body cites [[knowledge:ev_out]] and [[knowledge:ev_art]]."
 	cited := MarkKnowledgeReadCitedSources(&read, []KnowledgeCitationSource{
-		{Label: "节点输出", Content: nodeOut},
+		{Label: "Node output", Content: nodeOut},
 		{Label: "reports/out.md", Content: art},
 	})
 	if !cited || !read.Cited {
@@ -73,7 +73,7 @@ func TestMarkKnowledgeReadCitedSourcesAndStripMarkers(t *testing.T) {
 	if read.Evidences[0].Cited || len(read.Evidences[0].CitedIn) != 0 {
 		t.Fatalf("code-only evidence must not be marked cited: %+v", read.Evidences[0])
 	}
-	if !read.Evidences[1].Cited || !reflect.DeepEqual(read.Evidences[1].CitedIn, []string{"节点输出", "reports/out.md"}) {
+	if !read.Evidences[1].Cited || !reflect.DeepEqual(read.Evidences[1].CitedIn, []string{"Node output", "reports/out.md"}) {
 		t.Fatalf("unexpected ev_out cited state: %+v", read.Evidences[1])
 	}
 	if !read.Evidences[2].Cited || !reflect.DeepEqual(read.Evidences[2].CitedIn, []string{"reports/out.md"}) {

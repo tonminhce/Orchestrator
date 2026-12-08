@@ -29,14 +29,14 @@ func TestHookEventParsesToolLifecycle(t *testing.T) {
 }
 
 func TestHookEventParsesExecutionResult(t *testing.T) {
-	event, ok := HookEvent([]byte(`{"hook_event_name":"Stop","_agentflow_provider":"claude-code","_agentflow_hook_id":"audit-stop","_agentflow_hook_name":"记录会话结束","_agentflow_matcher":"","_agentflow_language":"python","_agentflow_execution_phase":"finish","_agentflow_duration_ms":24,"_agentflow_exit_code":3,"_agentflow_stdout":"partial output","_agentflow_stderr":"hook failed"}`))
+	event, ok := HookEvent([]byte(`{"hook_event_name":"Stop","_agentflow_provider":"claude-code","_agentflow_hook_id":"audit-stop","_agentflow_hook_name":"Record session end","_agentflow_matcher":"","_agentflow_language":"python","_agentflow_execution_phase":"finish","_agentflow_duration_ms":24,"_agentflow_exit_code":3,"_agentflow_stdout":"partial output","_agentflow_stderr":"hook failed"}`))
 	if !ok {
 		t.Fatal("expected hook execution event")
 	}
 	if event.Category != "hook" || event.Name != "hook.finish" || event.Phase != "finish" || event.Level != "error" {
 		t.Fatalf("unexpected execution event: %#v", event)
 	}
-	if !strings.Contains(event.Message, "失败（exit 3）") || event.Attributes["durationMs"] != int64(24) || event.Attributes["stdout"] != "partial output" || event.Attributes["stderr"] != "hook failed" {
+	if !strings.Contains(event.Message, "failed (exit 3)") || event.Attributes["durationMs"] != int64(24) || event.Attributes["stdout"] != "partial output" || event.Attributes["stderr"] != "hook failed" {
 		t.Fatalf("execution result metadata missing: %#v", event)
 	}
 }

@@ -7,7 +7,7 @@ import (
 )
 
 func TestResyncTAPDIssueRefreshesStoryContent(t *testing.T) {
-	storiesPayload := `{"count":1,"data":[{"id":"1001","name":"需求A-新标题","description":"新正文","status":"planned","owner":"zhangsan(low)","priority":"high","iteration_id":"it1","created":"2026-09-10 10:00:00","modified":"2026-09-20 10:00:00"}]}`
+	storiesPayload := `{"count":1,"data":[{"id":"1001","name":"Story A - New Title","description":"New body","status":"planned","owner":"zhangsan(low)","priority":"high","iteration_id":"it1","created":"2026-09-10 10:00:00","modified":"2026-09-20 10:00:00"}]}`
 	bugsPayload := `{"count":0,"data":[]}`
 	gateway := mockTAPDMultiGateway(t, storiesPayload, bugsPayload, nil, nil)
 	defer gateway.Close()
@@ -17,14 +17,14 @@ func TestResyncTAPDIssueRefreshesStoryContent(t *testing.T) {
 	store := &memIssueStore{projects: map[string]domain.Project{"dp": {ID: "dp", Name: "DemoDNS", TAPDWorkspaceID: "10000000"}}}
 
 	seed, err := svc.upsertTAPDStory(store, "dp", "10000000", tapdStory{
-		ID: "1001", Name: "旧标题", Description: "旧正文", Status: "planned",
+		ID: "1001", Name: "Old Title", Description: "Old body", Status: "planned",
 		Owner: "zhangsan", Priority: "middle",
 		Created: "2026-09-10 10:00:00", Modified: "2026-09-10 10:00:00",
 	}, 0, true)
 	if err != nil {
 		t.Fatal(err)
 	}
-	seed.Clarification = domain.ClarificationAssessment{Status: domain.ClarificationReady, Summary: "已澄清"}
+	seed.Clarification = domain.ClarificationAssessment{Status: domain.ClarificationReady, Summary: "Clarified"}
 	seed.RepositoryIDs = []string{"repo-1"}
 	seed.RepositoryID = "repo-1"
 	if err := store.PutIssue(seed); err != nil {
@@ -35,13 +35,13 @@ func TestResyncTAPDIssueRefreshesStoryContent(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if updated.Title != "需求A-新标题" {
+	if updated.Title != "Story A - New Title" {
 		t.Fatalf("title=%q want refreshed", updated.Title)
 	}
-	if updated.Description != "新正文" {
+	if updated.Description != "New body" {
 		t.Fatalf("description=%q want refreshed", updated.Description)
 	}
-	if updated.Clarification.Summary != "已澄清" || updated.Clarification.Status != domain.ClarificationReady {
+	if updated.Clarification.Summary != "Clarified" || updated.Clarification.Status != domain.ClarificationReady {
 		t.Fatalf("clarification clobbered: %+v", updated.Clarification)
 	}
 	if updated.ExternalRef == nil || !updated.ExternalRef.Imported {
@@ -57,7 +57,7 @@ func TestResyncTAPDIssueRefreshesStoryContent(t *testing.T) {
 
 func TestResyncTAPDIssueRefreshesBugContent(t *testing.T) {
 	storiesPayload := `{"count":0,"data":[]}`
-	bugsPayload := `{"count":1,"data":[{"id":"2001","title":"缺陷B-新标题","description":"缺陷新正文","status":"new","current_owner":"lisi","severity":"normal","priority":"low","iteration_id":"it1","created":"2026-09-10 10:00:00","modified":"2026-09-20 10:00:00"}]}`
+	bugsPayload := `{"count":1,"data":[{"id":"2001","title":"Bug B - New Title","description":"New bug body","status":"new","current_owner":"lisi","severity":"normal","priority":"low","iteration_id":"it1","created":"2026-09-10 10:00:00","modified":"2026-09-20 10:00:00"}]}`
 	gateway := mockTAPDMultiGateway(t, storiesPayload, bugsPayload, nil, nil)
 	defer gateway.Close()
 
@@ -66,7 +66,7 @@ func TestResyncTAPDIssueRefreshesBugContent(t *testing.T) {
 	store := &memIssueStore{projects: map[string]domain.Project{"dp": {ID: "dp", Name: "DemoDNS", TAPDWorkspaceID: "10000000"}}}
 
 	seed, err := svc.upsertTAPDBug(store, "dp", "10000000", tapdStory{
-		ID: "2001", Name: "缺陷B旧标题", Description: "缺陷旧正文", Status: "new",
+		ID: "2001", Name: "Bug B Old Title", Description: "Old bug body", Status: "new",
 		CurrentOwner: "lisi", Priority: "middle",
 		Created: "2026-09-10 10:00:00", Modified: "2026-09-10 10:00:00",
 	}, 0, false)
@@ -78,7 +78,7 @@ func TestResyncTAPDIssueRefreshesBugContent(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if updated.Title != "缺陷B-新标题" {
+	if updated.Title != "Bug B - New Title" {
 		t.Fatalf("title=%q want refreshed", updated.Title)
 	}
 	if updated.Kind != "bug" {

@@ -81,7 +81,7 @@ func TestAccumulateBreakdownDurationKeepsSamplesInOrder(t *testing.T) {
 
 func TestAccumulateNodeStillCountsFailedNodes(t *testing.T) {
 	values := map[string]*analyticsAccumulator{}
-	accumulateNode(values, "n1", "节点一", &domain.NodeRun{Status: "failed", Attempt: 2, ReworkCount: 1}, 120, true)
+	accumulateNode(values, "n1", "Node One", &domain.NodeRun{Status: "failed", Attempt: 2, ReworkCount: 1}, 120, true)
 
 	value := values["n1"]
 	if value == nil {

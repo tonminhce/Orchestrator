@@ -49,9 +49,9 @@ func testAssistantSessionJSONWrites(t *testing.T, st *Store) {
 		id := fmt.Sprintf("json-session-%d-%d", owner, seq)
 		if err := st.PutAssistantSession(owner, domain.AssistantSession{
 			ID:    id,
-			Title: "旧标题",
+			Title: "Old title",
 			Messages: []domain.AssistantMessage{
-				{Role: "user", AuthorID: owner, AuthorName: "owner", Content: "第一问"},
+				{Role: "user", AuthorID: owner, AuthorName: "owner", Content: "First question"},
 			},
 		}); err != nil {
 			t.Fatal(err)
@@ -65,31 +65,31 @@ func testAssistantSessionJSONWrites(t *testing.T, st *Store) {
 		t.Helper()
 		seq++
 		id := fmt.Sprintf("json-legacy-%d-%d", owner, seq)
-		payload := fmt.Sprintf(`{"id":%q,"userId":%d,"shared":true,"title":"旧格式","messages":[`+
-			`{"role":"user","authorId":%d,"authorName":"甲","content":"a"},`+
-			`{"role":"assistant","content":"答"},`+
-			`{"role":"user","authorId":%d,"authorName":"乙 😀","content":"b"},`+
-			`{"role":"user","content":"无署名"}]}`, id, owner, owner, peer)
+		payload := fmt.Sprintf(`{"id":%q,"userId":%d,"shared":true,"title":"Legacy format","messages":[`+
+			`{"role":"user","authorId":%d,"authorName":"User A","content":"a"},`+
+			`{"role":"assistant","content":"Answer"},`+
+			`{"role":"user","authorId":%d,"authorName":"User B 😀","content":"b"},`+
+			`{"role":"user","content":"Unsigned"}]}`, id, owner, owner, peer)
 		now := time.Now().UTC().Truncate(time.Millisecond)
-		if err := st.DB.Create(&assistantSessionRow{ID: id, UserID: owner, Title: "旧格式", Payload: []byte(payload), Created: &now, Updated: &now}).Error; err != nil {
+		if err := st.DB.Create(&assistantSessionRow{ID: id, UserID: owner, Title: "Legacy format", Payload: []byte(payload), Created: &now, Updated: &now}).Error; err != nil {
 			t.Fatal(err)
 		}
 		return id
 	}
 	checkLegacyParticipants := func(t *testing.T, step string, s domain.AssistantSession) {
 		t.Helper()
-		if len(s.Participants) != 2 || s.Participants[0].ID != owner || s.Participants[1].ID != peer || s.Participants[1].Name != "乙 😀" || !s.UnknownParticipants {
+		if len(s.Participants) != 2 || s.Participants[0].ID != owner || s.Participants[1].ID != peer || s.Participants[1].Name != "User B 😀" || !s.UnknownParticipants {
 			t.Fatalf("%s: participants=%+v unknown=%v", step, s.Participants, s.UnknownParticipants)
 		}
 	}
 
 	t.Run("rename", func(t *testing.T) {
 		id := newSession(t)
-		if err := st.SetAssistantSessionTitle(owner, id, "", "新标题"); err != nil {
+		if err := st.SetAssistantSessionTitle(owner, id, "", "New title"); err != nil {
 			t.Fatalf("rename: %v", err)
 		}
 		got, ok := st.AssistantSession(owner, id)
-		if !ok || got.Title != "新标题" || !got.TitleEdited {
+		if !ok || got.Title != "New title" || !got.TitleEdited {
 			t.Fatalf("after rename: ok=%v title=%q titleEdited=%v", ok, got.Title, got.TitleEdited)
 		}
 	})
@@ -97,13 +97,13 @@ func testAssistantSessionJSONWrites(t *testing.T, st *Store) {
 	t.Run("media write-back", func(t *testing.T) {
 		id := newSession(t)
 		got, _ := st.AssistantSession(owner, id)
-		messages := append(append([]domain.AssistantMessage(nil), got.Messages...), domain.AssistantMessage{Role: "assistant", Content: "第一答"})
+		messages := append(append([]domain.AssistantMessage(nil), got.Messages...), domain.AssistantMessage{Role: "assistant", Content: "First reply"})
 		updated, err := st.SetAssistantSessionMedia(owner, id, got.UpdatedAt, messages)
 		if err != nil || !updated {
 			t.Fatalf("media write-back: updated=%v err=%v", updated, err)
 		}
 		got, _ = st.AssistantSession(owner, id)
-		if len(got.Messages) != 2 || got.Messages[1].Content != "第一答" {
+		if len(got.Messages) != 2 || got.Messages[1].Content != "First reply" {
 			t.Fatalf("after media write-back: %+v", got.Messages)
 		}
 	})

@@ -6,45 +6,50 @@ import (
 	"testing"
 )
 
-func TestRequestLanguage(t *testing.T) {
+func TestRequestLanguageAlwaysEnglish(t *testing.T) {
 	tests := []struct {
 		name, accept, preference, override string
-		want                               Language
 	}{
-		{name: "international browser", accept: "en-US,en;q=0.9", want: English},
-		{name: "other browser language", accept: "fr-CA,fr;q=0.9,zh;q=0.5", want: English},
-		{name: "Chinese browser", accept: "en;q=0.5,zh-TW;q=0.9", want: Chinese},
-		{name: "saved preference", accept: "zh-CN", preference: "en", want: English},
-		{name: "API override", accept: "en-US", preference: "en", override: "zh", want: Chinese},
-		{name: "legacy integration", want: Chinese},
-		{name: "fetch without a language preference", accept: "*", want: Chinese},
-		{name: "wildcard before explicit English", accept: "*,en-US;q=0.8", want: English},
-		{name: "wildcard before explicit Chinese", accept: "*,zh-TW;q=0.8", want: Chinese},
-		{name: "unspecified language", accept: "und", want: Chinese},
+		{name: "international browser", accept: "en-US,en;q=0.9"},
+		{name: "other browser language", accept: "fr-CA,fr;q=0.9,zh;q=0.5"},
+		{name: "legacy preference cookie", accept: "zh-CN", preference: "zh"},
+		{name: "API override header", accept: "en-US", preference: "en", override: "zh"},
+		{name: "wildcard header", accept: "*"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			req := httptest.NewRequest(http.MethodGet, "/api/bootstrap", nil)
-			req.Header.Set("Accept-Language", tt.accept)
-			req.Header.Set("X-Orqestra-Language", tt.override)
+			if tt.accept != "" {
+				req.Header.Set("Accept-Language", tt.accept)
+			}
+			if tt.override != "" {
+				req.Header.Set("X-Orqestra-Language", tt.override)
+			}
 			if tt.preference != "" {
 				req.AddCookie(&http.Cookie{Name: Cookie, Value: tt.preference})
 			}
-			if got := Request(req); got != tt.want {
-				t.Fatalf("locale = %q, want %q", got, tt.want)
+			if got := Request(req); got != English {
+				t.Fatalf("locale = %q, want %q", got, English)
 			}
 		})
 	}
 }
 
-func TestInternalRequestsCarryLocaleWithoutBrowserHeaders(t *testing.T) {
+func TestHelpersAndContainsHan(t *testing.T) {
 	req := httptest.NewRequest(http.MethodPost, "/api/assistant/chat", nil)
-	req = req.WithContext(WithContext(req.Context(), English))
-	if got := Request(req); got != English {
-		t.Fatalf("locale = %q, want English", got)
+	if got := FromContext(WithContext(req.Context(), English)); got != English {
+		t.Fatalf("FromContext = %q, want English", got)
 	}
-	req.Header.Set("Accept-Language", "*")
-	if got := Request(req); got != English {
-		t.Fatalf("locale with wildcard = %q, want English", got)
+	if got := ForMessage("hello world"); got != English {
+		t.Fatalf("ForMessage = %q, want English", got)
+	}
+	if got := English.Text("fallback", "English text"); got != "English text" {
+		t.Fatalf("Text = %q, want English text", got)
+	}
+	if !ContainsHan("hello \u4e2d\u6587") {
+		t.Fatal("ContainsHan should detect Han runes")
+	}
+	if ContainsHan("hello English") {
+		t.Fatal("ContainsHan should return false for ASCII English")
 	}
 }

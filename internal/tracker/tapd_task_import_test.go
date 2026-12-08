@@ -19,9 +19,9 @@ func TestParseTAPDTaskURL(t *testing.T) {
 	want := TAPDStoryRef{WorkspaceID: "10000000", StoryID: "1010000000100000444", Kind: "task"}
 	for _, input := range []string{
 		testTAPDTaskURL,
-		"【DP】修复付费队列\n" + testTAPDTaskURL,
-		"[开发任务](" + testTAPDTaskURL + ")",
-		"开发任务（" + testTAPDTaskURL + "）",
+		"[DP] Fix paid queue\n" + testTAPDTaskURL,
+		"[Dev task](" + testTAPDTaskURL + ")",
+		"Dev task \uff08" + testTAPDTaskURL + "\uff09",
 		"https://www.tapd.cn/10000000/tasks/view/1010000000100000444",
 		"https://tapd.example.com/tapd_fe/10000000/iteration/card/1001?dialog_preview_id=task_1010000000100000444",
 	} {
@@ -31,19 +31,19 @@ func TestParseTAPDTaskURL(t *testing.T) {
 		}
 	}
 	_, err := ParseTAPDStoryURL(testTAPDTaskURL + "\n" + strings.Replace(testTAPDTaskURL, "/task/", "/story/", 1))
-	if err == nil || !strings.Contains(err.Error(), "多个不同") {
+	if err == nil || !strings.Contains(err.Error(), "multiple different") {
 		t.Fatalf("task and story with the same ID must be ambiguous, got %v", err)
 	}
 }
 
 func TestParseTAPDTaskRecords(t *testing.T) {
 	for _, payload := range []string{
-		`{"limit":1,"offset":0,"count":1,"page":1,"data":[{"id":"1001","name":"开发任务","description":"任务正文","status":"open","priority":"1","priority_label":"High","story_id":"9001"}]}`,
-		`{"data":[{"Task":{"id":"1001","name":"开发任务","description":"任务正文","status":"open","priority_label":"High","story_id":"9001"}}]}`,
-		`{"tasks":[{"task":{"id":"1001","name":"开发任务","description":"任务正文","status":"open","priority_label":"High","story_id":"9001"}}]}`,
+		`{"limit":1,"offset":0,"count":1,"page":1,"data":[{"id":"1001","name":"Dev task","description":"Task body","status":"open","priority":"1","priority_label":"High","story_id":"9001"}]}`,
+		`{"data":[{"Task":{"id":"1001","name":"Dev task","description":"Task body","status":"open","priority_label":"High","story_id":"9001"}}]}`,
+		`{"tasks":[{"task":{"id":"1001","name":"Dev task","description":"Task body","status":"open","priority_label":"High","story_id":"9001"}}]}`,
 	} {
 		records, err := parseTAPDRecords(payload, "tasks")
-		if err != nil || len(records) != 1 || records[0].Name != "开发任务" || records[0].Description != "任务正文" || records[0].PriorityLabel != "High" || records[0].StoryID != "9001" {
+		if err != nil || len(records) != 1 || records[0].Name != "Dev task" || records[0].Description != "Task body" || records[0].PriorityLabel != "High" || records[0].StoryID != "9001" {
 			t.Fatalf("records=%+v err=%v", records, err)
 		}
 	}
@@ -56,11 +56,11 @@ func TestImportAndResyncTAPDTask(t *testing.T) {
 		if tool != "tasks_get" || args["workspace_id"] != "10000000" || args["id"] != "1010000000100000444" || args["fields"] != tapdTaskFields || args["limit"] != float64(1) {
 			t.Errorf("unexpected task read: %s %+v", tool, args)
 		}
-		status, title := "open", "TAPD 任务标题"
+		status, title := "open", "TAPD task title"
 		if calls > 1 {
-			status, title = "progressing", "更新的任务标题"
+			status, title = "progressing", "Updated task title"
 		}
-		return fmt.Sprintf(`{"limit":1,"offset":0,"count":1,"page":1,"data":[{"id":"1010000000100000444","name":%q,"description":"任务正文","status":%q,"priority":"1","priority_label":"High","creator":"alice","owner":"someone_else","story_id":"9001"}]}`, title, status)
+		return fmt.Sprintf(`{"limit":1,"offset":0,"count":1,"page":1,"data":[{"id":"1010000000100000444","name":%q,"description":"Task body","status":%q,"priority":"1","priority_label":"High","creator":"alice","owner":"someone_else","story_id":"9001"}]}`, title, status)
 	})
 	defer gateway.Close()
 	svc := NewService()
@@ -72,11 +72,11 @@ func TestImportAndResyncTAPDTask(t *testing.T) {
 			{ID: 8, LoginName: "someone_else"},
 		},
 	}
-	issue, err := svc.ImportTAPDStory(store, "dp", "复制的标题\n"+testTAPDTaskURL, 99)
+	issue, err := svc.ImportTAPDStory(store, "dp", "Copied title\n"+testTAPDTaskURL, 99)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if issue.Kind != "requirement" || issue.Title != "TAPD 任务标题" || issue.Description != "任务正文" || issue.Status != "todo" || issue.Priority != "high" || issue.AssigneeUserID != 8 {
+	if issue.Kind != "requirement" || issue.Title != "TAPD task title" || issue.Description != "Task body" || issue.Status != "todo" || issue.Priority != "high" || issue.AssigneeUserID != 8 {
 		t.Fatalf("unexpected imported task: %+v", issue)
 	}
 	if issue.ExternalRef == nil || issue.ExternalRef.ExternalType != "task" || issue.ExternalRef.ExternalURL != testTAPDTaskURL || !issue.ExternalRef.Imported {
@@ -85,7 +85,7 @@ func TestImportAndResyncTAPDTask(t *testing.T) {
 	issue.BaseBranch = "feature/continue-development"
 	issue.RepositoryID = "repo-1"
 	issue.RepositoryIDs = []string{"repo-1"}
-	issue.Clarification = domain.ClarificationAssessment{Status: domain.ClarificationReady, Summary: "已澄清"}
+	issue.Clarification = domain.ClarificationAssessment{Status: domain.ClarificationReady, Summary: "Clarified"}
 	if err := store.PutIssue(issue); err != nil {
 		t.Fatal(err)
 	}
@@ -93,10 +93,10 @@ func TestImportAndResyncTAPDTask(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if updated.ID != issue.ID || updated.Title != "更新的任务标题" || updated.Status != "todo" || updated.ExternalRef.ExternalState != "progressing" || updated.ExternalRef.ExternalType != "task" || updated.ExternalRef.ExternalURL != testTAPDTaskURL {
+	if updated.ID != issue.ID || updated.Title != "Updated task title" || updated.Status != "todo" || updated.ExternalRef.ExternalState != "progressing" || updated.ExternalRef.ExternalType != "task" || updated.ExternalRef.ExternalURL != testTAPDTaskURL {
 		t.Fatalf("unexpected refreshed task: %+v", updated)
 	}
-	if updated.BaseBranch != issue.BaseBranch || updated.RepositoryID != issue.RepositoryID || updated.Clarification.Summary != "已澄清" || !updated.ExternalRef.Imported {
+	if updated.BaseBranch != issue.BaseBranch || updated.RepositoryID != issue.RepositoryID || updated.Clarification.Summary != "Clarified" || !updated.ExternalRef.Imported {
 		t.Fatalf("refresh must preserve local execution state: %+v", updated)
 	}
 	if calls != 2 {
@@ -109,14 +109,14 @@ func TestImportAndResyncTAPDTask(t *testing.T) {
 
 func TestImportTAPDTaskRejectsDifferentReturnedID(t *testing.T) {
 	gateway := mockTAPDTaskGateway(t, func(tool string, args map[string]any) string {
-		return `{"data":[{"id":"9999","name":"另一个任务"}]}`
+		return `{"data":[{"id":"9999","name":"Another task"}]}`
 	})
 	defer gateway.Close()
 	svc := NewService()
 	svc.Configure(domain.SyncConfig{TAPDMCPURL: gateway.URL})
 	store := &memIssueStore{projects: map[string]domain.Project{"dp": {ID: "dp"}}}
 	_, err := svc.ImportTAPDStory(store, "dp", testTAPDTaskURL, 0)
-	if err == nil || !strings.Contains(err.Error(), "未找到 TAPD 任务") || len(store.Issues()) != 0 {
+	if err == nil || !strings.Contains(err.Error(), "TAPD task") || !strings.Contains(err.Error(), "not found") || len(store.Issues()) != 0 {
 		t.Fatalf("unexpected result: err=%v issues=%+v", err, store.Issues())
 	}
 }
@@ -156,7 +156,7 @@ func TestWriteBackTAPDTaskUsesTaskAndOriginalWorkspace(t *testing.T) {
 	calls := 0
 	gateway := mockTAPDTaskGateway(t, func(tool string, args map[string]any) string {
 		calls++
-		if tool != "comments_create" || args["entry_type"] != "task" || args["entry_id"] != "1010000000100000444" || args["workspace_id"] != "10000000" || args["description"] != "任务澄清结果" {
+		if tool != "comments_create" || args["entry_type"] != "task" || args["entry_id"] != "1010000000100000444" || args["workspace_id"] != "10000000" || args["description"] != "Task clarification result" {
 			t.Errorf("wrong task comment target: %s %+v", tool, args)
 		}
 		return `{"id":"local-mock-comment"}`
@@ -166,7 +166,7 @@ func TestWriteBackTAPDTaskUsesTaskAndOriginalWorkspace(t *testing.T) {
 	svc.Configure(domain.SyncConfig{TAPDMCPURL: gateway.URL})
 	store := &memIssueStore{projects: map[string]domain.Project{"dp": {ID: "dp", TAPDWorkspaceID: "99999"}}}
 	issue := domain.Issue{ID: "tapd-task-1010000000100000444", ProjectID: "dp", Source: "tapd", Kind: "requirement", ExternalRef: &domain.ExternalRef{ExternalID: "1010000000100000444", ExternalType: "task", ExternalURL: testTAPDTaskURL}}
-	if err := svc.WriteBackClarification(store, issue, "任务澄清结果"); err != nil {
+	if err := svc.WriteBackClarification(store, issue, "Task clarification result"); err != nil {
 		t.Fatal(err)
 	}
 	if calls != 1 {
@@ -207,7 +207,7 @@ func TestLiveTAPDTaskImportReadOnly(t *testing.T) {
 	}
 	svc := NewService()
 	svc.tapd = NewMCPClient(endpoint, map[string]string{"Authorization": "Bearer " + token})
-	issue, err := svc.ImportTAPDStory(store, project.ID, "开发任务\n"+testTAPDTaskURL, 0)
+	issue, err := svc.ImportTAPDStory(store, project.ID, "Dev task\n"+testTAPDTaskURL, 0)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -108,7 +108,7 @@ func decodeIssueRows(rows []issueRow) []domain.Issue {
 		return out[i].ProjectID < out[j].ProjectID
 	})
 	if len(out) == 0 {
-		// 与 master 保持同一 wire 行为：空结果序列化为 null 而非 []。
+		// Match master's wire behavior: serialize an empty result as null instead of [].
 		return nil
 	}
 	return out
@@ -622,13 +622,13 @@ func (r *IssuesRepo) ResponsibleUser(issue domain.Issue) (domain.User, error) {
 	if userID == 0 {
 		project, ok := r.projects.Project(issue.ProjectID)
 		if !ok || project.OwnerID == 0 {
-			return domain.User{}, errors.New("项目未配置 Owner，需求也未配置责任人")
+			return domain.User{}, errors.New("neither the project owner nor a requirement assignee is configured")
 		}
 		userID = project.OwnerID
 	}
 	user, ok := r.users.User(userID)
 	if !ok {
-		return domain.User{}, errors.New("需求责任人或项目 Owner 未关联有效用户")
+		return domain.User{}, errors.New("requirement assignee or project owner is not linked to a valid user")
 	}
 	return user, nil
 }
@@ -675,7 +675,7 @@ func (r *IssuesRepo) IssueHasTaskForWorkflow(issueID, workflowID string) bool {
 	workflowID = strings.TrimSpace(workflowID)
 	for _, task := range r.tasks.TasksByIssueID(issueID) {
 		taskWF := strings.TrimSpace(task.WorkflowID)
-		// 旧 Task 可能没有 workflowId，按「这条需求已经跑过」处理，避免定时任务重复派发。
+		// Legacy tasks may not have a workflowId; treat them as already run for this requirement to avoid duplicate scheduled dispatches.
 		if workflowID == "" || taskWF == "" || taskWF == workflowID {
 			return true
 		}

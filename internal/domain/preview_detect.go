@@ -118,11 +118,11 @@ type npmPackageJSON struct {
 func DetectFrontendProject(root string, excludedDirs ...string) (bool, string) {
 	root = strings.TrimSpace(root)
 	if root == "" {
-		return false, "工作区为空"
+		return false, "workspace is empty"
 	}
 	info, err := os.Stat(root)
 	if err != nil || !info.IsDir() {
-		return false, "工作区不可读"
+		return false, "workspace is not readable"
 	}
 	found := false
 	evidence := ""
@@ -164,7 +164,7 @@ func DetectFrontendProject(root string, excludedDirs ...string) (bool, string) {
 	if found {
 		return true, evidence
 	}
-	return false, "未发现 Vite/webpack/Next 配置、前端依赖或 index.html"
+	return false, "no Vite/webpack/Next config, frontend dependency, or index.html found"
 }
 
 // previewDetectSkipDir reports whether the directory at rel (relative to the

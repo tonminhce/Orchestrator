@@ -9,7 +9,7 @@ import (
 )
 
 // BusinessDomainReport must group project usage by the domains it is given,
-// in their order, append the "未分类" group last, drop groups without projects
+// in their order, append the "Unclassified" group last, drop groups without projects
 // and leave projects whose domain is unknown out of every group.
 func TestBusinessDomainReportGroupsProjectUsageByDomain(t *testing.T) {
 	s, err := OpenTest()
@@ -40,16 +40,16 @@ func TestBusinessDomainReportGroupsProjectUsageByDomain(t *testing.T) {
 		}
 	}
 	projects := []domain.Project{
-		{ID: id("p1"), Name: "一号", BusinessDomainID: id("dom-a")},
-		{ID: id("p2"), Name: "二号", BusinessDomainID: id("dom-a")},
-		{ID: id("p3"), Name: "未归属"},
-		{ID: id("p4"), Name: "已删业务域", BusinessDomainID: id("dom-gone")},
-		{ID: id("p5"), Name: "无运行", BusinessDomainID: id("dom-z")},
+		{ID: id("p1"), Name: "Project One", BusinessDomainID: id("dom-a")},
+		{ID: id("p2"), Name: "Project Two", BusinessDomainID: id("dom-a")},
+		{ID: id("p3"), Name: "Unassigned"},
+		{ID: id("p4"), Name: "Deleted Domain", BusinessDomainID: id("dom-gone")},
+		{ID: id("p5"), Name: "No Runs", BusinessDomainID: id("dom-z")},
 	}
 	domains := []domain.BusinessDomain{
-		{ID: id("dom-z"), Name: "Z 业务", Active: false},
-		{ID: id("dom-empty"), Name: "空业务", Active: true},
-		{ID: id("dom-a"), Name: "A 业务", Active: true},
+		{ID: id("dom-z"), Name: "Domain Z", Active: false},
+		{ID: id("dom-empty"), Name: "Empty Domain", Active: true},
+		{ID: id("dom-a"), Name: "Domain A", Active: true},
 	}
 	ids := make([]string, 0, len(projects))
 	for _, p := range projects {
@@ -70,19 +70,19 @@ func TestBusinessDomainReportGroupsProjectUsageByDomain(t *testing.T) {
 		byID[g.ID] = g
 	}
 	if want := []string{id("dom-z"), id("dom-a"), ""}; fmt.Sprint(gotOrder) != fmt.Sprint(want) {
-		t.Fatalf("group order = %v, want %v (input order, empty groups dropped, 未分类 last)", gotOrder, want)
+		t.Fatalf("group order = %v, want %v (input order, empty groups dropped, Unclassified last)", gotOrder, want)
 	}
 	a := byID[id("dom-a")]
-	if a.Name != "A 业务" || !a.Active || a.ProjectCount != 2 || a.Runs != 3 || a.Success != 2 || a.Failed != 1 || a.Tokens != 70 || a.UniqueIssues != 3 {
+	if a.Name != "Domain A" || !a.Active || a.ProjectCount != 2 || a.Runs != 3 || a.Success != 2 || a.Failed != 1 || a.Tokens != 70 || a.UniqueIssues != 3 {
 		t.Fatalf("dom-a must sum p1 and p2: %+v", a)
 	}
 	z := byID[id("dom-z")]
-	if z.Name != "Z 业务" || z.Active || z.ProjectCount != 1 || z.Runs != 0 || z.Tokens != 0 || !z.CostKnown {
+	if z.Name != "Domain Z" || z.Active || z.ProjectCount != 1 || z.Runs != 0 || z.Tokens != 0 || !z.CostKnown {
 		t.Fatalf("a project without runs still counts towards its domain: %+v", z)
 	}
 	u := byID[""]
-	if u.Name != "未分类" || !u.Active || u.ProjectCount != 1 || u.Runs != 1 || u.Tokens != 80 {
-		t.Fatalf("project without a domain belongs to 未分类 only: %+v", u)
+	if u.Name != "Unclassified" || !u.Active || u.ProjectCount != 1 || u.Runs != 1 || u.Tokens != 80 {
+		t.Fatalf("project without a domain belongs to Unclassified only: %+v", u)
 	}
 	for _, g := range report.BusinessDomains {
 		if g.Tokens >= 160 {

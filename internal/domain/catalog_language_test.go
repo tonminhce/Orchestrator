@@ -7,11 +7,11 @@ import (
 )
 
 func TestLocalizedCatalogWorkflowKeepsStoredDefinition(t *testing.T) {
-	const originalPrompt = "补充信息，重跑当前节点"
-	const userPrompt = "检查「退款」需求的原文"
+	const originalPrompt = "Add context and rerun this step"
+	const userPrompt = `Check the original text of the "Refund" requirement`
 	workflow := WorkflowDefinition{
-		ID: "built-in", Name: "SOP 运行", Description: "AI 助手任务", Generic: true,
-		Nodes: []WorkflowNode{{ID: "browser", Name: "Agent 浏览器", TaskPrompt: originalPrompt, NodePrompt: userPrompt}},
+		ID: "built-in", Name: "SOP run", Description: "AI assistant task", Generic: true,
+		Nodes: []WorkflowNode{{ID: "browser", Name: "Agent browser", TaskPrompt: originalPrompt, NodePrompt: userPrompt}},
 	}
 	english := workflow.LocalizedTemplate(locale.English)
 	if english.ID != workflow.ID || english.Name != "SOP run" || english.Description != "AI assistant task" ||
@@ -31,8 +31,8 @@ func TestLocalizedCatalogWorkflowKeepsStoredDefinition(t *testing.T) {
 func TestLocalizedCatalogRoleKeepsVerificationAndCommand(t *testing.T) {
 	const command = "git status --short"
 	role := AgentDefinition{
-		ID: "browser-role", Name: "Agent 浏览器", Description: "AI 助手任务", Prompt: "补充信息，重跑当前节点",
-		Verification: []VerificationGate{{ID: "verify", Name: "SOP 运行", Commands: []string{command}}},
+		ID: "browser-role", Name: "Agent browser", Description: "AI assistant task", Prompt: "Add context and rerun this step",
+		Verification: []VerificationGate{{ID: "verify", Name: "SOP run", Commands: []string{command}}},
 	}
 	english := role.LocalizedTemplateRole(locale.English)
 	if english.ID != role.ID || english.Name != "Agent browser" || english.Description != "AI assistant task" ||
@@ -42,7 +42,7 @@ func TestLocalizedCatalogRoleKeepsVerificationAndCommand(t *testing.T) {
 	}
 	english.Verification[0].Commands[0] = "another command"
 	original := role.LocalizedTemplateRole(locale.Chinese)
-	if original.Verification[0].Name != "SOP 运行" || original.Verification[0].Commands[0] != command {
+	if original.Verification[0].Name != "SOP run" || original.Verification[0].Commands[0] != command {
 		t.Fatalf("the English projection modified the stored verification: %+v", original.Verification)
 	}
 }

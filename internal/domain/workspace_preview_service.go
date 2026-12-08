@@ -23,19 +23,19 @@ type WorkspacePreviewServiceState struct {
 
 func (r WorkspacePreviewServiceRequest) Validate() error {
 	if !workspacePreviewServiceName.MatchString(r.Name) {
-		return errors.New("服务名必须为 1 到 64 个小写字母、数字或连字符，并以字母或数字开头")
+		return errors.New("service name must be 1 to 64 lowercase letters, digits, or hyphens, starting with a letter or digit")
 	}
 	switch r.Operation {
 	case "start":
 		if strings.TrimSpace(r.Command) == "" || len(r.Command) > 16<<10 || strings.ContainsRune(r.Command, 0) {
-			return errors.New("启动预览需要有效的前台命令（最多 16 KiB）")
+			return errors.New("starting preview requires a valid foreground command (max 16 KiB)")
 		}
 	case "status", "stop":
 		if r.Command != "" {
-			return errors.New("只有 start 可以指定启动命令")
+			return errors.New("only start can specify a startup command")
 		}
 	default:
-		return errors.New("预览服务操作必须为 start、status 或 stop")
+		return errors.New("preview service operation must be start, status, or stop")
 	}
 	return nil
 }

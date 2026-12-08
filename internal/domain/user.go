@@ -6,7 +6,7 @@ import (
 	"time"
 )
 
-// User 表示系统注册或登录的员工实体，用于后续资源归属与权限隔离。
+// User represents a registered or signed-in user entity for resource ownership and permission isolation.
 type User struct {
 	AssistantDefaults          AssistantDefaults `json:"-"`
 	CodexAPIKey                string            `json:"codexApiKey,omitempty"`
@@ -16,7 +16,7 @@ type User struct {
 	ClaudeCodeAPIKeyConfigured bool              `json:"claudeCodeApiKeyConfigured,omitempty"`
 	ClaudeCodeAuthMode         string            `json:"claudeCodeAuthMode,omitempty"`
 	ClaudeCodeBaseURL          string            `json:"claudeCodeBaseUrl,omitempty"`
-	// CodexModels and ClaudeCodeModels are the model catalogs AI 对话 offers
+	// CodexModels and ClaudeCodeModels are the model catalogs AI Chat offers
 	// for that CLI, in display order. Empty follows the CLI's built-in models
 	// on the official endpoint, or the models the Base URL publishes.
 	CodexModels      []CLIModel `json:"codexModels,omitempty"`
@@ -45,16 +45,16 @@ type User struct {
 	CodeBuddyBaseURL             string     `json:"codeBuddyBaseUrl,omitempty"`
 	CodeBuddyInternetEnvironment string     `json:"codeBuddyInternetEnvironment,omitempty"`
 	CodeBuddyModels              []CLIModel `json:"codeBuddyModels,omitempty"`
-	// DisabledAt is set while a platform administrator has 停用 the account:
+	// DisabledAt is set while a platform administrator has disabled the account:
 	// it cannot sign in and its sessions and API tokens stop working. Its
-	// data is kept, and 启用 restores access.
+	// data is kept, and re-enabling restores access.
 	DisabledAt *time.Time `json:"disabledAt,omitempty"`
 	DisabledBy string     `json:"disabledBy,omitempty"`
 	CreatedAt  time.Time  `json:"createdAt"`
 	UpdatedAt  time.Time  `json:"updatedAt"`
 }
 
-// Disabled reports whether the account has been 停用.
+// Disabled reports whether the account has been disabled.
 func (u User) Disabled() bool { return u.DisabledAt != nil && !u.DisabledAt.IsZero() }
 
 const (
@@ -63,9 +63,9 @@ const (
 )
 
 var (
-	ErrInvalidClaudeCodeAuthMode         = errors.New("请选择有效的 Claude Code 认证方式")
-	ErrInvalidClaudeCodeBearerCredential = errors.New("请填写有效的 Claude Code Bearer Token")
-	ErrClaudeCodeCredentialRequired      = errors.New("请先填写 Claude Code API Key 或 Bearer Token")
+	ErrInvalidClaudeCodeAuthMode         = errors.New("select a valid Claude Code authentication mode")
+	ErrInvalidClaudeCodeBearerCredential = errors.New("enter a valid Claude Code Bearer Token")
+	ErrClaudeCodeCredentialRequired      = errors.New("enter a Claude Code API Key or Bearer Token first")
 )
 
 // SplitClaudeCodeCredential interprets an explicit Bearer prefix on a saved
@@ -239,9 +239,9 @@ func NormalizeGitPlatform(raw string) (string, bool) {
 // does not recognize, so unknown values report ok=false instead of being saved.
 func NormalizeCodeBuddyInternetEnvironment(raw string) (value string, ok bool) {
 	switch strings.ToLower(strings.TrimSpace(raw)) {
-	case "", "public", "intl", "international", "国际站":
+	case "", "public", "intl", "international", "\u56fd\u9645\u7ad9":
 		return "", true
-	case "internal", "china", "cn", "国内站":
+	case "internal", "china", "cn", "\u56fd\u5185\u7ad9":
 		return "internal", true
 	case "ioa":
 		return "ioa", true

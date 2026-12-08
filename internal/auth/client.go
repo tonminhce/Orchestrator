@@ -27,7 +27,7 @@ var processSessionSecret = func() string {
 	return hex.EncodeToString(b)
 }()
 
-// 默认配置常量
+// Default configuration constants
 const (
 	DefaultAuthHost  = ""
 	DefaultAuthURI   = ""
@@ -37,7 +37,7 @@ const (
 	DefaultTimeout   = 5 * time.Second
 )
 
-// Config 包含企业 SSO 认证客户端的全部配置。
+// Config holds the full configuration for the enterprise SSO auth client.
 type Config struct {
 	PaaSID        string
 	AppToken      string
@@ -50,14 +50,14 @@ type Config struct {
 	Timeout       time.Duration
 }
 
-// Client 是与企业 SSO 认证网关交互的客户端。
+// Client communicates with the enterprise SSO authentication gateway.
 type Client struct {
 	cfg        Config
 	httpClient *http.Client
 	photoCache *photoCache
 }
 
-// NewClient 根据指定配置创建认证客户端。
+// NewClient creates an auth client with the given configuration.
 func NewClient(cfg Config) *Client {
 	if cfg.AuthHost == "" {
 		cfg.AuthHost = DefaultAuthHost
@@ -98,7 +98,7 @@ func NewClient(cfg Config) *Client {
 	}
 }
 
-// NewClientFromEnv 从环境变量中读取配置并创建 Client。
+// NewClientFromEnv creates a Client using configuration from environment variables.
 func NewClientFromEnv() *Client {
 	paasID := getEnvAny("AGENTFLOW_SSO_PAAS_ID")
 	if paasID == "" {
@@ -124,43 +124,43 @@ func NewClientFromEnv() *Client {
 	})
 }
 
-// Config 返回客户端配置的副本。
+// Config returns a copy of the client configuration.
 func (c *Client) Config() Config {
 	return c.cfg
 }
 
-// SetHTTPClient 允许注入自定义 http.Client（主要用于单测 Mock）。
+// SetHTTPClient sets a custom http.Client (primarily for unit test mocking).
 func (c *Client) SetHTTPClient(hc *http.Client) {
 	if hc != nil {
 		c.httpClient = hc
 	}
 }
 
-// SignUser 使用客户端配置的 SessionSecret 为 User 生成签名 Token。
+// SignUser signs a session token for u using the client's SessionSecret.
 func (c *Client) SignUser(u *User) (string, error) {
 	return SignUser(u, c.cfg.SessionSecret)
 }
 
-// ParseSignedUser 解析并校验被 SignUser 签名的 Token。
+// ParseSignedUser parses and verifies a token signed by SignUser.
 func (c *Client) ParseSignedUser(tokenStr string) (*User, error) {
 	return ParseSignedUser(tokenStr, c.cfg.SessionSecret)
 }
 
-// FallbackGuestUser 返回优雅降级后的访客身份。
+// FallbackGuestUser returns the gracefully degraded guest identity.
 func FallbackGuestUser() *User {
 	return &User{
 		ID:          0,
 		StaffID:     0,
 		LoginName:   "guest",
-		ChineseName: "访客",
+		ChineseName: "Guest",
 		DeptID:      0,
-		DeptName:    "访客",
+		DeptName:    "Guest",
 		IsGuest:     true,
 		AuthTime:    time.Now().UTC(),
 	}
 }
 
-// LoginURL 返回跳转至企业 SSO 登录页的完整 URL；未配置 SSO 时返回本地登录页。
+// LoginURL returns the full URL for redirecting to the enterprise SSO login page, or the local login page if SSO is not configured.
 func (c *Client) LoginURL(returnURL string) string {
 	loginURL := strings.TrimSpace(c.cfg.LoginURL)
 	if c.cfg.AppToken == "" || loginURL == "" {
@@ -182,8 +182,8 @@ func (c *Client) LoginURL(returnURL string) string {
 		url.QueryEscape(appKey), url.QueryEscape(returnURL))
 }
 
-// GenerateRIOHeaders 根据时间戳与随机数计算 RIO 网关认证签名头部。
-// 签名规则：SHA256(timestamp + appToken + nonce + timestamp).upper()
+// GenerateRIOHeaders computes the RIO gateway authentication signature headers from timestamp and nonce.
+// Signature rule: SHA256(timestamp + appToken + nonce + timestamp).upper()
 func GenerateRIOHeaders(paasID, appToken, timestamp, nonce string) map[string]string {
 	signStr := timestamp + appToken + nonce + timestamp
 	sum := sha256.Sum256([]byte(signStr))
@@ -196,7 +196,7 @@ func GenerateRIOHeaders(paasID, appToken, timestamp, nonce string) map[string]st
 	}
 }
 
-// GenerateRIOHeaders 生成当前时刻的 RIO 头部。
+// GenerateRIOHeaders generates RIO headers for the current timestamp.
 func (c *Client) GenerateRIOHeaders() map[string]string {
 	timestamp := strconv.FormatInt(time.Now().Unix(), 10)
 	n, _ := rand.Int(rand.Reader, big.NewInt(9000))
@@ -204,7 +204,7 @@ func (c *Client) GenerateRIOHeaders() map[string]string {
 	return GenerateRIOHeaders(c.cfg.PaaSID, c.cfg.AppToken, timestamp, nonce)
 }
 
-// newSignedGet 构造带 RIO 网关签名头与指定 Accept 头的 GET 请求。
+// newSignedGet constructs a GET request with RIO gateway signature headers and the given Accept header.
 func (c *Client) newSignedGet(ctx context.Context, reqURL, accept string) (*http.Request, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, reqURL, nil)
 	if err != nil {
@@ -217,8 +217,8 @@ func (c *Client) newSignedGet(ctx context.Context, reqURL, accept string) (*http
 	return req, nil
 }
 
-// ExchangeCode 通过企业 SSO 认证网关将 code 换取员工信息。
-// 遵循降级设计：当网关不可用、未配置凭证或鉴权出错时，记录日志并优雅降级为访客，不抛出阻断异常。
+// ExchangeCode exchanges an auth code for employee info via the enterprise SSO authentication gateway.
+// Graceful degradation: when the gateway is unavailable, credentials are unconfigured, or authentication fails, it logs and falls back to Guest without returning a blocking error.
 func (c *Client) ExchangeCode(ctx context.Context, code string) (*User, error) {
 	code = strings.TrimSpace(code)
 	if code == "" {
@@ -244,7 +244,7 @@ func (c *Client) ExchangeCode(ctx context.Context, code string) (*User, error) {
 	}
 	defer resp.Body.Close()
 
-	body, err := io.ReadAll(io.LimitReader(resp.Body, 1<<20)) // 限制 1MB
+	body, err := io.ReadAll(io.LimitReader(resp.Body, 1<<20)) // Limit to 1MB
 	if err != nil {
 		log.Printf("[auth] read response body failed: %v, fallback to guest", err)
 		return FallbackGuestUser(), nil

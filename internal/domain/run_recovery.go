@@ -55,13 +55,13 @@ func (n *NodeRun) EffectiveRecoveryState() string {
 	switch {
 	case strings.Contains(detail, "origin differs from the frozen clone url"):
 		return RunRecoveryRepositoryMismatch
-	case n.GateResult == nil && (strings.Contains(detail, "未收到 submit_gate_result") ||
-		strings.Contains(detail, "未调用 submit_gate_result") ||
+	case n.GateResult == nil && (strings.Contains(detail, "\u672a\u6536\u5230 submit_gate_result") ||
+		strings.Contains(detail, "\u672a\u8c03\u7528 submit_gate_result") ||
 		strings.HasPrefix(detail, "submit_gate_result ") ||
 		strings.Contains(detail, "clear submit_gate_result:") ||
 		strings.Contains(detail, "without a terminal result")):
 		return RunRecoveryMissingResult
-	case n.Status == "waiting_approval" && (strings.Contains(n.Activity, "轮次用尽") || strings.Contains(n.Activity, "是否重试") || strings.Contains(detail, "max turns")):
+	case n.Status == "waiting_approval" && (strings.Contains(n.Activity, "\u8f6e\u6b21\u7528\u5c3d") || strings.Contains(n.Activity, "\u662f\u5426\u91cd\u8bd5") || strings.Contains(detail, "max turns") || strings.Contains(n.Activity, "turns exhausted")):
 		return RunRecoveryRetryDecision
 	default:
 		return RunRecoveryNone
@@ -73,9 +73,9 @@ func (n *NodeRun) EffectiveRecoveryState() string {
 func (n *NodeRun) RecoverySummary() (reason, next string) {
 	switch n.RecoveryKind() {
 	case RunRecoveryMissingResult:
-		return "执行器退出前没有提交可验证的节点结果。", "先核对产物和 Worker 日志，再重试当前节点。"
+		return "The executor exited without submitting a verifiable node result.", "Check the artifacts and Worker logs first, then retry the current step."
 	case RunRecoveryRepositoryMismatch:
-		return "工作区仓库地址与本次运行发起时保存的地址不同。", "项目仓库绑定已变更时，请按当前配置发起新运行。重试原运行仍沿用它保存的仓库。"
+		return "The workspace repository URL differs from the URL saved when this run started.", "If project repository bindings changed, start a new run with the current configuration. Retrying this run still uses its saved repository."
 	default:
 		return "", ""
 	}

@@ -62,7 +62,7 @@ func TestAssistantGenerationCoordinatesSteering(t *testing.T) {
 			if accepted.err != nil {
 				accepted, rejected = rejected, accepted
 			}
-			if accepted.err != nil || rejected.err == nil || !strings.Contains(rejected.err.Error(), "已有待处理的引导") {
+			if accepted.err != nil || rejected.err == nil || !strings.Contains(rejected.err.Error(), "steering request is already pending") {
 				t.Fatalf("concurrent steers must accept one request and report one pending conflict: %v, %v", accepted.err, rejected.err)
 			}
 			saved, _ := st.PeekAssistantGeneration(g.UserID, g.SessionID)
@@ -134,7 +134,7 @@ func TestAssistantGenerationClaimCheckpointAndPrivacy(t *testing.T) {
 	if err = s.CancelAssistantGeneration(11, "chat", "one"); err != nil {
 		t.Fatal(err)
 	}
-	g.Events = []domain.AssistantGenerationEvent{{Sequence: 1, Data: []byte(`{"kind":"status","text":"正在处理"}`)}}
+	g.Events = []domain.AssistantGenerationEvent{{Sequence: 1, Data: []byte(`{"kind":"status","text":"Processing"}`)}}
 	if err = s.CheckpointAssistantGeneration(g); err != nil {
 		t.Fatal(err)
 	}

@@ -3,13 +3,9 @@ package locale
 import (
 	"context"
 	"net/http"
-	"strings"
 	"unicode"
-
-	"golang.org/x/text/language"
 )
 
-// Language is the platform language, independent of the language of stored content.
 type Language string
 
 const (
@@ -18,63 +14,42 @@ const (
 	Cookie           = "orqestra_lang"
 )
 
-type languageKey struct{}
+type contextKey struct{}
 
-// Request uses a browser's explicit preference before its negotiated language.
-// Calls without a language retain the legacy default used by integrations.
-func Request(r *http.Request) Language {
-	if explicit := Language(r.Header.Get("X-Orqestra-Language")); explicit == English || explicit == Chinese {
-		return explicit
-	}
-	if cookie, err := r.Cookie(Cookie); err == nil {
-		if explicit := Language(cookie.Value); explicit == English || explicit == Chinese {
-			return explicit
-		}
-	}
-	tags, _, err := language.ParseAcceptLanguage(r.Header.Get("Accept-Language"))
-	if err != nil {
-		return FromContext(r.Context())
-	}
-	for _, tag := range tags {
-		base, _, _ := tag.Raw()
-		switch base.String() {
-		case "mul", "und": // Wildcards and unspecified languages carry no preference.
-			continue
-		case "zh":
-			return Chinese
-		default:
-			return English
-		}
-	}
-	return FromContext(r.Context())
+// Request always resolves to English now that the platform runs natively in English.
+func Request(_ *http.Request) Language {
+	return English
 }
 
+// WithContext returns a copy of ctx carrying lang.
 func WithContext(ctx context.Context, lang Language) context.Context {
-	return context.WithValue(ctx, languageKey{}, lang)
+	return context.WithValue(ctx, contextKey{}, lang)
 }
 
-func FromContext(ctx context.Context) Language {
-	if lang, _ := ctx.Value(languageKey{}).(Language); lang == English {
-		return English
-	}
-	return Chinese
+// FromContext always resolves to English.
+func FromContext(_ context.Context) Language {
+	return English
 }
 
+// Text returns the English text when provided, falling back to the primary string otherwise.
 func (l Language) Text(zh, en string) string {
-	if l == English {
+	if en != "" {
 		return en
 	}
 	return zh
 }
 
-// ForMessage is used for integrations such as chat bots which have no browser.
-func ForMessage(text string) Language {
-	if strings.TrimSpace(text) == "" || ContainsHan(text) {
-		return Chinese
-	}
+// ForMessage resolves the reply language for an incoming message to English.
+func ForMessage(_ string) Language {
 	return English
 }
 
+// ContainsHan reports whether text contains any Han ideograph runes.
 func ContainsHan(text string) bool {
-	return strings.ContainsFunc(text, func(r rune) bool { return unicode.Is(unicode.Han, r) })
+	for _, r := range text {
+		if unicode.Is(unicode.Han, r) {
+			return true
+		}
+	}
+	return false
 }

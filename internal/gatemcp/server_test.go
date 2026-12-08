@@ -82,8 +82,8 @@ func TestRouteSchemaLimits(t *testing.T) {
 		route any
 		valid bool
 	}{
-		{"label at limit", strings.Repeat("界", maxRouteLabelLen), true},
-		{"label over limit", strings.Repeat("界", maxRouteLabelLen+1), false},
+		{"label at limit", strings.Repeat("\u754c", maxRouteLabelLen), true},
+		{"label over limit", strings.Repeat("\u754c", maxRouteLabelLen+1), false},
 		{"labels at limit", makeLabels(maxRouteLabels), true},
 		{"labels over limit", makeLabels(maxRouteLabels + 1), false},
 	} {

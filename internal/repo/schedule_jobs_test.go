@@ -16,13 +16,13 @@ func TestDisableScheduleJobKeepsEditsSavedMeanwhile(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(st.Close)
-	job := domain.ScheduleJob{ID: "disable-race", Name: "巡检", ProjectID: "platform", SkipDispatch: true, AssistantPrompt: "p", IntervalSec: 3600, Enabled: true, RunAsUserID: 1}
+	job := domain.ScheduleJob{ID: "disable-race", Name: "Inspection", ProjectID: "platform", SkipDispatch: true, AssistantPrompt: "p", IntervalSec: 3600, Enabled: true, RunAsUserID: 1}
 	if err := st.PutScheduleJob(job); err != nil {
 		t.Fatal(err)
 	}
 	// An edit lands after the stop request read the job.
 	edited := job
-	edited.Name, edited.AssistantPrompt, edited.RunAsUserID = "巡检 v2", "p2", 2
+	edited.Name, edited.AssistantPrompt, edited.RunAsUserID = "Inspection v2", "p2", 2
 	if err := st.PutScheduleJob(edited); err != nil {
 		t.Fatal(err)
 	}
@@ -41,7 +41,7 @@ func TestDisableScheduleJobKeepsEditsSavedMeanwhile(t *testing.T) {
 		t.Fatal(err)
 	}
 	got, _ := st.ScheduleJob(job.ID)
-	if got.Enabled || got.Name != "巡检 v2" || got.AssistantPrompt != "p2" || got.RunAsUserID != 2 || returned.Enabled || returned.Name != "巡检 v2" {
+	if got.Enabled || got.Name != "Inspection v2" || got.AssistantPrompt != "p2" || got.RunAsUserID != 2 || returned.Enabled || returned.Name != "Inspection v2" {
 		t.Fatalf("disable = %+v returned %+v", got, returned)
 	}
 	for _, listed := range st.ScheduleJobs() {
@@ -72,7 +72,7 @@ func TestScheduleJobDispatchLimitPersistence(t *testing.T) {
 				t.Fatal(err)
 			}
 			t.Cleanup(st.Close)
-			job := domain.ScheduleJob{ID: fmt.Sprintf("limit-%d", time.Now().UnixNano()), Name: "触发上限", ProjectID: "platform", WorkflowID: "wf"}
+			job := domain.ScheduleJob{ID: fmt.Sprintf("limit-%d", time.Now().UnixNano()), Name: "Trigger Limit", ProjectID: "platform", WorkflowID: "wf"}
 			t.Cleanup(func() { _ = st.DeleteScheduleJob(job.ID) })
 			for _, limit := range []int{0, 1, 3, 10} {
 				job.MaxDispatch = limit

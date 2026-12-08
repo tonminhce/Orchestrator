@@ -82,7 +82,7 @@ func TestAnalyticsDashboardCohorts(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	workflow := domain.WorkflowDefinition{ID: "dashboard-flow", Name: "交付", Nodes: []domain.WorkflowNode{{ID: "review", Name: "代码评审"}}}
+	workflow := domain.WorkflowDefinition{ID: "dashboard-flow", Name: "Delivery", Nodes: []domain.WorkflowNode{{ID: "review", Name: "Code Review"}}}
 	if err := s.PutWorkflow(workflow); err != nil {
 		t.Fatal(err)
 	}
@@ -162,7 +162,7 @@ func TestAnalyticsDashboardCohorts(t *testing.T) {
 	if len(d.HumanTrend) != 1 || d.HumanTrend[0].Approvals != 4 || d.HumanTrend[0].Rejections != 2 || d.HumanTrend[0].Retries != 4 {
 		t.Fatalf("human events: %+v", d.HumanTrend)
 	}
-	if len(d.HumanNodes) != 1 || d.HumanNodes[0].Name != "交付 · 代码评审" {
+	if len(d.HumanNodes) != 1 || d.HumanNodes[0].Name != "Delivery · Code Review" {
 		t.Fatalf("nodes: %+v", d.HumanNodes)
 	}
 	var count int64

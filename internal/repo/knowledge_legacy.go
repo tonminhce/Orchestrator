@@ -12,10 +12,12 @@ import (
 	"gorm.io/gorm/clause"
 )
 
-// TODO(knowledge-legacy-compat): 历史平台级知识库配置表（knowledge_settings）与
-// 沉淀审核队列表（knowledge_submissions）的兼容持久化方法（表定义在
-// migrations/002_knowledge_base.sql，migrations/047_knowledge_connectors.sql
-// 已明确保留未删表）。待旧路由彻底下线且确认无存量调用后移除本文件与对应 Row 模型。
+// TODO(knowledge-legacy-compat): compatibility persistence methods for the
+// legacy platform-level knowledge base settings table (knowledge_settings) and
+// submission review queue table (knowledge_submissions) (table schemas are
+// intentionally kept in migrations/002_knowledge_base.sql and
+// migrations/047_knowledge_connectors.sql). Remove this file and the
+// corresponding row models once the legacy routes are retired and no callers remain.
 
 const knowledgeSettingsID = "default"
 

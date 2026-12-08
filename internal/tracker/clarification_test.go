@@ -52,7 +52,7 @@ func TestWriteBackClarificationToGongfengIssue(t *testing.T) {
 		"repo": {ID: "repo", Provider: "gongfeng", GongfengProjectID: "org/repo"},
 	}}
 	issue := domain.Issue{ID: "gf-repo-7", Source: "gongfeng", RepositoryID: "repo", ExternalRef: &domain.ExternalRef{ExternalID: "88", ExternalIID: 7}}
-	if err := svc.WriteBackClarification(st, issue, "## AgentFlow 澄清结论\n\n结论"); err != nil {
+	if err := svc.WriteBackClarification(st, issue, "## AgentFlow Clarification Result\n\nConclusion"); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -74,7 +74,7 @@ func TestWriteBackClarificationToTAPDStory(t *testing.T) {
 		"alpha": {ID: "alpha", TAPDWorkspaceID: "101"},
 	}}
 	issue := domain.Issue{ID: "tapd-202", ProjectID: "alpha", Source: "tapd", ExternalRef: &domain.ExternalRef{ExternalID: "202"}}
-	if err := svc.WriteBackClarification(st, issue, "## AgentFlow 澄清结论\n\n结论"); err != nil {
+	if err := svc.WriteBackClarification(st, issue, "## AgentFlow Clarification Result\n\nConclusion"); err != nil {
 		t.Fatal(err)
 	}
 }

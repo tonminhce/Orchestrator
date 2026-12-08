@@ -53,7 +53,7 @@ func checkpointAssistantDiagnostics(tx *gorm.DB, g domain.AssistantGeneration, r
 		}
 	}
 	if g.Status == "interrupted" && report.Termination == nil {
-		report.Termination = &domain.AssistantDiagnosticTermination{At: now, Code: "CHECKPOINT_LOST", Source: "platform", Message: "超过 45 秒未收到运行实例心跳，生成已中断"}
+		report.Termination = &domain.AssistantDiagnosticTermination{At: now, Code: "CHECKPOINT_LOST", Source: "platform", Message: "generation interrupted: no heartbeat received from the runner instance for over 45 seconds"}
 		seq := len(report.Timeline) + 1
 		if len(report.Timeline) > 0 && report.Timeline[len(report.Timeline)-1].Sequence >= seq {
 			seq = report.Timeline[len(report.Timeline)-1].Sequence + 1
@@ -86,10 +86,10 @@ func (r *AssistantRepo) AssistantDiagnostics(userID int64, sessionID, generation
 			report.LastCheckpointAt = &prev
 		}
 		if report.Termination == nil {
-			report.Termination = &domain.AssistantDiagnosticTermination{At: now, Code: "CHECKPOINT_LOST", Source: "platform", Message: "超过 45 秒未收到运行实例心跳，生成已中断"}
+			report.Termination = &domain.AssistantDiagnosticTermination{At: now, Code: "CHECKPOINT_LOST", Source: "platform", Message: "generation interrupted: no heartbeat received from the runner instance for over 45 seconds"}
 		}
 		if report.Failure == nil {
-			report.Failure = &domain.AssistantFailure{Code: "EXECUTION_INTERRUPTED", Phase: "server", Message: "服务端生成已中断，请检查已执行操作后重试", Suggestion: "检查已执行操作后再重试；可下载诊断信息交给管理员排查。"}
+			report.Failure = &domain.AssistantFailure{Code: "EXECUTION_INTERRUPTED", Phase: "server", Message: "server generation interrupted; check executed actions before retrying", Suggestion: "Review executed actions before retrying, or download diagnostics for an administrator to investigate."}
 		}
 	}
 	domain.AnalyzeAssistantDiagnostics(&report)

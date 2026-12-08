@@ -19,9 +19,9 @@ func TestReplaceInstalledCLIFailureKeepsConcurrentEdits(t *testing.T) {
 	defer s.Close()
 	const (
 		owner   = int64(11)
-		missing = "Codex CLI 未安装"
-		generic = "生成失败"
-		next    = "Codex 已安装，请重新发送。"
+		missing = "Codex CLI is not installed"
+		generic = "Generation failed"
+		next    = "Codex is installed. Please resend."
 	)
 	session := domain.AssistantSession{ID: "chat", Title: "original", Executor: "codex", Messages: []domain.AssistantMessage{
 		{Role: "user", Content: "hi"},

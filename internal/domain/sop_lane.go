@@ -16,15 +16,15 @@ var RequirementLaneOrder = []string{SOPLaneProduct, SOPLaneFrontend, SOPLaneBack
 
 func NormalizeSOPLane(raw string) string {
 	switch strings.ToLower(strings.TrimSpace(raw)) {
-	case SOPLaneProduct, "产品", "prd":
+	case SOPLaneProduct, "prd", "\u4ea7\u54c1":
 		return SOPLaneProduct
-	case SOPLaneFrontend, "front", "前端":
+	case SOPLaneFrontend, "front", "\u524d\u7aef":
 		return SOPLaneFrontend
-	case SOPLaneBackend, "back", "后端":
+	case SOPLaneBackend, "back", "\u540e\u7aef":
 		return SOPLaneBackend
-	case SOPLaneDesign, "设计", "uiux":
+	case SOPLaneDesign, "uiux", "\u8bbe\u8ba1":
 		return SOPLaneDesign
-	case SOPLaneRepair, "fix", "issue", "bugfix", "修复", "缺陷":
+	case SOPLaneRepair, "fix", "issue", "bugfix", "\u4fee\u590d", "\u7f3a\u9677":
 		return SOPLaneRepair
 	case SOPLaneOther:
 		return SOPLaneOther
@@ -36,17 +36,17 @@ func NormalizeSOPLane(raw string) string {
 func SOPLaneLabel(lane string) string {
 	switch NormalizeSOPLane(lane) {
 	case SOPLaneProduct:
-		return "产品"
+		return "Product"
 	case SOPLaneFrontend:
-		return "前端"
+		return "Frontend"
 	case SOPLaneBackend:
-		return "后端"
+		return "Backend"
 	case SOPLaneDesign:
-		return "设计"
+		return "Design"
 	case SOPLaneRepair:
-		return "修复"
+		return "Fix"
 	default:
-		return "其他"
+		return "Other"
 	}
 }
 
@@ -59,21 +59,23 @@ func InferSOPLane(wf WorkflowDefinition) string {
 	parts = append(parts, wf.Tags...)
 	hay := strings.ToLower(strings.Join(parts, " "))
 	switch {
-	case strings.Contains(hay, "generic-product") || strings.Contains(hay, "产品交付") ||
+	case strings.Contains(hay, "generic-product") || strings.Contains(hay, "\u4ea7\u54c1\u4ea4\u4ed8") ||
 		(strings.Contains(hay, "product") && (strings.Contains(hay, "delivery") || strings.Contains(hay, "prd"))):
 		return SOPLaneProduct
-	case strings.Contains(hay, "generic-frontend") || strings.Contains(hay, "前端交付") ||
+	case strings.Contains(hay, "generic-frontend") || strings.Contains(hay, "\u524d\u7aef\u4ea4\u4ed8") ||
 		(strings.Contains(hay, "frontend") && strings.Contains(hay, "delivery")):
 		return SOPLaneFrontend
-	case strings.Contains(hay, "generic-design") || strings.Contains(hay, "设计交付") ||
-		(strings.Contains(hay, "设计") && !strings.Contains(hay, "需求开发")):
+	case strings.Contains(hay, "generic-design") || strings.Contains(hay, "\u8bbe\u8ba1\u4ea4\u4ed8") ||
+		(strings.Contains(hay, "design") && strings.Contains(hay, "delivery")) ||
+		(strings.Contains(hay, "\u8bbe\u8ba1") && !strings.Contains(hay, "\u9700\u6c42\u5f00\u53d1")):
 		return SOPLaneDesign
-	case strings.Contains(hay, "generic-backend") || strings.Contains(hay, "后端交付") ||
-		strings.Contains(hay, "requirement-development") || strings.Contains(hay, "orqestra") || strings.Contains(hay, "loopforge") ||
-		strings.Contains(hay, "需求开发"):
+	case strings.Contains(hay, "generic-backend") || strings.Contains(hay, "\u540e\u7aef\u4ea4\u4ed8") ||
+		strings.Contains(hay, "requirement-development") || strings.Contains(hay, "requirement development") ||
+		strings.Contains(hay, "orqestra") || strings.Contains(hay, "loopforge") ||
+		strings.Contains(hay, "\u9700\u6c42\u5f00\u53d1"):
 		return SOPLaneBackend
-	case strings.Contains(hay, "issue-fix") || strings.Contains(hay, "缺陷修复") ||
-		(strings.Contains(hay, "修复") && !strings.Contains(hay, "交付")):
+	case strings.Contains(hay, "issue-fix") || strings.Contains(hay, "\u7f3a\u9677\u4fee\u590d") ||
+		(strings.Contains(hay, "\u4fee\u590d") && !strings.Contains(hay, "\u4ea4\u4ed8")):
 		return SOPLaneRepair
 	}
 	return SOPLaneOther

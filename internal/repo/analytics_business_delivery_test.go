@@ -176,8 +176,8 @@ func checkBusinessDeliveryMetrics(t *testing.T, s *Store) {
 		}
 	}
 
-	// 报表路径把同一批 run 摘要同时喂给概览与交付指标。复用这份预取数据
-	//（含时间窗外的历史 run）必须一个数字都不变。
+	// The report path feeds the same batch of run summaries to both overview and delivery metrics.
+	// Reusing this prefetched data (including historical runs outside the time window) must not change a single number.
 	filter.Grain = "day"
 	prefetchedRuns, prefetchedEvents, err := s.RunsRepo.RunSummariesWithEventsFor(domain.AnalyticsFilter{ProjectIDs: []string{projects[0].ProjectID, projects[1].ProjectID}}, "")
 	if err != nil {

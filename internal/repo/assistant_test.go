@@ -18,7 +18,7 @@ func TestAssistantSessionAndTaskRoundTrip(t *testing.T) {
 	if !ok {
 		t.Fatal("seed user")
 	}
-	other := domain.User{LoginName: "assistant-other", ChineseName: "其他用户"}
+	other := domain.User{LoginName: "assistant-other", ChineseName: "Other User"}
 	if err := st.PutUser(other); err != nil {
 		t.Fatal(err)
 	}
@@ -49,7 +49,7 @@ func TestAssistantSessionAndTaskRoundTrip(t *testing.T) {
 	if len(list) != 1 || list[0].Messages != nil || list[0].Title != "hello" {
 		t.Fatalf("%+v", list)
 	}
-	session.Messages = append(session.Messages, domain.AssistantMessage{Role: "assistant", Content: `{"message":"草稿","drafts":[{"tool":"agents_save","saved":true}]}`})
+	session.Messages = append(session.Messages, domain.AssistantMessage{Role: "assistant", Content: `{"message":"Draft","drafts":[{"tool":"agents_save","saved":true}]}`})
 	if err := st.PutAssistantSession(user.ID, session); err != nil {
 		t.Fatal(err)
 	}
@@ -64,12 +64,12 @@ func TestAssistantSessionAndTaskRoundTrip(t *testing.T) {
 		t.Fatal("other user must not overwrite session")
 	}
 
-	task := domain.AssistantTask{ID: "at-task-1", Name: "巡检", Prompt: "看一下待办", IntervalSec: 60, Enabled: true, LastRunAt: time.Now().UTC()}
+	task := domain.AssistantTask{ID: "at-task-1", Name: "Inspection", Prompt: "Check pending tasks", IntervalSec: 60, Enabled: true, LastRunAt: time.Now().UTC()}
 	if err := st.PutAssistantTask(user.ID, task); err != nil {
 		t.Fatal(err)
 	}
 	stored, ok := st.AssistantTask(user.ID, task.ID)
-	if !ok || stored.Name != "巡检" || stored.Prompt != "看一下待办" || !stored.Enabled {
+	if !ok || stored.Name != "Inspection" || stored.Prompt != "Check pending tasks" || !stored.Enabled {
 		t.Fatalf("%+v %v", stored, ok)
 	}
 	if len(st.EnabledAssistantTasks()) != 1 {
@@ -98,7 +98,7 @@ func TestAssistantSessionArchivePersistsAcrossConversationWrites(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer st.Close()
-	session := domain.AssistantSession{ID: "archive-test", Title: "讨论登录", Messages: []domain.AssistantMessage{{Role: "user", Content: "你好"}}}
+	session := domain.AssistantSession{ID: "archive-test", Title: "Discuss login", Messages: []domain.AssistantMessage{{Role: "user", Content: "Hello"}}}
 	if err = st.PutAssistantSession(41, session); err != nil {
 		t.Fatal(err)
 	}
@@ -108,7 +108,7 @@ func TestAssistantSessionArchivePersistsAcrossConversationWrites(t *testing.T) {
 	if err = st.SetAssistantSessionArchived(41, session.ID, true); err != nil {
 		t.Fatal(err)
 	}
-	session.Messages = append(session.Messages, domain.AssistantMessage{Role: "assistant", Content: "继续讨论"})
+	session.Messages = append(session.Messages, domain.AssistantMessage{Role: "assistant", Content: "Continue discussion"})
 	if err = st.PutAssistantSession(41, session); err != nil {
 		t.Fatal(err)
 	}

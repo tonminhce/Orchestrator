@@ -24,7 +24,7 @@ func TestMySQLSharedConversationSerialClaimAndReceiptCAS(t *testing.T) {
 	}
 	defer b.Close()
 	runID := fmt.Sprintf("shared-mysql-%s", t.Name())
-	session, err := a.EnsureRunAssistantSession(runID, "mysql-project", "共享测试", 91)
+	session, err := a.EnsureRunAssistantSession(runID, "mysql-project", "Shared test", 91)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -39,7 +39,7 @@ func TestMySQLSharedConversationSerialClaimAndReceiptCAS(t *testing.T) {
 			defer wait.Done()
 			<-start
 			pending := session
-			pending.Messages = []domain.AssistantMessage{{Role: "user", Content: fmt.Sprintf("成员 %d", i), AuthorID: int64(i + 1)}}
+			pending.Messages = []domain.AssistantMessage{{Role: "user", Content: fmt.Sprintf("Member %d", i), AuthorID: int64(i + 1)}}
 			results <- s.BeginAssistantGeneration(domain.AssistantGeneration{ID: fmt.Sprintf("job-%d", i), SessionID: session.ID, UserID: session.UserID, ActorID: int64(i + 1), Status: "running"}, pending)
 		}(i, store)
 	}
@@ -62,7 +62,7 @@ func TestMySQLSharedConversationSerialClaimAndReceiptCAS(t *testing.T) {
 	}
 	old, _ := a.AssistantSession(session.UserID, session.ID)
 	one := old
-	one.Messages = append(append([]domain.AssistantMessage{}, old.Messages...), domain.AssistantMessage{Role: "user", Content: "已通过 MCP 执行 test"})
+	one.Messages = append(append([]domain.AssistantMessage{}, old.Messages...), domain.AssistantMessage{Role: "user", Content: "Executed test via MCP"})
 	if err := a.PutSharedAssistantReceipt(session.UserID, one, old); err != nil {
 		t.Fatal(err)
 	}

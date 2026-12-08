@@ -27,7 +27,7 @@ func TestParseNameStatusNumstatUnquotesAndSkipsEmptyPaths(t *testing.T) {
 	nameStatus := []byte("M\t\"dir/\\344\\270\\255.go\"\nM\t\"\"\n")
 	numstat := []byte("3\t1\t\"dir/\\344\\270\\255.go\"\n1\t1\t\n")
 	got := ParseNameStatusNumstat(nameStatus, numstat)
-	want := []PatchFileSummary{{Path: "dir/中.go", Status: "M", Added: 3, Deleted: 1}}
+	want := []PatchFileSummary{{Path: "dir/\u4e2d.go", Status: "M", Added: 3, Deleted: 1}}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("files = %#v, want %#v", got, want)
 	}

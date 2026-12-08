@@ -26,15 +26,15 @@ const (
 var knowledgeUsagePruneAt sync.Map
 
 type preparedKnowledgeDocDelta struct {
-	docKey      string
-	sourceID    string
-	sourceName  string
-	docID       string
-	title       string
-	fileName    string
-	callCount   int64
-	searchHit   int64
-	readCount   int64
+	docKey     string
+	sourceID   string
+	sourceName string
+	docID      string
+	title      string
+	fileName   string
+	callCount  int64
+	searchHit  int64
+	readCount  int64
 }
 
 func shouldPruneKnowledgeUsageEvents(ownerUserID int64, now time.Time) bool {
@@ -675,7 +675,7 @@ func callerSummaryIdentity(c domain.KnowledgeUsageCaller) (key, label, subLabel 
 		agentKey := firstNonEmptyStr(c.AgentID, c.AgentName)
 		nodeKey := firstNonEmptyStr(c.NodeID, c.NodeName)
 		key = "sop|" + wfKey + "|" + agentKey + "|" + nodeKey
-		label = firstNonEmptyStr(c.WorkflowName, c.WorkflowID, "SOP 运行")
+		label = firstNonEmptyStr(c.WorkflowName, c.WorkflowID, "SOP run")
 		parts := make([]string, 0, 2)
 		if a := firstNonEmptyStr(c.AgentName, c.AgentID); a != "" {
 			parts = append(parts, a)
@@ -686,24 +686,24 @@ func callerSummaryIdentity(c domain.KnowledgeUsageCaller) (key, label, subLabel 
 		subLabel = strings.Join(parts, " · ")
 	case domain.KnowledgeCallerSpace:
 		key = "space|" + firstNonEmptyStr(c.SpaceID, c.SpaceTitle)
-		label = firstNonEmptyStr(c.SpaceTitle, c.SpaceID, "协作空间")
-		subLabel = "协作空间"
+		label = firstNonEmptyStr(c.SpaceTitle, c.SpaceID, "Collaboration space")
+		subLabel = "Collaboration space"
 	case domain.KnowledgeCallerClarify:
 		key = "clarify|" + firstNonEmptyStr(c.IssueID, c.SessionID, c.IssueTitle)
-		label = firstNonEmptyStr(c.IssueTitle, c.SessionTitle, c.IssueID, "需求澄清")
-		subLabel = "需求澄清"
+		label = firstNonEmptyStr(c.IssueTitle, c.SessionTitle, c.IssueID, "Requirement clarification")
+		subLabel = "Requirement clarification"
 	case domain.KnowledgeCallerScheduled:
 		key = "scheduled|" + firstNonEmptyStr(c.SessionID, c.SessionTitle)
-		label = firstNonEmptyStr(c.SessionTitle, "定时任务")
-		subLabel = "定时任务"
+		label = firstNonEmptyStr(c.SessionTitle, "Scheduled task")
+		subLabel = "Scheduled task"
 	case domain.KnowledgeCallerReport:
 		key = "report|" + firstNonEmptyStr(c.IssueID, c.SessionID, c.SessionTitle)
-		label = firstNonEmptyStr(c.SessionTitle, c.IssueTitle, "分析报告")
-		subLabel = "分析报告"
+		label = firstNonEmptyStr(c.SessionTitle, c.IssueTitle, "Analysis report")
+		subLabel = "Analysis report"
 	default:
 		key = "chat|" + firstNonEmptyStr(c.SessionID, c.SessionTitle)
-		label = firstNonEmptyStr(c.SessionTitle, "个人对话")
-		subLabel = "个人对话"
+		label = firstNonEmptyStr(c.SessionTitle, "Personal chat")
+		subLabel = "Personal chat"
 	}
 	return key, label, subLabel
 }

@@ -40,7 +40,7 @@ func TestHTTPSHostScope(t *testing.T) {
 		"github.com:":                     "",
 		"github.com?x=1":                  "",
 		"exa mple.com":                    "",
-		"例子.example":                      "",
+		"\u4f8b\u5b50.example":              "",
 		"":                                "",
 		"https://":                        "",
 		"github.com%2fevil":               "",

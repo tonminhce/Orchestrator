@@ -13,7 +13,7 @@ import (
 )
 
 func TestImportTAPDStoryFromDetailURL(t *testing.T) {
-	gateway := mockTAPDStoriesGateway(t, `{"data":[{"id":"1010000000100000555","name":"国际站取回绑定套餐域名逻辑对齐国内站","status":"status_38","priority":"3","created":"2024-07-10 17:06:47"}]}`)
+	gateway := mockTAPDStoriesGateway(t, `{"data":[{"id":"1010000000100000555","name":"Align Intl package domain retrieval logic with Domestic","status":"status_38","priority":"3","created":"2024-07-10 17:06:47"}]}`)
 	defer gateway.Close()
 
 	svc := NewService()
@@ -26,7 +26,7 @@ func TestImportTAPDStoryFromDetailURL(t *testing.T) {
 	if issue.ID != "tapd-1010000000100000555" || issue.Source != "tapd" || issue.ProjectID != "dp" {
 		t.Fatalf("issue=%+v", issue)
 	}
-	if issue.Title != "国际站取回绑定套餐域名逻辑对齐国内站" {
+	if issue.Title != "Align Intl package domain retrieval logic with Domestic" {
 		t.Fatalf("title=%q", issue.Title)
 	}
 	if issue.Clarification.Status != "" || issue.Clarification.Gated {
@@ -45,18 +45,18 @@ func TestImportTAPDStoryFromDetailURL(t *testing.T) {
 }
 
 func TestImportTAPDStoryFromTitleAndLink(t *testing.T) {
-	gateway := mockTAPDStoriesGateway(t, `{"data":[{"id":"1010000000100001554","name":"TAPD 中的最新标题","status":"open"}]}`)
+	gateway := mockTAPDStoriesGateway(t, `{"data":[{"id":"1010000000100001554","name":"Latest title in TAPD","status":"open"}]}`)
 	defer gateway.Close()
 	svc := NewService()
 	svc.Configure(domain.SyncConfig{TAPDMCPURL: gateway.URL})
 	store := &memIssueStore{projects: map[string]domain.Project{"dp": {ID: "dp"}}}
 	const link = "https://tapd.example.com/tapd_fe/10000000/story/detail/1010000000100001554"
 	const canonical = "https://www.tapd.cn/tapd_fe/10000000/story/detail/1010000000100001554"
-	issue, err := svc.ImportTAPDStory(store, "dp", "【DP】用户复制的标题\n"+link, 0)
+	issue, err := svc.ImportTAPDStory(store, "dp", "[DP] User copied title\n"+link, 0)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if issue.Title != "TAPD 中的最新标题" {
+	if issue.Title != "Latest title in TAPD" {
 		t.Fatalf("title should come from TAPD, got %q", issue.Title)
 	}
 	if issue.ExternalRef == nil || issue.ExternalRef.ExternalURL != canonical {
@@ -74,7 +74,7 @@ func TestImportTAPDStoryRejectsMultipleLinksBeforeCallingTracker(t *testing.T) {
 	svc := NewService()
 	store := &memIssueStore{projects: map[string]domain.Project{"dp": {ID: "dp"}}}
 	_, err := svc.ImportTAPDStory(store, "dp", "https://tapd.example.com/tapd_fe/10000000/story/detail/1001\nhttps://tapd.example.com/tapd_fe/10000000/story/detail/1002", 0)
-	if err == nil || !strings.Contains(err.Error(), "多个不同") {
+	if err == nil || !strings.Contains(err.Error(), "multiple different") {
 		t.Fatalf("expected explicit ambiguity error, got %v", err)
 	}
 	if len(store.Issues()) != 0 {
@@ -107,8 +107,8 @@ func TestFirstTAPDOwnerSelectsFirstHandler(t *testing.T) {
 		in   string
 		want string
 	}{
-		{"示例用户;", "示例用户"},
-		{"示例用户;张三;", "示例用户"},
+		{"Example User;", "Example User"},
+		{"Example User;Zhang San;", "Example User"},
 		{" example-maintainer ", "example-maintainer"},
 		{"; ;alice;bob", "alice"},
 		{"", ""},
@@ -131,7 +131,7 @@ func TestImportTAPDStoryAssignsHandlerNotCreator(t *testing.T) {
 		users: []domain.User{
 			{ID: 7, LoginName: "example-pm"},
 			{ID: 8, LoginName: "example-dev"},
-			{ID: 42, LoginName: "owner", ChineseName: "项目负责人"},
+			{ID: 42, LoginName: "owner", ChineseName: "Project Owner"},
 		},
 	}
 	issue, err := svc.ImportTAPDStory(store, "dp", "https://tapd.example.com/tapd_fe/10000000/story/detail/1010000000138984079", 99)
@@ -144,13 +144,13 @@ func TestImportTAPDStoryAssignsHandlerNotCreator(t *testing.T) {
 }
 
 func TestImportTAPDStoryMatchesHandlerLoginInParentheses(t *testing.T) {
-	gateway := mockTAPDStoriesGateway(t, `{"data":[{"id":"2002","name":"login story","status":"open","creator":"alice","owner":"示例用户(example-maintainer);"}]}`)
+	gateway := mockTAPDStoriesGateway(t, `{"data":[{"id":"2002","name":"login story","status":"open","creator":"alice","owner":"Example User(example-maintainer);"}]}`)
 	defer gateway.Close()
 	svc := NewService()
 	svc.Configure(domain.SyncConfig{TAPDMCPURL: gateway.URL})
 	store := &memIssueStore{
 		projects: map[string]domain.Project{"dp": {ID: "dp", OwnerID: 42}},
-		users:    []domain.User{{ID: 7, LoginName: "example-maintainer", ChineseName: "示例用户"}},
+		users:    []domain.User{{ID: 7, LoginName: "example-maintainer", ChineseName: "Example User"}},
 	}
 	issue, err := svc.ImportTAPDStory(store, "dp", "https://tapd.example.com/tapd_fe/10000000/story/detail/2002", 99)
 	if err != nil {
@@ -162,15 +162,15 @@ func TestImportTAPDStoryMatchesHandlerLoginInParentheses(t *testing.T) {
 }
 
 func TestImportTAPDStoryFallsBackToImporterWhenHandlerMissing(t *testing.T) {
-	gateway := mockTAPDStoriesGateway(t, `{"data":[{"id":"2003","name":"unknown handler","status":"open","creator":"示例用户","owner":"ghost;"}]}`)
+	gateway := mockTAPDStoriesGateway(t, `{"data":[{"id":"2003","name":"unknown handler","status":"open","creator":"Example User","owner":"ghost;"}]}`)
 	defer gateway.Close()
 	svc := NewService()
 	svc.Configure(domain.SyncConfig{TAPDMCPURL: gateway.URL})
 	store := &memIssueStore{
 		projects: map[string]domain.Project{"dp": {ID: "dp", OwnerID: 42}},
 		users: []domain.User{
-			{ID: 7, LoginName: "example-maintainer", ChineseName: "示例用户"},
-			{ID: 42, LoginName: "owner", ChineseName: "项目负责人"},
+			{ID: 7, LoginName: "example-maintainer", ChineseName: "Example User"},
+			{ID: 42, LoginName: "owner", ChineseName: "Project Owner"},
 		},
 	}
 	issue, err := svc.ImportTAPDStory(store, "dp", "https://tapd.example.com/tapd_fe/10000000/story/detail/2003", 99)
@@ -183,15 +183,15 @@ func TestImportTAPDStoryFallsBackToImporterWhenHandlerMissing(t *testing.T) {
 }
 
 func TestSyncTAPDStoryFallsBackToProjectOwnerWhenHandlerMissing(t *testing.T) {
-	gateway := mockTAPDStoriesGateway(t, `{"data":[{"id":"2004","name":"sync unknown","status":"open","creator":"示例用户","owner":""}]}`)
+	gateway := mockTAPDStoriesGateway(t, `{"data":[{"id":"2004","name":"sync unknown","status":"open","creator":"Example User","owner":""}]}`)
 	defer gateway.Close()
 	svc := NewService()
 	svc.Configure(domain.SyncConfig{TAPDMCPURL: gateway.URL})
 	store := &memIssueStore{
 		projects: map[string]domain.Project{"dp": {ID: "dp", OwnerID: 42}},
 		users: []domain.User{
-			{ID: 7, LoginName: "example-maintainer", ChineseName: "示例用户"},
-			{ID: 42, LoginName: "owner", ChineseName: "项目负责人"},
+			{ID: 7, LoginName: "example-maintainer", ChineseName: "Example User"},
+			{ID: 42, LoginName: "owner", ChineseName: "Project Owner"},
 		},
 	}
 	issue, err := svc.ImportTAPDStory(store, "dp", "https://tapd.example.com/tapd_fe/10000000/story/detail/2004", 0)
@@ -204,13 +204,13 @@ func TestSyncTAPDStoryFallsBackToProjectOwnerWhenHandlerMissing(t *testing.T) {
 }
 
 func TestImportTAPDStoryKeepsExistingAssignee(t *testing.T) {
-	gateway := mockTAPDStoriesGateway(t, `{"data":[{"id":"2005","name":"updated","status":"open","creator":"示例用户","owner":"张三;"}]}`)
+	gateway := mockTAPDStoriesGateway(t, `{"data":[{"id":"2005","name":"updated","status":"open","creator":"Example User","owner":"Zhang San;"}]}`)
 	defer gateway.Close()
 	svc := NewService()
 	svc.Configure(domain.SyncConfig{TAPDMCPURL: gateway.URL})
 	store := &memIssueStore{
 		projects: map[string]domain.Project{"dp": {ID: "dp", OwnerID: 42}},
-		users:    []domain.User{{ID: 8, LoginName: "zhangsan", ChineseName: "张三"}},
+		users:    []domain.User{{ID: 8, LoginName: "zhangsan", ChineseName: "Zhang San"}},
 		issues: map[string]domain.Issue{
 			"tapd-2005": {ID: "tapd-2005", ProjectID: "dp", Title: "old", Source: "tapd", AssigneeUserID: 5, ExternalRef: &domain.ExternalRef{Source: "tapd", ExternalID: "2005"}},
 		},
@@ -225,12 +225,12 @@ func TestImportTAPDStoryKeepsExistingAssignee(t *testing.T) {
 }
 
 func TestSyncTAPDStoryDoesNotScoreOrGate(t *testing.T) {
-	gateway := mockTAPDStoriesGateway(t, `{"data":[{"id":"3001","name":"【国内站】mq_flush_dns命令CMQ SDK连接异常","status":"open"}]}`)
+	gateway := mockTAPDStoriesGateway(t, `{"data":[{"id":"3001","name":"[Domestic] mq_flush_dns command CMQ SDK connection error","status":"open"}]}`)
 	defer gateway.Close()
 	svc := NewService()
 	svc.Configure(domain.SyncConfig{TAPDMCPURL: gateway.URL})
 	store := &memIssueStore{projects: map[string]domain.Project{"dp": {ID: "dp", Name: "DemoDNS"}}}
-	issue, err := svc.upsertTAPDStory(store, "dp", "10000000", tapdStory{ID: "3001", Name: "【国内站】mq_flush_dns命令CMQ SDK连接异常", Status: "open"}, 0, false)
+	issue, err := svc.upsertTAPDStory(store, "dp", "10000000", tapdStory{ID: "3001", Name: "[Domestic] mq_flush_dns command CMQ SDK connection error", Status: "open"}, 0, false)
 	if err != nil {
 		t.Fatal(err)
 	}

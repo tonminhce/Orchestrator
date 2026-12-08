@@ -21,7 +21,7 @@ var (
 	ErrRunnerTaskNotClaimable = errors.New("runner task is not claimable")
 	ErrRunnerTaskLeaseLost    = errors.New("runner task lease ownership changed")
 	ErrRunnerNotFound         = errors.New("runner not found")
-	ErrRunnerRenameForbidden  = errors.New("只能重命名自己绑定的执行机器")
+	ErrRunnerRenameForbidden  = errors.New("you can only rename runners bound to yourself")
 )
 
 type runnerTaskPayload struct {
@@ -276,7 +276,7 @@ func (r *RunnersRepo) SetRunnerDisplayName(id string, ownerUserID int64, name st
 // interleave with an admission decision on the same machine.
 func (r *RunnersRepo) SetRunnerRunLimit(id string, limit int) error {
 	if limit < 0 {
-		return fmt.Errorf("最多同时运行条数需为非负整数（0 表示不限制）")
+		return fmt.Errorf("max concurrent runs must be a non-negative integer (0 means unlimited)")
 	}
 	var value any
 	if limit > 0 {
@@ -318,7 +318,7 @@ func platformRunnerRunLimit(tx *gorm.DB) (int, error) {
 
 func (r *RunnersRepo) SetPlatformRunnerRunLimit(limit int, actorUserID int64) error {
 	if limit < 0 {
-		return fmt.Errorf("最多同时运行条数需为非负整数（0 表示不限制）")
+		return fmt.Errorf("max concurrent runs must be a non-negative integer (0 means unlimited)")
 	}
 	return r.DB.Transaction(func(tx *gorm.DB) error {
 		if err := lockAdmissionGate(r.deps, tx, PlatformAdmissionBucketKey); err != nil {
@@ -418,7 +418,7 @@ func (r *RunnersRepo) RunnerSessionByHash(hash string) (domain.Runner, bool) {
 }
 
 // RunnerHeartbeat records liveness and the latest runtime inventory. The
-// server-side disabled flag survives: a CLI disabled from the 执行器 page
+// server-side disabled flag survives: a CLI disabled from the Executors page
 // stays disabled even though the daemon keeps reporting it online.
 func (r *RunnersRepo) RunnerHeartbeat(id string, runtimes []domain.RunnerRuntime, version string, nativeSandboxAvailable bool, now, sessionExpiresAt time.Time) error {
 	current, ok := r.runnerRow(id)
@@ -478,10 +478,10 @@ func (r *RunnersRepo) SetRunnerRuntimeAuthMode(runnerID, provider, authMode stri
 		return fmt.Errorf("invalid runtime auth mode %q", authMode)
 	}
 	if strings.EqualFold(provider, "codebuddy") && authMode != domain.RuntimeAuthPersonal {
-		return fmt.Errorf("CodeBuddy 仅支持个人凭证")
+		return fmt.Errorf("CodeBuddy only supports personal credentials")
 	}
 	if domain.IsAgentCLIKind(provider) && !domain.SupportsRunnerLogin(provider) && authMode != domain.RuntimeAuthPersonal {
-		return fmt.Errorf("%s 仅支持个人凭证", provider)
+		return fmt.Errorf("%s only supports personal credentials", provider)
 	}
 	return r.updateRunnerRuntimes(runnerID, func(runtimes []domain.RunnerRuntime) (bool, error) {
 		found := false
@@ -1047,7 +1047,7 @@ func (r *RunnersRepo) DeregisterRunner(id string, now time.Time) error {
 	})
 }
 
-// ---------- default execution machine (执行机器) ----------
+// ---------- default runner ----------
 
 // DefaultRunner returns the user's default execution machine, if any. An
 // empty result means the cloud mode (control-plane sandbox + platform API

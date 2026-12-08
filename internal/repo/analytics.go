@@ -94,9 +94,9 @@ func (r *AnalyticsRepo) analyticsWithRuns(filter domain.AnalyticsFilter, prefetc
 	var terminalDurations, terminalExecDurations []int64
 	var terminalDuration, terminalExecDuration, terminalWaitDuration int64
 	terminal, firstPassSucceeded := 0, 0
-	// 需求维度：每个需求的执行次数/失败次数/节点求和耗时。
+	// Requirement dimension: run count, failure count, and summed node execution duration per requirement.
 	issueRuns, issueFailures, issueExec := map[string]int{}, map[string]int{}, map[string]int64{}
-	// 成本识别与缓存命中率的累计基数。
+	// Cumulative denominators for cost coverage and cache hit rate.
 	costKnownRuns, cacheReadTotal, cacheDenominator := 0, int64(0), int64(0)
 	var includedRunIDs []string
 	runTraceIndex := map[string]int{}
@@ -106,7 +106,7 @@ func (r *AnalyticsRepo) analyticsWithRuns(filter domain.AnalyticsFilter, prefetc
 	var issueList []domain.Issue
 	var runList []domain.Run
 	if overview {
-		// 概览用轻量需求列 + 当前 LOOP 目录，避免拉全量 payload / 每条 Run 的冻结快照。
+		// Overview uses lightweight requirement columns plus the current LOOP catalog to avoid loading full payloads or per-run frozen snapshots.
 		_ = parallel(
 			func() error { r, _ := r.runs.RunSummariesFor(filter, ""); runList = r; return nil },
 			func() error { issueList = r.issues.IssueAnalyticsViews(); return nil },
@@ -182,7 +182,7 @@ func (r *AnalyticsRepo) analyticsWithRuns(filter domain.AnalyticsFilter, prefetc
 	}
 	platformRuns := runList
 	if err := r.analyticsActivity(filter, issueList, platformRuns, &out); err != nil {
-		out.DataErrors = []string{"会话统计读取失败"}
+		out.DataErrors = []string{"Failed to read conversation analytics"}
 		return out
 	}
 	if filter.Origin == "external" {
@@ -192,7 +192,7 @@ func (r *AnalyticsRepo) analyticsWithRuns(filter domain.AnalyticsFilter, prefetc
 	}
 	externalRuns, externalMetadata, externalErr := r.analyticsInsightRuns(filter)
 	if externalErr != nil {
-		out.DataErrors = []string{"外部用量读取失败"}
+		out.DataErrors = []string{"Failed to read external usage"}
 		return out
 	}
 	runList = append(runList, externalRuns...)
@@ -273,7 +273,7 @@ func (r *AnalyticsRepo) analyticsWithRuns(filter domain.AnalyticsFilter, prefetc
 			out.Summary.ReworkedRuns++
 		}
 		duration, complete := analyticsRunDuration(run, now)
-		// 执行耗时为 LOOP 节点耗时之和，不含审批/排队/恢复等待。
+		// Execution duration is the sum of LOOP node durations, excluding approval, queue, and resume wait time.
 		execDuration := runExecutionDuration(run)
 		execKnown := !isExternal || external.execution.ExecutionDurationMs != nil
 		if isExternal {
@@ -400,7 +400,7 @@ func (r *AnalyticsRepo) analyticsWithRuns(filter domain.AnalyticsFilter, prefetc
 				acc.execDurations = acc.execDurations[:len(acc.execDurations)-1]
 			}
 		}
-		// 趋势与每用户每日用量在概览态同样输出，节点级拆解仍只在完整扫描时计算。
+		// Trends and daily per-user usage are also emitted in overview mode; node-level breakdowns are only computed on full scans.
 		eventAt := run.CreatedAt
 		if complete {
 			eventAt = runEndedAt(run, now)
@@ -505,14 +505,14 @@ func (r *AnalyticsRepo) analyticsWithRuns(filter domain.AnalyticsFilter, prefetc
 		var err error
 		dashboardRuns, err = r.analyticsDashboardSignalRuns(platformRuns, filter, issuesByID)
 		if err != nil {
-			out.DataErrors = append(out.DataErrors, "子流程统计读取失败")
+			out.DataErrors = append(out.DataErrors, "Failed to read subflow analytics")
 			return out
 		}
 		signalRunIDs = analyticsDashboardSignalIDs(dashboardRuns, filter, issuesByID, signalRunIDs)
 	}
 	signals, signalErr := r.analyticsRunSignals(signalRunIDs)
 	if signalErr != nil {
-		out.DataErrors = append(out.DataErrors, "人工介入统计读取失败")
+		out.DataErrors = append(out.DataErrors, "Failed to read human intervention analytics")
 		return out
 	}
 	for runID, signal := range signals {
@@ -588,7 +588,7 @@ func (r *AnalyticsRepo) analyticsWithRuns(filter domain.AnalyticsFilter, prefetc
 		}
 	}
 	if attempts := out.Summary.SucceededRuns + out.Summary.FailedRuns; attempts > 0 {
-		// 成功率排除取消的执行，取消率单独成列，避免"取消"污染成功率分母。
+		// Success rate excludes cancelled runs; cancel rate has its own column so cancellations do not skew the denominator.
 		out.Summary.SuccessRate = float64(out.Summary.SucceededRuns) * 100 / float64(attempts)
 	}
 	if cacheDenominator > 0 {
@@ -616,8 +616,8 @@ func (r *AnalyticsRepo) analyticsWithRuns(filter domain.AnalyticsFilter, prefetc
 		out.Summary.IssueP50ExecutionDurationMs = percentile(execValues, 50)
 		out.Summary.IssueP95ExecutionDurationMs = percentile(execValues, 95)
 	}
-	// 轻量维度（LOOP、模型、失败原因、用户每日用量）在概览态同样输出，
-	// Agent/CLI 与交付明细仍只在完整扫描时计算。
+	// Lightweight breakdowns (LOOP, models, failure reasons, daily user usage) are also emitted in overview mode;
+	// Agent/CLI and delivery details are only computed on full scans.
 	out.Workflows = finalizeBreakdowns(workflows)
 	out.Categories = finalizeBreakdowns(categories)
 	out.WorkflowVersions = finalizeWorkflowVersions(versions)
@@ -639,19 +639,19 @@ func (r *AnalyticsRepo) analyticsWithRuns(filter domain.AnalyticsFilter, prefetc
 	var err error
 	out.Failures, err = r.analyticsNodeFailures(failureRunIDs, currentFailures)
 	if err != nil {
-		out.DataErrors = append(out.DataErrors, "节点失败历史读取失败")
+		out.DataErrors = append(out.DataErrors, "Failed to read node failure history")
 		return out
 	}
 	merged, missingMergeTime, mergeErr := r.mrMergeAnalytics(filter, issuesByID)
 	if mergeErr != nil {
-		out.DataErrors = append(out.DataErrors, "交付统计读取失败")
+		out.DataErrors = append(out.DataErrors, "Failed to read delivery analytics")
 		return out
 	}
 	out.MRMerges, out.Summary.MergedMRsMissingTime = merged, missingMergeTime
 	out.Summary.MergedMRs = len(out.MRMerges)
 	if out.Dashboard != nil {
 		if err := r.analyticsDashboard(filter, dashboardRuns, issuesByID, workflowDefs, signals, &out); err != nil {
-			out.DataErrors = append(out.DataErrors, "统计趋势读取失败")
+			out.DataErrors = append(out.DataErrors, "Failed to read trend analytics")
 			return out
 		}
 	}
@@ -762,7 +762,7 @@ type analyticsCurrentFailure struct {
 func (r *AnalyticsRepo) analyticsNodeFailures(runIDs []string, current map[analyticsRunNode]analyticsCurrentFailure) ([]domain.AnalyticsFailure, error) {
 	type failureKey struct{ nodeID, code string }
 	counts := map[failureKey]int{}
-	const retryPrefix = "执行失败，准备重试："
+	const retryPrefix = "Execution failed, retrying: "
 	for start := 0; start < len(runIDs); start += 500 {
 		batch := runIDs[start:min(start+500, len(runIDs))]
 		var events []runEventRow
@@ -952,7 +952,7 @@ func analyticsTrendBucket(at time.Time, grain string) string {
 	}
 }
 
-// analyticsTrendEntry 取用 bucket 对应的趋势点，缺失时新建并存回。
+// analyticsTrendEntry returns the trend point for bucket, creating and storing one if missing.
 func analyticsTrendEntry(trends map[string]*domain.AnalyticsTrendPoint, bucket string) *domain.AnalyticsTrendPoint {
 	point := trends[bucket]
 	if point == nil {
@@ -962,7 +962,7 @@ func analyticsTrendEntry(trends map[string]*domain.AnalyticsTrendPoint, bucket s
 	return point
 }
 
-// addAnalyticsTrendIssue 把需求 ID 记入 bucket 的需求集合；issueID 为空时不登记。
+// addAnalyticsTrendIssue records issueID in the bucket's issue set when issueID is non-empty.
 func addAnalyticsTrendIssue(trendIssues map[string]map[string]struct{}, bucket, issueID string) {
 	if issueID == "" {
 		return
@@ -973,7 +973,7 @@ func addAnalyticsTrendIssue(trendIssues map[string]map[string]struct{}, bucket, 
 	trendIssues[bucket][issueID] = struct{}{}
 }
 
-// analyticsRunInWindow 保持与既有行为一致：按 Run 创建时间过滤。
+// analyticsRunInWindow preserves existing behavior: filter by run creation time.
 func analyticsRunInWindow(run domain.Run, filter domain.AnalyticsFilter) bool {
 	if !filter.From.IsZero() && run.CreatedAt.Before(filter.From) {
 		return false
@@ -995,7 +995,7 @@ func analyticsRunMatchesUser(run domain.Run, userID string, issue domain.Issue) 
 	return issue.AssigneeUserID != 0 && strconv.FormatInt(issue.AssigneeUserID, 10) == want
 }
 
-// analyticsRunUserID 返回执行责任人；未写入时回退到需求责任人。
+// analyticsRunUserID returns the run's responsible user ID, falling back to the requirement assignee.
 func analyticsRunUserID(run domain.Run, issue domain.Issue) string {
 	if run.ExecutionContext.ResponsibleUserID != 0 {
 		return strconv.FormatInt(run.ExecutionContext.ResponsibleUserID, 10)
@@ -1022,8 +1022,8 @@ func analyticsIsRequirementIssue(issue domain.Issue) bool {
 	return issue.ID != "" && domain.IsRequirementWorkItem(issue)
 }
 
-// usageCostKnown 区分"成本为 0"与"成本未识别"：显式上报/估算视为已识别，
-// 旧数据（无 costStatus）按是否有成本金额判定。
+// usageCostKnown distinguishes "zero cost" from "unknown cost": explicit reported/estimated status counts as known,
+// while legacy rows (without costStatus) are judged by whether a positive cost amount is present.
 func usageCostKnown(usage domain.TokenUsage) bool {
 	switch strings.ToLower(strings.TrimSpace(usage.CostStatus)) {
 	case "reported", "estimated":
@@ -1034,7 +1034,7 @@ func usageCostKnown(usage domain.TokenUsage) bool {
 	return usage.CostUSD > 0
 }
 
-// analyticsWorkflowCategory 取 LOOP 的受控统计标签，优先使用 Run 冻结的快照。
+// analyticsWorkflowCategory returns the controlled metric category of a LOOP, preferring the run's frozen snapshot.
 func analyticsWorkflowCategory(snapshot domain.WorkflowDefinition, fallback domain.WorkflowDefinition) string {
 	if category := strings.TrimSpace(snapshot.MetricCategory); category != "" {
 		return category
@@ -1070,7 +1070,7 @@ func issueExecValues(values map[string]int64) []int64 {
 	return out
 }
 
-// countInProgressIssues 统计仍未闭环的需求数（WIP 快照）。
+// countInProgressIssues counts requirements that are not yet closed (WIP snapshot).
 func countInProgressIssues(issues []domain.Issue, filter domain.AnalyticsFilter) int {
 	total := 0
 	for _, issue := range issues {
@@ -1108,7 +1108,7 @@ func issueInProgress(issue domain.Issue) bool {
 	return true
 }
 
-// applyWeeklyThroughput 计算近 7 天的人均吞吐：唯一交付需求数 ÷ 有交付的成员数。
+// applyWeeklyThroughput computes 7-day per-contributor throughput: unique delivered requirements / active contributors.
 func applyWeeklyThroughput(summary *domain.AnalyticsSummary, deliveries []domain.AnalyticsDelivery, now time.Time) {
 	since := now.AddDate(0, 0, -7)
 	issues := map[string]struct{}{}
@@ -1151,8 +1151,8 @@ func accumulateBreakdown(values map[string]*analyticsAccumulator, key, name stri
 	}
 }
 
-// accumulateBreakdownUsage 把单次执行的用量累加到维度累加器：Token/成本总量、
-// 成本未识别计数与 Token 四分项。dimension 维度（LOOP、节点、模型等）共用。
+// accumulateBreakdownUsage adds a single run's usage to the breakdown accumulator: total tokens/cost,
+// unknown-cost run count, and the four token subtotals. Shared across dimensions (LOOP, node, model, etc.).
 func accumulateBreakdownUsage(value *analyticsAccumulator, usage domain.TokenUsage) {
 	if !usageCostKnown(usage) {
 		value.item.CostUnknownRuns++
@@ -1165,7 +1165,7 @@ func accumulateBreakdownUsage(value *analyticsAccumulator, usage domain.TokenUsa
 	value.cacheWriteTokens += usage.CacheWriteTokens
 }
 
-// countBreakdownStatus 按执行状态累加维度终态计数，active 由调用方按各自的状态词表判定。
+// countBreakdownStatus increments terminal status counts; active is determined by the caller's status set.
 func countBreakdownStatus(item *domain.AnalyticsBreakdown, status string, active bool) {
 	switch status {
 	case "succeeded":
@@ -1180,7 +1180,7 @@ func countBreakdownStatus(item *domain.AnalyticsBreakdown, status string, active
 	}
 }
 
-// accumulateBreakdownDuration 记录一次有效耗时样本，供均值与 P95 使用。
+// accumulateBreakdownDuration records one valid duration sample for mean and P95 calculations.
 func accumulateBreakdownDuration(value *analyticsAccumulator, duration, execDuration int64) {
 	value.duration += duration
 	value.durations = append(value.durations, duration)
@@ -1219,12 +1219,12 @@ func accumulateNode(values map[string]*analyticsAccumulator, key, name string, n
 		value.item.FailedNodes++
 	}
 	if complete {
-		// 节点耗时本身就是"执行耗时"，与双口径中的执行耗时同源。
+		// Node duration is itself "execution duration", matching the same source as dual-metric execution duration.
 		accumulateBreakdownDuration(value, duration, duration)
 	}
 }
 
-// accumulateVersion 按 LOOP 版本聚合，用于版本对比（样本不足时前端标注）。
+// accumulateVersion aggregates by LOOP version for version comparison (the UI marks small samples).
 func accumulateVersion(values map[string]*analyticsVersionAccumulator, workflowID, workflowName string, fallbackVersion int, run domain.Run, duration int64, complete bool, execDuration int64) {
 	snapshot := run.WorkflowSnapshot
 	// Trial runs before the first release may have the same number as the release.
@@ -1269,7 +1269,7 @@ func accumulateVersion(values map[string]*analyticsVersionAccumulator, workflowI
 	}
 }
 
-// analyticsUserEntry 返回"责任人 × 自然日"的累加器，不存在时新建；空责任人归为 unassigned。
+// analyticsUserEntry returns the "assignee x calendar day" accumulator, creating one if missing; empty assignee maps to unassigned.
 func analyticsUserEntry(values map[string]*analyticsUserAccumulator, userID, day string) *analyticsUserAccumulator {
 	if userID == "" {
 		userID = "unassigned"
@@ -1283,7 +1283,7 @@ func analyticsUserEntry(values map[string]*analyticsUserAccumulator, userID, day
 	return value
 }
 
-// accumulateUserUsage 按"责任人 × 自然日"聚合用量。
+// accumulateUserUsage aggregates usage by "assignee x calendar day".
 func accumulateUserUsage(values map[string]*analyticsUserAccumulator, userID, day string, run domain.Run, duration int64, complete bool, execDuration int64) {
 	value := analyticsUserEntry(values, userID, day)
 	value.item.Runs++
@@ -1399,7 +1399,7 @@ func finalizeUserUsage(values map[string]*analyticsUserAccumulator) []domain.Ana
 	return out
 }
 
-// analyticsProjectEntry 返回项目的累加器，不存在时新建；空项目归为 unassigned。
+// analyticsProjectEntry returns the project accumulator, creating one if missing; empty project maps to unassigned.
 func analyticsProjectEntry(values map[string]*analyticsProjectAccumulator, projectID string) *analyticsProjectAccumulator {
 	if projectID == "" {
 		projectID = "unassigned"
@@ -1446,7 +1446,7 @@ func finalizeProjectUsage(values map[string]*analyticsProjectAccumulator) []doma
 	return out
 }
 
-// applyBreakdownShares 回填各维度占全局 Token/成本的比例，用于占比结构展示。
+// applyBreakdownShares populates each breakdown's share of global tokens and cost for distribution views.
 func applyBreakdownShares(list []domain.AnalyticsBreakdown, totalTokens int64, totalCostUSD float64) {
 	for i := range list {
 		if totalTokens > 0 {
@@ -1458,7 +1458,7 @@ func applyBreakdownShares(list []domain.AnalyticsBreakdown, totalTokens int64, t
 	}
 }
 
-// analyticsIssueSource 归一需求来源，未标注的本地需求归为 local。
+// analyticsIssueSource normalizes the requirement source, mapping unlabeled local requirements to local.
 func analyticsIssueSource(issue domain.Issue) string {
 	source := strings.ToLower(strings.TrimSpace(issue.Source))
 	if source == "" {
@@ -1467,7 +1467,7 @@ func analyticsIssueSource(issue domain.Issue) string {
 	return source
 }
 
-// analyticsSourceEntry 返回需求来源的累加器，不存在时新建；空来源归为 local。
+// analyticsSourceEntry returns the requirement source accumulator, creating one if missing; empty source maps to local.
 func analyticsSourceEntry(values map[string]*analyticsAccumulator, source string) *analyticsAccumulator {
 	if source == "" {
 		source = "local"
@@ -1480,7 +1480,7 @@ func analyticsSourceEntry(values map[string]*analyticsAccumulator, source string
 	return value
 }
 
-// accumulateIssueSource 按需求来源聚合执行量、Token、成本与执行耗时。
+// accumulateIssueSource aggregates runs, tokens, cost, and execution duration by requirement source.
 func accumulateIssueSource(values map[string]*analyticsAccumulator, source string, run domain.Run, execDuration int64) {
 	value := analyticsSourceEntry(values, source)
 	value.item.Runs++

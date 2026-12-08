@@ -46,13 +46,13 @@ func ValidateWorkflowRejectTargets(workflow WorkflowDefinition) error {
 			continue
 		}
 		if _, ok := names[target]; !ok {
-			return fmt.Errorf("节点「%s」的失败打回目标 %s 不存在", label(node.ID), target)
+			return fmt.Errorf("node %q reject target %s does not exist", label(node.ID), target)
 		}
 		if target == node.ID {
-			return fmt.Errorf("节点「%s」不能打回到自己", label(node.ID))
+			return fmt.Errorf("node %q cannot reject back to itself", label(node.ID))
 		}
 		if !reaches(target, node.ID) {
-			return fmt.Errorf("节点「%s」只能打回到上游节点，「%s」不在它的上游", label(node.ID), label(target))
+			return fmt.Errorf("node %q can only reject to an upstream node; %q is not upstream", label(node.ID), label(target))
 		}
 	}
 	return nil

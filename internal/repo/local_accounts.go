@@ -48,7 +48,7 @@ func (r *UsersRepo) LocalAccountCount() (int64, error) {
 	return n, err
 }
 
-// PlatformAccount is one user as listed under 平台管理 → 成员账号.
+// PlatformAccount is one user as listed under Platform Admin -> Member Accounts.
 type PlatformAccount struct {
 	UserID      int64  `json:"userId"`
 	LoginName   string `json:"loginName"`
@@ -64,9 +64,9 @@ type PlatformAccount struct {
 	DisabledBy string     `json:"disabledBy,omitempty"`
 }
 
-// SetUserDisabled 停用 (disabled=true) or 启用 an account. Only the status
+// SetUserDisabled disables (disabled=true) or enables an account. Only the status
 // columns change: the user's projects, credentials, password and history are
-// kept, so 启用 restores access as it was. Re-disabling keeps the first time.
+// kept, so enabling restores access as it was. Re-disabling keeps the first time.
 func (r *UsersRepo) SetUserDisabled(id int64, disabled bool, by string) (domain.User, error) {
 	user, ok := r.User(id)
 	if !ok {

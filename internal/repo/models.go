@@ -864,8 +864,8 @@ type knowledgeUsageEventRow struct {
 
 func (knowledgeUsageEventRow) TableName() string { return "knowledge_usage_events" }
 
-// TODO(knowledge-legacy-compat): 保留历史表 knowledge_settings / knowledge_submissions
-// 的 ORM 映射，供旧版平台知识库与沉淀审核队列兼容路由使用；下线旧路由后一并移除。
+// TODO(knowledge-legacy-compat): keep ORM mappings for legacy tables knowledge_settings / knowledge_submissions
+// for legacy platform knowledge base and submission review queue compatibility routes; remove together when legacy routes are retired.
 type knowledgeSettingsRow struct {
 	ID      string     `gorm:"column:id;primaryKey;size:64"`
 	Payload []byte     `gorm:"column:payload;type:json"`

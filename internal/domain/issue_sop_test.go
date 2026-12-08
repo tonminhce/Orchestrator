@@ -74,8 +74,8 @@ func TestPlaybooksWrapsLegacyBindingsAndPicksNamed(t *testing.T) {
 		t.Fatalf("legacy wrap=%#v", books)
 	}
 	project := Project{ID: "p", SOPPlaybooks: []SOPPlaybook{
-		{ID: "full", Name: "完整需求", Default: true, Bindings: []IssueSOPBinding{{WorkflowID: "wf-product"}, {WorkflowID: "wf-frontend"}, {WorkflowID: "wf-backend"}}},
-		{ID: "be", Name: "仅后端", Bindings: []IssueSOPBinding{{WorkflowID: "wf-backend"}}},
+		{ID: "full", Name: "Full requirement", Default: true, Bindings: []IssueSOPBinding{{WorkflowID: "wf-product"}, {WorkflowID: "wf-frontend"}, {WorkflowID: "wf-backend"}}},
+		{ID: "be", Name: "Backend only", Bindings: []IssueSOPBinding{{WorkflowID: "wf-backend"}}},
 	}}
 	issue := Issue{ID: "iss", ProjectID: "p", Kind: "requirement", WorkflowID: "wf-backend", PlaybookID: "be"}
 	got := ResolveSOPBindings(issue, project)

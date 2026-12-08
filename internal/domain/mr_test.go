@@ -20,7 +20,7 @@ func TestParseGongfengMR(t *testing.T) {
 }
 
 func TestParseGongfengMRAcceptsHTTPAndCanonicalizes(t *testing.T) {
-	raw := "创建结果：http://git.example.com/example/dns/dns-service/merge_requests/557"
+	raw := "Created: http://git.example.com/example/dns/dns-service/merge_requests/557"
 	project, iid, url, ok := ParseGongfengMR(raw)
 	want := "https://git.example.com/example/dns/dns-service/-/merge_requests/557"
 	if !ok || project != "example/dns/dns-service" || iid != 557 || url != want {

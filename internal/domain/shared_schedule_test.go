@@ -6,12 +6,12 @@ import (
 )
 
 func TestSharedScheduleParameters(t *testing.T) {
-	v := SharedScheduleVersion{Name: "巡检", Prompt: "{{params.days}} 天：{{ params.team }}；{{params.days}}", Parameters: []ScheduleParameter{
-		{Name: "days", Label: "天数", Type: "integer", Required: true, Default: "3"},
-		{Name: "team", Label: "业务", Type: "string", Required: true},
+	v := SharedScheduleVersion{Name: "Inspection", Prompt: "{{params.days}} days: {{ params.team }}; {{params.days}}", Parameters: []ScheduleParameter{
+		{Name: "days", Label: "Days", Type: "integer", Required: true, Default: "3"},
+		{Name: "team", Label: "Team", Type: "string", Required: true},
 	}}
 	prompt, values, err := v.Render(map[string]string{"team": " {{params.days}} "})
-	if err != nil || prompt != "3 天：{{params.days}}；3" || values["days"] != "3" {
+	if err != nil || prompt != "3 days: {{params.days}}; 3" || values["days"] != "3" {
 		t.Fatalf("render: %q %+v %v", prompt, values, err)
 	}
 	for _, input := range []map[string]string{
@@ -54,9 +54,9 @@ func TestSharedScheduleParameters(t *testing.T) {
 		}
 	}
 	long := v
-	long.Prompt = strings.Repeat("{{params.team}}", 10) + strings.Repeat("说明", 2000)
+	long.Prompt = strings.Repeat("{{params.team}}", 10) + strings.Repeat("notes", 2000)
 	got, _, err := long.Render(map[string]string{"team": strings.Repeat("x", 500)})
-	want := strings.Repeat(strings.Repeat("x", 500), 10) + strings.Repeat("说明", 2000)
+	want := strings.Repeat(strings.Repeat("x", 500), 10) + strings.Repeat("notes", 2000)
 	if err != nil || got != want {
 		t.Fatalf("long prompt rejected: %v len=%d", err, len(got))
 	}
@@ -64,13 +64,13 @@ func TestSharedScheduleParameters(t *testing.T) {
 
 // Prompts no longer have a length cap, but the name and blank checks remain.
 func TestSharedScheduleVersionValidatePromptLength(t *testing.T) {
-	long := SharedScheduleVersion{Name: "巡检", Prompt: strings.Repeat("提示", 5000)}
+	long := SharedScheduleVersion{Name: "Inspection", Prompt: strings.Repeat("prompt", 5000)}
 	if err := long.Validate(); err != nil {
 		t.Fatalf("long prompt rejected: %v", err)
 	}
 	for name, v := range map[string]SharedScheduleVersion{
-		"blank prompt": {Name: "巡检", Prompt: " \n\t "},
-		"empty prompt": {Name: "巡检"},
+		"blank prompt": {Name: "Inspection", Prompt: " \n\t "},
+		"empty prompt": {Name: "Inspection"},
 		"blank name":   {Name: "  ", Prompt: "p"},
 		"long name":    {Name: strings.Repeat("n", 256), Prompt: strings.Repeat("p", 5000)},
 	} {

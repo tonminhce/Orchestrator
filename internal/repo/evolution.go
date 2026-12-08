@@ -24,9 +24,9 @@ type EvolutionRepo struct {
 }
 
 var (
-	ErrEvoStale    = errors.New("进化状态或资产基线已变化，请刷新后重试")
-	ErrEvoBusy     = errors.New("该资产已有当前改进，请等待其结束")
-	ErrEvoParallel = errors.New("该资产存在历史并行改进冲突，需要管理员处理")
+	ErrEvoStale    = errors.New("evolution state or asset baseline changed; please refresh and retry")
+	ErrEvoBusy     = errors.New("this asset already has an active improvement; please wait for it to finish")
+	ErrEvoParallel = errors.New("this asset has conflicting parallel historical improvements that require an administrator")
 )
 
 type evoAssetGateRow struct {
@@ -879,10 +879,10 @@ func (r *EvolutionRepo) ReleaseEvoProposal(expected domain.EvoProposal, userID i
 		}
 		p.Status, p.ReleasedVersion, p.DecidedBy, p.DecidedAt, p.DecisionNote = domain.EvoProposalReleased, version.Version, userID, now, note
 		if force && !p.Summary.Passed {
-			p.DecisionNote = strings.TrimSpace("平台管理员强制发布。" + note)
+			p.DecisionNote = strings.TrimSpace("Force-released by platform admin. " + note)
 		}
 		p.Watch = &domain.EvoWatch{Version: version.Version, Hash: version.Hash, PrevVersion: previous.Version, PrevHash: previous.Hash,
-			MinRuns: minRuns, Status: domain.EvoWatchWatching, StartedAt: now, Verdict: "发布后观察中"}
+			MinRuns: minRuns, Status: domain.EvoWatchWatching, StartedAt: now, Verdict: "Watching after release"}
 		if err := tr.writeProposal(p); err != nil {
 			return err
 		}
@@ -935,7 +935,7 @@ func (r *EvolutionRepo) RollbackEvoAsset(kind, id, expectedHash string, targetVe
 			if p.ReleasedVersion <= target.Version && !p.Watch.Active() {
 				continue
 			}
-			p.Status, p.DecisionNote = domain.EvoProposalRolledBack, strings.TrimSpace(p.DecisionNote+"\n已回滚："+note)
+			p.Status, p.DecisionNote = domain.EvoProposalRolledBack, strings.TrimSpace(p.DecisionNote+"\nRolled back: "+note)
 			if p.Watch.Active() {
 				p.Watch.Status, p.Watch.EndedAt = domain.EvoWatchRolledBack, time.Now().UTC()
 			}

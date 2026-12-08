@@ -16,9 +16,9 @@ func TestInferredAssistantSessionSource(t *testing.T) {
 	}{
 		{"keeps explicit source", domain.AssistantSession{Source: domain.AssistantSourceSOP}, domain.AssistantSourceSOP},
 		{"shared run is sop", domain.AssistantSession{Shared: true, RunID: "run-1"}, domain.AssistantSourceSOP},
-		{"title prefix is scheduled", domain.AssistantSession{Title: "定时 · 巡检"}, domain.AssistantSourceScheduled},
-		{"renamed scheduled is chat", domain.AssistantSession{Title: "定时 · 巡检", TitleEdited: true}, domain.AssistantSourceChat},
-		{"ordinary conversation", domain.AssistantSession{Title: "普通对话"}, domain.AssistantSourceChat},
+		{"title prefix is scheduled", domain.AssistantSession{Title: "Scheduled · Inspection"}, domain.AssistantSourceScheduled},
+		{"renamed scheduled is chat", domain.AssistantSession{Title: "Scheduled · Inspection", TitleEdited: true}, domain.AssistantSourceChat},
+		{"ordinary conversation", domain.AssistantSession{Title: "Ordinary conversation"}, domain.AssistantSourceChat},
 	}
 	for _, c := range cases {
 		if got := inferredAssistantSessionSource(c.item); got != c.want {

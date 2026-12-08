@@ -239,7 +239,7 @@ func TestTAPDParsingAndMessages(t *testing.T) {
 	if err != nil || len(records) != 2 || records[1].Name != "two" {
 		t.Fatalf("records = %#v, %v", records, err)
 	}
-	for _, empty := range []string{"", "未找到匹配的需求记录", `{"data":[]}`} {
+	for _, empty := range []string{"", "\u672a\u627e\u5230\u5339\u914d\u7684\u9700\u6c42\u8bb0\u5f55", `{"data":[]}`} {
 		got, err := parseTAPDRecords(empty, "stories")
 		if err != nil || len(got) != 0 {
 			t.Fatalf("empty %q = %#v, %v", empty, got, err)
@@ -248,7 +248,7 @@ func TestTAPDParsingAndMessages(t *testing.T) {
 	if _, err := parseTAPDRecords("<html>\nmore", "stories"); err == nil || !strings.Contains(err.Error(), "TAPD") {
 		t.Fatalf("invalid error = %v", err)
 	}
-	if !isTAPDEmptyError(errors.New("未查询到符合条件的记录")) || isTAPDEmptyError(nil) {
+	if !isTAPDEmptyError(errors.New("\u672a\u67e5\u8be2\u5230\u7b26\u5408\u6761\u4ef6\u7684\u8bb0\u5f55")) || isTAPDEmptyError(nil) {
 		t.Fatal("empty error classification")
 	}
 	for _, tc := range []struct {
@@ -261,8 +261,8 @@ func TestTAPDParsingAndMessages(t *testing.T) {
 			t.Fatal("empty pull message")
 		}
 	}
-	long := strings.Repeat("界", 130)
-	if got := compactTAPDMessage(long); !strings.HasSuffix(got, "…") {
+	long := strings.Repeat("\u754c", 130)
+	if got := compactTAPDMessage(long); !strings.HasSuffix(got, "...") {
 		t.Fatalf("compact = %q", got)
 	}
 	if story := extractTAPDStory(`{"data":{"Story":{"id":"42","name":"nested"}}}`); story.ID != "42" {
@@ -331,7 +331,7 @@ func TestTrackerMappingsAndIDs(t *testing.T) {
 	if tapdTaskStatusToStatus("open") != "todo" || tapdTaskStatusToStatus("progressing") != "in_progress" {
 		t.Fatal("task statuses")
 	}
-	if tapdTaskPriority("high") != "high" || tapdTaskPriority("low") != "low" || tapdPriority("紧急") != "urgent" {
+	if tapdTaskPriority("high") != "high" || tapdTaskPriority("low") != "low" || tapdPriority("\u7d27\u6025") != "urgent" {
 		t.Fatal("priorities")
 	}
 	if tapdExternalID(domain.Issue{ID: "tapd-workspace-123"}) != "123" {
@@ -458,7 +458,7 @@ func TestCatalogBindingHelpers(t *testing.T) {
 			t.Fatalf("market %s", market)
 		}
 	}
-	if trackerDisplayName("tapd") != "TAPD" || trackerDisplayName("x") != "工蜂" {
+	if trackerDisplayName("tapd") != "TAPD" || trackerDisplayName("x") != "Gongfeng" {
 		t.Fatal("display names")
 	}
 	if sameMCPHost("bad", "https://x") || !sameMCPHost("https://EXAMPLE/a", "https://example/b") {

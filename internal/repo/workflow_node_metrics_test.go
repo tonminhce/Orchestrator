@@ -9,7 +9,7 @@ import (
 
 func TestAccumulateNodeMetricsAppendsNamedNodes(t *testing.T) {
 	start := time.Date(2026, 11, 13, 8, 0, 0, 0, time.UTC)
-	def := domain.WorkflowDefinition{Nodes: []domain.WorkflowNode{{ID: "plan", Name: "规划"}}}
+	def := domain.WorkflowDefinition{Nodes: []domain.WorkflowNode{{ID: "plan", Name: "Plan"}}}
 	run := domain.Run{Nodes: map[string]*domain.NodeRun{
 		"plan":  {Status: "succeeded", Attempt: 2, ReworkCount: 1, StartedAt: start, FinishedAt: start.Add(3 * time.Second)},
 		"ghost": {Status: "waiting_approval"},
@@ -27,7 +27,7 @@ func TestAccumulateNodeMetricsAppendsNamedNodes(t *testing.T) {
 		byID[nm.NodeID] = nm
 	}
 	plan := byID["plan"]
-	if plan.Name != "规划" || plan.Executions != 2 || plan.Succeeded != 1 || plan.Reworks != 1 {
+	if plan.Name != "Plan" || plan.Executions != 2 || plan.Succeeded != 1 || plan.Reworks != 1 {
 		t.Fatalf("plan metric = %#v", plan)
 	}
 	if ghost := byID["ghost"]; ghost.Name != "ghost" || ghost.Waiting != 1 || ghost.Executions != 0 {

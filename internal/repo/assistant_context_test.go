@@ -15,7 +15,7 @@ func TestAssistantParticipantsLegacyProjectionAndBranches(t *testing.T) {
 	defer st.Close()
 	owner := int64(100)
 	peer := int64(101)
-	messages := []domain.AssistantMessage{{Role: "user", Content: "甲", AuthorID: owner, AuthorName: "alice"}, {Role: "assistant", AuthorID: 900, Content: "AI"}, {Role: "user", Content: "乙", AuthorID: peer, AuthorName: "bob"}, {Role: "user", Content: "再次发言", AuthorID: owner}, {Role: "user", AuthorID: 102, Trigger: "group_followup", Content: "系统续接"}, {Role: "user", AuthorID: 103, Content: "已确认并执行 issues_save。请核对这条草稿的保存回执，继续完成原始请求；自动确认"}, {Role: "user", Content: "未知历史"}}
+	messages := []domain.AssistantMessage{{Role: "user", Content: "first", AuthorID: owner, AuthorName: "alice"}, {Role: "assistant", AuthorID: 900, Content: "AI"}, {Role: "user", Content: "second", AuthorID: peer, AuthorName: "bob"}, {Role: "user", Content: "follow up", AuthorID: owner}, {Role: "user", AuthorID: 102, Trigger: "group_followup", Content: "system continuation"}, {Role: "user", AuthorID: 103, Content: "Confirmed and executed issues_save. Please verify the save receipt for this draft and continue the original request; auto-confirmed"}, {Role: "user", Content: "unknown history"}}
 	s := domain.AssistantSession{ID: RunAssistantSessionID("participants"), Shared: true, RunID: "participants", ProjectID: "p", Messages: messages}
 	if err := st.PutAssistantSession(owner, s); err != nil {
 		t.Fatal(err)

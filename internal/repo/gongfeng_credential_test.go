@@ -27,7 +27,7 @@ func TestGongfengOAuthSurvivesLoginAndRefreshes(t *testing.T) {
 	if _, err := st.SaveGongfengOAuth(user.ID, "access-old", "refresh-old", expires); err != nil {
 		t.Fatal(err)
 	}
-	if err := st.PutUser(domain.User{ID: user.ID, LoginName: "example-owner", ChineseName: "刷新"}); err != nil {
+	if err := st.PutUser(domain.User{ID: user.ID, LoginName: "example-owner", ChineseName: "Refreshed"}); err != nil {
 		t.Fatal(err)
 	}
 	stored, ok := st.User(user.ID)

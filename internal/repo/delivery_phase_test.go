@@ -14,9 +14,9 @@ func TestRequirementPhaseDurations(t *testing.T) {
 		WorkflowSnapshot: domain.WorkflowDefinition{
 			ID: "requirement-delivery",
 			Nodes: []domain.WorkflowNode{
-				{ID: "shape", Name: "需求澄清"},
-				{ID: "code", Name: "后端研发"},
-				{ID: "verify", Name: "测试验证"},
+				{ID: "shape", Name: "Clarify requirements"},
+				{ID: "code", Name: "Backend implementation"},
+				{ID: "verify", Name: "Run tests"},
 			},
 		},
 		Nodes: map[string]*domain.NodeRun{
@@ -42,9 +42,9 @@ func TestRequirementPhaseMeasurementsPreferFrozenStage(t *testing.T) {
 	run := domain.Run{
 		ID: "run-1",
 		WorkflowSnapshot: domain.WorkflowDefinition{ID: "delivery", Nodes: []domain.WorkflowNode{
-			{ID: "test-named-code", Name: "测试脚本", MetricStage: "development"},
-			{ID: "verify", Name: "测试验证", MetricStage: "none"},
-			{ID: "opaque", Name: "自定义步骤"},
+			{ID: "test-named-code", Name: "Test script", MetricStage: "development"},
+			{ID: "verify", Name: "Run tests", MetricStage: "none"},
+			{ID: "opaque", Name: "Custom step"},
 		}},
 		Nodes: map[string]*domain.NodeRun{
 			"test-named-code": {StartedAt: start, FinishedAt: start.Add(5 * time.Minute)},
@@ -68,7 +68,7 @@ func TestRequirementPhaseMeasurementsMarksLegacyInference(t *testing.T) {
 	start := time.Date(2026, 9, 21, 8, 0, 0, 0, time.UTC)
 	run := domain.Run{
 		ID:               "run-old",
-		WorkflowSnapshot: domain.WorkflowDefinition{ID: "old", Nodes: []domain.WorkflowNode{{ID: "test", Name: "测试"}}},
+		WorkflowSnapshot: domain.WorkflowDefinition{ID: "old", Nodes: []domain.WorkflowNode{{ID: "test", Name: "Verify tests"}}},
 		Nodes:            map[string]*domain.NodeRun{"test": {StartedAt: start, FinishedAt: start.Add(3 * time.Minute)}},
 	}
 	measured := requirementPhaseMeasurements(run, domain.WorkflowDefinition{})
@@ -80,7 +80,7 @@ func TestRequirementPhaseMeasurementsMarksLegacyInference(t *testing.T) {
 func TestRequirementPhaseMeasurementsSkipsComposedSOPNode(t *testing.T) {
 	start := time.Date(2026, 9, 21, 8, 0, 0, 0, time.UTC)
 	run := domain.Run{
-		WorkflowSnapshot: domain.WorkflowDefinition{ID: "parent", Nodes: []domain.WorkflowNode{{ID: "child", Name: "研发 LOOP", Type: "sop", MetricStage: "development"}}},
+		WorkflowSnapshot: domain.WorkflowDefinition{ID: "parent", Nodes: []domain.WorkflowNode{{ID: "child", Name: "Dev LOOP", Type: "sop", MetricStage: "development"}}},
 		Nodes:            map[string]*domain.NodeRun{"child": {StartedAt: start, FinishedAt: start.Add(time.Hour)}},
 	}
 	measured := requirementPhaseMeasurements(run, domain.WorkflowDefinition{})
@@ -122,7 +122,7 @@ func TestClarificationLeadTimeUsesStartToFirstDevelopment(t *testing.T) {
 				"test":  {StartedAt: start.Add(95 * time.Minute), FinishedAt: start.Add(105 * time.Minute)},
 			}
 			if tc.clarifyNode {
-				workflow.Nodes = append(workflow.Nodes, domain.WorkflowNode{ID: "shape", Name: "需求澄清"})
+				workflow.Nodes = append(workflow.Nodes, domain.WorkflowNode{ID: "shape", Name: "Clarify requirements"})
 				nodes["shape"] = &domain.NodeRun{StartedAt: start, FinishedAt: start.Add(5 * time.Minute)}
 			}
 			run := domain.Run{ID: "lead-time-run", WorkflowID: workflow.ID, WorkflowSnapshot: workflow, Status: "succeeded", ExecutionContext: domain.TelemetryContext{ProjectID: "platform", IssueID: issue.ID}, Nodes: nodes, CreatedAt: start, UpdatedAt: start.Add(105 * time.Minute)}
@@ -195,8 +195,8 @@ func TestAnalyticsDeliveryFoldsChildSOPRunIntoParent(t *testing.T) {
 	}
 	t.Cleanup(func() { s.Close() })
 	start := time.Now().UTC().Add(-time.Hour)
-	parent := domain.WorkflowDefinition{ID: "parent-sop", Name: "总控", Nodes: []domain.WorkflowNode{{ID: "child", Name: "研发 LOOP", Type: "sop", SOPWorkflowID: "child-sop"}}}
-	child := domain.WorkflowDefinition{ID: "child-sop", Name: "研发", Nodes: []domain.WorkflowNode{{ID: "build", Name: "Build", MetricStage: "development"}}}
+	parent := domain.WorkflowDefinition{ID: "parent-sop", Name: "Orchestrator", Nodes: []domain.WorkflowNode{{ID: "child", Name: "Dev LOOP", Type: "sop", SOPWorkflowID: "child-sop"}}}
+	child := domain.WorkflowDefinition{ID: "child-sop", Name: "Development", Nodes: []domain.WorkflowNode{{ID: "build", Name: "Build", MetricStage: "development"}}}
 	if err := s.PutIssue(domain.Issue{ID: "iss", ProjectID: "alpha", Title: "nested"}); err != nil {
 		t.Fatal(err)
 	}

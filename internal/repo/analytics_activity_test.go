@@ -44,7 +44,7 @@ func TestAnalyticsActivityCountsConversationsRequirementsAndSOPs(t *testing.T) {
 	}
 	for _, session := range []domain.AssistantSession{
 		{ID: "activity-collab", ProjectID: "activity", IssueID: "activity-req", Archived: true, Messages: []domain.AssistantMessage{{Role: "user", AuthorID: 7}, {Role: "user", AuthorID: 8}, {Role: "user", AuthorID: 8}}},
-		{ID: "activity-solo", ProjectID: "activity", Messages: []domain.AssistantMessage{{Role: "user", AuthorID: 7}, {Role: "assistant", AuthorID: 8}, {Role: "user", AuthorID: 8, Trigger: "cron"}, {Role: "user", AuthorID: 8, Content: "已确认并执行 草稿。请核对这条草稿的保存回执，继续完成原始请求"}}},
+		{ID: "activity-solo", ProjectID: "activity", Messages: []domain.AssistantMessage{{Role: "user", AuthorID: 7}, {Role: "assistant", AuthorID: 8}, {Role: "user", AuthorID: 8, Trigger: "cron"}, {Role: "user", AuthorID: 8, Content: "Confirmed and executed draft. Please verify the save receipt for this draft and continue the original request"}}},
 		{ID: "activity-other-chat", ProjectID: "other", Messages: []domain.AssistantMessage{{Role: "user", AuthorID: 7}, {Role: "user", AuthorID: 8}}},
 		{ID: "sop-activity", ProjectID: "activity", Shared: true, RunID: "activity-sop-1", Messages: []domain.AssistantMessage{{Role: "user", AuthorID: 7}, {Role: "user", AuthorID: 8}}},
 	} {

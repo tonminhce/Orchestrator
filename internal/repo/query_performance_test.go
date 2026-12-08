@@ -64,7 +64,7 @@ func TestQuerySummaryProjectionAndScope(t *testing.T) {
 		}
 		run := domain.Run{ID: id, WorkflowID: prefix, CreatedAt: now, Status: "succeeded", ExecutionContext: ctx, Nodes: map[string]*domain.NodeRun{"node": &node}, Artifacts: []domain.Artifact{{ID: id + "artifact", RunID: id, Content: strings.Repeat("artifact", 1000)}}}
 		if i == 0 {
-			run.WorkflowSnapshot = domain.WorkflowDefinition{ID: prefix, Name: "自由协作", CollaborationMode: "group", Description: strings.Repeat("graph", 1000)}
+			run.WorkflowSnapshot = domain.WorkflowDefinition{ID: prefix, Name: "Free Collaboration", CollaborationMode: "group", Description: strings.Repeat("graph", 1000)}
 		}
 		if err := s.PutRun(run); err != nil {
 			t.Fatal(err)
@@ -80,7 +80,7 @@ func TestQuerySummaryProjectionAndScope(t *testing.T) {
 	if len(got) != 1 || got[0].ID != prefix+"0" {
 		t.Fatalf("scope mismatch: %+v", got)
 	}
-	if snap := got[0].WorkflowSnapshot; snap.ID != prefix || snap.Name != "自由协作" || snap.CollaborationMode != "group" || snap.Description != "" {
+	if snap := got[0].WorkflowSnapshot; snap.ID != prefix || snap.Name != "Free Collaboration" || snap.CollaborationMode != "group" || snap.Description != "" {
 		t.Fatalf("summary snapshot must keep id, name and collaborationMode only: %+v", snap)
 	}
 	expected := summarizeNode(node, "node", "succeeded", 3)
@@ -245,7 +245,7 @@ func BenchmarkNodeSummaryProjection(b *testing.B) {
 func TestRunViewLimitsLargeTextBeforeTransfer(t *testing.T) {
 	s := queryTestStore(t)
 	id := fmt.Sprintf("detail-query-%d", time.Now().UnixNano())
-	text := strings.Repeat("中文测试", 10000)
+	text := strings.Repeat("\u4e2d\u6587\u6d4b\u8bd5", 10000)
 	run := domain.Run{ID: id, Status: "succeeded", Nodes: map[string]*domain.NodeRun{"n": {NodeID: "n", Status: "succeeded", Output: text, Error: text, Feedback: text, Activity: text, SessionID: "session"}}}
 	if err := s.PutRun(run); err != nil {
 		t.Fatal(err)
@@ -284,11 +284,11 @@ func TestRunViewLimitsLargeTextBeforeTransfer(t *testing.T) {
 func TestFailedRunViewProjectsBoundedTail(t *testing.T) {
 	s := queryTestStore(t)
 	id := fmt.Sprintf("failure-tail-%d", time.Now().UnixNano())
-	tail := strings.Repeat("终🙂", domain.RunFailureTailChars/2)
-	output := strings.Repeat("开", domain.RunOutputPreviewChars+1) + tail
+	tail := strings.Repeat("\u7ec8🙂", domain.RunFailureTailChars/2)
+	output := strings.Repeat("\u5f00", domain.RunOutputPreviewChars+1) + tail
 	nodes := map[string]*domain.NodeRun{
 		"failed":  {NodeID: "failed", Status: "failed", Output: output},
-		"short":   {NodeID: "short", Status: "failed", Output: "短"},
+		"short":   {NodeID: "short", Status: "failed", Output: "\u77ed"},
 		"success": {NodeID: "success", Status: "succeeded", Output: output},
 	}
 	if err := s.PutRun(domain.Run{ID: id, Status: "failed", Nodes: nodes}); err != nil {
@@ -299,7 +299,7 @@ func TestFailedRunViewProjectsBoundedTail(t *testing.T) {
 	if !ok || len(view.Nodes) != len(nodes) {
 		t.Fatal("missing run view nodes")
 	}
-	if view.Nodes["failed"].OutputTail != tail || view.Nodes["failed"].Output != strings.Repeat("开", domain.RunOutputPreviewChars+1) {
+	if view.Nodes["failed"].OutputTail != tail || view.Nodes["failed"].Output != strings.Repeat("\u5f00", domain.RunOutputPreviewChars+1) {
 		t.Fatal("long failure lost original head or tail")
 	}
 	if view.Nodes["short"].OutputTail != "" || view.Nodes["success"].OutputTail != "" {

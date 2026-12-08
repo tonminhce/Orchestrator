@@ -8,7 +8,7 @@ import (
 func TestTAPDConfiguredWebHost(t *testing.T) {
 	t.Setenv("AGENTFLOW_TAPD_HOST", "tapd.review.test:8443")
 	const detail = "tapd.review.test:8443/tapd_fe/10000000/story/detail/1010000000100001554"
-	ref, err := ParseTAPDStoryURL("测试工作项\n" + detail)
+	ref, err := ParseTAPDStoryURL("Test work item\n" + detail)
 	if err != nil || ref.WorkspaceID != "10000000" || ref.StoryID != "1010000000100001554" || ref.Kind != "story" {
 		t.Fatalf("managed work item = %+v, %v", ref, err)
 	}
@@ -22,25 +22,25 @@ func TestParseTAPDStoryURLPastedText(t *testing.T) {
 	want := TAPDStoryRef{WorkspaceID: "10000000", StoryID: "1010000000100001554", Kind: "story"}
 	cases := map[string]string{
 		"plain URL":                 storyURL,
-		"title on preceding line":   "【【DP】【国际站】关闭套餐，只更新免费队列，付费队列无降级或删除操作，导致付费队列存在脏数据】\n" + storyURL,
-		"single line":               "关闭套餐需求 " + storyURL,
-		"CRLF and whitespace":       "  关闭套餐需求\r\n\t" + storyURL + "  \r\n",
-		"markdown link":             "[关闭套餐需求](" + storyURL + ")",
-		"markdown title":            "[关闭套餐需求](" + storyURL + " \"TAPD\")",
-		"angle brackets":            "关闭套餐需求：<" + storyURL + ">",
-		"Chinese parentheses":       "关闭套餐需求（" + storyURL + "）",
-		"Chinese brackets":          "关闭套餐需求【" + storyURL + "】",
-		"trailing punctuation":      "关闭套餐需求：" + storyURL + "。",
-		"inline code":               "需求：`" + storyURL + "`",
+		"title on preceding line":   "[DP][Intl] Closing package only updates free queue without downgrading or deleting paid queue, leaving stale data\n" + storyURL,
+		"single line":               "Close package requirement " + storyURL,
+		"CRLF and whitespace":       "  Close package requirement\r\n\t" + storyURL + "  \r\n",
+		"markdown link":             "[Close package requirement](" + storyURL + ")",
+		"markdown title":            "[Close package requirement](" + storyURL + " \"TAPD\")",
+		"angle brackets":            "Close package requirement: <" + storyURL + ">",
+		"Chinese parentheses":       "Close package requirement \uff08" + storyURL + "\uff09",
+		"Chinese brackets":          "Close package requirement \u3010" + storyURL + "\u3011",
+		"trailing punctuation":      "Close package requirement: " + storyURL + "\u3002",
+		"inline code":               "Requirement: `" + storyURL + "`",
 		"protocol relative":         strings.TrimPrefix(storyURL, "https:"),
 		"unicode space":             storyURL + "\u00a0",
-		"without scheme":            "关闭套餐需求\ntapd.example.com/tapd_fe/10000000/story/detail/1010000000100001554",
+		"without scheme":            "Close package requirement\ntapd.example.com/tapd_fe/10000000/story/detail/1010000000100001554",
 		"public TAPD":               "https://www.tapd.cn/10000000/prong/stories/view/1010000000100001554",
 		"uppercase scheme and host": strings.ToUpper("https://tapd.example.com") + "/tapd_fe/10000000/story/detail/1010000000100001554",
 		"HTTP":                      strings.Replace(storyURL, "https://", "http://", 1),
-		"duplicate links":           storyURL + "\n[同一需求](" + storyURL + "?from=share)",
+		"duplicate links":           storyURL + "\n[Same requirement](" + storyURL + "?from=share)",
 		"same record preview":       storyURL + "\nhttps://tapd.example.com/tapd_fe/10000000/iteration/card/1001?dialog_preview_id=story_1010000000100001554",
-		"other reference":           "仓库 https://git.example.com/org/repo\n需求 " + storyURL,
+		"other reference":           "Repo https://git.example.com/org/repo\nRequirement " + storyURL,
 	}
 	for name, input := range cases {
 		t.Run(name, func(t *testing.T) {
@@ -54,9 +54,9 @@ func TestParseTAPDStoryURLPastedText(t *testing.T) {
 
 func TestParseTAPDStoryURLPastedBug(t *testing.T) {
 	for _, input := range []string{
-		"修复缺陷\nhttps://tapd.example.com/tapd_fe/10000000/bug/detail/1010000000100002109",
-		"[缺陷](https://www.tapd.cn/10000000/bugs/view/1010000000100002109)",
-		"缺陷：https://tapd.example.com/tapd_fe/10000000/iteration/card/1001?dialog_preview_id=bug_1010000000100002109。",
+		"Fix bug\nhttps://tapd.example.com/tapd_fe/10000000/bug/detail/1010000000100002109",
+		"[Bug](https://www.tapd.cn/10000000/bugs/view/1010000000100002109)",
+		"Bug: https://tapd.example.com/tapd_fe/10000000/iteration/card/1001?dialog_preview_id=bug_1010000000100002109\u3002",
 	} {
 		got, err := ParseTAPDStoryURL(input)
 		want := TAPDStoryRef{WorkspaceID: "10000000", StoryID: "1010000000100002109", Kind: "bug"}
@@ -74,8 +74,8 @@ func TestParseTAPDStoryURLRejectsAmbiguousPaste(t *testing.T) {
 		"bug instead":       "https://tapd.example.com/tapd_fe/10000000/bug/detail/1010000000100001554",
 	} {
 		t.Run(name, func(t *testing.T) {
-			_, err := ParseTAPDStoryURL("第一条\n" + storyURL + "\n第二条\n" + other)
-			if err == nil || !strings.Contains(err.Error(), "多个不同") {
+			_, err := ParseTAPDStoryURL("First item\n" + storyURL + "\nSecond item\n" + other)
+			if err == nil || !strings.Contains(err.Error(), "multiple different") {
 				t.Fatalf("expected explicit ambiguity error, got %v", err)
 			}
 		})
@@ -85,10 +85,10 @@ func TestParseTAPDStoryURLRejectsAmbiguousPaste(t *testing.T) {
 func TestParseTAPDStoryURLRejectsInvalidPaste(t *testing.T) {
 	cases := map[string]string{
 		"empty":                  " \n ",
-		"title only":             "【DP】关闭套餐需求",
-		"foreign host":           "需求\nhttps://example.com/tapd_fe/10000000/story/detail/1010000000100001554",
-		"host suffix":            "需求\nhttps://tapd.example.com.example.com/tapd_fe/10000000/story/detail/1010000000100001554",
-		"bare host prefix":       "需求\nevil-tapd.example.com/tapd_fe/10000000/story/detail/1010000000100001554",
+		"title only":             "[DP] Close package requirement",
+		"foreign host":           "Requirement\nhttps://example.com/tapd_fe/10000000/story/detail/1010000000100001554",
+		"host suffix":            "Requirement\nhttps://tapd.example.com.example.com/tapd_fe/10000000/story/detail/1010000000100001554",
+		"bare host prefix":       "Requirement\nevil-tapd.example.com/tapd_fe/10000000/story/detail/1010000000100001554",
 		"userinfo spoof":         "https://tapd.example.com@example.com/tapd_fe/10000000/story/detail/1010000000100001554",
 		"embedded TAPD URL":      "https://example.com/redirect?url=https://tapd.example.com/tapd_fe/10000000/story/detail/1010000000100001554",
 		"unsupported scheme":     "ftp://tapd.example.com/tapd_fe/10000000/story/detail/1010000000100001554",

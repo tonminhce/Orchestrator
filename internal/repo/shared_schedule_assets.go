@@ -9,7 +9,7 @@ import (
 	"agentflow/internal/domain"
 )
 
-var ErrSharedScheduleReferences = errors.New("共享任务引用资产不可用")
+var ErrSharedScheduleReferences = errors.New("shared task referenced asset is unavailable")
 
 // sharedScheduleAssets resolves only the direct references of a shared
 // schedule. Nested dependencies remain owned by the referenced asset's
@@ -23,7 +23,7 @@ func (r *CatalogRepo) sharedScheduleAssets(refs []domain.AssistantReference) ([]
 	for _, ref := range refs {
 		_, shared, found := r.sharedScheduleReference(ref)
 		if !found || !shared {
-			return nil, fmt.Errorf("%w：%s/%s 不存在或尚未共享", ErrSharedScheduleReferences, ref.Type, ref.ID)
+			return nil, fmt.Errorf("%w: %s/%s does not exist or is not shared yet", ErrSharedScheduleReferences, ref.Type, ref.ID)
 		}
 		out = append(out, domain.SharedScheduleAsset{Type: ref.Type, ID: ref.ID, ProjectID: ref.ProjectID})
 	}
@@ -32,14 +32,14 @@ func (r *CatalogRepo) sharedScheduleAssets(refs []domain.AssistantReference) ([]
 
 func (r *CatalogRepo) directScheduleReferences(refs []domain.AssistantReference) ([]domain.AssistantReference, error) {
 	if len(refs) > 12 {
-		return nil, fmt.Errorf("%w：最多引用 12 个资产", ErrSharedScheduleReferences)
+		return nil, fmt.Errorf("%w: at most 12 assets can be referenced", ErrSharedScheduleReferences)
 	}
 	out := make([]domain.AssistantReference, 0, len(refs))
 	seen := map[string]bool{}
 	for _, raw := range refs {
 		ref := domain.AssistantReference{Type: strings.TrimSpace(raw.Type), ID: strings.TrimSpace(raw.ID)}
 		if ref.Type != "agent" && ref.Type != "skill" && ref.Type != "sop" {
-			return nil, fmt.Errorf("%w：%s 不支持随 AI 定时任务共享", ErrSharedScheduleReferences, ref.Type)
+			return nil, fmt.Errorf("%w: %s is not supported for sharing with AI scheduled tasks", ErrSharedScheduleReferences, ref.Type)
 		}
 		key := ref.Type + "/" + ref.ID
 		if seen[key] {
@@ -47,7 +47,7 @@ func (r *CatalogRepo) directScheduleReferences(refs []domain.AssistantReference)
 		}
 		canonical, _, found := r.sharedScheduleReference(ref)
 		if ref.ID == "" || !found {
-			return nil, fmt.Errorf("%w：%s 不存在", ErrSharedScheduleReferences, key)
+			return nil, fmt.Errorf("%w: %s does not exist", ErrSharedScheduleReferences, key)
 		}
 		seen[key] = true
 		out = append(out, canonical)
@@ -60,7 +60,7 @@ func (r *CatalogRepo) directScheduleReferences(refs []domain.AssistantReference)
 func (r *CatalogRepo) shareScheduleReference(ref domain.AssistantReference, projectID string) error {
 	canonical, shared, found := r.sharedScheduleReference(ref)
 	if !found {
-		return fmt.Errorf("%w：%s/%s 不存在", ErrSharedScheduleReferences, ref.Type, ref.ID)
+		return fmt.Errorf("%w: %s/%s does not exist", ErrSharedScheduleReferences, ref.Type, ref.ID)
 	}
 	// An owner republishing an older shared LOOP may still need to share its
 	// direct roles. Reusing another project's LOOP must not change its assets.
@@ -68,7 +68,7 @@ func (r *CatalogRepo) shareScheduleReference(ref domain.AssistantReference, proj
 		return nil
 	}
 	if canonical.ProjectID != projectID {
-		return fmt.Errorf("%w：%s/%s 不属于当前项目且尚未共享", ErrSharedScheduleReferences, ref.Type, ref.ID)
+		return fmt.Errorf("%w: %s/%s does not belong to the current project and is not shared yet", ErrSharedScheduleReferences, ref.Type, ref.ID)
 	}
 	var err error
 	switch ref.Type {
@@ -79,10 +79,10 @@ func (r *CatalogRepo) shareScheduleReference(ref domain.AssistantReference, proj
 	case "sop":
 		err = r.ShareWorkflow(ref.ID)
 	default:
-		return fmt.Errorf("%w：%s 不支持随 AI 定时任务共享", ErrSharedScheduleReferences, ref.Type)
+		return fmt.Errorf("%w: %s is not supported for sharing with AI scheduled tasks", ErrSharedScheduleReferences, ref.Type)
 	}
 	if err != nil {
-		return fmt.Errorf("%w：共享 %s/%s 失败：%w", ErrSharedScheduleReferences, ref.Type, ref.ID, err)
+		return fmt.Errorf("%w: failed to share %s/%s: %w", ErrSharedScheduleReferences, ref.Type, ref.ID, err)
 	}
 	return nil
 }
@@ -118,11 +118,11 @@ func (r *CatalogRepo) ValidateSharedScheduleAssets(v domain.SharedScheduleVersio
 		return err
 	}
 	if len(assets) != len(v.Assets) {
-		return fmt.Errorf("%w：直接引用列表与共享版本不一致", ErrSharedScheduleReferences)
+		return fmt.Errorf("%w: direct reference list does not match the shared version", ErrSharedScheduleReferences)
 	}
 	for _, asset := range assets {
 		if !slices.Contains(v.Assets, asset) {
-			return fmt.Errorf("%w：%s/%s 的归属已变更，请发布新版本", ErrSharedScheduleReferences, asset.Type, asset.ID)
+			return fmt.Errorf("%w: ownership of %s/%s has changed; publish a new version", ErrSharedScheduleReferences, asset.Type, asset.ID)
 		}
 	}
 	return nil
@@ -139,14 +139,14 @@ func (r *CatalogRepo) PreviewSharedSchedulePublish(jobID, projectID string) (dom
 	}
 	job, ok := r.ScheduleJob(jobID)
 	if !ok {
-		return out, fmt.Errorf("定时任务不存在")
+		return out, fmt.Errorf("scheduled task not found")
 	}
 	if !job.SkipDispatch || job.SharedTaskID != "" || job.ProjectID != projectID {
-		return out, fmt.Errorf("只能从当前项目的独立 AI 定时任务发布共享版本")
+		return out, fmt.Errorf("can only publish a shared version from a standalone AI scheduled task in the current project")
 	}
 	if len(job.References) > 12 {
 		out.Blockers = append(out.Blockers, domain.SharedSchedulePublishBlocker{
-			Message: "最多引用 12 个资产",
+			Message: "at most 12 assets can be referenced",
 		})
 	}
 	autoSeen := map[string]bool{}
@@ -185,7 +185,7 @@ func (r *CatalogRepo) PreviewSharedSchedulePublish(jobID, projectID string) (dom
 		if strings.TrimSpace(agentLabel) == "" {
 			agentLabel = agent.ID
 		}
-		depVia := fmt.Sprintf("来自角色「%s」", agentLabel)
+		depVia := fmt.Sprintf("From Role %q", agentLabel)
 		for _, ruleID := range agent.Rules {
 			item, exists := r.Rule(ruleID)
 			if !exists || item.Shared || (item.ProjectID != "" && item.ProjectID != agent.ProjectID) {
@@ -214,7 +214,7 @@ func (r *CatalogRepo) PreviewSharedSchedulePublish(jobID, projectID string) (dom
 			out.Blockers = append(out.Blockers, domain.SharedSchedulePublishBlocker{
 				Type:    ref.Type,
 				ID:      ref.ID,
-				Message: fmt.Sprintf("%s/%s 不支持随 AI 定时任务共享（仅支持角色、技能、LOOP）", ref.Type, ref.ID),
+				Message: fmt.Sprintf("%s/%s is not supported for sharing with AI scheduled tasks (only Role, Skill, and LOOP are supported)", ref.Type, ref.ID),
 			})
 			continue
 		}
@@ -223,7 +223,7 @@ func (r *CatalogRepo) PreviewSharedSchedulePublish(jobID, projectID string) (dom
 			out.Blockers = append(out.Blockers, domain.SharedSchedulePublishBlocker{
 				Type:    ref.Type,
 				ID:      ref.ID,
-				Message: fmt.Sprintf("%s/%s 不存在", ref.Type, ref.ID),
+				Message: fmt.Sprintf("%s/%s does not exist", ref.Type, ref.ID),
 			})
 			continue
 		}
@@ -232,7 +232,7 @@ func (r *CatalogRepo) PreviewSharedSchedulePublish(jobID, projectID string) (dom
 				Type:    ref.Type,
 				ID:      ref.ID,
 				Name:    canonical.Name,
-				Message: fmt.Sprintf("%s「%s」不属于当前项目且尚未共享", ref.Type, canonical.Name),
+				Message: fmt.Sprintf("%s %q does not belong to the current project and is not shared yet", ref.Type, canonical.Name),
 			})
 			continue
 		}
@@ -241,13 +241,13 @@ func (r *CatalogRepo) PreviewSharedSchedulePublish(jobID, projectID string) (dom
 			if shared {
 				addAlready("skill", canonical.ID, canonical.Name)
 			} else {
-				addAuto("skill", canonical.ID, canonical.Name, "直接引用")
+				addAuto("skill", canonical.ID, canonical.Name, "Direct reference")
 			}
 		case "agent":
 			if shared {
 				addAlready("agent", canonical.ID, canonical.Name)
 			} else if ag, ok := r.Agent(canonical.ID); ok {
-				collectPrivateAgent(ag, "直接引用")
+				collectPrivateAgent(ag, "Direct reference")
 			}
 		case "sop":
 			wf, ok := r.Workflow(canonical.ID)
@@ -266,19 +266,19 @@ func (r *CatalogRepo) PreviewSharedSchedulePublish(jobID, projectID string) (dom
 				candidate := wf
 				candidate.Shared = true
 				if err := r.ValidateWorkflowSharing(candidate); err != nil {
-					msg := fmt.Sprintf("LOOP「%s」无法共享：%s", wfLabel, err.Error())
+					msg := fmt.Sprintf("LOOP %q cannot be shared: %s", wfLabel, err.Error())
 					blocker := domain.SharedSchedulePublishBlocker{Type: "sandbox", ID: wf.SandboxProfileID, Message: msg}
 					if strings.TrimSpace(wf.SandboxProfileID) != "" {
 						if profile, exists := r.Sandbox(wf.SandboxProfileID); exists {
 							blocker.Name = profile.Name
 							if !profile.Shared {
-								blocker.Message = fmt.Sprintf("LOOP「%s」绑定的沙箱「%s」尚未共享（共享 LOOP 只能使用已共享的沙箱，请先共享该沙箱或开启自动选择沙箱）", wfLabel, profile.Name)
+								blocker.Message = fmt.Sprintf("Sandbox %q bound to LOOP %q is not shared yet (shared LOOPs can only use shared sandboxes; share this sandbox first or enable auto-select sandbox)", profile.Name, wfLabel)
 							}
 						}
 					}
 					out.Blockers = append(out.Blockers, blocker)
 				}
-				addAuto("sop", wf.ID, wf.Name, "直接引用")
+				addAuto("sop", wf.ID, wf.Name, "Direct reference")
 			} else {
 				addAlready("sop", wf.ID, wf.Name)
 			}
@@ -299,7 +299,7 @@ func (r *CatalogRepo) PreviewSharedSchedulePublish(jobID, projectID string) (dom
 						out.Blockers = append(out.Blockers, domain.SharedSchedulePublishBlocker{
 							Type:    "agent",
 							ID:      agentID,
-							Message: fmt.Sprintf("LOOP「%s」引用的角色「%s」不存在", wfLabel, agentID),
+							Message: fmt.Sprintf("Role %q referenced by LOOP %q does not exist", agentID, wfLabel),
 						})
 						continue
 					}
@@ -309,12 +309,12 @@ func (r *CatalogRepo) PreviewSharedSchedulePublish(jobID, projectID string) (dom
 							Type:    "agent",
 							ID:      ag.ID,
 							Name:    ag.Name,
-							Message: fmt.Sprintf("LOOP「%s」引用的角色「%s」不属于当前项目且尚未共享", wfLabel, ag.Name),
+							Message: fmt.Sprintf("Role %q referenced by LOOP %q does not belong to the current project and is not shared yet", ag.Name, wfLabel),
 						})
 						continue
 					}
 					if !ag.Shared {
-						collectPrivateAgent(ag, fmt.Sprintf("来自 LOOP「%s」", wfLabel))
+						collectPrivateAgent(ag, fmt.Sprintf("From LOOP %q", wfLabel))
 					}
 				}
 			}

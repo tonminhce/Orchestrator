@@ -22,7 +22,7 @@ func TestAssistantDiagnosticsSurviveRetryAndDeleteWithSession(t *testing.T) {
 		t.Fatal(err)
 	}
 	g.Status = "failed"
-	g.Failure = &domain.AssistantFailure{Code: "NETWORK_ERROR", Message: "网络连接中断"}
+	g.Failure = &domain.AssistantFailure{Code: "NETWORK_ERROR", Message: "network connection interrupted"}
 	report := initialAssistantDiagnostics(g)
 	report.Error = "connection reset"
 	report.Attempts = []domain.AssistantCLIAttempt{{ID: "first/1", Engine: "codebuddy"}}

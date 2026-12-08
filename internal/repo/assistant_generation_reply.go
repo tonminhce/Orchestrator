@@ -35,17 +35,17 @@ func (r *AssistantRepo) commitGenerationTranscript(ownerID int64, generationID s
 			return err
 		}
 		if generation.GenerationID != generationID || generation.Status != "running" || (!allowStopped && generation.CancelRequested) {
-			return fmt.Errorf("会话生成已取消或被替代，不能保存旧回复")
+			return fmt.Errorf("conversation generation was cancelled or superseded; cannot save stale reply")
 		}
 		old := decodeAssistantSession(row)
 		if len(next.Messages) < len(old.Messages) {
-			return fmt.Errorf("会话已更新，请重新打开")
+			return fmt.Errorf("conversation updated; please reopen")
 		}
 		for i, message := range old.Messages {
 			a, _ := json.Marshal(message)
 			b, _ := json.Marshal(next.Messages[i])
 			if !bytes.Equal(a, b) {
-				return fmt.Errorf("会话已更新，请重新打开")
+				return fmt.Errorf("conversation updated; please reopen")
 			}
 		}
 		scoped := *r

@@ -146,8 +146,8 @@ func TestRunSummariesKeepSnapshotNameOnly(t *testing.T) {
 	run := domain.Run{
 		ID: "run-snap-name", WorkflowID: "sop-sandbox", Status: "succeeded",
 		WorkflowSnapshot: domain.WorkflowDefinition{
-			ID: "sop-sandbox", Name: "Issue修复·沙箱",
-			Nodes: []domain.WorkflowNode{{ID: "comments", Name: "评论", Script: "echo secret"}},
+			ID: "sop-sandbox", Name: "Issue Fix · Sandbox",
+			Nodes: []domain.WorkflowNode{{ID: "comments", Name: "Comments", Script: "echo secret"}},
 		},
 		Nodes: map[string]*domain.NodeRun{"comments": {NodeID: "comments", Status: "succeeded", Output: "big"}},
 	}
@@ -168,7 +168,7 @@ func TestRunSummariesKeepSnapshotNameOnly(t *testing.T) {
 	if summary == nil {
 		t.Fatal("summary missing")
 	}
-	if summary.WorkflowSnapshot.ID != "sop-sandbox" || summary.WorkflowSnapshot.Name != "Issue修复·沙箱" {
+	if summary.WorkflowSnapshot.ID != "sop-sandbox" || summary.WorkflowSnapshot.Name != "Issue Fix · Sandbox" {
 		t.Fatalf("summary snapshot identity: %+v", summary.WorkflowSnapshot)
 	}
 	if len(summary.WorkflowSnapshot.Nodes) != 0 || summary.Nodes["comments"].Output != "" {

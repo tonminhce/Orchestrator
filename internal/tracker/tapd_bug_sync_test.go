@@ -37,8 +37,8 @@ func TestParseTAPDStoryURLKindDefaultsToStory(t *testing.T) {
 
 func TestParseTAPDBugs(t *testing.T) {
 	payload := `{"count":2,"data":[
-		{"id":"1010000000100002109","title":"国际站dnssec调用digns服务失败","description":"## 问题描述\n连接异常","status":"new","current_owner":"example-qa","priority":"low","iteration_id":"1010000000100000333","created":"2026-09-10 10:11:11","modified":"2026-09-10 10:11:11"},
-		{"id":"1010000000100001998","title":"国际站Batch.Search报错","description":"","status":"resolved","current_owner":"","priority":"middle","created":"2026-09-10 10:10:59","modified":"2026-09-10 10:10:59"}
+		{"id":"1010000000100002109","title":"Intl dnssec failed calling digns service","description":"## Problem Description\nConnection error","status":"new","current_owner":"example-qa","priority":"low","iteration_id":"1010000000100000333","created":"2026-09-10 10:11:11","modified":"2026-09-10 10:11:11"},
+		{"id":"1010000000100001998","title":"Intl Batch.Search error","description":"","status":"resolved","current_owner":"","priority":"middle","created":"2026-09-10 10:10:59","modified":"2026-09-10 10:10:59"}
 	]}`
 	bugs, err := parseTAPDBugs(payload)
 	if err != nil {
@@ -47,7 +47,7 @@ func TestParseTAPDBugs(t *testing.T) {
 	if len(bugs) != 2 {
 		t.Fatalf("len=%d want 2", len(bugs))
 	}
-	if bugs[0].Name != "国际站dnssec调用digns服务失败" {
+	if bugs[0].Name != "Intl dnssec failed calling digns service" {
 		t.Fatalf("name=%q want title fallback", bugs[0].Name)
 	}
 	if bugs[0].Description == "" || bugs[0].CurrentOwner != "example-qa" {
@@ -78,8 +78,8 @@ func TestUpsertTAPDBug(t *testing.T) {
 	svc := NewService()
 	store := &memIssueStore{projects: map[string]domain.Project{"dp": {ID: "dp", Name: "DemoDNS"}}}
 	issue, err := svc.upsertTAPDBug(store, "dp", "10000000", tapdStory{
-		ID: "1010000000100002109", Name: "国际站dnssec调用digns服务失败",
-		Description: "## 问题描述\n连接异常", Status: "new", Priority: "low",
+		ID: "1010000000100002109", Name: "Intl dnssec failed calling digns service",
+		Description: "## Problem Description\nConnection error", Status: "new", Priority: "low",
 		CurrentOwner: "example-qa",
 	}, 0, false)
 	if err != nil {
@@ -154,8 +154,8 @@ func mockTAPDMultiGateway(t *testing.T, storiesPayload, bugsPayload string, call
 }
 
 func TestPullTAPDPoolPullsStoriesAndBugs(t *testing.T) {
-	storiesPayload := `{"count":1,"data":[{"id":"1001","name":"需求A","description":"需求正文","status":"planned","creator":"example-pm","owner":"zhangsan(low)","priority":"middle","iteration_id":"it1","created":"2026-09-10 10:00:00","modified":"2026-09-10 10:00:00"}]}`
-	bugsPayload := `{"count":1,"data":[{"id":"2001","title":"缺陷B","description":"缺陷正文","status":"new","current_owner":"lisi","severity":"normal","priority":"low","iteration_id":"it1","created":"2026-09-10 10:00:00","modified":"2026-09-10 10:00:00"}]}`
+	storiesPayload := `{"count":1,"data":[{"id":"1001","name":"Story A","description":"Story body","status":"planned","creator":"example-pm","owner":"zhangsan(low)","priority":"middle","iteration_id":"it1","created":"2026-09-10 10:00:00","modified":"2026-09-10 10:00:00"}]}`
+	bugsPayload := `{"count":1,"data":[{"id":"2001","title":"Bug B","description":"Bug body","status":"new","current_owner":"lisi","severity":"normal","priority":"low","iteration_id":"it1","created":"2026-09-10 10:00:00","modified":"2026-09-10 10:00:00"}]}`
 	var calls atomic.Int32
 	var lastArgs map[string]any
 	gateway := mockTAPDMultiGateway(t, storiesPayload, bugsPayload, &calls, &lastArgs)
@@ -196,14 +196,14 @@ func TestPullTAPDPoolPullsStoriesAndBugs(t *testing.T) {
 	}
 
 	story, ok := store.Issue("tapd-1001")
-	if !ok || story.Kind != "requirement" || story.Description != "需求正文" {
+	if !ok || story.Kind != "requirement" || story.Description != "Story body" {
 		t.Fatalf("story issue=%+v ok=%v", story, ok)
 	}
 	if story.AssigneeUserID != 8 {
 		t.Fatalf("story assignee=%d want TAPD handler 8", story.AssigneeUserID)
 	}
 	bug, ok := store.Issue("tapd-2001")
-	if !ok || bug.Kind != "bug" || bug.Description != "缺陷正文" {
+	if !ok || bug.Kind != "bug" || bug.Description != "Bug body" {
 		t.Fatalf("bug issue=%+v ok=%v", bug, ok)
 	}
 	if bug.AssigneeUserID != 9 {

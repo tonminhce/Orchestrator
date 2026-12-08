@@ -29,10 +29,10 @@ func TestValidateVerificationGateRequiresScopeForCommands(t *testing.T) {
 
 func TestSplitVerificationGatesSeparatesGitFromDeliverables(t *testing.T) {
 	gates := SplitVerificationGates([]VerificationGate{{
-		ID: "fix-gate", Name: "修复证据门禁", Mode: "command", Required: true, OnFailure: "loop",
+		ID: "fix-gate", Name: "Fix evidence gate", Mode: "command", Required: true, OnFailure: "loop",
 		Commands: []string{
 			`test "$(wc -l < fix-report.md)" -ge 10`,
-			`grep -Eqi 'build|构建' fix-report.md`,
+			`grep -Eqi 'build|compile' fix-report.md`,
 			`git diff --quiet -- . ':!fix-report.md'`,
 			`test "$(git rev-parse HEAD)" != "$(cat .git/agentflow-baseline)"`,
 			`if test -f .agentflow/inputs/mr/mr-body.md || test -f .agentflow/inputs/checkers/checkers-report.md; then git push -u origin HEAD && grep -Eqi "PUSHED_SHA=$(git rev-parse HEAD)" fix-report.md; fi`,
@@ -41,10 +41,10 @@ func TestSplitVerificationGatesSeparatesGitFromDeliverables(t *testing.T) {
 	if len(gates) != 2 {
 		t.Fatalf("gates = %#v", gates)
 	}
-	if gates[0].ExecutionScope != ExecutionScopeRun || strings.Join(gates[0].Commands, "\n") != "test \"$(wc -l < fix-report.md)\" -ge 10\ngrep -Eqi 'build|构建' fix-report.md" {
+	if gates[0].ExecutionScope != ExecutionScopeRun || strings.Join(gates[0].Commands, "\n") != "test \"$(wc -l < fix-report.md)\" -ge 10\ngrep -Eqi 'build|compile' fix-report.md" {
 		t.Fatalf("run gate = %#v", gates[0])
 	}
-	if gates[1].ID != "fix-gate-git" || gates[1].Name != "修复证据门禁 · Git 检查" || gates[1].ExecutionScope != ExecutionScopeRepositories {
+	if gates[1].ID != "fix-gate-git" || gates[1].Name != "Fix evidence gate · Git checks" || gates[1].ExecutionScope != ExecutionScopeRepositories {
 		t.Fatalf("git gate = %#v", gates[1])
 	}
 	joined := strings.Join(gates[1].Commands, "\n")
@@ -100,15 +100,15 @@ func TestPartitionGateCommandsSkipsBlankAndRewritesRepoCommands(t *testing.T) {
 
 func TestRepositoryGitGateReservesUniqueIDAndFallsBack(t *testing.T) {
 	used := map[string]bool{"fix-git": true}
-	gate := repositoryGitGate(VerificationGate{ID: " fix ", Name: " 修复 ", Required: true, ExecutionScope: ""}, []string{"git status"}, used)
-	if gate.ID != "fix-git-2" || !used["fix-git-2"] || gate.Name != "修复 · Git 检查" || !gate.Required {
+	gate := repositoryGitGate(VerificationGate{ID: " fix ", Name: " Fix ", Required: true, ExecutionScope: ""}, []string{"git status"}, used)
+	if gate.ID != "fix-git-2" || !used["fix-git-2"] || gate.Name != "Fix · Git checks" || !gate.Required {
 		t.Fatalf("gate = %#v used = %#v", gate, used)
 	}
 	if gate.ExecutionScope != ExecutionScopeRepositories || len(gate.Commands) != 1 || gate.Commands[0] != "git status" {
 		t.Fatalf("gate scope/commands = %#v", gate)
 	}
 	blank := repositoryGitGate(VerificationGate{}, []string{"git status"}, used)
-	if blank.ID != "gate-git" || blank.Name != "Git 检查" || !used["gate-git"] {
+	if blank.ID != "gate-git" || blank.Name != "Git checks" || !used["gate-git"] {
 		t.Fatalf("blank gate = %#v", blank)
 	}
 }

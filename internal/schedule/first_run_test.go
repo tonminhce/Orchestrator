@@ -11,7 +11,7 @@ import (
 )
 
 // A job saved with the timer on waits one full period before its first run
-// (issue #3); only RunNow / 保存并立即执行 runs it at once.
+// (issue #3); only RunNow / Save & Run Now runs it at once.
 func TestNewJobWaitsOnePeriodBeforeFirstRun(t *testing.T) {
 	st, err := repo.OpenTest()
 	if err != nil {

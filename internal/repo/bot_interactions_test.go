@@ -36,7 +36,7 @@ func TestBotConnectionLeaseAndInterruptedTurn(t *testing.T) {
 	if ok, _ := store.RenewBotConnection(a, "connected", ""); ok {
 		t.Fatal("stale owner renewed lease")
 	}
-	item := domain.BotInteraction{ID: BotMessageID("b", "m1"), BotID: "b", SenderID: "u", Content: "重试"}
+	item := domain.BotInteraction{ID: BotMessageID("b", "m1"), BotID: "b", SenderID: "u", Content: "retry"}
 	if ok, err := store.EnqueueBotInteraction(item, "group", "g"); err != nil || !ok {
 		t.Fatal(ok, err)
 	}
@@ -130,7 +130,7 @@ func TestBotInteractionMySQLLeaseCompetition(t *testing.T) {
 	if winners.Load() != 1 {
 		t.Fatalf("connection owners=%d", winners.Load())
 	}
-	item := domain.BotInteraction{ID: BotMessageID(id, "message"), BotID: id, SenderID: "u", Content: "消息"}
+	item := domain.BotInteraction{ID: BotMessageID(id, "message"), BotID: id, SenderID: "u", Content: "message"}
 	defer store.DB.Where("bot_id = ?", id).Delete(&domain.BotInteraction{})
 	defer store.DB.Where("bot_id = ?", id).Delete(&domain.BotConversation{})
 	if inserted, err := store.EnqueueBotInteraction(item, "group", "g"); err != nil || !inserted {

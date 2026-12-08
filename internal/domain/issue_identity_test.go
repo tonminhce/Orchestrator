@@ -18,25 +18,25 @@ func TestIssueIdentityBlockTAPD(t *testing.T) {
 	}
 	got := issue.IdentityBlock()
 	for _, want := range []string{
-		"需求身份（平台权威，禁止忽略）",
-		"平台工作项：tapd-1010000000100001887",
-		"来源：TAPD",
-		"类型：story",
-		"外部 ID：1010000000100001887",
+		"Requirement identity:",
+		"Platform work item: tapd-1010000000100001887",
+		"Source: TAPD",
+		"Type: story",
+		"External ID: 1010000000100001887",
 		"https://tapd.example.com/tapd_fe/10000000/story/detail/1010000000100001887",
 	} {
 		if !strings.Contains(got, want) {
 			t.Fatalf("identity block missing %q:\n%s", want, got)
 		}
 	}
-	if strings.Contains(got, "回写") {
+	if strings.Contains(got, "write-back") || strings.Contains(got, "write back") {
 		t.Fatalf("identity block must not instruct write-back:\n%s", got)
 	}
 }
 
 func TestIssueIdentityBlockLocal(t *testing.T) {
 	got := Issue{ID: "iss-local"}.IdentityBlock()
-	if !strings.Contains(got, "来源：本地") || !strings.Contains(got, "外部 ID：无") || strings.Contains(got, "回写") {
+	if !strings.Contains(got, "Source: Local") || !strings.Contains(got, "External ID: None") || strings.Contains(got, "write-back") || strings.Contains(got, "write back") {
 		t.Fatalf("local identity:\n%s", got)
 	}
 }

@@ -158,7 +158,7 @@ func (s *Service) beginFinalization(run domain.Run, fromBuild bool) bool {
 			skip = s.shouldSkipNonFrontend(run, s.host.RunWorkspace(run.ID))
 		}
 		if skip {
-			s.Skip(run, "工作区没有前端工程，已跳过预览")
+			s.Skip(run, "no frontend project in workspace; preview skipped")
 			return false
 		}
 	}
@@ -403,7 +403,7 @@ func (s *Service) skipIfNonFrontend(run domain.Run, workspace string, err error)
 	if found, _ := domain.DetectFrontendProject(workspace); found {
 		return false
 	}
-	s.Skip(run, "工作区没有前端工程，已跳过预览")
+	s.Skip(run, "no frontend project in workspace; preview skipped")
 	if s.host != nil {
 		s.host.ReleaseWorkspace(run.ID)
 	}
@@ -436,7 +436,7 @@ func (s *Service) Skip(run domain.Run, reason string) {
 	now := s.clock()
 	reason = clipPreviewError(reason)
 	if reason == "" {
-		reason = "工作区没有前端工程，已跳过预览"
+		reason = "no frontend project in workspace; preview skipped"
 	}
 	preview := domain.RunPreview{
 		ID:          domain.PreviewID(run.ID),

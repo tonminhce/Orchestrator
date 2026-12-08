@@ -50,12 +50,12 @@ func TestRunnerSandboxNamesTheRecipeAfterTheSandbox(t *testing.T) {
 }
 
 func TestRunnerSandboxLeavesCatalogDescriptionBehind(t *testing.T) {
-	profile := SandboxProfile{ID: "go", Name: "Go", Description: "团队 Go 构建环境", Driver: SandboxDriverNative}
+	profile := SandboxProfile{ID: "go", Name: "Go", Description: "Team Go build environment", Driver: SandboxDriverNative}
 	spec := RunnerSandbox(profile)
 	if spec.Profile.Description != "" {
 		t.Fatalf("the runner spec must not carry catalog copy: %+v", spec.Profile)
 	}
-	if profile.Description != "团队 Go 构建环境" {
+	if profile.Description != "Team Go build environment" {
 		t.Fatalf("RunnerSandbox must not mutate the stored profile: %+v", profile)
 	}
 	plain := RunnerSandbox(SandboxProfile{ID: "go", Name: "Go", Driver: SandboxDriverNative})

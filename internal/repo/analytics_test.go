@@ -57,7 +57,7 @@ func TestAnalyticsKeepsFailuresFromRetriedAttempts(t *testing.T) {
 		events                       []domain.RunEvent
 	}{
 		{"recovered", "alpha", "succeeded", "", []domain.RunEvent{
-			{NodeID: "test", Type: "node.retry", Message: "执行失败，准备重试：tests timed out", Timestamp: start},
+			{NodeID: "test", Type: "node.retry", Message: "Execution failed, retrying: tests timed out", Timestamp: start},
 			{NodeID: "test", Type: "node.failed", Message: "assertion failed", Timestamp: start.Add(time.Second)},
 			{NodeID: "test", Type: "node.succeeded", Timestamp: start.Add(3 * time.Second)},
 		}},
@@ -304,10 +304,10 @@ func TestAnalyticsOverviewScopeSkipsDeliveries(t *testing.T) {
 	}
 	t.Cleanup(func() { s.Close() })
 	now := time.Now().UTC().Add(-time.Minute)
-	if err := s.PutIssue(domain.Issue{ID: "gf-9", Title: "COUNT 慢 SQL", Source: "gongfeng", ProjectID: "alpha"}); err != nil {
+	if err := s.PutIssue(domain.Issue{ID: "gf-9", Title: "COUNT slow SQL", Source: "gongfeng", ProjectID: "alpha"}); err != nil {
 		t.Fatal(err)
 	}
-	wf := domain.WorkflowDefinition{ID: "issue-fix-production", Name: "Issue 修复"}
+	wf := domain.WorkflowDefinition{ID: "issue-fix-production", Name: "Issue Fix"}
 	run := domain.Run{
 		ID: "run-ok", WorkflowID: wf.ID, WorkflowSnapshot: wf, Status: "succeeded",
 		ExecutionContext: domain.TelemetryContext{ProjectID: "alpha", IssueID: "gf-9"},
@@ -419,10 +419,10 @@ func TestAnalyticsDeliveriesParseMRFromArtifacts(t *testing.T) {
 	}
 	t.Cleanup(func() { s.Close() })
 	now := time.Now().UTC().Add(-time.Minute)
-	if err := s.PutIssue(domain.Issue{ID: "gf-9", Title: "COUNT 慢 SQL", Source: "gongfeng", ProjectID: "alpha", ExternalRef: &domain.ExternalRef{Source: "gongfeng", ExternalIID: 9, ExternalURL: "https://git.example.com/org/repo/issues/9"}}); err != nil {
+	if err := s.PutIssue(domain.Issue{ID: "gf-9", Title: "COUNT slow SQL", Source: "gongfeng", ProjectID: "alpha", ExternalRef: &domain.ExternalRef{Source: "gongfeng", ExternalIID: 9, ExternalURL: "https://git.example.com/org/repo/issues/9"}}); err != nil {
 		t.Fatal(err)
 	}
-	wf := domain.WorkflowDefinition{ID: "issue-fix-production", Name: "Issue 修复"}
+	wf := domain.WorkflowDefinition{ID: "issue-fix-production", Name: "Issue Fix"}
 	run := domain.Run{
 		ID: "run-ok", WorkflowID: wf.ID, WorkflowSnapshot: wf, Status: "succeeded",
 		ExecutionContext: domain.TelemetryContext{ProjectID: "alpha", IssueID: "gf-9"},
@@ -442,7 +442,7 @@ func TestAnalyticsDeliveriesParseMRFromArtifacts(t *testing.T) {
 		t.Fatalf("deliveries=%d", len(got.Deliveries))
 	}
 	item := got.Deliveries[0]
-	if item.IssueID != "gf-9" || item.Title != "COUNT 慢 SQL" || item.MRIID != 215 || item.MRProject != "org/repo" || item.MRState != "unknown" || item.Delivered {
+	if item.IssueID != "gf-9" || item.Title != "COUNT slow SQL" || item.MRIID != 215 || item.MRProject != "org/repo" || item.MRState != "unknown" || item.Delivered {
 		t.Fatalf("delivery item: %#v", item)
 	}
 	if item.Tokens != 1200 || item.Reworks != 1 || !item.SOPSucceeded {
@@ -464,7 +464,7 @@ func TestAnalyticsDeliveriesIgnoresOtherIssueMRInPatch(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	wf := domain.WorkflowDefinition{ID: "issue-fix-production", Name: "Issue 修复"}
+	wf := domain.WorkflowDefinition{ID: "issue-fix-production", Name: "Issue Fix"}
 	run := domain.Run{
 		ID: "run-31", WorkflowID: wf.ID, WorkflowSnapshot: wf, Status: "cancelled",
 		ExecutionContext: domain.TelemetryContext{ProjectID: "alpha", IssueID: "gf-skillhub-31"},

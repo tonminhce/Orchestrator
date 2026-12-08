@@ -22,12 +22,12 @@ import (
 func BaselineAlignResolverAgent() domain.AgentDefinition {
 	return domain.AgentDefinition{
 		ID:          domain.BaselineAlignAgentID,
-		Name:        "基线对齐执行员",
+		Name:        "Baseline alignment resolver",
 		Version:     1,
 		ProjectID:   "platform",
 		Shared:      true,
-		Description: "全平台共用：把默认分支合入集成分支并解决冲突。不跑项目测试，不写修复报告，不发 MR。",
-		Prompt:      "你只做基线对齐，不是需求修复。\n1. 在当前工作分支执行 git fetch 并 merge 默认分支\n2. 逐块解决冲突，保留双方有效实现；拿不准时选对业务影响更小的一侧并在提交说明里写清\n3. git add 冲突文件并创建合并提交，提交说明列出冲突文件与取舍\n4. 不要 push，不要改默认分支，不要跑项目单测或 E2E，不要写 fix-plan.md / fix-report.md / review-report.md\n5. 结束后用几句话说明每个冲突文件的取舍即可",
+		Description: "Shared role that merges the default branch into the integration branch and resolves conflicts. Verification and publishing are handled by the platform.",
+		Prompt:      "Align the default branch with the integration baseline.\n1. Fetch and merge the default branch into the current work branch.\n2. Resolve each conflict, preserving behavior from both sides. When unsure, choose the lower-impact option and describe it in the commit message.\n3. Stage the resolved files and create a merge commit. List the files and how each conflict was resolved.\n4. Leave pushing, the default branch, and issue-specific unit tests, E2E tests, and reports to their own workflows.\n5. Briefly summarize the choices made for each conflict in English.",
 	}
 }
 
@@ -259,11 +259,11 @@ func mcpDefinitionRow(v *domain.MCPServerDefinition) mcpServerRow {
 	return mcpServerRow{ID: v.ID, Name: v.Name, Payload: mustJSON(*v), Updated: timePtr(v.UpdatedAt)}
 }
 
-var ErrMCPServerChanged = errors.New("MCP 已被创建或更改，请刷新后重试")
+var ErrMCPServerChanged = errors.New("MCP server was created or modified; please refresh and retry")
 
 // ErrMCPImportDuplicateID is returned when a batch import contains two entries
 // that resolve to the same stored row (identical or collation-equivalent IDs).
-var ErrMCPImportDuplicateID = errors.New("导入批次中存在重复的 MCP id，请检查 id 大小写后重试")
+var ErrMCPImportDuplicateID = errors.New("duplicate MCP IDs in import batch; check ID casing and retry")
 
 // MCPServerChange carries the stored definition used to authorize the write.
 // An empty Previous means the ID must be unused.
@@ -580,7 +580,7 @@ func (r *CatalogRepo) PutSandbox(v domain.SandboxProfile) error {
 	}
 	if reserved {
 		if v.ProjectID != "" && v.ProjectID != "platform" {
-			return fmt.Errorf("沙箱标识 %s 保留给平台默认沙箱", DefaultSandboxProfileID)
+			return fmt.Errorf("sandbox ID %s is reserved for the platform default sandbox", DefaultSandboxProfileID)
 		}
 		v.ID, v.ProjectID = DefaultSandboxProfileID, ""
 	}
@@ -588,7 +588,7 @@ func (r *CatalogRepo) PutSandbox(v domain.SandboxProfile) error {
 		return fmt.Errorf("sandbox environment: %w", err)
 	}
 	if strings.TrimSpace(v.Driver) == domain.SandboxDriverLocal {
-		return errors.New("local 沙箱已移除，请改用 native 沙箱")
+		return errors.New("local sandbox has been removed; use native sandbox instead")
 	}
 	stored := normalizeSandboxProfile(v)
 	if err := domain.ValidateSandboxAssets(stored); err != nil {
@@ -606,7 +606,7 @@ func (r *CatalogRepo) DeleteSandbox(id string) error {
 		return err
 	}
 	if reserved {
-		return errors.New("默认运行沙箱不能删除；可编辑配置或新建其他沙箱")
+		return errors.New("The default sandbox cannot be deleted; edit its settings or create another sandbox.")
 	}
 	profile, ok := r.Sandbox(id)
 	if !ok {
@@ -848,16 +848,16 @@ func NormalizeRepositoryWorkBranchNaming(naming domain.WorkBranchNaming) (domain
 	}
 	executor, ok := BuiltInExecutor(naming.ExecutorID)
 	if !ok {
-		return domain.WorkBranchNaming{}, fmt.Errorf("AI 分支命名不支持执行器 %q", naming.ExecutorID)
+		return domain.WorkBranchNaming{}, fmt.Errorf("AI branch naming does not support executor %q", naming.ExecutorID)
 	}
 	prefix, model, qualified := strings.Cut(strings.TrimSpace(naming.Model), ":")
 	if modelExecutor, known := BuiltInExecutorForKind(prefix); qualified && known {
 		if modelExecutor.Kind != executor.Kind {
-			return domain.WorkBranchNaming{}, fmt.Errorf("模型 ID 与所选 CLI 不匹配")
+			return domain.WorkBranchNaming{}, fmt.Errorf("model ID does not match the selected CLI")
 		}
 		next, _, nested := strings.Cut(strings.TrimSpace(model), ":")
 		if _, known := BuiltInExecutorForKind(next); nested && known {
-			return domain.WorkBranchNaming{}, fmt.Errorf("请填写模型的原始 ID")
+			return domain.WorkBranchNaming{}, fmt.Errorf("enter the raw model ID")
 		}
 		naming.Model = model
 	}
@@ -1011,7 +1011,7 @@ func (r *CatalogRepo) SetScheduleJobEnabled(id string, enabled bool) (domain.Sch
 
 // ErrScheduleJobChanged reports that the stored job no longer matches what
 // the caller checked, e.g. it was edited or moved to another project.
-var ErrScheduleJobChanged = errors.New("任务已被其他人修改或移动，请刷新后重试")
+var ErrScheduleJobChanged = errors.New("schedule job was modified or moved by someone else; please refresh and retry")
 
 // DisableScheduleJob turns the job off only if unchanged accepts the row as
 // it is stored now, checked under the row lock, and returns the stored job.
@@ -1087,9 +1087,9 @@ func (r *CatalogRepo) snapshotRevision(kind, entityID, name string, version, rev
 		return err
 	}
 	var dropped []string
-	// MySQL 要求 OFFSET 必须搭配 LIMIT（master 原实现为
-	// LIMIT 18446744073709551615 OFFSET ?）；gorm 在仅有 Offset 时会生成
-	// 非法 SQL。sqlite 不接受超出 int64 的 LIMIT 字面量，故按方言分别处理。
+	// MySQL requires OFFSET to be paired with LIMIT (originally
+	// LIMIT 18446744073709551615 OFFSET ? on master); gorm generates invalid SQL
+	// with Offset alone. SQLite rejects LIMIT literals above int64, so handle each dialect separately.
 	if r.isMySQL() {
 		if err := r.DB.Raw(
 			"SELECT id FROM definition_revisions WHERE kind = ? AND entity_id = ? "+

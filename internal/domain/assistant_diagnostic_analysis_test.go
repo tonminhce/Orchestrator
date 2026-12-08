@@ -25,7 +25,7 @@ func TestAnalyzeAssistantDiagnosticsIdempotencyAndBoundaries(t *testing.T) {
 			At:      checkpoint.Add(time.Minute),
 			Code:    "CHECKPOINT_LOST",
 			Source:  "platform",
-			Message: "超过 45 秒未收到运行实例心跳，生成已中断",
+			Message: "No heartbeat received from the running instance for over 45s; generation interrupted",
 		},
 		Attempts: []AssistantCLIAttempt{{
 			ID:     "gen-hang-01/1",
@@ -84,7 +84,7 @@ func TestAnalyzeAssistantDiagnosticsUserCancelWithEarlyError(t *testing.T) {
 			At:      now,
 			Code:    "USER_CANCELLED",
 			Source:  "platform",
-			Message: "用户主动停止了本轮生成",
+			Message: "Generation stopped by user",
 		},
 		Attempts: []AssistantCLIAttempt{{
 			ID:         "gen-cancel-401/1",

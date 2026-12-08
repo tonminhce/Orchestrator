@@ -206,7 +206,7 @@ func (n *NodeRun) Question() string {
 	if n == nil || n.Status != "waiting_approval" || n.GateResult == nil || n.GateResult.Decision != "human" {
 		return ""
 	}
-	if n.Activity != "等待人工确认" && n.Activity != "Waiting for human confirmation" {
+	if n.Activity != "Awaiting human approval" && n.Activity != "Waiting for human confirmation" {
 		return ""
 	}
 	return strings.TrimSpace(n.GateResult.ActionRequired)
@@ -263,8 +263,8 @@ type TokenUsage struct {
 	CostUSD          float64 `json:"costUsd"`
 	ReasoningTokens  int64   `json:"reasoningTokens,omitempty"`
 	ContextWindow    int64   `json:"contextWindow,omitempty"`
-	// CostStatus 区分"成本为 0"与"成本未知"：reported（适配器上报）、estimated（按 token 估算）、
-	// unknown（未识别，展示为"未识别"而不是 ¥0）。空值视为 unknown，旧数据向后兼容。
+	// CostStatus distinguishes zero cost from unknown cost: reported (adapter reported),
+	// estimated (estimated from tokens), or unknown (displayed as "Unknown" rather than $0/¥0). Empty values default to unknown for backward compatibility.
 	CostStatus string `json:"costStatus,omitempty"`
 	// Marks a platform-priced total so a sum of reported and fallback-priced
 	// invocations is not repriced as though it came from one model call.

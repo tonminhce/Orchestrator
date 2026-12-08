@@ -9,10 +9,10 @@ import (
 
 func TestBuildRequirementSnapshotGroupsLanes(t *testing.T) {
 	now := time.Now().UTC()
-	issue := domain.Issue{ID: "iss-1", ProjectID: "p1", Kind: "requirement", Title: "多泳道"}
-	product := domain.WorkflowDefinition{ID: "wf-product", Name: "产品 LOOP", SOPLane: "product", Nodes: []domain.WorkflowNode{{ID: "prd", Name: "写 PRD"}}}
-	backend := domain.WorkflowDefinition{ID: "wf-backend", Name: "后端 LOOP", SOPLane: "backend", Nodes: []domain.WorkflowNode{{ID: "code", Name: "实现"}}}
-	frontend := domain.WorkflowDefinition{ID: "wf-frontend", Name: "前端 LOOP", SOPLane: "frontend", Nodes: []domain.WorkflowNode{{ID: "ui", Name: "页面"}}}
+	issue := domain.Issue{ID: "iss-1", ProjectID: "p1", Kind: "requirement", Title: "Multi-lane"}
+	product := domain.WorkflowDefinition{ID: "wf-product", Name: "Product LOOP", SOPLane: "product", Nodes: []domain.WorkflowNode{{ID: "prd", Name: "Write PRD"}}}
+	backend := domain.WorkflowDefinition{ID: "wf-backend", Name: "Backend LOOP", SOPLane: "backend", Nodes: []domain.WorkflowNode{{ID: "code", Name: "Implement"}}}
+	frontend := domain.WorkflowDefinition{ID: "wf-frontend", Name: "Frontend LOOP", SOPLane: "frontend", Nodes: []domain.WorkflowNode{{ID: "ui", Name: "UI Page"}}}
 	runs := []domain.Run{
 		{
 			ID: "run-p", WorkflowID: product.ID, WorkflowSnapshot: product, Status: "succeeded",
@@ -38,25 +38,25 @@ func TestBuildRequirementSnapshotGroupsLanes(t *testing.T) {
 	if len(snap.Lanes) != 2 {
 		t.Fatalf("lanes=%d %#v", len(snap.Lanes), snap.Lanes)
 	}
-	if snap.Lanes[0].WorkflowID != product.ID || !snap.Lanes[0].Started || snap.Lanes[0].Status != "succeeded" {
-		t.Fatalf("product lane=%#v", snap.Lanes[0])
+	if snap.Lanes[0].WorkflowID != backend.ID || snap.Lanes[0].Status != "active" || snap.Lanes[0].Tokens != 20 {
+		t.Fatalf("backend lane=%#v", snap.Lanes[0])
 	}
-	if snap.Lanes[1].WorkflowID != backend.ID || snap.Lanes[1].Status != "active" || snap.Lanes[1].Tokens != 20 {
-		t.Fatalf("backend lane=%#v", snap.Lanes[1])
+	if snap.Lanes[1].WorkflowID != product.ID || !snap.Lanes[1].Started || snap.Lanes[1].Status != "succeeded" {
+		t.Fatalf("product lane=%#v", snap.Lanes[1])
 	}
 	if len(snap.Stages) == 0 || snap.Stages[0].Key == "clarify" {
-		t.Fatalf("stages must be the bound LOOP nodes, not 澄清: %#v", snap.Stages)
+		t.Fatalf("stages must be the bound LOOP nodes, not clarify: %#v", snap.Stages)
 	}
 }
 
 func TestBuildRequirementSnapshotNestsChildSOPRuns(t *testing.T) {
 	now := time.Now().UTC()
 	issue := domain.Issue{ID: "iss-n", ProjectID: "p1", Kind: "requirement", WorkflowID: "wf-parent"}
-	child := domain.WorkflowDefinition{ID: "wf-mcp", Name: "MCP测试", Nodes: []domain.WorkflowNode{{ID: "probe", Name: "探测"}, {ID: "report", Name: "汇报"}}}
-	parent := domain.WorkflowDefinition{ID: "wf-parent", Name: "多 LOOP 串联", Nodes: []domain.WorkflowNode{
-		{ID: "mcp1", Name: "MCP测试", Type: "sop", SOPWorkflowID: child.ID},
-		{ID: "gate", Name: "AI 门禁"},
-		{ID: "mcp2", Name: "MCP测试", Type: "sop", SOPWorkflowID: child.ID},
+	child := domain.WorkflowDefinition{ID: "wf-mcp", Name: "MCP Test", Nodes: []domain.WorkflowNode{{ID: "probe", Name: "Probe"}, {ID: "report", Name: "Report"}}}
+	parent := domain.WorkflowDefinition{ID: "wf-parent", Name: "Multi-LOOP Chain", Nodes: []domain.WorkflowNode{
+		{ID: "mcp1", Name: "MCP Test", Type: "sop", SOPWorkflowID: child.ID},
+		{ID: "gate", Name: "AI Gate"},
+		{ID: "mcp2", Name: "MCP Test", Type: "sop", SOPWorkflowID: child.ID},
 	}}
 	runs := []domain.Run{
 		{
@@ -117,10 +117,10 @@ func TestOrderNodesByEdgesFollowsExecutionOrder(t *testing.T) {
 	// order (edges): env runs first, then grep, then the rest.
 	workflow := domain.WorkflowDefinition{
 		ID: "wf-order", Nodes: []domain.WorkflowNode{
-			{ID: "grep", Name: "Zevc-Grep索引建立"},
-			{ID: "design", Name: "方案设计"},
-			{ID: "env", Name: "准备环境"},
-			{ID: "dev", Name: "开发实践"},
+			{ID: "grep", Name: "Zevc-Grep Indexing"},
+			{ID: "design", Name: "Design"},
+			{ID: "env", Name: "Prepare Env"},
+			{ID: "dev", Name: "Dev Practice"},
 		},
 		Edges: []domain.WorkflowEdge{
 			{ID: "e1", Source: "env", Target: "grep"},
@@ -131,7 +131,7 @@ func TestOrderNodesByEdgesFollowsExecutionOrder(t *testing.T) {
 	issue := domain.Issue{ID: "iss-order", ProjectID: "p1", Kind: "requirement", WorkflowID: workflow.ID}
 	snap := BuildRequirementSnapshot(issue, domain.Project{}, nil, nil, map[string]domain.WorkflowDefinition{workflow.ID: workflow}, time.Now().UTC())
 	got := snap.Lanes[0].Stages
-	want := []string{"准备环境", "Zevc-Grep索引建立", "方案设计", "开发实践"}
+	want := []string{"Prepare Env", "Zevc-Grep Indexing", "Design", "Dev Practice"}
 	if len(got) != len(want) {
 		t.Fatalf("stages=%d", len(got))
 	}
@@ -171,9 +171,9 @@ func TestNodeChildRunFallsBackWithoutChildRunID(t *testing.T) {
 }
 
 func TestBuildRequirementSnapshotUsesBindings(t *testing.T) {
-	design := domain.WorkflowDefinition{ID: "wf-design", Name: "设计 LOOP", SOPLane: "design"}
-	backend := domain.WorkflowDefinition{ID: "wf-backend", Name: "后端 LOOP", SOPLane: "backend"}
-	frontend := domain.WorkflowDefinition{ID: "wf-frontend", Name: "前端 LOOP", SOPLane: "frontend"}
+	design := domain.WorkflowDefinition{ID: "wf-design", Name: "Design LOOP", SOPLane: "design"}
+	backend := domain.WorkflowDefinition{ID: "wf-backend", Name: "Backend LOOP", SOPLane: "backend"}
+	frontend := domain.WorkflowDefinition{ID: "wf-frontend", Name: "Frontend LOOP", SOPLane: "frontend"}
 	issue := domain.Issue{
 		ID: "iss-bind", Kind: "requirement", WorkflowID: backend.ID,
 		SOPBindings: []domain.IssueSOPBinding{
@@ -194,14 +194,14 @@ func TestBuildRequirementSnapshotUsesBindings(t *testing.T) {
 		t.Fatalf("backend=%#v", snap.Lanes[1])
 	}
 	if len(snap.Stages) != 0 && snap.Stages[0].Key == "clarify" {
-		t.Fatalf("stages must not start with 澄清: %#v", snap.Stages)
+		t.Fatalf("stages must not start with clarify: %#v", snap.Stages)
 	}
 }
 
 func TestBuildRequirementSnapshotSingleBindingUsesFrozenRun(t *testing.T) {
 	now := time.Now().UTC()
-	bound := domain.WorkflowDefinition{ID: "issue-fix-production", Name: "Issue 修复 · 生产闭环"}
-	frozen := domain.WorkflowDefinition{ID: "sop-sandbox", Name: "Issue修复·沙箱", Nodes: []domain.WorkflowNode{{ID: "comments", Name: "评论"}}}
+	bound := domain.WorkflowDefinition{ID: "issue-fix-production", Name: "Issue Fix · Production"}
+	frozen := domain.WorkflowDefinition{ID: "sop-sandbox", Name: "Issue Fix · Sandbox", Nodes: []domain.WorkflowNode{{ID: "comments", Name: "Comments"}}}
 	issue := domain.Issue{ID: "iss-one", Kind: "issue", WorkflowID: bound.ID}
 	runs := []domain.Run{{
 		ID: "run-sandbox", WorkflowID: frozen.ID, WorkflowSnapshot: frozen, Status: "succeeded",
@@ -216,8 +216,8 @@ func TestBuildRequirementSnapshotSingleBindingUsesFrozenRun(t *testing.T) {
 }
 
 func TestBuildRequirementSnapshotFollowsBoundWorkflow(t *testing.T) {
-	product := domain.WorkflowDefinition{ID: "wf-product", Name: "产品 LOOP", SOPLane: "product", Nodes: []domain.WorkflowNode{{ID: "prd", Name: "写 PRD"}}}
-	backend := domain.WorkflowDefinition{ID: "wf-backend", Name: "后端 LOOP", SOPLane: "backend", Nodes: []domain.WorkflowNode{{ID: "code", Name: "实现"}, {ID: "gate", Name: "门禁"}}}
+	product := domain.WorkflowDefinition{ID: "wf-product", Name: "Product LOOP", SOPLane: "product", Nodes: []domain.WorkflowNode{{ID: "prd", Name: "Write PRD"}}}
+	backend := domain.WorkflowDefinition{ID: "wf-backend", Name: "Backend LOOP", SOPLane: "backend", Nodes: []domain.WorkflowNode{{ID: "code", Name: "Implement"}, {ID: "gate", Name: "Gate"}}}
 	issue := domain.Issue{ID: "iss-inherit", Kind: "requirement", WorkflowID: backend.ID, AssigneeUserID: 3}
 	project := domain.Project{ID: "p1", SOPBindings: []domain.IssueSOPBinding{
 		{WorkflowID: product.ID, Order: 1},
@@ -232,18 +232,18 @@ func TestBuildRequirementSnapshotFollowsBoundWorkflow(t *testing.T) {
 	if snap.Lanes[0].AssigneeUserID != 3 {
 		t.Fatalf("owner=%d", snap.Lanes[0].AssigneeUserID)
 	}
-	if len(snap.Lanes[0].Stages) != 2 || snap.Lanes[0].Stages[0].Name != "实现" || snap.Lanes[0].Stages[0].Status != "pending" {
+	if len(snap.Lanes[0].Stages) != 2 || snap.Lanes[0].Stages[0].Name != "Implement" || snap.Lanes[0].Stages[0].Status != "pending" {
 		t.Fatalf("planned nodes=%#v", snap.Lanes[0].Stages)
 	}
-	if len(snap.Stages) != 2 || snap.Stages[0].Label != "实现" || snap.Stages[0].Key == "clarify" {
+	if len(snap.Stages) != 2 || snap.Stages[0].Label != "Implement" || snap.Stages[0].Key == "clarify" {
 		t.Fatalf("lifecycle=%#v", snap.Stages)
 	}
 }
 
 func TestRequirementOverallIgnoresFinishedOrphanLanes(t *testing.T) {
 	now := time.Now().UTC()
-	old := domain.WorkflowDefinition{ID: "generic-backend-delivery", Name: "通用后端交付 LOOP", Nodes: []domain.WorkflowNode{{ID: "clarify", Name: "需求定型"}}}
-	bound := domain.WorkflowDefinition{ID: "sw-mix", Name: "混排 LOOP", Nodes: []domain.WorkflowNode{{ID: "code", Name: "实现"}, {ID: "accept", Name: "人工验收"}}}
+	old := domain.WorkflowDefinition{ID: "generic-backend-delivery", Name: "Backend delivery LOOP", Nodes: []domain.WorkflowNode{{ID: "clarify", Name: "Clarify requirements"}}}
+	bound := domain.WorkflowDefinition{ID: "sw-mix", Name: "Mixed LOOP", Nodes: []domain.WorkflowNode{{ID: "code", Name: "Implement"}, {ID: "accept", Name: "Human acceptance"}}}
 	workflows := map[string]domain.WorkflowDefinition{old.ID: old, bound.ID: bound}
 	// The default LOOP failed to start, then the requirement was switched to
 	// another LOOP and run again.
@@ -333,11 +333,11 @@ func TestRequirementSnapshotHTTPStore(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { s.Close() })
-	wf := domain.WorkflowDefinition{ID: "generic-frontend-delivery", Name: "前端交付", SandboxProfileID: "test-native", Nodes: []domain.WorkflowNode{{ID: "shape", Name: "造型"}}}
+	wf := domain.WorkflowDefinition{ID: "generic-frontend-delivery", Name: "Frontend Delivery", SandboxProfileID: "test-native", Nodes: []domain.WorkflowNode{{ID: "shape", Name: "Styling"}}}
 	if err := s.PutWorkflow(wf); err != nil {
 		t.Fatal(err)
 	}
-	if err := s.PutIssue(domain.Issue{ID: "iss-req", ProjectID: "platform", Kind: "requirement", Title: "看泳道"}); err != nil {
+	if err := s.PutIssue(domain.Issue{ID: "iss-req", ProjectID: "platform", Kind: "requirement", Title: "Check lanes"}); err != nil {
 		t.Fatal(err)
 	}
 	now := time.Now().UTC()

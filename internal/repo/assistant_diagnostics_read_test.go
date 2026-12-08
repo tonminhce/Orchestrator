@@ -59,8 +59,8 @@ func TestAssistantDiagnosticsReadRefreshesStaleRunningReport(t *testing.T) {
 	// Existing termination, failure and checkpoint evidence is never replaced.
 	kept := time.Now().Add(-10 * time.Minute).UTC().Truncate(time.Second)
 	original := domain.AssistantDiagnostics{Version: 2, GenerationID: g.ID, SessionID: g.SessionID, Status: "running", LastCheckpointAt: &kept,
-		Termination: &domain.AssistantDiagnosticTermination{Code: "USER_STEER", Message: "用户改了方向"},
-		Failure:     &domain.AssistantFailure{Code: "NETWORK_ERROR", Message: "网络连接中断"}}
+		Termination: &domain.AssistantDiagnosticTermination{Code: "USER_STEER", Message: "user redirected the turn"},
+		Failure:     &domain.AssistantFailure{Code: "NETWORK_ERROR", Message: "network connection interrupted"}}
 	if err := s.DB.Exec("UPDATE assistant_diagnostics SET payload = ?, updated_at = ? WHERE generation_id = ?", mustJSON(original), stale, g.ID).Error; err != nil {
 		t.Fatal(err)
 	}

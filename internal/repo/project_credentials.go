@@ -19,9 +19,9 @@ import (
 )
 
 var (
-	ErrProjectCredentialUnavailable = errors.New("项目凭据不存在、已停用或不属于当前项目")
-	ErrProjectCredentialKey         = errors.New("请为平台配置 AGENTFLOW_PROJECT_CREDENTIAL_KEY（Base64 编码的 32 字节密钥）")
-	ErrProjectCredentialName        = errors.New("该项目已有同名凭据")
+	ErrProjectCredentialUnavailable = errors.New("project credential does not exist, is disabled, or does not belong to the current project")
+	ErrProjectCredentialKey         = errors.New("configure AGENTFLOW_PROJECT_CREDENTIAL_KEY (Base64-encoded 32-byte key) for the platform")
+	ErrProjectCredentialName        = errors.New("a credential with this name already exists in this project")
 )
 
 type ProjectCredentialsRepo struct {
@@ -45,7 +45,7 @@ func (projectCredentialRow) TableName() string { return "project_credentials" }
 func (row projectCredentialRow) metadata() (domain.ProjectCredential, error) {
 	out := domain.ProjectCredential{ID: row.ID, ProjectID: row.ProjectID, Name: row.Name, Kind: row.Kind, Disabled: row.Disabled, UpdatedAt: row.UpdatedAt}
 	if err := json.Unmarshal(row.Variables, &out.Variables); err != nil {
-		return domain.ProjectCredential{}, fmt.Errorf("读取项目凭据字段失败")
+		return domain.ProjectCredential{}, fmt.Errorf("failed to read project credential fields")
 	}
 	return out, nil
 }
@@ -90,12 +90,12 @@ func (row projectCredentialRow) associatedData() []byte {
 func (row projectCredentialRow) open(box cipher.AEAD) (map[string]string, error) {
 	data, err := box.Open(nil, nil, row.Ciphertext, row.associatedData())
 	if err != nil {
-		return nil, fmt.Errorf("无法解密项目凭据，请检查平台密钥")
+		return nil, fmt.Errorf("failed to decrypt project credential; check the platform key")
 	}
 	defer clear(data)
 	var values map[string]string
 	if err := json.Unmarshal(data, &values); err != nil || len(values) == 0 {
-		return nil, fmt.Errorf("项目凭据数据无效")
+		return nil, fmt.Errorf("invalid project credential data")
 	}
 	return values, nil
 }
@@ -143,11 +143,11 @@ func (r *ProjectCredentialsRepo) SaveProjectCredential(ctx context.Context, proj
 				value = *field.Value
 			}
 			if value == "" || strings.ContainsRune(value, 0) {
-				return fmt.Errorf("请填写有效的 %s 值", field.Name)
+				return fmt.Errorf("enter a valid value for %s", field.Name)
 			}
 			size += len(field.Name) + len(value) + 2
 			if size > domain.ProjectCredentialEnvLimit {
-				return fmt.Errorf("凭据变量合计不能超过 64 KiB")
+				return fmt.Errorf("credential variables total size cannot exceed 64 KiB")
 			}
 			names = append(names, field.Name)
 			values[field.Name] = value
@@ -197,12 +197,12 @@ func (r *ProjectCredentialsRepo) availableProjectCredentials(ctx context.Context
 		return nil, nil
 	}
 	if len(ids) > 16 {
-		return nil, fmt.Errorf("一次最多绑定 16 条项目凭据")
+		return nil, fmt.Errorf("at most 16 project credentials can be bound at once")
 	}
 	seen := make(map[string]bool, len(ids))
 	for _, id := range ids {
 		if seen[id] {
-			return nil, fmt.Errorf("绑定的项目凭据重复")
+			return nil, fmt.Errorf("duplicate bound project credential")
 		}
 		seen[id] = true
 	}
@@ -263,7 +263,7 @@ func projectCredentialMetadata(rows []projectCredentialRow) ([]domain.ProjectCre
 			}
 			key := strings.ToUpper(name)
 			if seen[key] {
-				return nil, nil, fmt.Errorf("所选凭据的环境变量 %s 冲突", name)
+				return nil, nil, fmt.Errorf("environment variable %s conflicts across selected credentials", name)
 			}
 			seen[key] = true
 			names = append(names, name)
@@ -315,7 +315,7 @@ func projectCredentialEnvironment(rows []projectCredentialRow) (map[string]strin
 			}
 			key := strings.ToUpper(name)
 			if seen[key] {
-				return nil, fmt.Errorf("所选凭据的环境变量 %s 冲突", name)
+				return nil, fmt.Errorf("environment variable %s conflicts across selected credentials", name)
 			}
 			seen[key] = true
 			env[name] = value
@@ -323,7 +323,7 @@ func projectCredentialEnvironment(rows []projectCredentialRow) (map[string]strin
 		}
 	}
 	if size > domain.ProjectCredentialEnvLimit {
-		return nil, fmt.Errorf("凭据变量合计不能超过 64 KiB")
+		return nil, fmt.Errorf("credential variables total size cannot exceed 64 KiB")
 	}
 	return env, nil
 }

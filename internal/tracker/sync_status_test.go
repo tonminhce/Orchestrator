@@ -31,7 +31,7 @@ func TestTAPDRepeatedSyncPreservesLocalStatus(t *testing.T) {
 			}
 			created.Status = "todo"
 			created.AutomationState = "eligible"
-			created.AppendOperation(domain.IssueOperation{Action: "update", Detail: "状态 待规划 → 待处理"})
+			created.AppendOperation(domain.IssueOperation{Action: "update", Detail: "Status backlog -> todo"})
 			if err := store.PutIssue(created); err != nil {
 				t.Fatal(err)
 			}

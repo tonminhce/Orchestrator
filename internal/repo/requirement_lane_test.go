@@ -8,16 +8,16 @@ import (
 )
 
 func TestResolvedRequirementWorkflowPrefersSnapshot(t *testing.T) {
-	catalog := domain.WorkflowDefinition{ID: "wf-a", Name: "目录 A"}
-	snapshot := domain.WorkflowDefinition{ID: "wf-a", Name: "快照 A"}
-	if got := resolvedRequirementWorkflow(map[string]domain.WorkflowDefinition{"wf-a": catalog}, "wf-a", snapshot); got.Name != "快照 A" {
+	catalog := domain.WorkflowDefinition{ID: "wf-a", Name: "Catalog A"}
+	snapshot := domain.WorkflowDefinition{ID: "wf-a", Name: "Snapshot A"}
+	if got := resolvedRequirementWorkflow(map[string]domain.WorkflowDefinition{"wf-a": catalog}, "wf-a", snapshot); got.Name != "Snapshot A" {
 		t.Fatalf("snapshot should win, got %#v", got)
 	}
 }
 
 func TestResolvedRequirementWorkflowFallsBackToCatalog(t *testing.T) {
-	catalog := domain.WorkflowDefinition{ID: "wf-a", Name: "目录 A"}
-	if got := resolvedRequirementWorkflow(map[string]domain.WorkflowDefinition{"wf-a": catalog}, "wf-a", domain.WorkflowDefinition{}); got.Name != "目录 A" {
+	catalog := domain.WorkflowDefinition{ID: "wf-a", Name: "Catalog A"}
+	if got := resolvedRequirementWorkflow(map[string]domain.WorkflowDefinition{"wf-a": catalog}, "wf-a", domain.WorkflowDefinition{}); got.Name != "Catalog A" {
 		t.Fatalf("catalog fallback failed, got %#v", got)
 	}
 }
@@ -30,7 +30,7 @@ func TestResolvedRequirementWorkflowUnknownReturnsZero(t *testing.T) {
 }
 
 func TestRequirementLaneNameFallsBackToID(t *testing.T) {
-	if got := requirementLaneName(domain.WorkflowDefinition{ID: "wf-a", Name: "名字 A"}, "wf-a"); got != "名字 A" {
+	if got := requirementLaneName(domain.WorkflowDefinition{ID: "wf-a", Name: "Name A"}, "wf-a"); got != "Name A" {
 		t.Fatalf("want workflow name, got %q", got)
 	}
 	if got := requirementLaneName(domain.WorkflowDefinition{ID: "wf-a"}, "wf-a"); got != "wf-a" {
@@ -66,7 +66,7 @@ func TestBuildRequirementLanesNamesUnknownBindingByID(t *testing.T) {
 // frozen snapshot rather than being dropped.
 func TestBuildRequirementLanesKeepsRunSnapshotName(t *testing.T) {
 	now := time.Now().UTC()
-	frozen := domain.WorkflowDefinition{ID: "wf-frozen", Name: "冻结 LOOP", Nodes: []domain.WorkflowNode{{ID: "code", Name: "实现"}}}
+	frozen := domain.WorkflowDefinition{ID: "wf-frozen", Name: "Frozen LOOP", Nodes: []domain.WorkflowNode{{ID: "code", Name: "Implement"}}}
 	runs := []domain.Run{{
 		ID: "run-frozen", WorkflowID: frozen.ID, WorkflowSnapshot: frozen, Status: "succeeded",
 		CreatedAt: now, UpdatedAt: now,
@@ -75,7 +75,7 @@ func TestBuildRequirementLanesKeepsRunSnapshotName(t *testing.T) {
 	if len(lanes) != 1 {
 		t.Fatalf("lanes=%#v", lanes)
 	}
-	if got := lanes[0]; got.WorkflowName != "冻结 LOOP" || got.Label != "冻结 LOOP" || !got.Started {
+	if got := lanes[0]; got.WorkflowName != "Frozen LOOP" || got.Label != "Frozen LOOP" || !got.Started {
 		t.Fatalf("lane=%#v", got)
 	}
 }

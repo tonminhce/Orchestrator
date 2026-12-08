@@ -186,7 +186,7 @@ func (r *ProjectsRepo) CreateProject(v domain.Project) error {
 }
 
 func projectIDConflict() error {
-	return apperr.New(apperr.Conflict, "项目标识已被占用，请换一个").With("code", "project_id_conflict")
+	return apperr.New(apperr.Conflict, "project ID is already taken; choose another one").With("code", "project_id_conflict")
 }
 
 func (r *ProjectsRepo) writeProject(v domain.Project, createOnly bool) error {
@@ -211,7 +211,7 @@ func (r *ProjectsRepo) writeProject(v domain.Project, createOnly bool) error {
 				ownerID = *current.OwnerUserID
 			}
 			if v.Members != nil && v.MembersVersion != projectMembersVersion(ownerID, members) {
-				return apperr.New(apperr.Conflict, "项目成员已变化，请刷新项目后重试")
+				return apperr.New(apperr.Conflict, "project members have changed; refresh the project and retry")
 			}
 			if v.OwnerID == 0 {
 				v.OwnerID = ownerID

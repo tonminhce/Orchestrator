@@ -10,12 +10,12 @@ func TestValidateNotificationTemplate(t *testing.T) {
 		name, template, want string
 	}{
 		{"empty", "", ""},
-		{"plain text", "流程已结束", ""},
+		{"plain text", "Workflow finished", ""},
 		{"all supported variables", "{{project}} {{ workflow }} {{node}} {{status}} {{url}} {{issue.title}} {{issue.id}} {{input}} {{result}} {{error}} {{task.name}} {{ai.summary}} {{ai.title}} {{ai.body}}", ""},
-		{"unknown variable", "{{status}} {{secret}}", "通知模板包含不支持的变量：secret"},
-		{"unfinished placeholder", "{{unfinished", "通知模板的变量格式无效"},
-		{"stray closing braces", "done }}", "通知模板的变量格式无效"},
-		{"invalid variable name", "{{ 1abc }}", "通知模板的变量格式无效"},
+		{"unknown variable", "{{status}} {{secret}}", "notification template contains unsupported variable: secret"},
+		{"unfinished placeholder", "{{unfinished", "invalid variable syntax in notification template"},
+		{"stray closing braces", "done }}", "invalid variable syntax in notification template"},
+		{"invalid variable name", "{{ 1abc }}", "invalid variable syntax in notification template"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			assertNotificationError(t, validateNotificationTemplate(tc.template), tc.want)
@@ -33,11 +33,11 @@ func TestValidateNotificationEvents(t *testing.T) {
 		{"single node event", []string{"succeeded"}, "", ""},
 		{"all node events", []string{"succeeded", "failed", "waiting"}, "node", ""},
 		{"run without waiting", []string{"succeeded", "failed"}, "run", ""},
-		{"empty", nil, "", "请选择通知触发条件"},
-		{"more than three", []string{"succeeded", "failed", "waiting", "succeeded"}, "", "请选择通知触发条件"},
-		{"duplicate", []string{"failed", "failed"}, "", "不支持的通知触发条件"},
-		{"unknown", []string{"started"}, "", "不支持的通知触发条件"},
-		{"run waiting", []string{"succeeded", "waiting"}, "run", "不支持的通知触发条件"},
+		{"empty", nil, "", "select 1 to 3 notification trigger events"},
+		{"more than three", []string{"succeeded", "failed", "waiting", "succeeded"}, "", "select 1 to 3 notification trigger events"},
+		{"duplicate", []string{"failed", "failed"}, "", "unsupported notification trigger event"},
+		{"unknown", []string{"started"}, "", "unsupported notification trigger event"},
+		{"run waiting", []string{"succeeded", "waiting"}, "run", "unsupported notification trigger event"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			assertNotificationError(t, validateNotificationEvents(tc.events, tc.scope), tc.want)
@@ -52,11 +52,11 @@ func TestValidateNotificationBindingCheckOrder(t *testing.T) {
 		want    string
 	}{
 		{"valid", NotificationBinding{Events: []string{"succeeded"}, Template: "{{status}}"}, ""},
-		{"scope before template", NotificationBinding{Scope: "bad", Template: "{{secret}}"}, "通知触发范围无效"},
-		{"template length before variables", NotificationBinding{Template: strings.Repeat("{{secret}}", 1201)}, "通知模板不能超过 12000 字节"},
-		{"instruction length before variables", NotificationBinding{AIInstruction: strings.Repeat("x", 4001), Template: "{{secret}}"}, "AI 通知编写要求不能超过 4000 字节"},
-		{"template before events", NotificationBinding{Template: "{{secret}}"}, "通知模板包含不支持的变量：secret"},
-		{"events last", NotificationBinding{Template: "{{status}}", Scope: "run", Events: []string{"waiting"}}, "不支持的通知触发条件"},
+		{"scope before template", NotificationBinding{Scope: "bad", Template: "{{secret}}"}, "invalid notification scope"},
+		{"template length before variables", NotificationBinding{Template: strings.Repeat("{{secret}}", 1201)}, "notification template cannot exceed 12000 bytes"},
+		{"instruction length before variables", NotificationBinding{AIInstruction: strings.Repeat("x", 4001), Template: "{{secret}}"}, "AI notification instruction cannot exceed 4000 bytes"},
+		{"template before events", NotificationBinding{Template: "{{secret}}"}, "notification template contains unsupported variable: secret"},
+		{"events last", NotificationBinding{Template: "{{status}}", Scope: "run", Events: []string{"waiting"}}, "unsupported notification trigger event"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			assertNotificationError(t, ValidateNotificationBinding(tc.binding), tc.want)

@@ -50,7 +50,7 @@ func TestConflictBlockExtractionBranches(t *testing.T) {
 		lines[i] = strings.Repeat("x", 50)
 	}
 	malformed := "<<<<<<< one\n" + strings.Join(lines, "\n") + "\n=======\ntheirs\n<<<<<<< nested\nours2\n=======\ntheirs2\n>>>>>>> end"
-	if got := ParseConflictMarkers("f", []byte(malformed), 1); len(got) != 1 || !strings.Contains(got[0].Ours, "截断") {
+	if got := ParseConflictMarkers("f", []byte(malformed), 1); len(got) != 1 || !strings.Contains(got[0].Ours, "truncated") {
 		t.Fatalf("malformed blocks = %#v", got)
 	}
 }
@@ -62,7 +62,7 @@ func TestMetricAndEffortRemainingBranches(t *testing.T) {
 	if ValidateAgentEffort("high", "unknown") == nil || ValidateAgentEffort("impossible", "codex") == nil {
 		t.Fatal("invalid effort accepted")
 	}
-	if NormalizeMetricCategory("需求") != MetricCategoryRequirement || NormalizeMetricCategory("bug修复") != MetricCategoryBugfix || NormalizeMetricCategory("") != MetricCategoryOther {
+	if NormalizeMetricCategory("requirement") != MetricCategoryRequirement || NormalizeMetricCategory("bugfix") != MetricCategoryBugfix || NormalizeMetricCategory("") != MetricCategoryOther {
 		t.Fatal("metric category")
 	}
 	if analyticsPercentile(nil, 50) != 0 || analyticsPercentile([]int64{3, 1, 2}, 100) != 3 || analyticsPercentile([]int64{3, 1, 2}, 50) != 2 {
@@ -207,7 +207,7 @@ func TestScheduleLaneAndVerificationBranches(t *testing.T) {
 			t.Fatal(lane)
 		}
 	}
-	for _, wf := range []WorkflowDefinition{{ID: "generic-product"}, {Name: "前端交付"}, {Tags: []string{"设计交付"}}, {ID: "requirement-development"}, {ID: "issue-fix"}, {ID: "x"}} {
+	for _, wf := range []WorkflowDefinition{{ID: "generic-product"}, {Name: "Frontend delivery"}, {Tags: []string{"Design delivery"}}, {ID: "requirement-development"}, {ID: "issue-fix"}, {ID: "x"}} {
 		if InferSOPLane(wf) == "" {
 			t.Fatal(wf)
 		}

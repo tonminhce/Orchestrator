@@ -383,7 +383,7 @@ func TestSharedWorkflowRejectedSaveRollsBackRoleSharing(t *testing.T) {
 		Nodes:         []domain.WorkflowNode{{ID: "review", Type: "agent", AgentID: role.ID}},
 		Notifications: []domain.NotificationBinding{{BotID: "local-bot", Scope: "run", Events: []string{"succeeded"}}},
 	}
-	if err := st.PutWorkflow(wf); err == nil || !strings.Contains(err.Error(), "通知绑定") {
+	if err := st.PutWorkflow(wf); err == nil || !strings.Contains(err.Error(), "notification bindings") {
 		t.Fatalf("expected a project-only notification error, got %v", err)
 	}
 	savedRole, _ := st.Agent(role.ID)
@@ -416,9 +416,9 @@ func TestSharedSchedulePrivateSOPUsesExistingSharingChecks(t *testing.T) {
 		missingAgent    bool
 	}{
 		{name: "shared sandbox"},
-		{name: "private sandbox", privateSandbox: true, wantError: "共享 LOOP 只能使用已共享的沙箱"},
-		{name: "project notifications", notifications: true, wantError: "通知绑定只能保存在本项目流程中"},
-		{name: "missing bound agent", missingAgent: true, wantError: "不存在"},
+		{name: "private sandbox", privateSandbox: true, wantError: "shared LOOPs can only use shared sandboxes"},
+		{name: "project notifications", notifications: true, wantError: "notification bindings can only be saved on project workflows"},
+		{name: "missing bound agent", missingAgent: true, wantError: "not found"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			st, err := OpenTest()

@@ -18,24 +18,24 @@ func TestProjectConversationReplyKeepsTitle(t *testing.T) {
 	const owner = int64(91)
 	id := fmt.Sprintf("project-title-%d", time.Now().UnixNano())
 	// The browser creates the conversation with the first message as its title.
-	if err := st.PutAssistantSession(owner, domain.AssistantSession{ID: id, ProjectID: "project-a", Title: "帮我梳理积分商城需求"}); err != nil {
+	if err := st.PutAssistantSession(owner, domain.AssistantSession{ID: id, ProjectID: "project-a", Title: "Help me organize loyalty mall requirements"}); err != nil {
 		t.Fatal(err)
 	}
-	pending := domain.AssistantSession{ID: id, ProjectID: "project-a", Title: "帮我梳理积分商城需求", Messages: []domain.AssistantMessage{{Role: "user", Content: "帮我梳理积分商城需求"}}}
+	pending := domain.AssistantSession{ID: id, ProjectID: "project-a", Title: "Help me organize loyalty mall requirements", Messages: []domain.AssistantMessage{{Role: "user", Content: "Help me organize loyalty mall requirements"}}}
 	g := domain.AssistantGeneration{ID: "writer", SessionID: id, UserID: owner, ActorID: owner, Status: "running"}
 	if err := st.BeginAssistantGeneration(g, pending); err != nil {
 		t.Fatal(err)
 	}
 	// Shared project replies are saved without a title.
-	reply := domain.AssistantSession{ID: id, ProjectID: "project-a", Messages: append(append([]domain.AssistantMessage(nil), pending.Messages...), domain.AssistantMessage{Role: "assistant", Content: "好的"})}
+	reply := domain.AssistantSession{ID: id, ProjectID: "project-a", Messages: append(append([]domain.AssistantMessage(nil), pending.Messages...), domain.AssistantMessage{Role: "assistant", Content: "Sounds good"})}
 	if err := st.PutAssistantGenerationReply(owner, g.ID, reply); err != nil {
 		t.Fatal(err)
 	}
-	if got, _ := st.AssistantSession(owner, id); got.Title != "帮我梳理积分商城需求" {
+	if got, _ := st.AssistantSession(owner, id); got.Title != "Help me organize loyalty mall requirements" {
 		t.Fatalf("reply blanked the title: %q", got.Title)
 	}
 	for _, item := range st.ListAssistantSessions(owner) {
-		if item.ID == id && item.Title != "帮我梳理积分商城需求" {
+		if item.ID == id && item.Title != "Help me organize loyalty mall requirements" {
 			t.Fatalf("history list title = %q", item.Title)
 		}
 	}
@@ -49,18 +49,18 @@ func TestAssistantSessionListBackfillsBlankTitles(t *testing.T) {
 	t.Cleanup(st.Close)
 	const owner = int64(92)
 	prefix := fmt.Sprintf("blank-title-%d", time.Now().UnixNano())
-	long := strings.Repeat("长", 40)
+	long := strings.Repeat("a", 40)
 	cases := map[string]struct {
 		messages []domain.AssistantMessage
 		want     string
 	}{
-		prefix + "-first-user": {[]domain.AssistantMessage{{Role: "assistant", Content: "欢迎"}, {Role: "user", Content: "  最近有哪些需求在推进？\n"}}, "最近有哪些需求在推进？"},
-		prefix + "-long":       {[]domain.AssistantMessage{{Role: "user", Content: long}}, strings.Repeat("长", 36) + "…"},
-		prefix + "-empty":      {nil, "新对话"},
+		prefix + "-first-user": {[]domain.AssistantMessage{{Role: "assistant", Content: "Welcome"}, {Role: "user", Content: "  Which requirements are in progress?\n"}}, "Which requirements are in progress?"},
+		prefix + "-long":       {[]domain.AssistantMessage{{Role: "user", Content: long}}, strings.Repeat("a", 36) + "…"},
+		prefix + "-empty":      {nil, "New chat"},
 	}
 	updated := map[string]time.Time{}
 	for id, tc := range cases {
-		if err := st.PutAssistantSession(owner, domain.AssistantSession{ID: id, ProjectID: "project-b", Title: "占位", Messages: tc.messages}); err != nil {
+		if err := st.PutAssistantSession(owner, domain.AssistantSession{ID: id, ProjectID: "project-b", Title: "Placeholder", Messages: tc.messages}); err != nil {
 			t.Fatal(err)
 		}
 		// Simulate rows whose title was blanked by an earlier shared reply.
@@ -102,31 +102,31 @@ func TestGeneratedTitleSurvivesPromptRewrite(t *testing.T) {
 	t.Cleanup(st.Close)
 	const owner = int64(93)
 	id := fmt.Sprintf("generated-title-%d", time.Now().UnixNano())
-	prompt := strings.Repeat("需", 20)
+	prompt := strings.Repeat("r", 20)
 	if err := st.PutAssistantSession(owner, domain.AssistantSession{ID: id, Title: prompt}); err != nil {
 		t.Fatal(err)
 	}
-	if err := st.SetAssistantSessionGeneratedTitle(owner, id, "积分商城梳理"); err != nil {
+	if err := st.SetAssistantSessionGeneratedTitle(owner, id, "Loyalty mall review"); err != nil {
 		t.Fatal(err)
 	}
-	if err := st.PutAssistantSession(owner, domain.AssistantSession{ID: id, Title: prompt, Messages: []domain.AssistantMessage{{Role: "user", Content: prompt + "，请按模块列出缺口"}}}); err != nil {
+	if err := st.PutAssistantSession(owner, domain.AssistantSession{ID: id, Title: prompt, Messages: []domain.AssistantMessage{{Role: "user", Content: prompt + ", list gaps by module"}}}); err != nil {
 		t.Fatal(err)
 	}
 	got, ok := st.AssistantSession(owner, id)
-	if !ok || got.Title != "积分商城梳理" || !got.TitleGenerated || got.TitleEdited {
+	if !ok || got.Title != "Loyalty mall review" || !got.TitleGenerated || got.TitleEdited {
 		t.Fatalf("summary lost: %+v ok=%v", got, ok)
 	}
 	edited := got
-	edited.Title = "我的标题"
+	edited.Title = "My title"
 	edited.TitleEdited = true
 	if err := st.PutAssistantSession(owner, edited); err != nil {
 		t.Fatal(err)
 	}
-	if err := st.SetAssistantSessionGeneratedTitle(owner, id, "另一个摘要"); err != nil {
+	if err := st.SetAssistantSessionGeneratedTitle(owner, id, "Another summary"); err != nil {
 		t.Fatal(err)
 	}
 	got, _ = st.AssistantSession(owner, id)
-	if got.Title != "我的标题" || !got.TitleEdited || got.TitleGenerated {
+	if got.Title != "My title" || !got.TitleEdited || got.TitleGenerated {
 		t.Fatalf("rename lost: %+v", got)
 	}
 }
@@ -139,22 +139,22 @@ func TestGenerationWritesKeepTheLatestManualTitle(t *testing.T) {
 	t.Cleanup(st.Close)
 	const owner = int64(93)
 	const id = "title-racing-with-turn"
-	if err := st.PutAssistantSession(owner, domain.AssistantSession{ID: id, Title: "问题"}); err != nil {
+	if err := st.PutAssistantSession(owner, domain.AssistantSession{ID: id, Title: "Question"}); err != nil {
 		t.Fatal(err)
 	}
-	if err := st.SetAssistantSessionGeneratedTitle(owner, id, "自动生成的名称"); err != nil {
+	if err := st.SetAssistantSessionGeneratedTitle(owner, id, "Auto-generated title"); err != nil {
 		t.Fatal(err)
 	}
-	if err := st.SetAssistantSessionTitle(owner, id, "", "第一个手动名称"); err != nil {
+	if err := st.SetAssistantSessionTitle(owner, id, "", "First manual title"); err != nil {
 		t.Fatal(err)
 	}
 	pending, _ := st.AssistantSession(owner, id)
 	if !pending.TitleEdited || pending.TitleGenerated {
 		t.Fatalf("title flags after rename: edited=%v generated=%v", pending.TitleEdited, pending.TitleGenerated)
 	}
-	pending.Messages = []domain.AssistantMessage{{Role: "user", Content: "问题"}}
+	pending.Messages = []domain.AssistantMessage{{Role: "user", Content: "Question"}}
 
-	if err := st.SetAssistantSessionTitle(owner, id, "", "第二个手动名称"); err != nil {
+	if err := st.SetAssistantSessionTitle(owner, id, "", "Second manual title"); err != nil {
 		t.Fatal(err)
 	}
 	turn := domain.AssistantGeneration{ID: "turn", SessionID: id, UserID: owner, Status: "running"}
@@ -162,22 +162,22 @@ func TestGenerationWritesKeepTheLatestManualTitle(t *testing.T) {
 		t.Fatal(err)
 	}
 	reply, _ := st.AssistantSession(owner, id)
-	if reply.Title != "第二个手动名称" {
+	if reply.Title != "Second manual title" {
 		t.Fatalf("starting the turn restored an older title: %q", reply.Title)
 	}
-	reply.Messages = append(reply.Messages, domain.AssistantMessage{Role: "assistant", Content: "回答"})
+	reply.Messages = append(reply.Messages, domain.AssistantMessage{Role: "assistant", Content: "Answer"})
 
-	if err := st.SetAssistantSessionTitle(owner, id, "", "第三个手动名称"); err != nil {
+	if err := st.SetAssistantSessionTitle(owner, id, "", "Third manual title"); err != nil {
 		t.Fatal(err)
 	}
 	if err := st.PutAssistantGenerationReply(owner, turn.ID, reply); err != nil {
 		t.Fatal(err)
 	}
-	if err := st.SetAssistantSessionGeneratedTitle(owner, id, "迟到的自动标题"); err != nil {
+	if err := st.SetAssistantSessionGeneratedTitle(owner, id, "Late auto title"); err != nil {
 		t.Fatal(err)
 	}
 	stored, _ := st.AssistantSession(owner, id)
-	if stored.Title != "第三个手动名称" || len(stored.Messages) != 2 {
+	if stored.Title != "Third manual title" || len(stored.Messages) != 2 {
 		t.Fatalf("generation did not preserve the latest title and reply: %+v", stored)
 	}
 }
@@ -190,17 +190,17 @@ func TestRenameAssistantSessionKeepsLegacyScheduledSource(t *testing.T) {
 	t.Cleanup(st.Close)
 	const owner = int64(93)
 	const id = "legacy-scheduled-title"
-	title := scheduledAssistantTitlePrefix + " 定时巡检"
+	title := scheduledAssistantTitlePrefix + "Scheduled inspection"
 	if err := st.DB.Create(&assistantSessionRow{
 		ID: id, UserID: owner, Title: title, Payload: mustJSON(domain.AssistantSession{Title: title}),
 	}).Error; err != nil {
 		t.Fatal(err)
 	}
-	if err := st.SetAssistantSessionTitle(owner, id, "", "新的巡检名称"); err != nil {
+	if err := st.SetAssistantSessionTitle(owner, id, "", "New inspection name"); err != nil {
 		t.Fatal(err)
 	}
 	scheduled := st.ListAssistantSessionsBySource(domain.AssistantSourceScheduled)
-	if len(scheduled) != 1 || scheduled[0].ID != id || scheduled[0].Title != "新的巡检名称" {
+	if len(scheduled) != 1 || scheduled[0].ID != id || scheduled[0].Title != "New inspection name" {
 		t.Fatalf("renaming changed the conversation's legacy origin: %+v", scheduled)
 	}
 }
@@ -215,22 +215,22 @@ func TestProposalWriteKeepsConcurrentRename(t *testing.T) {
 	t.Cleanup(st.Close)
 	const owner = int64(94)
 	const id = "proposal-title-race"
-	if err := st.PutAssistantSession(owner, domain.AssistantSession{ID: id, Title: "问题", Messages: []domain.AssistantMessage{
-		{Role: "user", Content: "问题"}, {Role: "assistant", Content: `{"message":"建议","drafts":[]}`},
+	if err := st.PutAssistantSession(owner, domain.AssistantSession{ID: id, Title: "Question", Messages: []domain.AssistantMessage{
+		{Role: "user", Content: "Question"}, {Role: "assistant", Content: `{"message":"Suggestion","drafts":[]}`},
 	}}); err != nil {
 		t.Fatal(err)
 	}
-	if err := st.SetAssistantSessionTitle(owner, id, "", "第一个手动名称"); err != nil {
+	if err := st.SetAssistantSessionTitle(owner, id, "", "First manual title"); err != nil {
 		t.Fatal(err)
 	}
 	read, _ := st.AssistantSession(owner, id)
-	renamed := strings.Repeat("新名称", 20)
+	renamed := strings.Repeat("new-name", 8)
 	if err := st.SetAssistantSessionTitle(owner, id, "", renamed); err != nil {
 		t.Fatal(err)
 	}
 	next := read
 	next.Messages = append([]domain.AssistantMessage(nil), read.Messages...)
-	next.Messages[1].Content = `{"message":"建议","drafts":[{"decision":"accepted"}]}`
+	next.Messages[1].Content = `{"message":"Suggestion","drafts":[{"decision":"accepted"}]}`
 	if err := st.PutAssistantSessionIfUnchanged(owner, next, read); err != nil {
 		t.Fatal(err)
 	}

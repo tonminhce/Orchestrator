@@ -18,19 +18,16 @@ func loadEnglishMessages() map[string]string {
 	return messages
 }
 
-// EnglishMessage looks up a platform-authored message. Callers keep structured
-// data and provide an appropriate fallback when a message is unknown.
+// EnglishMessage looks up a mapped message override, if configured.
 func EnglishMessage(message string) (string, bool) {
 	translated, ok := englishMessages[message]
 	return translated, ok
 }
 
-// Message translates recognized platform copy and preserves unknown text.
+// Message preserves the native-English platform message or returns a configured override.
 func (l Language) Message(text string) string {
-	if l == English {
-		if translated, ok := EnglishMessage(text); ok {
-			return translated
-		}
+	if translated, ok := EnglishMessage(text); ok {
+		return translated
 	}
 	return text
 }

@@ -96,11 +96,11 @@ func (r *CatalogRepo) privateWorkflowAgents(workflow domain.WorkflowDefinition) 
 		}
 		agent, ok := r.Agent(agentID)
 		if !ok {
-			return nil, fmt.Errorf("角色 %q 不存在", agentID)
+			return nil, fmt.Errorf("role %q not found", agentID)
 		}
 		owner := strings.TrimSpace(agent.ProjectID)
 		if owner == "" || (owner != projectID && !agent.Shared) {
-			return nil, fmt.Errorf("角色 %q 不属于当前项目且尚未共享", agent.Name)
+			return nil, fmt.Errorf("role %q does not belong to the current project and is not shared", agent.Name)
 		}
 		if !agent.Shared && !seen[agentID] {
 			seen[agentID] = true
@@ -124,10 +124,10 @@ func (r *CatalogRepo) ValidateWorkflowSharing(v domain.WorkflowDefinition) error
 		return fmt.Errorf("sandbox profile not found")
 	}
 	if v.ProjectID != "" && profile.ProjectID != "" && profile.ProjectID != v.ProjectID && !profile.Shared {
-		return fmt.Errorf("沙箱不属于当前项目且尚未共享")
+		return fmt.Errorf("sandbox does not belong to the current project and is not shared")
 	}
 	if v.Shared && !profile.Shared {
-		return fmt.Errorf("共享 LOOP 只能使用已共享的沙箱")
+		return fmt.Errorf("shared LOOPs can only use shared sandboxes")
 	}
 	return nil
 }
