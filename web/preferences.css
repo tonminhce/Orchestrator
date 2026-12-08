@@ -87,6 +87,7 @@ html.lang-enter #bootLoader { display: none !important; }
 }
 .login-page {
   position: relative;
+  box-sizing: border-box;
   display: grid;
   place-items: center;
   min-height: 100vh;
@@ -288,10 +289,11 @@ html.lang-enter #bootLoader { display: none !important; }
 .login-link { border: 0; background: none; padding: 0; color: var(--blue); font: inherit; font-weight: 600; cursor: pointer; }
 .login-link:hover { text-decoration: underline; }
 @media (max-width: 820px) {
-  .login-card { grid-template-columns: 1fr; width: min(440px, calc(100vw - 32px)); }
+  .login-page { padding: 16px; }
+  .login-card { grid-template-columns: 1fr; width: min(440px, 100%); }
   .login-brand-panel { display: none; }
   .login-mobile-brand { display: inline-flex; }
-  .login-form-panel { padding: 32px 28px; }
+  .login-form-panel { padding: 32px 24px; }
 }
 @media(max-width:800px){html[data-lang="en"] .platform-sidebar{width:100%}}
 

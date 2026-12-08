@@ -127,9 +127,9 @@
 }
 #issuesView .issue-search {
   box-sizing: border-box;
-  flex: 1 1 210px;
+  flex: 1 1 240px;
   width: auto;
-  max-width: 300px;
+  max-width: 380px;
   min-width: 175px;
   height: 34px;
   display: flex;
