@@ -154,7 +154,7 @@ test('the wizard members step replaces the roster it loaded, not a newer one', a
     written = call.body;
     return call.body.membersVersion === approved.membersVersion
       ? { ...call.body, membersVersion: 'replaced' }
-      : { status: 409, body: { error: '项目成员已变化，请刷新项目后重试' } };
+      : { status: 409, body: { error: 'Project members changed; refresh the project and try again' } };
   });
   app.evaluate('projectWizard.draft.members=[]');
   await app.evaluate('projectWizardSaveProject()');
@@ -162,7 +162,7 @@ test('the wizard members step replaces the roster it loaded, not a newer one', a
   assert.equal(app.evaluate('state.data.projects[0].members.some(m=>Number(m.userId)===3)'), true, 'the approved member survives');
   assert.equal(app.evaluate('projectWizard.draft.membersVersion'), approved.membersVersion, 'the step reloads the current roster');
   assert.equal(app.evaluate('projectWizard.draft.members.some(m=>Number(m.userId)===3)'), true);
-  assert.match(app.document.querySelector('#projectWizard [role="alert"]').textContent, /项目成员已经变化/);
+  assert.match(app.document.querySelector('#projectWizard [role="alert"]').textContent, /Project members changed/);
 });
 
 test('a failed read after a late save reports the page is out of sync', async t => {
@@ -172,7 +172,7 @@ test('a failed read after a late save reports the page is out of sync', async t 
   app.router.put('/api/projects', call => { written = { ...call.body, membersVersion: 'saved' }; return write.promise; });
   app.router.get('/api/projects/project-1', () => ++reads === 1
     ? { ...roster, members: [...roster.members, { userId: 3, role: 'member' }], membersVersion: 'approved' }
-    : { status: 503, body: { error: '读取项目失败' } });
+    : { status: 503, body: { error: 'Failed to load project' } });
   app.router.post('/api/project-join-requests/71/approve', { id: 71, projectId: 'project-1', userId: 3, role: 'member', status: 'approved' });
   const saving = startProjectSave(app, 'settings');
   await settle();
@@ -181,7 +181,7 @@ test('a failed read after a late save reports the page is out of sync', async t 
   await saving;
   assert.equal(reads, 2, 'the save response is reconciled through an authoritative read');
   assert.notEqual(app.evaluate('state.data.projects[0].description'), 'saved description', 'the cache never adopted the save snapshot');
-  assert.match(app.document.querySelector('#toastContainer').textContent, /没能同步到最新内容/);
+  assert.match(app.document.querySelector('#toastContainer').textContent, /could not sync to the latest content/);
   assert.equal(app.evaluate('state.projectDraft.description'), 'saved description', 'the edit is kept for a retry');
   assert.equal(app.evaluate('projectAdminDirty()'), true);
 });
@@ -189,7 +189,7 @@ test('a failed read after a late save reports the page is out of sync', async t 
 test('a save waits for the refresh that superseded its own read', async t => {
   const app = await projectApp(t);
   const write = deferred(), read = deferred(), roster = app.evaluate('clone(state.data.projects[0])');
-  const unavailable = { status: 503, body: { error: '读取项目失败' } };
+  const unavailable = { status: 503, body: { error: 'Failed to load project' } };
   let written, reads = 0;
   app.router.put('/api/projects', call => { written = { ...call.body, membersVersion: 'saved' }; return write.promise; });
   app.router.get('/api/projects/project-1', () => ++reads === 1 ? read.promise : unavailable);
@@ -209,7 +209,7 @@ test('a save waits for the refresh that superseded its own read', async t => {
   await approving;
   await saving;
   assert.notEqual(app.evaluate('state.data.projects[0].description'), 'saved description', 'no read installed the save snapshot');
-  assert.match(app.document.querySelector('#toastContainer').textContent, /没能同步到最新内容/);
+  assert.match(app.document.querySelector('#toastContainer').textContent, /could not sync to the latest content/);
   assert.equal(app.evaluate('state.projectDraft.description'), 'saved description', 'the edit is kept for a retry');
   assert.equal(app.evaluate('projectAdminDirty()'), true);
 });
@@ -389,7 +389,7 @@ test('an old approval for a project the applicant was removed from does not relo
   // project read is refused: nothing new can be loaded, on any visit.
   app.evaluate(`state.currentUser={id:3,loginName:'applicant'};state.projectAdminDetailId=null`);
   app.router.get('/api/project-join-requests', [{ id: 73, projectId: 'project-gone', userId: 3, role: 'member', status: 'approved' }]);
-  app.router.get('/api/projects/project-gone', { status: 403, body: { error: '只有项目成员、项目 Owner 或平台管理员可以查看该项目的内容' } });
+  app.router.get('/api/projects/project-gone', { status: 403, body: { error: "Only project members, the project owner or a platform administrator can view this project's content" } });
   await settle();
   const before = app.router.calls.length;
   await app.evaluate('loadProjectJoinRequests(true)');

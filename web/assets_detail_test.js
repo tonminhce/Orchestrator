@@ -52,7 +52,7 @@ function reset(type, data) {
     selectedAsset: null,
     assetQuery: '',
     ruleScope: 'project', skillScope: 'project', sandboxScope: 'project',
-    data: { projects: [{ id: 'p1', name: '本项目' }, { id: 'p2', name: '平台公共' }], agents: [], sandboxes: [], workflows: [], rules: [], skills: [], ...data },
+    data: { projects: [{ id: 'p1', name: "This project" }, { id: 'p2', name: 'Platform shared' }], agents: [], sandboxes: [], workflows: [], rules: [], skills: [], ...data },
   };
 }
 
@@ -61,22 +61,22 @@ reset('rules', {
   rules: [
     { id: 'core', name: 'Orqestra core rule', description: 'General guidelines', projectId: 'p1', shared: false, priority: 110, global: true, workflowIds: ['a', 'b'] },
     { id: 'go-sql', name: 'Go/SQL', description: '', projectId: 'p1', shared: true, priority: 100 },
-    { id: 'tapd', name: 'TAPD 同步', description: '回写约定', projectId: 'p2', shared: true, priority: 80 },
+    { id: 'tapd', name: 'TAPD sync', description: 'Write-back convention', projectId: 'p2', shared: true, priority: 80 },
   ],
-  agents: [{ id: 'clarify', name: '需求澄清', rules: ['core'] }],
+  agents: [{ id: 'clarify', name: "Requirement clarification", rules: ['core'] }],
 });
 const own = ctx.assetCardHTML(ctx.state.data.rules[0]);
 assert.ok(own.includes('class="asset-card" role="link" tabindex="0" data-asset-id="core"'), own);
-assert.ok(own.includes('<span class="asset-status "><i></i>未共享</span>'), own);
-assert.ok(own.includes('编辑<i data-icon="chevron-right">'), own);
+assert.ok(own.includes('<span class="asset-status "><i></i>Not shared</span>'), own);
+assert.ok(own.includes('Edit<i data-icon="chevron-right">'), own);
 assert.ok(own.includes('data-icon="gate"'), 'rules use the gate icon');
-assert.ok(own.includes('优先级 110') && own.includes('全局 · 2 个 LOOP') && own.includes('1 个角色引用'), own);
+assert.ok(own.includes('Priority 110') && own.includes('Global · 2 LOOPs') && own.includes('Used by 1 role'), own);
 const shared = ctx.assetCardHTML(ctx.state.data.rules[1]);
-assert.ok(shared.includes('<span class="asset-status is-on"><i></i>已共享</span>'), shared);
-assert.ok(shared.includes('暂无说明') && shared.includes('未被引用'), shared);
+assert.ok(shared.includes('<span class="asset-status is-on"><i></i>Shared</span>'), shared);
+assert.ok(shared.includes("No description") && shared.includes("Not used yet"), shared);
 const foreign = ctx.assetCardHTML(ctx.state.data.rules[2]);
-assert.ok(foreign.includes('<span class="asset-status is-from"><i></i>来自 <span data-i18n-skip>平台公共</span></span>'), foreign);
-assert.ok(foreign.includes('查看<i data-icon="chevron-right">'), foreign);
+assert.ok(foreign.includes('<span class="asset-status is-from"><i></i>From <span data-i18n-skip>Platform shared</span></span>'), foreign);
+assert.ok(foreign.includes('View<i data-icon="chevron-right">'), foreign);
 for (const html of [own, shared, foreign]) {
   assert.ok(!/<button/.test(html), 'cards carry no buttons');
   assert.ok(!/data-(share|delete)-asset/.test(html), 'share/delete moved off the card');
@@ -94,12 +94,12 @@ ctx.state.assetQuery = 'guidelines';
 assert.deepStrictEqual(ctx.assetFilteredItems().map(a => a.id), ['core'], 'description matches');
 ctx.state.assetQuery = 'zzz';
 assert.strictEqual(ctx.assetFilteredItems().length, 0);
-assert.ok(ctx.assetGridEmptyHTML().includes('没有匹配「zzz」的规则'), 'search empty state wins');
+assert.ok(ctx.assetGridEmptyHTML().includes('No rule matches &quot;zzz&quot;'), 'search empty state wins');
 ctx.state.assetQuery = '';
-assert.ok(ctx.assetGridEmptyHTML().includes('当前项目还没有规则') && ctx.assetGridEmptyHTML().includes('data-empty-new'));
+assert.ok(ctx.assetGridEmptyHTML().includes("No rules in this project yet") && ctx.assetGridEmptyHTML().includes('data-empty-new'));
 ctx.state.ruleScope = 'shared';
 assert.deepStrictEqual(ctx.assetFilteredItems().map(a => a.id), ['tapd']);
-assert.ok(ctx.assetGridEmptyHTML().includes('其他项目还没有共享规则'));
+assert.ok(ctx.assetGridEmptyHTML().includes('No rules shared by other projects yet'));
 assert.ok(!ctx.assetGridEmptyHTML().includes('data-empty-new'), 'no create in shared scope');
 assert.strictEqual(ctx.assetScopeItems('project').length, 2);
 assert.strictEqual(ctx.assetScopeItems('shared').length, 1);
@@ -112,40 +112,40 @@ ctx.state.ruleScope = 'project';
 const buttons = html => (html.match(/data-asset-(back|cancel|share|delete|save)\b/g) || []).map(s => s.replace('data-asset-', ''));
 let head = ctx.assetDetailHeadHTML({ id: 'plain', name: 'Plain', projectId: 'p1', shared: false }, {});
 assert.deepStrictEqual(buttons(head), ['back', 'share', 'delete', 'save']);
-assert.ok(head.includes('共享给其他项目') && head.includes('未共享') && head.includes('删除规则'));
+assert.ok(head.includes("Share with other projects") && head.includes("Not shared") && head.includes("Delete rule"));
 assert.ok(head.includes('data-asset-dirty hidden'), 'dirty hint hidden until edited');
 assert.ok(head.includes('type="submit" form="assetForm"'), 'head save submits the persistent form');
 assert.ok(!head.includes('data-asset-delete disabled'), 'unblocked delete stays enabled');
 assert.ok(ctx.assetDetailHeadHTML({ id: 'plain', name: 'Plain', projectId: 'p1' }, { dirty: true }).includes('data-asset-dirty >'));
 
 head = ctx.assetDetailHeadHTML({ id: 'go-sql', name: 'Go', projectId: 'p1', shared: true }, {});
-assert.ok(head.includes('取消共享') && head.includes('asset-badge is-on">已共享'));
+assert.ok(head.includes("Unshare") && head.includes('asset-badge is-on">Shared'));
 assert.ok(head.includes('data-asset-delete disabled aria-disabled="true"'));
-assert.ok(head.includes('共享状态的规则不能删除，请先取消共享'), 'shared reason is written out');
+assert.ok(head.includes('A shared rule can&#39;t be deleted. Stop sharing it first'), 'shared reason is written out');
 
 head = ctx.assetDetailHeadHTML(ctx.state.data.rules[0], {});
-assert.ok(head.includes('data-asset-delete disabled') && head.includes('仍被 1 个角色引用（需求澄清）'), head);
+assert.ok(head.includes('data-asset-delete disabled') && head.includes('This rule is still used by 1 role (Requirement clarification)'), head);
 
-reset('sandboxes', { sandboxes: [{ id: 'generic-docker', name: '通用 Docker', projectId: 'p1', driver: 'docker' }] });
+reset('sandboxes', { sandboxes: [{ id: 'generic-docker', name: 'Generic Docker', projectId: 'p1', driver: 'docker' }] });
 head = ctx.assetDetailHeadHTML(ctx.state.data.sandboxes[0], {});
-assert.ok(head.includes('内置沙箱 generic-docker 不能删除'), 'builtin reason');
-assert.ok(ctx.assetOverviewCardHTML(ctx.state.data.sandboxes[0]).includes('<dt>类型</dt><dd>内置</dd>'));
-assert.ok(ctx.assetCardHTML({ id: 'd', projectId: 'p1', driver: 'docker', dockerfile: { content: 'FROM x\nRUN y\n' } }).includes('Dockerfile 2 行'));
+assert.ok(head.includes('Built-in sandbox generic-docker cannot be deleted'), 'builtin reason');
+assert.ok(ctx.assetOverviewCardHTML(ctx.state.data.sandboxes[0]).includes('<dt>Type</dt><dd>Built-in</dd>'));
+assert.ok(ctx.assetCardHTML({ id: 'd', projectId: 'p1', driver: 'docker', dockerfile: { content: 'FROM x\nRUN y\n' } }).includes('Dockerfile · 2 lines'));
 assert.ok(ctx.assetCardHTML({ id: 'd', projectId: 'p1', driver: 'docker' }).includes('Docker'));
-assert.ok(ctx.assetCardHTML({ id: 'n', projectId: 'p1', driver: 'seatbelt' }).includes('系统轻量隔离'));
-assert.ok(ctx.assetCardHTML({ id: 'l', projectId: 'p1', driver: 'local' }).includes('系统轻量隔离'), 'an unmigrated local row reads as native');
+assert.ok(ctx.assetCardHTML({ id: 'n', projectId: 'p1', driver: 'seatbelt' }).includes("Lightweight system isolation"));
+assert.ok(ctx.assetCardHTML({ id: 'l', projectId: 'p1', driver: 'local' }).includes("Lightweight system isolation"), 'an unmigrated local row reads as native');
 
 reset('skills', {});
 ctx.state.selectedAsset = '__new__';
 head = ctx.assetDetailHeadHTML({ id: '', name: '' }, { creating: true });
 assert.deepStrictEqual(buttons(head), ['back', 'cancel', 'save']);
-assert.ok(head.includes('新建技能') && head.includes('创建技能') && head.includes('在「文件」里上传本地技能'));
+assert.ok(head.includes("New Skill") && head.includes("Create skill") && head.includes('Enter an ID and name, then open Files to upload the local skill.'));
 assert.ok(!head.includes('asset-badge'), 'no status badge while creating');
 
 reset('rules', { rules: [{ id: 'tapd', name: 'TAPD', projectId: 'p2', shared: true }] });
 head = ctx.assetDetailHeadHTML(ctx.state.data.rules[0], {});
 assert.deepStrictEqual(buttons(head), ['back']);
-assert.ok(head.includes('来自 <span data-i18n-skip>平台公共</span>') && head.includes('只读 · 可直接在本项目使用'));
+assert.ok(head.includes('From <span data-i18n-skip>Platform shared</span>') && head.includes("Read-only · Ready to use in this project"));
 
 // ---------- Routes ----------
 const route = hash => { ctx.location.hash = hash; return ctx.assetRouteId(); };
@@ -224,14 +224,14 @@ async function save(type, existing, values) {
   for (const [type, existing, values, body, fields] of cases) {
     assert.deepStrictEqual(await save(type, existing, values), body, `${type} save payload`);
     assert.deepStrictEqual(renderedFieldNames(type, existing), fields, `${type} form fields`);
-    assert.ok(calls.some(c => c[0] === 'toast' && c[1] === '资产修改已保存'), `${type} save toast`);
+    assert.ok(calls.some(c => c[0] === 'toast' && c[1] === "Asset changes saved"), `${type} save toast`);
     assert.strictEqual(ctx.state.assetDirty, false, `${type} save clears dirty`);
   }
   reset('rules', { rules: [{ id: 'dup', projectId: 'p1' }] });
   ctx.state.selectedAsset = '__new__';
   calls.length = 0;
   await ctx.saveAsset({ preventDefault() {}, currentTarget: fakeForm({ id: 'dup', name: 'N', description: '' }) });
-  assert.ok(calls.some(c => c[0] === 'toast' && /该标识已存在/.test(c[1])), 'duplicate id stays on the create page');
+  assert.ok(calls.some(c => c[0] === 'toast' && /This ID already exists/.test(c[1])), 'duplicate id stays on the create page');
   assert.ok(!calls.some(c => c[0] === 'api'));
 
   const skill = { id: 'zip-skill', projectId: 'p1' };
@@ -249,7 +249,7 @@ async function save(type, existing, values) {
   calls.length = 0;
   await ctx.uploadSkillFiles({ files: [{ name: 'skill.zip', size: 410, arrayBuffer: async () => new ArrayBuffer(410) }] });
   assert.strictEqual(ctx.state.data.skills[0], savedSkill);
-  assert.match(ctx.state.skillUploadStatus, /已替换为 2 个文件 · 198 B/);
-  assert.ok(calls.some(c => c[0] === 'toast' && c[1] === '已替换为 2 个文件 · 198 B'));
+  assert.match(ctx.state.skillUploadStatus, /Replaced with 2 files · 198 B/);
+  assert.ok(calls.some(c => c[0] === 'toast' && c[1] === 'Replaced with 2 files · 198 B'));
   console.log('assets detail ok');
 })().catch(err => { console.error(err); process.exit(1); });

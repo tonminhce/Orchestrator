@@ -14,7 +14,7 @@ const ctx = {
     {id:"generic-backend-delivery",name:"Backend",generic:true},
   ]}},
   escapeHTML:s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])),
-  lfT:zh=>zh, // boot.js fallback: the page always defines it
+  lfT: (_zh, en) => en ?? _zh, // boot.js fallback: the page always defines it
   clone:v=>JSON.parse(JSON.stringify(v)),captureRepoRows:()=>{},invalidateProjectJoinMembers:()=>{},
   toast:s=>notices.push(s),renderAll:()=>{},localStorage:{setItem:()=>{}},
   api:async(url,init)=>{const body=JSON.parse(init.body);requests.push({url,body});return body;},
@@ -28,7 +28,7 @@ for(const name of ["canManageProjectSettings","workflowDisplayName","projectDefa
 }
 const html=ctx.projectDefaultSOPField(project);
 assert.match(html,/select name="workflowId"/);
-assert.match(html,/已失效：deleted-sop/);
+assert.match(html,/Unavailable: deleted-sop/);
 assert.match(html,/value="new-sop"/);
 assert.match(html,/value="generic-backend-delivery"/);
 assert.ok(!html.includes('value="foreign"'));

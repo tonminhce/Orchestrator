@@ -30,7 +30,7 @@ test('approval gate: reject reworks upstream in the same workspace, approve comp
     approval('gate', 'prep'),
     script('finish', 'test -f notes.txt && echo "LINES=$(wc -l < notes.txt)" && echo FINISH_DONE'),
   ]);
-  const { id } = await startRun(wf, 'e2e 审批流');
+  const { id } = await startRun(wf, 'e2e approval flow');
   let run = await waitRun(id, r => nodeStatus(r, 'gate') === 'waiting_approval', { label: 'gate waiting' });
   assert.equal(run.status, 'waiting');
   assert.equal(nodeStatus(run, 'prep'), 'succeeded');
@@ -55,10 +55,10 @@ test('approval gate: reject reworks upstream in the same workspace, approve comp
     await api('POST', `/api/runs/${id}/approve`, { nodeId: 'prep' }, { expect: [400, 409, 500] });
   });
 
-  await post(`/api/runs/${id}/reject`, { nodeId: 'gate', targetId: 'prep', reason: 'e2e 打回：再写一行' });
+  await post(`/api/runs/${id}/reject`, { nodeId: 'gate', targetId: 'prep', reason: 'e2e reject: write one more line' });
   run = await waitRun(id, r => nodeStatus(r, 'gate') === 'waiting_approval' && (nodeOf(r, 'prep').attempt >= 2 || nodeOf(r, 'prep').reworkCount >= 1), { label: 'rework back at gate' });
 
-  await post(`/api/runs/${id}/approve`, { nodeId: 'gate', context: 'e2e 批准' });
+  await post(`/api/runs/${id}/approve`, { nodeId: 'gate', context: 'e2e approve' });
   run = await waitRun(id, r => r.status === 'succeeded', { label: 'succeeded' });
   assert.equal(nodeStatus(run, 'finish'), 'succeeded');
 
@@ -117,7 +117,7 @@ test('failed script: retry from the node succeeds on the second attempt', {
   assert.equal(nodeStatus(run, 'after'), 'pending');
   assert.match(nodeOf(run, 'flaky').error || '', /exit status 3/);
 
-  await post(`/api/runs/${id}/retry`, { nodeId: 'flaky', reason: 'e2e 重试' });
+  await post(`/api/runs/${id}/retry`, { nodeId: 'flaky', reason: 'e2e retry' });
   run = await waitRun(id, r => r.status === 'succeeded', { label: 'succeeded after retry' });
   assert.equal(nodeOf(run, 'flaky').attempt, 2);
   assert.match(await logsText(id), /RETRY_OK[\s\S]*AFTER_OK|AFTER_OK[\s\S]*RETRY_OK/);
@@ -128,7 +128,7 @@ test('failed script: manual pass skips it and continues downstream', async () =>
   const { id } = await startRun(wf);
   await waitRun(id, r => r.status === 'failed', { label: 'failed' });
   await api('POST', `/api/runs/${id}/pass`, { nodeId: 'after' }, { expect: [400, 409, 500] });
-  await post(`/api/runs/${id}/pass`, { nodeId: 'broken', context: 'e2e 人工通过' });
+  await post(`/api/runs/${id}/pass`, { nodeId: 'broken', context: 'e2e manual pass' });
   const run = await waitRun(id, r => r.status === 'succeeded', { label: 'succeeded after pass' });
   const completed = await get(`/api/runs/${id}/wait?timeoutSec=25`);
   assert.deepEqual(completed, { runId: id, projectId: cfg.projectId, status: 'succeeded', terminal: true, timedOut: false });
@@ -143,7 +143,7 @@ test('pause interrupts a running script, resume re-runs it to success', async ()
   await post(`/api/runs/${id}/pause`, {});
   let run = await waitRun(id, r => r.status === 'waiting' && r.pauseRequested, { label: 'paused', timeoutMs: 60_000 });
   assert.equal(nodeStatus(run, 'slow'), 'waiting_approval');
-  await post(`/api/runs/${id}/resume`, { context: 'e2e 继续' });
+  await post(`/api/runs/${id}/resume`, { context: 'e2e resume' });
   run = await waitRun(id, r => r.status === 'succeeded', { label: 'succeeded after resume' });
   assert.equal(nodeOf(run, 'slow').attempt, 2);
   assert.equal(nodeStatus(run, 'next'), 'succeeded');
@@ -192,7 +192,7 @@ test('LOOP node runs a child LOOP and continues the parent after it', async () =
   assert.match(await logsText(id), /PARENT_DONE/);
 });
 
-// 子 LOOP 和父流程共用一个检出目录：代码改动双向可见，节点不提交、不推送工作分支。
+// Child LOOP shares the parent's checkout directory: code edits are visible in both directions, and nodes never commit or push the work branch.
 test('repository-bound child LOOP hands code back through the shared checkout', { skip: repoSkip, timeout: 700_000 }, async () => {
   const { run } = await childSOPHandoffScenario({ label: 'repo-sop', waitRun });
   const logs = await logsText(run.id);

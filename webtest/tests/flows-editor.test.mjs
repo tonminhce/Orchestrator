@@ -18,11 +18,11 @@ test('designer configures routing conditions and join behavior', async (t) => {
   assert.match(app.document.querySelector('#edges').textContent,/route: small/);
   app.evaluate(`state.selectedNode='join';renderProperties()`);
   const join=app.document.querySelector('#properties [data-p="joinRule"]');
-  assert.match(app.document.querySelector('#properties').textContent,/汇合条件分支/);
-  assert.equal(app.evaluate(`flowDiagnostics().some(x=>x.title==='Join'&&x.detail.includes('汇合条件分支'))`),true);
+  assert.match(app.document.querySelector('#properties').textContent,/joins conditional branches/);
+  assert.equal(app.evaluate(`flowDiagnostics().some(x=>x.title==='Join'&&x.detail.includes('joins conditional branches'))`),true);
   join.value='none_failed_min_one_success';join.dispatchEvent(new app.window.Event('input'));
   assert.equal(app.evaluate(`state.workflow.nodes.find(n=>n.id==='join').joinRule`),'none_failed_min_one_success');
-  assert.doesNotMatch(app.document.querySelector('#properties').textContent,/汇合条件分支/);
+  assert.doesNotMatch(app.document.querySelector('#properties').textContent,/joins conditional branches/);
   app.evaluate(`state.selectedNode='route';renderProperties()`);
   const fallback=app.document.querySelector('#properties [data-p="defaultTarget"]');
   fallback.value='large';fallback.dispatchEvent(new app.window.Event('input'));
@@ -81,18 +81,18 @@ test('join diagnostics refresh immediately when clearing a default branch or cha
     select.value = value;
     select.dispatchEvent(new app.window.Event('input'));
   };
-  assert.match(warnings(), /汇合条件分支/);
+  assert.match(warnings(), /joins conditional branches/);
   edit('defaultTarget', '');
   assert.equal(app.document.querySelector('[data-route-edge="shared"] [data-route-field="type"]').disabled, false);
-  assert.doesNotMatch(warnings(), /汇合条件分支/);
+  assert.doesNotMatch(warnings(), /joins conditional branches/);
   edit('defaultTarget', 'join');
-  assert.match(warnings(), /汇合条件分支/);
+  assert.match(warnings(), /joins conditional branches/);
   app.evaluate(`state.selectedNode='join';renderProperties()`);
   edit('joinRule', 'none_failed_min_one_success');
-  assert.doesNotMatch(warnings(), /汇合条件分支/);
-  assert.doesNotMatch(app.document.querySelector('#properties').textContent, /汇合条件分支/);
+  assert.doesNotMatch(warnings(), /joins conditional branches/);
+  assert.doesNotMatch(app.document.querySelector('#properties').textContent, /joins conditional branches/);
   edit('joinRule', '');
-  assert.match(warnings(), /汇合条件分支/);
+  assert.match(warnings(), /joins conditional branches/);
 });
 
 test('linear agent drawer hides branch configuration', async (t) => {
@@ -106,43 +106,43 @@ test('linear agent drawer hides branch configuration', async (t) => {
   const routing=body.querySelector('[data-route-edge="edge"]');
   assert.ok(failure);
   assert.equal(routing, null);
-  assert.equal(body.textContent.includes('分支与汇合'), false);
+  assert.equal(body.textContent.includes("Branching and joining"), false);
 });
 
 test('agent drawer hides the node artifact editor without dropping existing contracts', async (t) => {
   const app = await loadApp(); t.after(app.close);
   app.evaluate(`switchView('flow');
     state.currentUser={...state.currentUser,isGuest:false,isPlatformAdmin:true};
-    state.workflow={id:'artifact-template',name:'通用缺陷修复 LOOP',generic:true,status:'draft',nodes:[
-      {id:'review',name:'独立评审',type:'agent',agentId:'review-role',position:{x:20,y:30},
+    state.workflow={id:'artifact-template',name:'Generic Bug Fix LOOP',generic:true,status:'draft',nodes:[
+      {id:'review',name:'Independent review',type:'agent',agentId:'review-role',position:{x:20,y:30},
        artifactOutputs:[{name:'review',path:'review.md',mediaType:'text/markdown',required:true}]}
     ],edges:[]};
-    state.genericTemplateAgents=[{id:'review-role',name:'独立评审',artifactOutputs:[{name:'role-report',path:'role/report.md',mediaType:'text/markdown',required:true}]}];
+    state.genericTemplateAgents=[{id:'review-role',name:'Independent review',artifactOutputs:[{name:'role-report',path:'role/report.md',mediaType:'text/markdown',required:true}]}];
     state.genericTemplateAgentWorkflowId=state.workflow.id;
     state.selectedNode='review';renderProperties()`);
   const find = (selector) => app.document.querySelector(`#properties ${selector}`);
   const assertNoEditor = () => {
     assert.equal(find('#artifactContractRows, #addNodeArtifact, #addSOPHandoff'), null);
-    assert.doesNotMatch(app.document.querySelector('#properties').textContent, /本节点补充\/覆盖产物契约|增加本节点补充产物/);
+    assert.doesNotMatch(app.document.querySelector('#properties').textContent, /Node artifact contract|Add artifact/);
     assert.ok(find('#openBoundAgent'));
   };
   assertNoEditor();
-  assert.match(find('.fd-stats').textContent, /2\s*产物/);
+  assert.match(find('.fd-stats').textContent, /2\s*Artifacts/);
   assert.match(find('[data-fold="gates"]').textContent, /role\/report\.md/);
   const contract = JSON.stringify(app.evaluate('state.workflow.nodes[0].artifactOutputs'));
   const name = find('[data-p="name"]');
-  name.value = '独立评审（更新）';
+  name.value = 'Independent review (updated)';
   name.dispatchEvent(new app.window.Event('input', { bubbles: true }));
   app.router.put('/api/workflows', (call) => ({ status: 200, body: {...call.body, revision: 1} }));
   await app.evaluate('saveWorkflow()');
   const call = app.router.calls.find(c => c.path === '/api/workflows' && c.method === 'PUT');
-  assert.equal(call.body.nodes[0].name, '独立评审（更新）');
+  assert.equal(call.body.nodes[0].name, 'Independent review (updated)');
   assert.equal(JSON.stringify(call.body.nodes[0].artifactOutputs), contract);
   assertNoEditor();
 
   app.evaluate(`state.workflow.nodes[0].artifactOutputs=[];renderProperties()`);
   assertNoEditor();
-  assert.match(find('.fd-stats').textContent, /1\s*产物/);
+  assert.match(find('.fd-stats').textContent, /1\s*Artifacts/);
   assert.match(find('[data-fold="gates"]').textContent, /role\/report\.md/);
 });
 
@@ -206,12 +206,12 @@ test('flow editor manages preview contracts, nodes, connections, diagnostics, an
   assert.equal(result.sinks, 2);
   assert.equal(result.cycle.ok, true);
   assert.equal(result.back.ok, false);
-  assert.match(result.back.why, /循环/);
+  assert.match(result.back.why, /cycle/);
   assert.equal(result.afterRemove, result.beforeRemove - 1);
   assert.equal(result.reject, 'a');
   assert.match(result.scriptMeta.subtitle, /Shell/);
-  assert.ok(result.diagnostics.some((d) => d.title === '运行沙箱'));
-  assert.match(result.properties, /脚本内容|失败后/);
+  assert.ok(result.diagnostics.some((d) => d.title === "Run Sandbox"));
+  assert.match(result.properties, /Script content|On failure/);
   assert.equal(result.dirty, true);
 });
 
@@ -268,7 +268,7 @@ test('the canvas toolbar labels automatic arrangement and clicking it lays out d
       {id:'b',name:'Approve',type:'approval',position:{x:20,y:30}}],
     edges:[{id:'edge',source:'a',target:'b',when:'success'}]};markWorkflowClean();renderAll()`);
   const button = app.document.querySelector('#canvasToolbar #canvasArrange');
-  assert.equal(button.textContent, '自动整理');
+  assert.equal(button.textContent, "Auto arrange");
   assert.equal(button.disabled, false);
   button.click();
   assert.equal(app.evaluate('state.workflow.nodes.map(n=>n.position.x).join(",")'), '80,400');
@@ -321,7 +321,7 @@ test('flow preview properties persist the CLI, model and SPA fallback', async (t
   assert.equal(savedModel.disabled, true);
   const status = app.document.querySelector('#previewNodeExecutorStatus');
   assert.equal(status.hidden, false);
-  assert.equal(status.textContent, '无可用执行器');
+  assert.equal(status.textContent, "No executors available");
 
   savedExecutor.value = '';
   savedExecutor.dispatchEvent(new app.window.Event('change'));
@@ -329,7 +329,7 @@ test('flow preview properties persist the CLI, model and SPA fallback', async (t
   await app.evaluate('loadExecutorModelCatalogs()');
   const inherited = app.document.querySelector('#previewNodeExecutor');
   assert.equal(inherited.disabled, true);
-  assert.equal(inherited.selectedOptions[0].text, '无可用执行器');
+  assert.equal(inherited.selectedOptions[0].text, "No executors available");
   assert.equal(app.evaluate('state.workflow.preview.executorId'), '');
 });
 
@@ -390,8 +390,8 @@ test('switching workflows explicitly offers to discard edits or continue editing
   const app=await loadApp();t.after(app.close);
   app.evaluate(`state.data.workflows.push({id:'another-flow',name:'Another',nodes:[],edges:[]});state.workflowDirty=true`);
   const pending=app.evaluate(`switchFlowWorkflow('another-flow')`);
-  assert.equal(app.document.querySelector('#confirmOkBtn').textContent,'放弃修改并切换');
-  assert.equal(app.document.querySelector('#confirmCancelBtn').textContent,'继续编辑');
+  assert.equal(app.document.querySelector('#confirmOkBtn').textContent,"Discard and switch");
+  assert.equal(app.document.querySelector('#confirmCancelBtn').textContent,"Keep editing");
   app.document.querySelector('#confirmCancelBtn').click();
   assert.equal(await pending,false);
 });

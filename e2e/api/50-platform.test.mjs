@@ -18,7 +18,7 @@ test('knowledge: search and fetch a cited document', async t => {
   assert.equal(settings.writeEnabled, false, 'e2e refuses to run while KB write-back is enabled');
   const sources = list(await get(`/api/knowledge/sources?projectId=${P}`));
   assert.ok(sources.length > 0, 'no knowledge sources visible');
-  const result = await post('/api/knowledge/search', { query: '部署', projectId: P }, { timeoutMs: 90_000 });
+  const result = await post('/api/knowledge/search', { query: 'deploy', projectId: P }, { timeoutMs: 90_000 });
   const hits = list(result.result?.results ?? result.results);
   assert.ok(hits.length > 0, `search returned nothing: ${JSON.stringify(result).slice(0, 300)}`);
   const hit = hits[0];
@@ -30,13 +30,13 @@ test('knowledge: search and fetch a cited document', async t => {
 
 test('knowledge: review queue create, edit, reject, delete (no write-back)', async () => {
   const item = await post('/api/knowledge/submissions', {
-    projectId: P, title: `E2E 知识条目 ${cfg.runTag}`, content: '---\ntitle: e2e\n---\n自动化测试条目，会被驳回并删除。',
+    projectId: P, title: `E2E Knowledge Item ${cfg.runTag}`, content: '---\ntitle: e2e\n---\nAutomated test item; will be rejected and deleted.',
   });
   assert.ok(item.id);
   track(`knowledge submission ${item.id}`, () => del(`/api/knowledge/submissions/${item.id}`));
   assert.equal((await get(`/api/knowledge/submissions/${item.id}`)).id, item.id);
-  const edited = await put(`/api/knowledge/submissions/${item.id}`, { title: 'E2E 已编辑', content: '改过的内容' });
-  assert.equal(edited.title, 'E2E 已编辑');
+  const edited = await put(`/api/knowledge/submissions/${item.id}`, { title: 'E2E Edited', content: 'Updated content' });
+  assert.equal(edited.title, 'E2E Edited');
   const pending = list(await get(`/api/knowledge/submissions?projectId=${P}`));
   assert.ok(pending.some(s => s.id === item.id));
   const settings = await get('/api/knowledge/settings');
@@ -46,7 +46,7 @@ test('knowledge: review queue create, edit, reject, delete (no write-back)', asy
     const connected = settings.enabled && settings.ready;
     await api('POST', `/api/knowledge/submissions/${item.id}/publish`, {}, { expect: connected ? [400, 403, 409] : [503] });
   }
-  const rejected = await post(`/api/knowledge/submissions/${item.id}/reject`, { reviewNote: 'e2e 驳回' });
+  const rejected = await post(`/api/knowledge/submissions/${item.id}/reject`, { reviewNote: 'e2e reject' });
   assert.equal(rejected.status, 'rejected');
   await del(`/api/knowledge/submissions/${item.id}`, { expect: [200, 204] });
   await api('GET', `/api/knowledge/submissions/${item.id}`, undefined, { expect: [404, 400] });
@@ -64,7 +64,7 @@ test('knowledge: personal connector CRUD, secret masking, isolation and check', 
 
   const secret = `e2e-secret-${cfg.runTag}`;
   const createdRes = await api('POST', '/api/knowledge/connectors', {
-    name: `E2E 知识连接器 ${cfg.runTag}`,
+    name: `E2E Knowledge Connector ${cfg.runTag}`,
     type: 'mcp',
     endpoint: 'http://127.0.0.1:1/mcp',
     token: secret,
@@ -91,12 +91,12 @@ test('knowledge: personal connector CRUD, secret masking, isolation and check', 
   }
 
   const updated = await put(`/api/knowledge/connectors/${conn.id}`, {
-    name: `E2E 知识连接器（改） ${cfg.runTag}`,
+    name: `E2E Knowledge Connector (Updated) ${cfg.runTag}`,
     type: 'mcp',
     endpoint: 'http://127.0.0.1:1/mcp',
     config: { timeoutSec: 3 },
   });
-  assert.equal(updated.name, `E2E 知识连接器（改） ${cfg.runTag}`);
+  assert.equal(updated.name, `E2E Knowledge Connector (Updated) ${cfg.runTag}`);
   assert.equal(updated.secretConfigured, true, 'omitting secret on update must preserve stored credentials');
 
   const cleared = await put(`/api/knowledge/connectors/${conn.id}`, {
@@ -124,11 +124,11 @@ test('rooms: create, message, and turn a message into a dispatched requirement',
   await api('POST', '/api/rooms', { projectId: P }, { expect: 400 });
   // Rooms have no delete endpoint; reuse one fixed room across runs.
   const rooms = list(await get(`/api/rooms?projectId=${P}`));
-  const room = rooms.find(r => r.name === 'E2E 自动化') || await post('/api/rooms', { projectId: P, name: 'E2E 自动化' });
+  const room = rooms.find(r => r.name === 'E2E Automated') || await post('/api/rooms', { projectId: P, name: 'E2E Automated' });
   assert.ok(room.id);
   assert.equal((await get(`/api/rooms/${room.id}`)).id, room.id);
 
-  const msg = await post(`/api/rooms/${room.id}/messages`, { body: `e2e 消息 ${cfg.runTag}` });
+  const msg = await post(`/api/rooms/${room.id}/messages`, { body: `e2e message ${cfg.runTag}` });
   assert.ok(msg.id);
   await api('POST', `/api/rooms/${room.id}/messages`, { body: '' }, { expect: 400 });
   const messages = list(await get(`/api/rooms/${room.id}/messages`));
@@ -136,7 +136,7 @@ test('rooms: create, message, and turn a message into a dispatched requirement',
 
   const wf = await createWorkflow('room-sop', [script('r', 'echo ROOM_RUN_OK')]);
   await api('POST', `/api/rooms/${room.id}/issues`, { title: 'x' }, { expect: 400 });
-  const created = await post(`/api/rooms/${room.id}/issues`, { title: `E2E 群需求 ${cfg.runTag}`, description: '自动化测试', workflowId: wf });
+  const created = await post(`/api/rooms/${room.id}/issues`, { title: `E2E Room Requirement ${cfg.runTag}`, description: 'Automated test', workflowId: wf });
   const issueId = created.issue?.id;
   assert.ok(issueId, `room issue not created: ${JSON.stringify(created).slice(0, 300)}`);
   track(`issue ${issueId}`, () => post(`/api/issues/${issueId}/close`, {}, { expect: [200, 404, 409] }));
@@ -149,16 +149,16 @@ test('rooms: create, message, and turn a message into a dispatched requirement',
 
 test('schedule job: a manual trigger dispatches todo requirements of the project', { timeout: 300_000 }, async () => {
   const wf = await createWorkflow('sched-sop', [script('s', 'echo SCHEDULED_OK')]);
-  const issue = await post('/api/issues', { projectId: P, title: `E2E 定时触发 ${cfg.runTag}`, status: 'todo', workflowId: wf });
+  const issue = await post('/api/issues', { projectId: P, title: `E2E Scheduled Trigger ${cfg.runTag}`, status: 'todo', workflowId: wf });
   track(`issue ${issue.id}`, () => post(`/api/issues/${issue.id}/close`, {}, { expect: [200, 404, 409] }));
 
   const id = uid('job');
   track(`schedule job ${id}`, () => del(`/api/schedule-jobs/${id}`));
   await api('POST', '/api/schedule-jobs', { id: uid('job-bad'), name: 'bad', projectId: P, enabled: false, cron: 'not a cron' }, { expect: 400 });
-  const job = await post('/api/schedule-jobs', { id, name: 'E2E 定时任务', projectId: P, enabled: false, workflowId: wf, useIssueWorkflow: true, issueStatuses: ['todo'], cron: '0 3 * * *' });
+  const job = await post('/api/schedule-jobs', { id, name: 'E2E Scheduled Job', projectId: P, enabled: false, workflowId: wf, useIssueWorkflow: true, issueStatuses: ['todo'], cron: '0 3 * * *' });
   assert.equal(job.enabled, false, 'e2e jobs must stay disabled');
-  const saved = await put('/api/schedule-jobs', { ...job, name: 'E2E 定时任务（改）' });
-  assert.equal(saved.name, 'E2E 定时任务（改）');
+  const saved = await put('/api/schedule-jobs', { ...job, name: 'E2E Scheduled Job (Updated)' });
+  assert.equal(saved.name, 'E2E Scheduled Job (Updated)');
   assert.ok(list(await get('/api/schedule-jobs')).some(j => j.id === id));
   // The enable switch keeps the e2e job disabled.
   assert.equal((await post(`/api/schedule-jobs/${id}/enabled`, { enabled: false })).enabled, false);
@@ -177,13 +177,13 @@ test('schedule job: a manual trigger dispatches todo requirements of the project
 });
 
 test('assistant task CRUD (disabled, never scheduled)', async () => {
-  const task = await put('/api/assistant/tasks', { name: 'E2E 助手任务', prompt: '自动化测试，不要执行任何操作', projectId: P, enabled: false, cron: '0 4 * * *' });
+  const task = await put('/api/assistant/tasks', { name: 'E2E Assistant Task', prompt: 'Automated test; do not perform any actions', projectId: P, enabled: false, cron: '0 4 * * *' });
   assert.ok(task.id);
   track(`assistant task ${task.id}`, () => del(`/api/assistant/tasks/${task.id}`));
   const tasks = list(await get(`/api/assistant/tasks?projectId=${P}`));
   assert.ok(tasks.some(t => t.id === task.id));
-  const edited = await put('/api/assistant/tasks', { ...task, name: 'E2E 助手任务（改）' });
-  assert.equal(edited.name, 'E2E 助手任务（改）');
+  const edited = await put('/api/assistant/tasks', { ...task, name: 'E2E Assistant Task (Updated)' });
+  assert.equal(edited.name, 'E2E Assistant Task (Updated)');
   await del(`/api/assistant/tasks/${task.id}`, { expect: [200, 204] });
 });
 

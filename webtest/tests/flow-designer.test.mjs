@@ -78,7 +78,7 @@ test('draft configuration locates its gate and the AI drawer fits the workflow a
   assert.equal(request.body.draft.nodes[1].name, 'Review');
   assert.equal(app.router.calls.some(call => call.method === 'PUT' && call.path === '/api/workflows'), false);
   const gate = app.document.querySelector('[data-check-node="gate"]');
-  assert.match(gate.closest('.flow-check-item').textContent, /上游连接Plan.*确认后继续Deliver/s);
+  assert.match(gate.closest('.flow-check-item').textContent, /Incoming connectionsPlan.*Continues on approvalDeliver/s);
   gate.click();
   await settle(6);
   assert.equal(app.evaluate('state.selectedNode'), 'gate');
@@ -130,11 +130,11 @@ test('flow designer adds, duplicates, connects, rejects, renames, arranges, and 
   `);
   const rename = app.document.querySelector('.fd-rename');
   // Enter that commits a pinyin candidate must keep the rename open with the half-typed text.
-  rename.value = '需求 xq';
+  rename.value = 'Req xq';
   rename.dispatchEvent(new app.window.KeyboardEvent('keydown', { key: 'Enter', isComposing: true, bubbles: true, cancelable: true }));
   rename.dispatchEvent(new app.window.KeyboardEvent('keydown', { key: 'Enter', keyCode: 229, bubbles: true, cancelable: true }));
   assert.equal(app.evaluate(`state.renamingNode`), 'plan', 'IME Enter must not finish the rename');
-  assert.notEqual(app.evaluate(`state.workflow.nodes.find(n=>n.id==='plan').name`), '需求 xq');
+  assert.notEqual(app.evaluate(`state.workflow.nodes.find(n=>n.id==='plan').name`), 'Req xq');
   rename.value = 'Plan updated';
   rename.dispatchEvent(new app.window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
   app.evaluate(`openNodeDrawer('gate');closeNodeDrawer();removeNode(${JSON.stringify(copyId)})`);
@@ -178,7 +178,7 @@ test('flow node metadata, properties, artifact editors, menus, and edge deletion
   await settle(4);
   assert.equal(app.evaluate(`state.workflow.edges.length`), 0);
   assert.equal(app.evaluate(`state.workflow.nodes[0].rejectTo`), '');
-  assert.match(app.document.querySelector('#properties').textContent, /Agent|角色|节点/);
+  assert.match(app.document.querySelector('#properties').textContent, /Agent|Role|step/);
 });
 
 test('approval nodes expose join rules for a real merge without conditional edge configuration', async (t) => {
@@ -188,15 +188,15 @@ test('approval nodes expose join rules for a real merge without conditional edge
     switchView('flow');
     state.workflow={...clone(state.data.workflows[0]),id:'approval-routing-flow',projectId:state.projectFilter,
       nodes:[
-        {id:'gate',name:'人工确认',type:'approval',position:{x:80,y:80}},
-        {id:'a',name:'分支 A',type:'script',position:{x:420,y:40}},
-        {id:'b',name:'分支 B',type:'script',position:{x:420,y:160}}
+        {id:'gate',name:'Manual confirmation',type:'approval',position:{x:80,y:80}},
+        {id:'a',name:'Branch A',type:'script',position:{x:420,y:40}},
+        {id:'b',name:'Branch B',type:'script',position:{x:420,y:160}}
       ],
       edges:[{id:'a-gate',source:'a',target:'gate'},{id:'b-gate',source:'b',target:'gate'}],
       sandboxProfileId:state.data.sandboxes[0]?.id||'local'};
     state.selectedNode='gate';renderCanvas();renderProperties();
   `);
-  assert.equal(app.document.querySelector('#properties').textContent.includes('分支与汇合'), true);
+  assert.equal(app.document.querySelector('#properties').textContent.includes("Branching & joining"), true);
   assert.ok(app.document.querySelector('#properties [data-p="joinRule"]'));
   assert.equal(app.document.querySelector('[data-route-edge]'), null);
 });

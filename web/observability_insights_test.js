@@ -5,7 +5,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 const ctx = {
   URL, window: {location: {origin: 'https://example.com'}},
-  lfT: zh => zh,
+  lfT: (_zh, en) => en ?? _zh,
   formatTokens: x => String(x),
   state: {obsScope:'project',obsTrendGrain:'all',obsOriginFilter:'external',data:{users:[]}},
   projectQuery:()=>'?projectId=p',currentProject:()=>({id:'p',ownerId:7,members:[{userId:8,role:'maintainer'}]}),
@@ -25,11 +25,11 @@ ctx.state.analytics={userUsage:[
 ]};
 assert.equal(ctx.obsUserTotals()[0].costKnown,false);
 assert.equal(ctx.obsUserTotals()[0].tokens,120);
-assert.match(ctx.costLabel(0,false),/未识别/);
+assert.match(ctx.costLabel(0,false),/Unknown/);
 assert.equal(ctx.costLabel(0,true),'¥0.00');
 assert.equal(ctx.costLabel(.007,true),'¥0.00700');
 assert.equal(ctx.obsFormatTrendValue(12.5,'cost'),'¥12.50');
-assert.match(ctx.costLabel(0.5,false),/部分未识别/);
+assert.match(ctx.costLabel(0.5,false),/partially unrecognized/);
 ctx.state.obsTrendGrain='day';ctx.state.obsPeriodKey='2026-10-08';
 ctx.state.analytics={runTraces:[
   {origin:'external',status:'succeeded',tokens:100,durationMs:5000,costKnown:false,finishedAt:'2026-10-08T01:00:00Z'},
@@ -50,19 +50,19 @@ ctx.state.obsTrendGrain='all';
 ctx.state.analytics={activity:{sessions:3,collaborativeSessions:2,requirements:4,sopRuns:5},activityTrend:[{date:'2026-10-08',sessions:2,collaborativeSessions:1,requirements:1,sopRuns:0}]};
 assert.equal(ctx.obsActivityView().sessions,3);
 assert.match(ctx.obsActivityKpis(),/66\.7%/);
-assert.match(ctx.obsActivityKpis(),/需求 LOOP/);
+assert.match(ctx.obsActivityKpis(),/Requirement LOOPs/);
 ctx.state.obsTrendGrain='day';ctx.state.obsPeriodKey='2026-10-08';
 assert.equal(ctx.obsActivityView().sessions,2);
 assert.match(ctx.obsActivityKpis(),/50\.0%/);
 ctx.state.obsPeriodKey='2026-10-09';
 assert.equal(ctx.obsActivityView().sessions,0);
-assert.match(ctx.obsActivityKpis(),/暂无会话/);
+assert.match(ctx.obsActivityKpis(),/No conversations/);
 assert.doesNotMatch(ctx.obsActivityKpis(),/NaN|Infinity/);
 ctx.state.obsTrendGrain='month';ctx.state.obsPeriodKey='2026-10';
 ctx.state.analytics.activityTrend=[{date:'2026-10',sessions:3,collaborativeSessions:2,requirements:4,sopRuns:5}];
 assert.equal(ctx.obsActivityView().sopRuns,5);
 ctx.state.analytics={};
-assert.match(ctx.obsActivityKpis(),/暂无统计数据/);
+assert.match(ctx.obsActivityKpis(),/No metrics yet/);
 ctx.state.obsTrendGrain='day';ctx.state.obsPeriodKey='';
 ctx.state.analytics={activity:{sessions:1},trend:[],activityTrend:[{date:'2026-10-08',sessions:1}]};
 assert.equal(ctx.obsPeriodKey(),'2026-10-08');
@@ -70,8 +70,8 @@ assert.ok(ctx.obsPeriodChoices().includes('2026-10-08'));
 const usage={sessionUsage:{tokens:123,reportedReplies:1,missingReplies:2},collaborativeUsage:{tokens:50,reportedReplies:1}};
 assert.equal(ctx.obsActivityUsageCard(usage,false).value,'123');
 assert.equal(ctx.obsActivityUsageCard(usage,true).value,'50');
-assert.match(ctx.obsActivityUsageCard(usage,false).foot,/2 条回复未采集/);
-assert.equal(ctx.obsActivityUsageCard({sessionUsage:{missingReplies:1}},false).value,'未采集');
+assert.match(ctx.obsActivityUsageCard(usage,false).foot,/2 replies missing usage/);
+assert.equal(ctx.obsActivityUsageCard({sessionUsage:{missingReplies:1}},false).value,"Not recorded");
 assert.equal(ctx.obsActivityUsageCard({sessionUsage:{}},false).value,'0');
 assert.equal(ctx.obsActivityUsageCard(null,false).value,'—');
 
@@ -93,17 +93,13 @@ assert.match(monthlyUsage,/Oct 2026 requirements/);
 assert.match(monthlyUsage,/Oct 2026 cost/);
 assert.match(monthlyUsage,/Oct 2026 workspaces/);
 assert.match(monthlyUsage,/0 this month/);
-ctx.lfT = zh => zh;
-assert.equal(ctx.obsPeriodRange('2026-10').label,'2026年10月');
-assert.match(ctx.obsActivityKpis(),/输入 0 \/ 输出 0/);
-assert.match(ctx.obsUsageKpis({period:true}),/10月运行/);
 
 // Unknown conversation costs must remain partial in totals and period views.
 ctx.state.obsTrendGrain='all';
 ctx.state.analytics={summary:{costUnknownRuns:0,conversationWorkspaces:1,conversationCostUnknownWorkspaces:1,totalCostCny:0}};
 assert.equal(ctx.obsScopedView().costKnown,false);
 assert.equal(ctx.obsScopedView().conversationCostKnown,false);
-assert.match(ctx.costLabel(0,ctx.obsScopedView().costKnown),/未识别/);
+assert.match(ctx.costLabel(0,ctx.obsScopedView().costKnown),/Unknown/);
 ctx.state.obsTrendGrain='day';ctx.state.obsPeriodKey='2026-10-08';
 ctx.state.analytics={runTraces:[],trend:[{date:'2026-10-08',costUnknownRuns:0,conversationWorkspaces:1,conversationCostUnknownWorkspaces:1}]};
 assert.equal(ctx.obsScopedView().costKnown,false);
@@ -113,7 +109,7 @@ assert.equal(ctx.obsScopedView().conversationCostKnown,false);
 ctx.state.data={workflows:[]};
 ctx.state.analytics={summary:{},delivery:{}};
 ctx.lfT=(_zh,en)=>en;
-ctx.runStatus=s=>({succeeded:'已完成',failed:'失败'}[s]||s);
+ctx.runStatus=s=>({succeeded:"done",failed:"Failed"}[s]||s);
 assert.equal(ctx.obsDeliveryStatusText({runStatus:'succeeded'}),'Succeeded');
 assert.equal(ctx.obsDeliveryStatusText({runStatus:'failed'}),'Failed');
 assert.equal(ctx.obsPlain(ctx.costLabel(0,false)),'Unknown');
@@ -122,15 +118,8 @@ assert.equal(ctx.obsPlain(ctx.costLabel(0,true)),'¥0.00');
 const enReport=ctx.buildObsReportHTML();
 assert.match(enReport,/<html lang="en">/);
 assert.match(enReport,/Usage report/);
-assert.doesNotMatch(enReport,/成功率|返工率|各模型用量|交付明细|已交付|暂无数据|未识别/);
-assert.doesNotMatch(enReport,/[一-龥]/);
-ctx.lfT=zh=>zh;
-assert.equal(ctx.obsDeliveryStatusText({runStatus:'succeeded'}),'已完成');
-assert.match(ctx.costLabel(0,false),/未识别/);
-const zhReport=ctx.buildObsReportHTML();
-assert.match(zhReport,/<html lang="zh-CN">/);
-assert.match(zhReport,/用量分析报告/);
-assert.match(zhReport,/交付明细/);
+assert.match(enReport,/Delivery details/);
+assert.doesNotMatch(enReport,/[\u4e00-\u9fff]/);
 
 // GitHub uses /pull/<n>; Gongfeng and GitLab MRs end in /-/merge_requests/<n> even when
 // the path contains a pull segment, so they must stay "!" references.

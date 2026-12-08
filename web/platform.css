@@ -1,11 +1,11 @@
-/* AgentFlow 深色企业级外壳：侧栏分组 / 顶栏 / 视图 / 抽屉
-   参考 SkillHub Harness 的 MainLayout 与视图密度。 */
+/* AgentFlow dark enterprise shell: sidebar groups / topbar / views / drawers
+   Inspired by SkillHub Harness MainLayout and view density. */
 
 .app-shell{display:block;height:100vh;overflow:hidden}
 .shell-main{width:calc(100% - 232px);height:100vh;margin-left:232px;display:flex;flex-direction:column;min-width:0;overflow:hidden}
 .shell-main>main{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-gutter:stable}
 
-/* ================= 侧边栏 ================= */
+/* ================= Sidebar ================= */
 .platform-sidebar{
   position:fixed;inset:0 auto 0 0;width:232px;z-index:50;
   display:flex;flex-direction:column;
@@ -92,7 +92,7 @@
 .sidebar-bottom small{font-size:10px;color:var(--muted-2);margin-top:2px;line-height:1.35}
 .health-dot{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 0 3px rgba(52,211,153,.16);flex-shrink:0}
 
-/* ================= 顶栏 ================= */
+/* ================= Topbar ================= */
 .topbar{
   height:56px;flex-shrink:0;display:flex;align-items:center;gap:16px;padding:0 20px;
   border-bottom:1px solid var(--line);background:rgba(16,22,34,.78);backdrop-filter:blur(10px);z-index:40;
@@ -109,7 +109,7 @@
 .user-credentials-button{height:32px;white-space:nowrap}
 .save-state{font-size:11px;color:var(--muted-2)}
 .theme-toggle{height:32px;display:flex;align-items:center;gap:6px;padding:0 10px;border:1px solid var(--line-strong);border-radius:9px;background:var(--panel);color:var(--muted);cursor:pointer}.theme-toggle:hover{border-color:var(--blue);color:var(--text)}.theme-toggle span{font-size:14px}.theme-toggle b{font-size:10.5px}
-/* ================= 个人信息与认证浮窗 ================= */
+/* ================= Profile & auth popover ================= */
 .user-profile-wrap{position:relative;display:inline-flex;align-items:center;gap:6px}
 .user-badge{height:32px;display:inline-flex;align-items:center;gap:6px;padding:0 8px 0 6px;border:1px solid var(--line-strong);border-radius:9px;background:var(--panel);color:var(--text);cursor:pointer;user-select:none;transition:all .15s ease}
 .user-badge:hover{border-color:var(--blue);background:var(--panel-2)}
@@ -199,7 +199,7 @@ html.theme-fading body,html.theme-fading body *:not([data-sliding-indicator]){tr
 .upp-btn-danger:hover{background:rgba(248,113,113,.12)!important;border-color:var(--red)!important}
 .upp-credentials{display:grid;gap:7px}.upp-credentials>b{font-size:12px}.upp-credentials>p{margin:0;color:var(--muted);font-size:10.5px;line-height:1.45}.upp-credentials label{display:grid;gap:3px;color:var(--muted-2);font-size:10.5px}.upp-credentials input{min-width:0;border:1px solid var(--line-strong);border-radius:6px;background:var(--bg-soft);color:var(--text);padding:6px 7px;font-size:11px}.upp-credentials .upp-clear{display:flex;align-items:center;gap:5px}.upp-credentials .upp-clear input{width:auto}.upp-credentials button{justify-self:start;margin-top:2px}
 
-/* ================= 工作台 ================= */
+/* ================= Workbench ================= */
 .dash-heading{max-width:1560px}
 .dash-grid{display:grid;grid-template-columns:1.1fr 1.15fr .9fr;gap:14px;max-width:1560px;margin:0 auto 14px}
 .dash-list{min-height:60px}
@@ -212,7 +212,7 @@ html.theme-fading body,html.theme-fading body *:not([data-sliding-indicator]){tr
 .dash-feed{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:4px 24px;max-height:240px;overflow-y:auto}
 .dash-feed .tl-item{font-size:12px}
 
-/* ================= 需求与 Issue ================= */
+/* ================= Requirements & Issues ================= */
 .issue-heading,.project-context-bar,.sync-panel,.issue-toolbar,.issue-board{max-width:1560px}
 .project-context-bar{min-height:64px;display:flex;align-items:center;gap:20px;padding:12px 16px;margin:0 auto 10px;border:1px solid var(--line);border-radius:13px;background:linear-gradient(135deg,var(--panel) 0%,var(--bg-soft) 100%);box-shadow:var(--shadow-sm)}
 .project-context-main{display:flex;align-items:center;gap:11px;min-width:0}
@@ -491,7 +491,7 @@ html[data-theme="dark"] .issue-title-tag.tone-cyan{color:#67e8f9}
 .dot.idle{background:var(--muted-2)}
 .dash-list .row-item{cursor:pointer}
 
-/* ================= Issue 详情抽屉 ================= */
+/* ================= Requirement detail drawer ================= */
 .drawer{position:fixed;inset:0;z-index:2000;display:none;pointer-events:none}
 /* Dialogs opened from inside the issue drawer must paint above it.
    The drawer is 2000; ordinary modals are 120 and otherwise open behind it. */
@@ -574,7 +574,7 @@ html[data-theme="dark"] .issue-title-tag.tone-cyan{color:#67e8f9}
 .activity-row.fail b{color:var(--red)}
 .detail-empty{padding:40px;text-align:center;color:var(--muted-2)}
 .detail-empty.compact{padding:16px;font-size:12px}
-/* 对话需求：阶段卡片 + 按仓库展示「工作分支 → 目标分支」与 MR */
+/* Conversational requirements: stage cards + per-repo "working branch -> target branch" & MR display */
 .conv-outcome .conv-outcome-kicker{display:block;margin-bottom:4px;font-size:10.5px;font-weight:600;letter-spacing:.04em;color:var(--muted-2)}
 .no-sop-switch{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .no-sop-switch .select{flex:1;min-width:180px;max-width:320px}
@@ -597,7 +597,7 @@ a.conv-branch::after{content:" ↗";opacity:.7}
 .conv-flow-note{color:var(--muted-2);font-size:11.5px}
 .conv-repo-actions{display:flex;flex-wrap:wrap;gap:8px;padding-top:10px;border-top:1px dashed var(--line)}
 
-/* ================= 待办验收 ================= */
+/* ================= Needs review ================= */
 #approvalsView .approvals-heading,
 #approvalsView .approval-stats,
 #approvalsView .approval-list{max-width:none;width:100%;margin-left:0;margin-right:0}
@@ -627,7 +627,7 @@ a.conv-branch::after{content:" ↗";opacity:.7}
 .ap-actions .ap-buttons .button{flex:1 1 auto;min-height:32px}
 .ap-answers{font-size:12px;margin-top:8px;color:var(--text)}
 
-/* ================= 可观测与分析 ================= */
+/* ================= Observability & Analytics ================= */
 .obs-heading{max-width:1560px}
 .obs-tabs{display:flex;gap:4px;max-width:1560px;margin:0 auto 14px;padding:4px;background:var(--panel);border:1px solid var(--line);border-radius:999px;width:fit-content}
 .obs-tab{border:0;background:transparent;color:var(--muted);font-size:12px;font-weight:650;padding:7px 18px;border-radius:999px;cursor:pointer}
@@ -779,7 +779,7 @@ a.conv-branch::after{content:" ↗";opacity:.7}
 .obs-legend{display:flex;gap:14px;color:var(--muted-2);font-size:10.5px;align-items:center}
 .obs-legend i{width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:4px}
 
-/* ================= 项目与成员 ================= */
+/* ================= Projects & Members ================= */
 :root{--pa-ease:cubic-bezier(.22,1,.36,1);--pa-surface:var(--panel);--pa-elevated:var(--panel-2);--pa-ink:#8fb0ff;--pa-warn:#fbbf24;--pa-warn-bg:rgba(251,191,36,.1);--pa-warn-line:rgba(251,191,36,.32);--pa-ok:#34d399;--pa-ok-bg:rgba(52,211,153,.14);--pa-err:#f87171;--pa-err-bg:rgba(248,113,113,.12);--pa-lift:0 10px 30px -10px rgba(0,0,0,.6);--pa-bar-bg:rgba(19,26,41,.94)}
 [data-theme="light"]{--pa-ink:var(--blue-dim);--pa-warn:#b45309;--pa-warn-bg:#fffbeb;--pa-warn-line:rgba(217,119,6,.35);--pa-ok:#16a34a;--pa-ok-bg:#ecfdf3;--pa-err:#dc2626;--pa-err-bg:#fef2f2;--pa-lift:0 8px 24px -8px rgba(16,24,40,.14),0 2px 4px rgba(16,24,40,.04);--pa-bar-bg:rgba(255,255,255,.96)}
 :is(#projectsView,#repoDrawer){--pa-surface:var(--hui-surface);--pa-elevated:var(--hui-soft);--pa-ink:var(--hui-accent);--pa-warn:var(--hui-warn);--pa-warn-bg:color-mix(in srgb,var(--hui-warn) 8%,var(--hui-surface));--pa-warn-line:color-mix(in srgb,var(--hui-warn) 23%,transparent);--pa-ok:var(--hui-success);--pa-ok-bg:color-mix(in srgb,var(--hui-success) 8%,var(--hui-surface));--pa-err:var(--hui-error);--pa-err-bg:color-mix(in srgb,var(--hui-error) 8%,var(--hui-surface));--pa-lift:var(--hui-card-shadow)}
@@ -1560,7 +1560,7 @@ textarea.pa-input{height:auto;min-height:76px;padding:9px 11px;resize:vertical;l
 }
 .platform-audit-note svg{flex-shrink:0}
 
-/* 平台管理 tab：成员账号 / 平台管理员 / 共享 CodeBuddy Key */
+/* Platform admin tabs: Member accounts / Platform admins / Shared CodeBuddy Key */
 .platform-tabs-wrap{margin-top:0}
 .platform-tabs .pa-tab{font-size:14px}
 .platform-tabs .pa-tab.on{font-weight:650}
@@ -1713,7 +1713,7 @@ textarea.pa-input{height:auto;min-height:76px;padding:9px 11px;resize:vertical;l
 .dimension-caption{display:flex;align-items:center;gap:10px;margin:12px 0 6px;color:var(--muted-2);font-size:10px}
 .dimension-caption button{margin-left:auto;border:1px solid var(--line-strong);background:var(--panel);color:var(--blue);border-radius:7px;padding:4px 10px;cursor:pointer;font-size:10.5px}
 
-/* ================= 新建需求 ================= */
+/* ================= New Requirement ================= */
 .req-thinking-stream,.req-thinking-now{margin:0;padding:10px 18px 0;border:0;background:transparent;max-height:none;overflow:hidden;flex:0 0 auto}
 .req-thinking-now{display:flex;align-items:center;gap:8px;font-size:13px;line-height:1.45;color:var(--blue)}
 .req-thinking-stream[hidden],.req-thinking-now[hidden]{display:none}
@@ -1799,7 +1799,7 @@ textarea.pa-input{height:auto;min-height:76px;padding:9px 11px;resize:vertical;l
 .clarification-feedback b{color:var(--amber)}
 .requirement-modal-card .modal-actions{padding:14px 26px 20px}
 
-/* ================= Agent / LOOP 向导 ================= */
+/* ================= Role / LOOP Wizard ================= */
 .definition-wizard-card{width:min(900px,94vw);max-height:90vh;overflow:auto;padding:0;border-radius:17px}
 .wizard-head{min-height:96px;padding:20px 26px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);background:linear-gradient(135deg,var(--panel),var(--panel-2))}
 .wizard-head h2{margin:3px 0 4px;font-size:20px}
@@ -1871,7 +1871,7 @@ textarea.pa-input{height:auto;min-height:76px;padding:9px 11px;resize:vertical;l
 .form-panel .rule-global-sops .repo-picker-select{width:auto;flex:1;min-width:128px;border:0;background:transparent;padding:4px 0;box-shadow:none}
 .form-panel .rule-global-sops .repo-picker-select:focus{border:0;box-shadow:none}
 
-/* ================= 定义目录（Agent 卡片） ================= */
+/* ================= Definition catalog (Role cards) ================= */
 #agentsView .page-heading{max-width:none;width:100%;margin-left:0;margin-right:0}
 .catalog-toolbar{max-width:none;width:100%;margin:0 0 14px;display:flex;align-items:center;justify-content:space-between;gap:12px}
 .catalog-toolbar>div:first-child{display:flex;align-items:center;gap:8px;min-height:36px}
@@ -1905,7 +1905,7 @@ textarea.pa-input{height:auto;min-height:76px;padding:9px 11px;resize:vertical;l
 .catalog-empty b{color:var(--text);display:block;margin-top:8px;font-size:13px}
 .catalog-empty p{font-size:11px}
 
-/* ================= 流程设计器 ================= */
+/* ================= Flow Designer ================= */
 .view.active.flow-active,.view#flowView.active{display:flex}
 .sidebar,.properties{width:250px;background:var(--panel);border-right:1px solid var(--line);padding:16px 16px;overflow-y:auto;flex-shrink:0;min-height:0}
 .properties{width:400px;border-right:0;border-left:1px solid var(--line);padding:0;background:var(--panel);display:flex;flex-direction:column}
@@ -1943,7 +1943,7 @@ textarea.pa-input{height:auto;min-height:76px;padding:9px 11px;resize:vertical;l
 .edge-group.reject-group:hover path.reject-edge,.edge-group.reject-group.hovered path.reject-edge{stroke:#dc2626 !important;stroke-width:2.6px !important;marker-end:url(#rejectArrowHover) !important;filter:drop-shadow(0 0 5px rgba(220,38,38,.5)) !important}
 .edges path.preview-edge{stroke:var(--blue);stroke-dasharray:6 4;marker-end:url(#arrow);pointer-events:none}
 
-/* 连线删除悬停微徽标：默认完全隐藏保持画布干净，仅在悬停连线时显示 */
+/* Edge delete hover badge: hidden by default to keep canvas clean, shown only on edge hover */
 .edge-delete-btn{opacity:0;pointer-events:none;cursor:pointer;transition:opacity .15s ease}
 .edge-delete-btn circle{fill:#ffffff;stroke:#ef4444;stroke-width:1.8;filter:drop-shadow(0 2px 6px rgba(239,68,68,.38));transition:fill .15s ease,stroke .15s ease,r .15s ease}
 .edge-delete-btn path{fill:none;stroke:#ef4444;stroke-width:2;stroke-linecap:round;pointer-events:none;transition:stroke .15s ease}
@@ -1989,7 +1989,7 @@ html[data-theme="dark"] .edge-delete-btn:hover path{stroke:#ffffff !important}
 .canvas-hint-tag{display:inline-flex;align-items:center;gap:3px;padding:1px 7px;background:rgba(91,140,255,.08);border:1px solid rgba(91,140,255,.24);border-radius:6px;color:var(--blue) !important;font-weight:600}
 .canvas-hint-tag b{color:var(--red);font-weight:700}
 
-/* 属性面板连线与依赖管理 */
+/* Inspector edge & dependency management */
 .prop-edge-manager{margin:10px 0 6px;padding:10px 12px;background:var(--panel-2);border:1px solid var(--line);border-radius:9px;display:flex;flex-direction:column;gap:8px}
 .prop-edge-group{display:flex;flex-direction:column;gap:4px}
 .prop-edge-title{font-size:11px;font-weight:600;color:var(--muted);display:flex;align-items:center;gap:4px}
@@ -2005,7 +2005,7 @@ html[data-theme="dark"] .edge-delete-btn:hover path{stroke:#ffffff !important}
 .prop-edge-hint{font-size:10px;color:var(--muted-2);margin-top:2px;line-height:1.4;border-top:1px dashed var(--line);padding-top:6px}
 .prop-edge-hint b{color:var(--text)}
 
-/* 属性面板 */
+/* Inspector panel */
 .prop-header.sticky{position:sticky;top:0;z-index:5;margin:0;padding:14px 16px;background:var(--panel);box-shadow:0 1px 0 var(--line);flex-shrink:0}
 .prop-header{padding:14px 16px;background:var(--panel);border-bottom:1px solid var(--line);flex-shrink:0}
 .prop-header h3{margin:0;font-size:14px}
@@ -2088,7 +2088,7 @@ html[data-theme="dark"] .edge-delete-btn:hover path{stroke:#ffffff !important}
 .parallel-tab.active{border-color:var(--blue);background:var(--blue-soft)}
 .parallel-tab.active b{color:var(--blue)}
 
-/* ================= 运行时与资产 ================= */
+/* ================= Runtime & Assets ================= */
 .repository-list{margin-top:14px;display:grid;gap:6px}
 .repository-list>button{display:grid;grid-template-columns:1fr auto;gap:3px 12px;padding:9px 11px;border:1px solid var(--line);border-radius:8px;background:var(--bg-soft);text-align:left;cursor:pointer;color:var(--text)}
 .repository-list>button:hover{border-color:rgba(91,140,255,.4)}
@@ -2104,10 +2104,10 @@ html[data-theme="dark"] .edge-delete-btn:hover path{stroke:#ffffff !important}
 .issue-modal-card label.toggle-row{display:flex;align-items:center;gap:7px}
 .issue-modal-card .toggle-row input[type="checkbox"]{width:auto;flex:0 0 auto;margin:0;padding:0}
 .issue-modal-card textarea{resize:vertical}
-/* 长表单滚动时，取消/启动 SOP/保存始终固定在弹窗底部可见 */
+/* Keep Cancel / Start LOOP / Save pinned and visible at the bottom when scrolling long forms */
 .issue-modal-card>.modal-actions{position:sticky;bottom:calc(-1 * var(--sp-6));z-index:4;margin:var(--sp-4) calc(-1 * var(--sp-6)) calc(-1 * var(--sp-6));padding:12px var(--sp-6) var(--sp-6);background:var(--v3-surface,var(--panel));border-top:1px solid var(--line-strong)}
 
-/* ================= 响应式 ================= */
+/* ================= Responsive ================= */
 @media (max-width:1100px){
   .dash-grid{grid-template-columns:1fr 1fr}
   .definition-card-grid{grid-template-columns:repeat(2,minmax(240px,1fr))}
@@ -2129,7 +2129,7 @@ html[data-theme="dark"] .edge-delete-btn:hover path{stroke:#ffffff !important}
   .project-context-metrics>div,.project-context-metrics>button{flex:1}
 }
 
-/* ================= 流程设计器 2.0 ================= */
+/* ================= Flow Designer 2.0 ================= */
 .view#flowView.active{display:block;height:100%;min-height:680px;overflow:hidden;background:var(--bg)}
 .flow-designer{position:relative}
 .flow-commandbar{height:64px;display:flex;align-items:center;gap:16px;padding:0 18px;border-bottom:1px solid var(--line);background:var(--panel)}
@@ -2148,11 +2148,11 @@ html[data-theme="dark"] .edge-delete-btn:hover path{stroke:#ffffff !important}
 .flow-workbench .canvas{min-height:0}.flow-workbench .properties{width:auto;min-height:0}.flow-check-panel{height:100%;overflow:auto;padding:20px;background:var(--bg)}.flow-check-panel[hidden]{display:none}.flow-check-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.flow-check-item{padding:13px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}.flow-check-item b{display:block;font-size:11px}.flow-check-item p{margin:4px 0 0;color:var(--muted);font-size:9.5px}.flow-check-item.ok{border-left:3px solid var(--green)}.flow-check-item.warn{border-left:3px solid var(--amber)}.flow-check-item.error{border-left:3px solid var(--red)}
 @media(max-width:1280px){.flow-workbench{grid-template-columns:220px minmax(360px,1fr) 420px}.flow-command-actions .button:nth-child(2){display:none}}
 
-/* ================= 亮色主题 ================= */
+/* ================= Light theme ================= */
 html[data-theme="light"]{--bg:#f5f7fb;--bg-soft:#eef1f7;--panel:#fff;--panel-2:#f3f5fa;--line:rgba(51,65,85,.12);--line-strong:rgba(51,65,85,.22);--text:#0f172a;--muted:#475569;--muted-2:#64748b;--blue-soft:rgba(63,109,246,.11);--green:#159f75;--amber:#d97706;--red:#c63c4b;--shadow:0 12px 32px rgba(30,41,59,.12);--shadow-sm:0 3px 12px rgba(30,41,59,.08);--hover:rgba(63,109,246,.07)}
 html[data-theme="light"] body{color-scheme:light}html[data-theme="light"] .platform-sidebar{background:linear-gradient(180deg,#fff,var(--bg-soft))}html[data-theme="light"] .brand-text b,html[data-theme="light"] .workspace-switch b{color:var(--text)}html[data-theme="light"] .workspace-switch{border-color:var(--line);background:var(--bg-soft)}html[data-theme="light"] .platform-sidebar .nav.active{color:var(--text);background:linear-gradient(90deg,rgba(63,109,246,.14),rgba(120,87,217,.08))}html[data-theme="light"] .topbar{background:rgba(255,255,255,.86)}html[data-theme="light"] .requirement-modal-head,html[data-theme="light"] .prop-header.sticky{background:rgba(255,255,255,.96)}html[data-theme="light"] .button.dark{background:#24324a}html[data-theme="light"] .node-output pre,html[data-theme="light"] .node-error pre{background:var(--panel);color:var(--text)}html[data-theme="light"] .drawer-backdrop{background:rgba(31,41,55,.28)}
 
-/* ================= 创建向导 2.0 ================= */
+/* ================= Creation Wizard 2.0 ================= */
 .agent-preset-strip{margin:-4px 0 20px;padding-bottom:18px;border-bottom:1px solid var(--line)}.agent-preset-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.agent-preset-grid button{min-height:104px;padding:11px;text-align:left;border:1px solid var(--line-strong);border-radius:11px;background:var(--bg-soft);color:var(--text);cursor:pointer}.agent-preset-grid button:hover,.agent-preset-grid button.active{border-color:var(--blue);background:var(--blue-soft);box-shadow:0 0 0 2px var(--blue-soft)}.agent-preset-grid button>span{width:28px;height:28px;display:grid;place-items:center;margin-bottom:8px;border-radius:8px;background:var(--panel-2);color:var(--blue);font-weight:800}.agent-preset-grid button b,.agent-preset-grid button small{display:block}.agent-preset-grid button b{font-size:11px}.agent-preset-grid button small{margin-top:3px;color:var(--muted);font-size:9px;line-height:1.4}.definition-wizard-card .wizard-actions{position:sticky;bottom:0;z-index:3;background:var(--panel);box-shadow:0 -1px 0 var(--line)}.template-choice:first-child{border-color:rgba(91,140,255,.35)}.template-choice small{color:var(--blue);font-weight:650}
 
 .wizard-head-meta{display:flex;align-items:center;gap:8px;flex-shrink:0}
@@ -2177,8 +2177,8 @@ html[data-theme="light"] body{color-scheme:light}html[data-theme="light"] .platf
 .mcp-market-filter>div{min-width:0}.mcp-market-filter b,.mcp-market-filter span{display:block}.mcp-market-filter b{font-size:11px}.mcp-market-filter span{margin-top:2px;color:var(--muted-2);font-size:9px}
 .mcp-market-filter .select{width:112px;height:32px;padding:5px 8px;font-size:10px}.mcp-market-filter a{grid-column:1/-1;color:var(--blue);font-size:10px;text-decoration:none}.mcp-market-filter a:hover{text-decoration:underline}
 
-/* ================= 代码编辑窗口 (Code Editor Modal) ================= */
-/* ================= 代码编辑窗口 (Code Editor Modal) ================= */
+/* ================= Code Editor Modal ================= */
+/* ================= Code Editor Modal ================= */
 .code-editor-card,#codeEditorModal .code-editor-card{width:min(1080px,95vw);height:86vh;max-height:92vh;display:flex;flex-direction:column;overflow:hidden;padding:0!important;border-radius:16px;background:#0d1117!important;color:#c9d1d9!important;border:1px solid #30363d!important;box-shadow:0 24px 70px rgba(0,0,0,.75)!important}
 .code-editor-card.fullscreen,#codeEditorModal .code-editor-card.fullscreen{width:100vw!important;height:100vh!important;max-width:none!important;max-height:none!important;border-radius:0!important;position:fixed!important;inset:0!important;z-index:9999!important;border:none!important}
 .code-editor-head,#codeEditorModal .code-editor-head{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 22px;border-bottom:1px solid #30363d!important;background:#161b22!important;color:#c9d1d9!important}
@@ -2205,7 +2205,7 @@ html[data-theme="light"] body{color-scheme:light}html[data-theme="light"] .platf
 #codeEditorModal .code-editor-highlight{padding-right:0}
 #codeEditorModal .code-editor-highlight span{font:inherit!important;letter-spacing:inherit!important}
 
-/* 语法高亮 Token 色彩系统 */
+/* Syntax highlighting token color system */
 .tok-kw{color:#ff7b72;font-weight:700}
 .tok-cmd{color:#79c0ff;font-weight:600}
 .tok-str{color:#a5d6ff}
@@ -2224,7 +2224,7 @@ html[data-theme="light"] body{color-scheme:light}html[data-theme="light"] .platf
 #codeEditorModal .code-editor-actions .button.primary{background:#238636!important;border-color:#2ea043!important;color:#ffffff!important}
 #codeEditorModal .code-editor-actions .button.primary:hover{background:#2ea043!important}
 
-/* 弹窗代码编辑触发卡片与按钮 */
+/* Modal code editor trigger card and button */
 .gate-script-trigger-wrap{display:flex;flex-direction:column;gap:6px;margin:8px 0}
 .script-editor-launch-btn{display:flex;align-items:center;justify-content:space-between;width:100%;padding:9px 12px;border-radius:9px;border:1px dashed var(--line-strong);background:var(--bg-soft);color:var(--text);font-size:12px;font-weight:600;cursor:pointer;transition:all var(--ease)}
 .script-editor-launch-btn:hover{border-color:var(--blue);background:var(--hover);color:var(--blue)}
@@ -2237,7 +2237,7 @@ html[data-theme="light"] body{color-scheme:light}html[data-theme="light"] .platf
 .field-head-with-action{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px}
 .field-head-with-action label{margin-bottom:0}
 
-/* ================= 现代确认/输入对话框 (Confirm/Prompt/Alert) ================= */
+/* ================= Modern Confirm / Prompt / Alert Dialogs ================= */
 .confirm-modal-card{width:min(460px,92vw);padding:24px;border-radius:18px;background:var(--panel);border:1px solid var(--line-strong);box-shadow:0 24px 64px rgba(0,0,0,.5);animation:confirmCardIn .18s cubic-bezier(0.16, 1, 0.3, 1)}
 @keyframes confirmCardIn{from{opacity:0;transform:scale(0.95) translateY(6px)}to{opacity:1;transform:scale(1) translateY(0)}}
 .confirm-modal-header{display:flex;align-items:flex-start;gap:14px}
@@ -2258,8 +2258,8 @@ html[data-theme="light"] body{color-scheme:light}html[data-theme="light"] .platf
 .confirm-modal-footer .button.danger-btn{background:#e11d48;border-color:#e11d48;color:#fff}
 .confirm-modal-footer .button.danger-btn:hover{background:#be123c;border-color:#be123c}
 
-/* ================= 堆叠式 Toast 通知系统 ================= */
-/* Bottom-right: page headers keep their primary actions (发布版本, 新建…) in the
+/* ================= Stacked Toast Notification System ================= */
+/* Bottom-right: page headers keep their primary actions (Publish, New...) in the
    top-right corner, and a toast stacked there covered the very button the user
    just pressed, kept alive by the hover pause. Other toasts already sit at the bottom. */
 .toast-container{position:fixed;right:24px;bottom:24px;z-index:99999;display:flex;flex-direction:column;align-items:flex-end;gap:10px;max-width:calc(100vw - 48px);pointer-events:none}
@@ -2278,7 +2278,7 @@ html[data-theme="light"] body{color-scheme:light}html[data-theme="light"] .platf
 .toast-item.toast-warn .toast-item-icon{color:var(--hui-warn)}
 .toast-item.toast-info .toast-item-icon{color:var(--hui-info)}
 
-/* ================= 列表分页 ================= */
+/* ================= List pagination ================= */
 .pager{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin:12px 0 4px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg-soft)}
 .pager-meta{color:var(--muted);font-size:12px;font-weight:650;white-space:nowrap}
 .pager-nav{display:flex;flex-wrap:wrap;align-items:center;gap:4px}
@@ -2290,7 +2290,7 @@ html[data-theme="light"] body{color-scheme:light}html[data-theme="light"] .platf
 .issue-board>.pager,.run-list>.pager,.approval-list>.pager,.agent-list>.pager,.sync-log-list>.pager{margin-top:12px}
 .obs-card>.pager{margin:10px 0 2px;border:0;background:transparent;padding:8px 0 0}
 
-/* ================= 个人凭证（harness-ui 设计语言） ================= */
+/* ================= Personal credentials (harness-ui design language) ================= */
 #personalSettingsContent,.credential-scrim,.github-connect,.git-ssh-dialog,.runner-model-editor{
   --cr-accent:var(--hui-accent);--cr-accent-hover:var(--hui-accent-hover);
   --cr-surface:var(--hui-surface);--cr-canvas:var(--hui-canvas);--cr-elevated:var(--hui-soft);
@@ -2351,7 +2351,7 @@ html[data-theme="light"] body{color-scheme:light}html[data-theme="light"] .platf
    The project wizard is a centred dialog whose footer moves with the viewport, so
    no fixed offset clears it; it is left alone. */
 body:has(#settingsView.active, #kbConnDrawer.open, #kbDrawer.open, #repoDrawer.open) #toastContainer{bottom:84px}
-/* The workbench chat keeps its composer and 发送 button at the bottom (about 125px
+/* The workbench chat keeps its composer and Send button at the bottom (about 125px
    tall with the toolbar), and the hover pause would park a toast on the button.
    Its top-right corner holds the artifact panel's tabs and close button, so the
    stack stays at the bottom and clears the composer instead. Declared after the
@@ -2577,7 +2577,7 @@ html[data-theme="dark"] .credential-logo.monochrome img{filter:invert(1)}
 .credential-confirm{display:flex;align-items:center;gap:10px;padding:8px 8px 8px 12px;border:1px solid color-mix(in srgb,var(--cr-err) 20%,transparent);border-radius:10px;background:var(--cr-err-fill);color:var(--cr-text-2);font-size:12.5px}
 .credential-confirm>div{flex:1;min-width:0}
 .credential-confirm b{color:var(--cr-err);font-weight:500}
-/* 模型目录：可排序目录 + 「获取可用模型」勾选面板 */
+/* Model catalog: sortable catalog + "Fetch available models" checklist panel */
 .credential-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .credential-catalog{position:relative;display:grid;gap:10px;padding:12px;border:1px solid var(--cr-line);border-radius:10px;background:var(--cr-canvas)}
 .credential-catalog [hidden]{display:none!important}
@@ -2637,7 +2637,7 @@ html[data-theme="dark"] .credential-logo.monochrome img{filter:invert(1)}
 .credential-catalog-probe-fail .credential-vline{flex:1;min-width:0;align-items:flex-start;line-height:1.6;overflow-wrap:anywhere}
 .credential-catalog-probe-fail .credential-vline>svg{margin-top:3px}
 @media (prefers-reduced-motion:reduce){.credential-catalog-row,.credential-catalog-probe{animation:none}}
-/* 代码仓库: read-only detail with bar / replace form / confirm panes */
+/* Repositories: read-only detail with bar / replace form / confirm panes */
 .credential-editor-form.is-detail{max-width:none;padding-left:0;border-left:0}
 .credential-editor-form.is-detail .credential-kv{display:grid;grid-template-columns:72px minmax(0,1fr);gap:9px 16px;margin:0;font-size:12.5px;line-height:1.6}
 .credential-editor-form.is-detail .credential-kv dt{color:var(--cr-tertiary)}
@@ -2774,7 +2774,7 @@ html[data-theme="dark"] .credential-scrim::before{background:rgb(0 0 0 / .55)}
   #personalSettingsContent *,#personalSettingsContent *::before,#personalSettingsContent *::after,.credential-scrim,.credential-scrim::before,.credential-scrim *,.credential-scrim *::before,.credential-scrim *::after{animation-duration:.01ms!important;animation-iteration-count:1!important;animation-delay:0s!important;transition-duration:.01ms!important;transition-delay:0s!important}
 }
 
-/* ================= 新建项目弹窗向导（对齐 chatbot/src/quick-access-wizard.css） ================= */
+/* ================= New Project Wizard Modal (aligned with chatbot/src/quick-access-wizard.css) ================= */
 body.pw-open{overflow:hidden}
 .pw-backdrop{position:fixed;inset:0;z-index:3000;display:flex;align-items:center;justify-content:center;padding:16px;background:rgb(10 10 14/.52);backdrop-filter:blur(2px);animation:pw-fade .18s ease}
 .pw-dialog{--pw-accent:var(--hui-accent);--pw-accent-hover:var(--hui-accent-hover);--pw-accent-soft:var(--hui-accent-soft);--pw-ok:var(--hui-success);--pw-ok-soft:color-mix(in srgb,var(--hui-success) 12%,transparent);--pw-ok-ink:var(--hui-success);--pw-warn:var(--hui-warn);--pw-err:var(--hui-error);--pw-surface:var(--hui-surface);--pw-elevated:var(--hui-soft);--pw-base:var(--hui-canvas);--pw-line:var(--hui-border);--pw-line-strong:var(--hui-border-strong);--pw-txt:var(--hui-text);--pw-txt2:var(--hui-secondary);--pw-txt3:var(--hui-muted);position:relative;display:flex;width:min(1020px,100%);height:min(680px,92dvh);overflow:hidden;border:1px solid var(--pw-line);border-radius:18px;background:var(--pw-surface);color:var(--pw-txt);font-size:14px;line-height:1.5;box-shadow:0 24px 64px -12px rgb(0 0 0/.32),0 2px 6px rgb(0 0 0/.08);animation:pw-pop .22s cubic-bezier(.22,1,.36,1)}

@@ -19,7 +19,7 @@ test('boots with platform-shaped data and renders every routed view', async (t) 
   }
   assert.ok(app.router.calls.some((call) => call.path === '/api/bootstrap'));
   assert.ok(app.document.querySelectorAll('.view').length > 10);
-  assert.equal(app.document.querySelector('#pageTitle').textContent, '定时任务');
+  assert.equal(app.document.querySelector('#pageTitle').textContent, "Scheduled task");
   assert.ok(app.document.querySelector('#knowledgeView'), 'knowledgeView exists');
   assert.ok(app.document.querySelector('[data-view="knowledge"]'), 'knowledge nav entry exists');
   for (const removed of ['metrics', 'businessDomains', 'businessDomainManagement']) {

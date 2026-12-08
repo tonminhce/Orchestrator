@@ -1,5 +1,5 @@
-/* 新建需求三步向导（#requirementModal）。按钮、输入、徽标、Selector 外观来自 harness-ui.css / hui-controls.css；
- * 这里只写弹窗布局与向导独有的组件：步骤条、Chat Composer、ghost 选择器、问题卡片、回执、确认表单。 */
+/* Three-step new requirement wizard (#requirementModal). Button, input, badge, and selector styles come from harness-ui.css / hui-controls.css;
+ * this file only defines dialog layout and wizard-specific components: step bar, chat composer, ghost selector, question cards, receipt, and confirmation form. */
 #requirementModal.modal { background: var(--hui-scrim); backdrop-filter: blur(1px); }
 #requirementModal.modal.open { display: block; }
 #requirementModal [hidden] { display: none !important; }
@@ -23,11 +23,11 @@
   color: var(--hui-text);
   font: 13px/1.5 var(--hui-sans);
 }
-/* 仓库弹出层需要越过滚动容器 */
+/* Repository popover needs to overflow the scroll container */
 #requirementModal .req-wizard:has(.req-ghost-sel.is-open),
 #requirementModal .req-wizard:has(.req-ghost-sel.is-open) .req-wizard-body { overflow: visible; }
 
-/* ---------- 头部 ---------- */
+/* ---------- Header ---------- */
 #requirementModal .req-wizard-head {
   display: flex;
   align-items: center;
@@ -44,7 +44,7 @@
   white-space: nowrap;
 }
 
-/* ---------- 正文与底部操作栏 ---------- */
+/* ---------- Body and footer action bar ---------- */
 #requirementModal .req-wizard-body {
   flex: 1;
   min-height: min(300px, 40vh);
@@ -84,7 +84,7 @@
 #requirementModal .button.small { height: 28px; min-height: 28px; padding: 0 10px; font-size: 12.5px; }
 #requirementModal .button.quiet { border-color: transparent; background: transparent; color: var(--hui-muted); }
 #requirementModal .button.quiet:hover:not(:disabled) { border-color: transparent; background: color-mix(in srgb, var(--hui-text) 5%, transparent); color: var(--hui-text); }
-/* 禁用态是中性灰，不用浅色主色 */
+/* Disabled state uses neutral gray instead of light primary */
 #requirementModal .button:disabled,
 #requirementModal .button.primary:disabled {
   opacity: 1;
@@ -194,7 +194,7 @@
 #requirementModal #reqPreviewToggle[aria-pressed="true"] { background: var(--hui-accent-soft); color: var(--hui-accent); }
 #requirementModal .req-count { padding-right: 6px; color: var(--hui-tertiary); font-variant-numeric: tabular-nums; }
 
-/* ghost 选择器：外层容器无边框，只有触发按钮在悬浮/展开时带一层框 */
+/* Ghost selector: borderless outer container; only the trigger button shows a border on hover/open */
 #requirementModal .req-ghost-sel { position: relative; min-width: 0; border: 0; background: transparent; }
 #requirementModal .req-ghost-trigger,
 #requirementModal .req-composer-toolbar .clarify-model-field .ai-model-toggle {
@@ -269,7 +269,7 @@
 #requirementModal .req-popover .req-field { padding: 10px 12px; }
 #requirementModal .req-popover .req-field + .req-field { border-top: 1px solid var(--hui-border-soft); }
 
-/* ---------- 表单通用 ---------- */
+/* ---------- Form general ---------- */
 #requirementModal .req-field { min-width: 0; }
 #requirementModal .req-workflow-preview { margin-top:8px; color:var(--hui-secondary); font-size:12px; }
 #requirementModal .req-workflow-preview > summary { width:fit-content; cursor:pointer; }
@@ -302,7 +302,7 @@
 #requirementModal .input:disabled { background: var(--hui-soft); color: var(--hui-tertiary); }
 #requirementModal .hui-select-trigger { width: 100%; max-width: none; height: 36px; }
 
-/* 仓库标签：已选可移除；有剩余仓库时才出现「＋ 添加仓库」 */
+/* Repository chips: selected items can be removed; "+ Add repository" appears only when remaining repositories exist */
 #requirementModal .repo-picker-field {
   display: flex;
   flex-wrap: wrap;
@@ -401,7 +401,7 @@
   color: #fff;
 }
 #requirementModal .req-choice.is-on .req-choice-ind { border-color: var(--hui-accent); background: var(--hui-accent); }
-/* ---------- LOOP 与建单位置 ---------- */
+/* ---------- LOOP and issue destination ---------- */
 #requirementModal .req-form { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 18px; }
 #requirementModal .req-wide { grid-column: 1 / -1; }
 #requirementModal .req-dest { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }

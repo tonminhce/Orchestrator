@@ -1,4 +1,4 @@
-/* 进化审查工作台。颜色、图标和控件沿用 Harness UI（MIT）。 */
+/* Evolution review workbench. Colors, icons, and controls follow Harness UI (MIT). */
 #evoMetrics[hidden], #evoDetailPage [hidden] { display:none; }
 #evoDetailPage { max-width:1240px; margin-inline:auto; color:var(--hui-text); container-type:inline-size; }
 #evoDetailBody { display:block; max-width:none; }

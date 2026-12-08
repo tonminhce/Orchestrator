@@ -1,8 +1,8 @@
-/* Harness 设计规范 · 全产品唯一来源（MIT，见 harness-ui-LICENSE.txt）。
- * 1. --hui-* 令牌只在这里声明（:root 与暗色主题），挂到 <body> 的浮层、抽屉、弹窗直接继承。
- * 2. 组件只定义外观（颜色、边框、圆角、阴影、字号、组件内间距），不定义页面布局。
- * 3. 加载顺序：旧基础样式（styles / platform / product-v3 / product-v4）之后、各页面 Harness 文件之前；
- *    页面文件只写布局与本页独有的差异。
+/* Harness design tokens · single source of truth across the product (MIT, see harness-ui-LICENSE.txt).
+ * 1. --hui-* tokens are declared only here (:root and dark theme); popovers, drawers, and dialogs attached to <body> inherit them directly.
+ * 2. Components define appearance only (colors, borders, radii, shadows, font sizes, internal spacing), never page layout.
+ * 3. Load order: after legacy base styles (styles / platform / product-v3 / product-v4), before page-specific Harness stylesheets;
+ *    page stylesheets define only layout and page-specific overrides.
  */
 @font-face {
   font-family: "Instrument Serif";
@@ -128,13 +128,13 @@ html[data-theme="dark"] {
   --hui-scrim: rgba(0, 0, 0, .65);
 }
 
-/* ---------- Harness 视图 ----------
- * 原生 Harness 页面：#issuesView #runsView #assetsView #approvalsView #observabilityView #mcpView #botsView, #assistantView #aiSchedulesView #evolutionView, #knowledgeView #projectCredentialsView
- * 设置区视图（1200px 居中容器、页头与按钮映射）：
+/* ---------- Harness views ----------
+ * Native Harness pages: #issuesView #runsView #assetsView #approvalsView #observabilityView #mcpView #botsView, #assistantView #aiSchedulesView #evolutionView, #knowledgeView #projectCredentialsView
+ * Settings views (1200px centered container, page header, and button mapping):
  *   #settingsView #botsView, #assistantView #projectsView #projectCredentialsView #runnersView #agentsView #mcpView #assetsView #evolutionView, #knowledgeView
  *   #metricsView #businessDomainsView #guideView #platformView #businessDomainManagementView
- * 弹窗：#agentModal #customMcpModal #scheduleModal #requirementModal（新建需求向导，布局见 requirement-wizard.css）
- * #flowView 与工作区其他页面不在列表内。
+ * Modals: #agentModal #customMcpModal #scheduleModal #requirementModal (new requirement wizard, layout in requirement-wizard.css)
+ * #flowView and other workspace pages are outside this list.
  */
 :is(#issuesView, #assetsView, #approvalsView, #observabilityView, #obsExpand, .obs-source-dialog, #mcpView, #botsView, #assistantView, #aiSchedulesView, #projectCredentialsView, #scheduleModal, #sharedSchedulePublishModal, #sharedScheduleVersionModal, #evolutionView, #knowledgeView, #kbDrawer, #kbConnDrawer, #requirementModal, .hui-select-panel, .issue-action-popover) {
   font-family: var(--hui-sans);
@@ -142,8 +142,8 @@ html[data-theme="dark"] {
   -webkit-font-smoothing: antialiased;
 }
 
-/* 设置区旧页面：旧基础令牌（styles / product-v3 / collaboration）在这些作用域内改为引用 --hui-*，
- * 只改变颜色，不改变任何尺寸与布局。 */
+/* Legacy settings pages: map legacy base tokens (styles / product-v3 / collaboration) to --hui-* within these scopes;
+ * only colors change, preserving all dimensions and layout. */
 :is(#settingsView, #sharedSchedulePublishModal, #sharedScheduleVersionModal, #projectsView, #repoDrawer, .pw-root, #runnersView, #agentsView, #agentModal, #metricsView, #businessDomainsView, #guideView, #platformView, #businessDomainManagementView) {
   --text: var(--hui-text);
   --text-strong: var(--hui-text);
@@ -176,13 +176,13 @@ html[data-theme="dark"] {
   --v3-accent-soft: var(--hui-accent-soft);
   --v3-accent-ink: var(--hui-accent);
 }
-/* 上面把 --blue 映射为强调色后，旧规则里以 --blue 为实心底的白字在暗色下对比不足，统一改用 --hui-on-accent */
+/* After mapping --blue to the accent color above, white text on solid --blue backgrounds lacks contrast in dark mode; unify on --hui-on-accent. */
 :is(#settingsView, #projectsView, #repoDrawer, .pw-root, #runnersView, #agentsView, #agentModal, #metricsView, #businessDomainsView, #guideView, #platformView, #businessDomainManagementView) :is(.member-avatar.owner, .pager-page.active, .access-recommended) {
   color: var(--hui-on-accent);
 }
 
-/* 设置区：页头与内容外层容器居中、最大 1200px；页面内部布局不变。
- * product-v4.css 用 !important 清掉了这些元素的 max-width / margin，这里同样需要 !important。 */
+/* Settings area: center page headers and outer content containers at max 1200px without changing internal page layout.
+ * product-v4.css clears max-width / margin on these elements with !important, so !important is required here too. */
 :is(#settingsView, #botsView, #assistantView, #aiSchedulesView, #projectsView, #projectCredentialsView, #runnersView, #agentsView, #mcpView, #assetsView, #evolutionView, #knowledgeView, #metricsView, #businessDomainsView, #guideView, #platformView, #businessDomainManagementView).page-view.active > :not(.agent-row-menu) {
   box-sizing: border-box;
   width: 100%;
@@ -191,7 +191,7 @@ html[data-theme="dark"] {
   margin-right: auto !important;
 }
 
-/* 设置区页头：H1 22px/600，说明 13px 次级色 */
+/* Settings page header: H1 22px/600, subtitle 13px secondary color */
 :is(#settingsView, #botsView, #assistantView, #aiSchedulesView, #projectsView, #projectCredentialsView, #runnersView, #agentsView, #mcpView, #assetsView, #evolutionView, #knowledgeView, #metricsView, #businessDomainsView, #guideView, #platformView, #businessDomainManagementView) :is(.page-heading, .pa-ph, .kb-head) h1 {
   color: var(--hui-text);
   font: 550 23px/1.22 var(--hui-display);
@@ -217,9 +217,9 @@ html[data-theme="dark"] {
   line-height: 1.5;
 }
 
-/* ---------- 按钮：实心强调 / 白底强边框 / quiet，另有淡紫行内主操作与图标按钮 ----------
- * 原生 Harness 页面使用完整规格（页面级 32px、行内 28px）；
- * 其他设置页只映射外观，尺寸沿用原元素。 */
+/* ---------- Buttons: solid accent / outlined surface / quiet, plus soft inline primary and icon buttons ----------
+ * Native Harness pages use the full spec (32px page-level, 28px inline);
+ * other settings pages map appearance only while preserving original element sizes. */
 :is(#issuesView, #assetsView, #approvalsView, #mcpView, #botsView, #assistantView, #aiSchedulesView, #projectCredentialsView, #scheduleModal, #sharedSchedulePublishModal, #sharedScheduleVersionModal) .button {
   box-sizing: border-box;
   display: inline-flex;
@@ -266,7 +266,7 @@ html[data-theme="dark"] {
 :is(#issuesView, #assetsView, #approvalsView, #mcpView, #botsView, #assistantView, #aiSchedulesView, #projectCredentialsView, #scheduleModal, #sharedSchedulePublishModal, #sharedScheduleVersionModal, #settingsView, #projectsView, #runnersView, #agentsView, #metricsView, #businessDomainsView, #guideView, #platformView, #businessDomainManagementView, #agentModal, #customMcpModal, #requirementModal, .pw-root) .button:disabled,
 :is(#evolutionView, #knowledgeView, #kbDrawer, #kbConnDrawer) .kb-btn:disabled { opacity: .45; cursor: not-allowed; }
 
-/* 实心强调：每页只有一个页面级主操作（弹窗/抽屉内另计） */
+/* Solid accent: one page-level primary action per page (modals/drawers counted separately) */
 :is(#issuesView, #assetsView, #approvalsView, #mcpView, #botsView, #assistantView, #aiSchedulesView, #projectCredentialsView, #scheduleModal, #sharedSchedulePublishModal, #sharedScheduleVersionModal, #settingsView, #projectsView, #runnersView, #agentsView, #metricsView, #businessDomainsView, #guideView, #platformView, #businessDomainManagementView, #agentModal, #customMcpModal, #requirementModal, .pw-root) :is(.button.primary, .button.dark),
 :is(#evolutionView, #knowledgeView, #kbDrawer, #kbConnDrawer) .kb-btn.primary,
 #issuesView #newIssue,
@@ -284,7 +284,7 @@ html[data-theme="dark"] {
   color: var(--hui-on-accent);
 }
 
-/* 淡紫行内主操作 */
+/* Soft accent inline primary action */
 :is(#issuesView, #assetsView, #approvalsView, #mcpView, #botsView, #assistantView, #aiSchedulesView, #projectCredentialsView, #scheduleModal, #sharedSchedulePublishModal, #sharedScheduleVersionModal, #settingsView, #projectsView, #runnersView, #agentsView, #metricsView, #businessDomainsView, #guideView, #platformView, #businessDomainManagementView, #requirementModal) .button.hui-btn-soft {
   border-color: transparent;
   background: var(--hui-accent-soft);
@@ -296,7 +296,7 @@ html[data-theme="dark"] {
   color: var(--hui-accent-hover);
 }
 
-/* 删除类：描边 */
+/* Destructive actions: outlined */
 :is(#issuesView, #assetsView, #approvalsView, #mcpView, #botsView, #assistantView, #aiSchedulesView, #projectCredentialsView, #scheduleModal, #sharedSchedulePublishModal, #sharedScheduleVersionModal, #settingsView, #projectsView, #runnersView, #agentsView, #metricsView, #businessDomainsView, #guideView, #platformView, #businessDomainManagementView, #agentModal, #customMcpModal, #requirementModal, .pw-root) .button.danger-outline {
   border-color: color-mix(in srgb, var(--hui-error) 30%, var(--hui-border));
   background: var(--hui-surface);
@@ -308,7 +308,7 @@ html[data-theme="dark"] {
   color: var(--hui-error);
 }
 
-/* 图标按钮（quiet） */
+/* Icon button (quiet) */
 .hui-icon-btn {
   display: inline-grid;
   place-items: center;
@@ -328,8 +328,8 @@ html[data-theme="dark"] {
 .hui-icon-btn:focus-visible { outline: 2px solid var(--hui-focus-ring); outline-offset: -1px; }
 .hui-icon-btn:disabled { opacity: .5; cursor: not-allowed; }
 
-/* ---------- 状态徽标（Harness StatusBadge）：胶囊，状态色 23% 描边 + 8% 底色，可带呼吸点或图标 ----------
- * data-tone: neutral | info | success | error | warn | accent；data-size="sm" 用于表格行与卡片。 */
+/* ---------- Status badge (Harness StatusBadge): pill with 23% border + 8% tint, optional pulsing lamp or icon ----------
+ * data-tone: neutral | info | success | error | warn | accent; data-size="sm" for table rows and cards. */
 .hui-badge {
   --hui-tone: var(--hui-neutral);
   box-sizing: border-box;
@@ -370,7 +370,7 @@ html[data-theme="dark"] {
 .hui-lamp.is-still::after { content: none; }
 @keyframes huiBreath { 0% { transform: scale(.5); opacity: .35; } 70%, 100% { transform: scale(1.4); opacity: 0; } }
 
-/* ---------- 面板 / 卡片：圆角 14px、细边框、极浅阴影 ---------- */
+/* ---------- Panels / cards: 14px radius, hairline border, subtle shadow ---------- */
 .hui-panel,
 #botsView, #assistantView, #scheduleModal .bot-panel,
 #runsView .run-panel,
@@ -381,7 +381,7 @@ html[data-theme="dark"] {
   box-shadow: var(--hui-panel-shadow);
 }
 
-/* ---------- 输入框 / 搜索框 / 下拉 / 开关：强边框，聚焦强调色边框 + 淡紫外圈 ---------- */
+/* ---------- Inputs / search / selects / switches: strong border, accent focus border + soft outer ring ---------- */
 .hui-input,
 #botsContent :is(.input, .select),
 #projectCredentialsView :is(.input, .select),
@@ -425,7 +425,7 @@ html[data-theme="dark"] {
 .hui-switch:focus-visible { outline: 2px solid var(--hui-focus-ring); outline-offset: 2px; }
 .hui-switch:disabled { opacity: .5; cursor: not-allowed; }
 
-/* ---------- 表格：表头 12px 三级色，行分隔细线 ---------- */
+/* ---------- Tables: 12px tertiary header, hairline row dividers ---------- */
 .hui-table { width: 100%; border-collapse: collapse; color: var(--hui-text); font-size: 13px; }
 .hui-table th { height: 36px; padding: 0 12px; border-bottom: 1px solid var(--hui-border-soft); background: transparent; color: var(--hui-tertiary); font-size: 12px; font-weight: 400; text-align: left; white-space: nowrap; }
 .hui-table td { padding: 10px 12px; border-bottom: 1px solid var(--hui-border-soft); vertical-align: middle; }
@@ -462,7 +462,7 @@ html[data-theme="dark"] {
 :is(#issuesView, #mcpView, #observabilityView, .obs-source-dialog) .hui-select-trigger.is-filtered :is(.hui-select-lead, .hui-select-chevron) { color: currentColor; }
 :is(#issuesView, #mcpView, #observabilityView, .obs-source-dialog) .hui-select-trigger[aria-expanded="true"] .hui-select-chevron { transform: rotate(180deg); }
 
-/* ---------- 浮层面板：Selector 面板、更多菜单、行内 ⋯ 菜单 ---------- */
+/* ---------- Popover panels: Selector panel, more menu, inline ... menu ---------- */
 :is(#issuesView, #assetsView) .hui-menu,
 .hui-select-panel,
 .issue-action-popover {

@@ -11,7 +11,7 @@ test("real image attachment appears as an authenticated artifact independently o
     role: "assistant",
     content: JSON.stringify({
       message:
-        "画好了\n![hero])\n| 本地路径 | `/private/generated-images/hero.png` |",
+        "Done drawing\n![hero])\n| Local path | `/private/generated-images/hero.png` |",
       drafts: [],
     }),
     attachments: [{ id: "image-id", name: "hero.png", mimeType: "image/png" }],
@@ -28,12 +28,12 @@ test("real image attachment appears as an authenticated artifact independently o
 test("system-generated artifact names follow the locale and explicit filenames are preserved", () => {
   const session = { messages: [{ role: "assistant", content: [
     "```csv", "amount,155", "```",
-    "```csv filename=明细.csv", "amount,135", "```",
+    "```csv filename=details.csv", "amount,135", "```",
   ].join("\n") }] };
   const english = collectArtifacts(session, { language: "en" });
   const chinese = collectArtifacts(session, { language: "zh" });
-  assert.deepEqual(english.map((artifact) => artifact.name), ["code-1-1.csv", "明细.csv"]);
-  assert.deepEqual(chinese.map((artifact) => artifact.name), ["代码-1-1.csv", "明细.csv"]);
+  assert.deepEqual(english.map((artifact) => artifact.name), ["code-1-1.csv", "details.csv"]);
+  assert.deepEqual(chinese.map((artifact) => artifact.name), ["Code-1-1.csv", "details.csv"]);
   assert.equal(english[0].source, "AI-generated");
   assert.equal(english[0].id, chinese[0].id);
 });
@@ -45,7 +45,7 @@ test("image, chart, code and LOOP drafts share one artifact list and remain stab
         role: "assistant",
         content: JSON.stringify({
           message: "```mermaid\ngraph LR\nA-->B\n```\n```svg\n<svg/>\n```",
-          drafts: [{ tool: "workflows_save", body: { name: "评审 LOOP" } }],
+          drafts: [{ tool: "workflows_save", body: { name: "Review LOOP" } }],
         }),
       },
     ],
@@ -71,13 +71,13 @@ test("project binding allows personal history and preserves established project 
 });
 test("streamed answers and tools are not duplicated by full events", () => {
   const state = mergeEvents({ answer: "", thinking: "", tools: [] }, [
-    { data: { kind: "answer", text: "你好" } },
-    { data: { kind: "answer", text: "你好", full: true } },
+    { data: { kind: "answer", text: "Hello" } },
+    { data: { kind: "answer", text: "Hello", full: true } },
     { data: { kind: "tool", id: "one", tool: "search" } },
     { data: { kind: "tool", id: "one", tool: "search" } },
     { data: { kind: "toolDone", id: "one" } },
   ]);
-  assert.equal(state.answer, "你好");
+  assert.equal(state.answer, "Hello");
   assert.equal(state.tools.length, 1);
   assert.equal(state.tools[0].done, true);
 });
@@ -88,10 +88,10 @@ test("reply duration uses recorded timestamps without inventing missing history 
     elapsedSeconds("2026-10-27T08:00:00Z", "2026-10-27T08:53:09Z"),
     3189,
   );
-  assert.equal(formatElapsed(3189), "53分钟9秒");
-  assert.equal(formatElapsed(3609), "1小时9秒");
-  assert.equal(formatElapsed(60), "1分钟");
-  assert.equal(formatElapsed(0), "不到1秒");
+  assert.equal(formatElapsed(3189), "53m 9s");
+  assert.equal(formatElapsed(3609), "1h 9s");
+  assert.equal(formatElapsed(60), "1m");
+  assert.equal(formatElapsed(0), "Less than 1s");
   assert.equal(elapsedSeconds(undefined, "2026-10-27T08:53:09Z"), null);
   assert.equal(
     elapsedSeconds("0001-01-01T00:00:00Z", "2026-10-27T08:53:09Z"),

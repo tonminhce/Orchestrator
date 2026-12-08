@@ -58,7 +58,7 @@ async function submit(value) {
   form.elements.jobKind.value='assistant';
   form.elements.assistantPrompt.value='report';
   assert.ok(!Object.hasOwn(await submit('3'),'maxDispatch'), 'AI jobs must not include the dispatch limit');
-  global.scheduleAssistantReferences=[{type:'skill',id:'s1',name:'技能'}];
+  global.scheduleAssistantReferences=[{type:'skill',id:'s1',name:'Skill'}];
   const aiPayload=await submit('');
   assert.deepEqual(aiPayload.references,[{type:'skill',id:'s1'}]);
 })().catch(error=>{console.error(error);process.exit(1)});

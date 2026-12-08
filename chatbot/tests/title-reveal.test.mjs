@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { titleRevealTiming, shouldRevealTitle } from "../src/title-reveal.js";
 
 test("a short title keeps the 16ms cadence and finishes within half a second", () => {
-  const timing = titleRevealTiming("排查登录接口偶发五百错误");
+  const timing = titleRevealTiming("Fix auth 500");
   assert.equal(timing.chars.length, 12);
   assert.equal(timing.step, 16);
   assert.equal(timing.fade, 260);
@@ -11,22 +11,22 @@ test("a short title keeps the 16ms cadence and finishes within half a second", (
 });
 
 test("long titles compress the cadence but never below 10ms per character", () => {
-  const long = titleRevealTiming("字".repeat(52));
+  const long = titleRevealTiming("a".repeat(52));
   assert.ok(long.step < 16);
   assert.ok(long.total <= 900);
-  const huge = titleRevealTiming("字".repeat(300));
+  const huge = titleRevealTiming("a".repeat(300));
   assert.equal(huge.step, 10);
 });
 
-test("titles split by code point so emoji and full-width marks stay whole and spaces survive", () => {
-  const { chars } = titleRevealTiming("周报 整理 📝✨（一）");
-  assert.deepEqual(chars, ["周", "报", " ", "整", "理", " ", "📝", "✨", "（", "一", "）"]);
+test("titles split by code point so emoji and punctuation stay whole and spaces survive", () => {
+  const { chars } = titleRevealTiming("Weekly sync 📝✨ (1)");
+  assert.deepEqual(chars, ["W", "e", "e", "k", "l", "y", " ", "s", "y", "n", "c", " ", "📝", "✨", " ", "(", "1", ")"]);
 });
 
 test("an empty title reveals the placeholder", () => {
-  assert.equal(titleRevealTiming("").chars.join(""), "新对话");
-  assert.equal(titleRevealTiming(undefined).chars.join(""), "新对话");
-  assert.equal(titleRevealTiming("一").total, 260);
+  assert.equal(titleRevealTiming("").chars.join(""), "New chat");
+  assert.equal(titleRevealTiming(undefined).chars.join(""), "New chat");
+  assert.equal(titleRevealTiming("A").total, 260);
 });
 
 test("only a newly switched-to conversation reveals its title", () => {

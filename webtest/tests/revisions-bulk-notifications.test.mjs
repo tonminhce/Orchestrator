@@ -18,10 +18,10 @@ test('revision history diffs and restores workflows and imports MCP JSON', async
     ...app.evaluate(`structuredClone(state.workflow)`), name: 'Previous flow',
   });
   await app.evaluate(`openRevisionHistory('workflow',state.workflow.id,state.workflow.name)`);
-  assert.match(app.document.querySelector('[data-rev="rev-draft"]').textContent, /草稿 · #1/);
+  assert.match(app.document.querySelector('[data-rev="rev-draft"]').textContent, /Draft · #1/);
   assert.doesNotMatch(app.document.querySelector('[data-rev="rev-draft"]').textContent, /v4/);
-  assert.match(app.document.querySelector('[data-rev="rev-archived"]').textContent, /已归档 · #1/);
-  assert.doesNotMatch(app.document.querySelector('[data-rev="rev-archived"]').textContent, /草稿|v4/);
+  assert.match(app.document.querySelector('[data-rev="rev-archived"]').textContent, /Archived · #1/);
+  assert.doesNotMatch(app.document.querySelector('[data-rev="rev-archived"]').textContent, /Draft|v4/);
   app.document.querySelector('[data-rev="rev-1"]').click();
   assert.match(app.document.querySelector('#revisionDiff').textContent, /Previous flow/);
   const restore = app.evaluate(`restoreSelectedRevision()`);
@@ -82,7 +82,7 @@ test('issue bulk selection synchronizes filters, page checkboxes, clear and fail
     state.issueBulkDeleteResult={deleted:1,failures:[{id:'bulk-2',title:'Delete two',message:'conflict'}]};
     renderIssueBulkActions(filteredIssues());
   `);
-  assert.match(app.document.querySelector('#issueBulkActions').textContent, /conflict|未删除/);
+  assert.match(app.document.querySelector('#issueBulkActions').textContent, /conflict|failed/);
   app.document.querySelector('[data-issue-clear-selection]').click();
   assert.equal(app.evaluate(`state.issueSelection.size`), 0);
   app.document.querySelector('[data-issue-cancel-selection]').click();
@@ -125,7 +125,7 @@ test('notification editors load bots, add bindings, choose presets, insert varia
   host.querySelector('[data-sop-notification-field="project"]')?.click();
   await new Promise((resolve) => setTimeout(resolve, 300));
   await settle(4);
-  assert.match(host.textContent, /Generated successfully|完成汇报/);
+  assert.match(host.textContent, /Generated successfully|Completion report/);
 });
 
 test('issue bulk delete confirms, deletes each issue, and keeps failures selected', async (t) => {
@@ -158,7 +158,7 @@ test('issue bulk delete confirms, deletes each issue, and keeps failures selecte
 
   const done = app.evaluate(`deleteSelectedIssues()`);
   await settle(2);
-  assert.match(app.document.querySelector('#issueBulkActions').textContent, /等待确认/);
+  assert.match(app.document.querySelector('#issueBulkActions').textContent, /Waiting for confirmation/);
   app.document.querySelector('#confirmOkBtn').click();
   await done;
   await settle(4);

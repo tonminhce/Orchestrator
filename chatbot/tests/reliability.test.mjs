@@ -10,9 +10,9 @@ import {
 } from "../src/api.js";
 import { conversationRunIDs } from "../src/runs.js";
 
-test("PPT export creates editable OOXML slides with all Chinese page text", async () => {
+test("PPT export creates editable OOXML slides with all page text", async () => {
   const source =
-    "# 商城概览\n副标题\n\n---\n\n# 项目背景\n- 精确库存\n- 订单系统\n\n---\n\n# 里程碑\n第一阶段";
+    "# Store Overview\nSubtitle\n\n---\n\n# Project Background\n- Accurate inventory\n- Order system\n\n---\n\n# Milestones\nPhase 1";
   const pptx = await createPresentation(source);
   const buffer = await pptx.write({ outputType: "nodebuffer" });
   const zip = await JSZip.loadAsync(buffer);
@@ -23,11 +23,11 @@ test("PPT export creates editable OOXML slides with all Chinese page text", asyn
   assert.equal(slides.length, 3);
   assert.match(
     await zip.file("ppt/slides/slide2.xml").async("string"),
-    /精确库存/,
+    /Accurate inventory/,
   );
   assert.match(
     await zip.file("ppt/slides/slide3.xml").async("string"),
-    /第一阶段/,
+    /Phase 1/,
   );
   assert.ok(zip.file("[Content_Types].xml"));
   assert.equal(
@@ -47,17 +47,17 @@ test("PPT export creates editable OOXML slides with all Chinese page text", asyn
 test("snapshot plus future tokens restores all output, including partial draft text", () => {
   const state = restoreStream({
     sequence: 900,
-    answer: "旧内容",
+    answer: "Old content",
     activity: [{ kind: "tool", id: "one", tool: "Read", detail: "README.md" }],
-    draftJSON: '{"message":"第一',
-    draftMessage: "第一",
+    draftJSON: '{"message":"First ',
+    draftMessage: "First ",
   });
   const merged = mergeEvents(state, [
-    { sequence: 901, data: { kind: "draftDelta", detail: '行\\n第二行"}' } },
+    { sequence: 901, data: { kind: "draftDelta", detail: 'line\\nSecond line"}' } },
   ]);
-  assert.equal(merged.answer, "第一行\n第二行");
+  assert.equal(merged.answer, "First line\nSecond line");
   assert.equal(merged.tools.length, 1);
-  assert.equal(partialReplyMessage('{"message":"你好\\u4f'), "你好");
+  assert.equal(partialReplyMessage('{"message":"Hello\\u00'), "Hello");
 });
 test("only explicit conversation runs are considered; unconfirmed drafts do not start a rail", () => {
   const session = {
@@ -67,7 +67,7 @@ test("only explicit conversation runs are considered; unconfirmed drafts do not 
         role: "assistant",
         runIds: ["run-2"],
         content: JSON.stringify({
-          message: "本次运行 `run-3`",
+          message: "Current run `run-3`",
           drafts: [
             {
               tool: "runs_start",
@@ -93,7 +93,7 @@ test("only explicit conversation runs are considered; unconfirmed drafts do not 
   assert.deepEqual(
     conversationRunIDs({
       messages: [
-        { role: "assistant", content: '{"message":"生成了 PPT","drafts":[]}' },
+        { role: "assistant", content: '{"message":"Generated PPT","drafts":[]}' },
       ],
     }),
     [],

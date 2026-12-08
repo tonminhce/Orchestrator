@@ -165,7 +165,7 @@ async function testSyncWorkflowFromServerAndSaveConflict() {
   await new Promise((r) => setTimeout(r, 0));
   assert.equal(ctx.state.data.workflows[0].revision, 6, 'conflict must refresh cached workflow revision');
   assert.equal(ctx.state.workflow.name, 'Unsaved Edit', 'conflict must not clobber unsaved edits');
-  assert.ok(toasts.some((m) => m.includes('保存冲突')));
+  assert.ok(toasts.some((m) => m.includes('Save conflict')));
 }
 
 async function main() {

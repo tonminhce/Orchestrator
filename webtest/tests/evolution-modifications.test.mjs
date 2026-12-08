@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import { loadApp, settle } from '../lib/load-app.mjs';
 
 const now = new Date().toISOString();
-const finding = { id: 'finding-linked', projectId: 'project-1', assetKind: 'agent', assetId: 'developer', assetName: '后端开发角色', status: 'proposed', proposalId: 'change-1', summary: '缺少空值校验', triage: { verdict: 'fix', score: 2 }, clusters: [{ id: 'null-input', label: '空输入返回 500', count: 4, runs: 3, lastSeenAt: now }] };
-const proposal = { id: 'change-1', projectId: 'project-1', findingId: finding.id, assetKind: 'agent', assetId: 'developer', assetName: finding.assetName, title: '增加必填参数校验', status: 'pending', baseHash: 'base', createdAt: now, updatedAt: now, summary: { total: 3, finished: 3, passed: true, fixed: 1, changed: 1, unchanged: 1, regressed: 0, blocked: 0, verdict: '验证通过' } };
-const detail = { ...proposal, baseContent: '实现接口\n运行测试', candidateContent: '实现接口\n校验必填参数 <img src=x onerror=alert(1)>\n运行测试', rationale: '异常输入缺少明确约定', replays: [] };
+const finding = { id: 'finding-linked', projectId: 'project-1', assetKind: 'agent', assetId: 'developer', assetName: 'Backend Dev Role', status: 'proposed', proposalId: 'change-1', summary: 'Missing null check', triage: { verdict: 'fix', score: 2 }, clusters: [{ id: 'null-input', label: 'Empty input returns 500', count: 4, runs: 3, lastSeenAt: now }] };
+const proposal = { id: 'change-1', projectId: 'project-1', findingId: finding.id, assetKind: 'agent', assetId: 'developer', assetName: finding.assetName, title: 'Add required parameter validation', status: 'pending', baseHash: 'base', createdAt: now, updatedAt: now, summary: { total: 3, finished: 3, passed: true, fixed: 1, changed: 1, unchanged: 1, regressed: 0, blocked: 0, verdict: "Verified" } };
+const detail = { ...proposal, baseContent: 'Implement API\nRun tests', candidateContent: 'Implement API\nValidate required params <img src=x onerror=alert(1)>\nRun tests', rationale: 'Missing explicit contract for invalid input', replays: [] };
 const live = { liveHash: 'base', currentVersion: 2, drifted: false, versions: [], liveContent: detail.baseContent };
 const overview = { projectId: 'project-1', findings: [], pending: [proposal], validating: [], trial: [], recent: [], health: [], policies: [] };
 const routes = [
@@ -22,24 +22,24 @@ test('linked issue shows real modification, escaped side-by-side diff and confir
   const app = await loadApp({ routes }); t.after(app.close);
   const $ = s => app.document.querySelector(s);
   await open(app);
-  assert.match($('.evo-home-row').textContent, /空输入返回 500.*后端开发角色.*增加必填参数校验/s);
+  assert.match($('.evo-home-row').textContent, /Empty input returns 500.*Backend Dev Role.*Add required parameter validat/s);
   assert.equal($('#evoDetailPage'), null);
   assert.equal($('#evoPageHead .kb-head-desc'), null);
   assert.equal(app.router.calls.filter(c => c.path === '/api/evolution/proposals/change-1').length, 0, 'list does not fetch full bodies');
   $('[data-evo-asset-group]').click(); await settle(5);
   assert.equal($('#evoDetailPage [data-evo-propose]'), null, 'do not offer another proposal when linked');
-  assert.match($('#evoLinkedChange').textContent, /指令修改.*完整 Diff/s);
+  assert.match($('#evoLinkedChange').textContent, /Prompt changes.*Full diff/s);
   assert.equal($('#evoDetailPage img'), null);
-  assert.match($('#evoLiveVersion').getAttribute('data-tooltip')||$('#evoLiveVersion').textContent, /当前正文与修改前快照一致/);
+  assert.match($('#evoLiveVersion').getAttribute('data-tooltip')||$('#evoLiveVersion').textContent, /Live content matches the pre-edit snapshot/);
   assert.equal(app.document.querySelectorAll('.evo-detail-track li').length,6);
-  assert.match($('#evoDetailActions').textContent, /小范围试用/);
+  assert.match($('#evoDetailActions').textContent, /Start trial/);
   assert.equal($('#evoEvidenceDialog').open, false);
-  assert.match($('#evoReviewDiff').textContent, /校验必填参数 <img src=x onerror=alert\(1\)>/);
+  assert.match($('#evoReviewDiff').textContent, /Validate required params <img src=x onerror=alert\(1\)>/);
   assert.equal($('#evoReviewDiff img'), null);
   assert.ok($('#evoReviewDiff .evo-diff-preview-line.add'));
   assert.ok($('#evoEvidenceBody'));
   assert.equal($('#evoPageHead').hidden, true);
-  assert.doesNotMatch($('#evoLinkedChange').textContent, /问题未再出现/);
+  assert.doesNotMatch($('#evoLinkedChange').textContent, /Resolved/);
   assert.equal($('#evoDetailCanary').open, false);
   assert.equal($('#evoDetailActions [data-evo-approve]').disabled, false);
   $('#evoDetailActions [data-evo-canary]').click();
@@ -49,7 +49,7 @@ test('linked issue shows real modification, escaped side-by-side diff and confir
   $('#evoCanaryPercent').value = '25'; $('#evoCanaryMinRuns').value = '10';
   app.router.post('/api/evolution/proposals/change-1/approve', { ...detail, status: 'canary' });
   $('#evoDetailCanary [data-evo-canary]').click(); await settle(2);
-  assert.match($('#confirmModal').textContent, /25%.*10 次/s);
+  assert.match($('#confirmModal').textContent, /25%.*10/s);
   assert.equal(app.router.calls.some(c => c.method === 'POST'), false, 'confirmation is required');
   $('#confirmOkBtn').click(); await settle(5);
   assert.deepEqual(app.router.calls.find(c => c.method === 'POST').body, { mode: 'canary', percent: 25, minRuns: 10, note: '' });
@@ -68,12 +68,12 @@ test('modification records distinguish pending, partial trial, release and rollb
   assert.equal(app.document.querySelectorAll('.evo-home-row').length,4);
   const status=$('[data-evo-task-filter="status"]');
   status.value='active'; change(app,status);
-  assert.match($('#evoUnifiedList').textContent,/试用通过 · 待全量/);
+  assert.match($('#evoUnifiedList').textContent,/Trial passed · Pending full rollout/);
   $('[data-evo-list-section="released"]').click();
   assert.ok($('[data-evo-proposal="published"]'));
   $('[data-evo-list-section="rolled_back"]').click();
   assert.ok($('[data-evo-proposal="rolled"]'));
-  assert.doesNotMatch($('#evoUnifiedList').textContent,/当前仍生效/);
+  assert.doesNotMatch($('#evoUnifiedList').textContent,/The published content is still live/);
 });
 
 test('live version checks distinguish historical release, drift and unknown status', async t => {
@@ -83,21 +83,21 @@ test('live version checks distinguish historical release, drift and unknown stat
   app.router.get('/api/evolution/proposals/change-1', { ...detail, status: 'released', releasedVersion: 3 });
   app.router.get('/api/evolution/assets/agent/developer/versions', { ...live, currentVersion: 4, liveHash: 'newer' });
   await app.evaluate(`evoOpenProposal('change-1')`); await settle(5);
-  assert.match($('#evoLiveVersion').getAttribute('data-tooltip')||$('#evoLiveVersion').textContent, /已被替换/);
-  assert.doesNotMatch($('#evoLiveVersion').getAttribute('data-tooltip')||$('#evoLiveVersion').textContent, /当前仍生效/);
+  assert.match($('#evoLiveVersion').getAttribute('data-tooltip')||$('#evoLiveVersion').textContent, /has been replaced/);
+  assert.doesNotMatch($('#evoLiveVersion').getAttribute('data-tooltip')||$('#evoLiveVersion').textContent, /The published content is still live/);
   app.router.get('/api/evolution/assets/agent/developer/versions', { ...live, currentVersion: 3 });
   $('[data-evo-detail-refresh]').click(); await settle(4);
-  assert.match($('#evoLiveVersion').getAttribute('data-tooltip')||$('#evoLiveVersion').textContent, /当前仍生效/);
+  assert.match($('#evoLiveVersion').getAttribute('data-tooltip')||$('#evoLiveVersion').textContent, /The published content is still live/);
   app.router.get('/api/evolution/proposals/change-1', detail);
   app.router.get('/api/evolution/assets/agent/developer/versions', { ...live, liveHash: 'changed' });
   $('[data-evo-detail-refresh]').click(); await settle(4);
-  assert.match($('#evoLiveVersion').getAttribute('data-tooltip')||$('#evoLiveVersion').textContent, /不能直接发布这份旧修改稿/);
+  assert.match($('#evoLiveVersion').getAttribute('data-tooltip')||$('#evoLiveVersion').textContent, /Regenerate before publishing/);
   assert.equal($('#evoDetailActions [data-evo-approve]').disabled, true);
   assert.equal($('#evoDetailActions [data-evo-canary]').disabled, true);
   app.router.get('/api/evolution/assets/agent/developer/versions', { status: 503, body: { error: 'unavailable' } });
   $('[data-evo-detail-refresh]').click(); await settle(4);
-  assert.match($('#evoLiveVersion').textContent, /版本核对失败/);
-  assert.doesNotMatch($('#evoLiveVersion').getAttribute('data-tooltip')||$('#evoLiveVersion').textContent, /当前仍生效/);
+  assert.match($('#evoLiveVersion').textContent, /Version check failed/);
+  assert.doesNotMatch($('#evoLiveVersion').getAttribute('data-tooltip')||$('#evoLiveVersion').textContent, /The published content is still live/);
 });
 
 test('proposal errors retry and missing candidate cannot be approved or silently presented as a diff', async t => {
@@ -106,19 +106,19 @@ test('proposal errors retry and missing candidate cannot be approved or silently
   await open(app);
   app.router.get('/api/evolution/proposals/change-1', { status: 500, body: { error: '<script>bad()</script>' } });
   $('[data-evo-asset-group]').click(); await settle(4);
-  assert.match($('#evoLinkedChange').textContent, /读取修改失败/);
+  assert.match($('#evoLinkedChange').textContent, /Failed to load revision/);
   assert.equal($('#evoLinkedChange script'), null);
   assert.equal($('#evoDetailActions [data-evo-approve]'), null);
   app.router.get('/api/evolution/proposals/change-1', { ...detail, candidateContent: '' });
   $('[data-evo-detail-refresh]').click(); await settle(4);
-  assert.match($('#evoLinkedChange').textContent, /暂无正文修改/);
+  assert.match($('#evoLinkedChange').textContent, /No body changes/);
   assert.equal($('.evo-before-after'), null);
   assert.equal($('#evoDetailActions [data-evo-approve]').disabled, true);
   assert.equal($('#evoDetailActions [data-evo-canary]').disabled, true);
 });
 
 test('reopened finding retains historical diff and can generate a new suggestion', async t => {
-  const failed = { ...detail, status: 'failed', error: '验证失败' };
+  const failed = { ...detail, status: 'failed', error: "Verification failed" };
   const reopened = { ...finding, status: 'open', proposalId: '' };
   const app = await loadApp({ routes: [...routes,
     { method: 'GET', path: '/api/evolution/overview?projectId=project-1', body: { ...overview, pending: [], recent: [failed], health: [{ assetKind: 'agent', assetId: 'developer', level: 2 }] } },
@@ -131,7 +131,7 @@ test('reopened finding retains historical diff and can generate a new suggestion
   assert.equal(button.dataset.evoPropose, finding.id);
   assert.equal(button.disabled, false);
   assert.ok(app.document.querySelector('.evo-diff-preview-line'));
-  assert.match(button.textContent, /重新生成修改建议/);
+  assert.match(button.textContent, /Regenerate/);
 });
 
 test('detail deep links survive re-entry and browser history without trapping focus', async t => {
@@ -176,7 +176,7 @@ test('no percentages are fabricated for empty arms and version recheck blocks pu
   app.router.get('/api/evolution/assets/agent/developer/versions', () => { throw new Error('version offline'); });
   $('[data-evo-detail-refresh]').click(); await settle(4);
   assert.equal($('[data-evo-approve]').disabled, true);
-  assert.match($('#evoLiveVersion').textContent, /版本核对失败/);
+  assert.match($('#evoLiveVersion').textContent, /Version check failed/);
 });
 
 test('late reject response does not reopen detail after returning to the list', async t => {
@@ -201,8 +201,8 @@ test('late proposal and version responses do not replace a newer detail or cross
   app.router.get('/api/evolution/proposals/late', () => new Promise(resolve => { resolveProposal = resolve; }));
   app.evaluate(`evoOpenProposal('late')`); await settle(2);
   app.evaluate(`evoOpenProposal('change-1')`); await settle(4);
-  resolveProposal({ ...detail, id: 'late', title: '过期修改' }); await settle(3);
-  assert.equal($('#evoFindingTitle').textContent, '空输入返回 500');
+  resolveProposal({ ...detail, id: 'late', title: 'Stale revision' }); await settle(3);
+  assert.equal($('#evoFindingTitle').textContent, 'Empty input returns 500');
   let resolveVersion;
   app.router.get('/api/evolution/assets/agent/developer/versions', () => new Promise(resolve => { resolveVersion = resolve; }));
   $('[data-evo-detail-refresh]').click(); await settle(3);
@@ -211,7 +211,7 @@ test('late proposal and version responses do not replace a newer detail or cross
   await app.evaluate(`state.projectFilter='project-2';renderEvolutionView()`);
   resolveVersion(live); await settle(3);
   assert.equal($('#evoDetailPage'), null);
-  assert.doesNotMatch($('#evolutionBody').textContent, /后端开发角色/);
+  assert.doesNotMatch($('#evolutionBody').textContent, /Backend Dev Role/);
 });
 
 test('trial details show server totals for both arms without mixing historical replay totals', async t => {
@@ -221,9 +221,9 @@ test('trial details show server totals for both arms without mixing historical r
   await open(app); $('[data-evo-asset-group]').click(); await settle(5);
   $('[data-evo-progress-stage="canary"]').click(); await settle(4);
   const rows=[...app.document.querySelectorAll('#evoStagePanel .evo-review-trial tbody tr')];
-  assert.deepEqual(rows.map(row=>Array.from(row.cells,cell=>cell.textContent)),[['原版','4 / 5','2/4'],['试用版','5 / 5','3/5']]);
-  assert.match($('.evo-traffic-legend').textContent,/试用版 25%.*原版 75%/s);
-  assert.equal($('#evoValidationResults .evo-story-empty').textContent,'暂无');
+  assert.deepEqual(rows.map(row=>Array.from(row.cells,cell=>cell.textContent)),[["Original",'4 / 5','2/4'],["Trial version",'5 / 5','3/5']]);
+  assert.match($('.evo-traffic-legend').textContent,/Canary 25%.*Current 75%/s);
+  assert.equal($('#evoValidationResults .evo-story-empty').textContent,"None");
   assert.equal($('#evoDetailActions [data-evo-approve]').disabled, true);
   assert.equal(app.router.calls.some(c => c.method !== 'GET'), false);
 });
@@ -247,9 +247,9 @@ test('post-release board counts only new-version observations and never claims i
   $('[data-evo-progress-stage="watch"]').click(); await settle(4);
   const board=$('#evoStagePanel'), arms=[...board.querySelectorAll('.evo-arm:not(.evo-arm-head)')];
   assert.equal(arms.length,2);
-  assert.match(arms[1].textContent,/发布后 v3.*2.*1.*1.*0/s);
-  assert.doesNotMatch(board.textContent,/17 条|13 次|11 次|质量提升|已彻底解决/);
-  assert.equal($('#evoValidationResults .evo-story-empty').textContent,'暂无');
+  assert.match(arms[1].textContent,/After v3.*2.*1.*1.*0/s);
+  assert.doesNotMatch(board.textContent,/17 |13 |11 |Quality improved|Fully resolved/);
+  assert.equal($('#evoValidationResults .evo-story-empty').textContent,"None");
   assert.equal($('#evoDetailActions [data-evo-rollback]').dataset.evoRollback,'2');
   assert.equal(app.router.calls.some(c => c.method !== 'GET'), false);
 });
@@ -276,11 +276,11 @@ test('passed trial publish and stop actions require explicit confirmation', asyn
   await open(app); $('[data-evo-asset-group]').click(); await settle(5);
   assert.equal($('#evoDetailActions [data-evo-approve]').disabled, false);
   $('#evoDetailActions [data-evo-reject]').click(); await settle(2);
-  assert.match($('#confirmModal').textContent, /终止试用.*新运行不再使用修改稿/s);
+  assert.match($('#confirmModal').textContent, /Stop canary.*New runs will stop using/s);
   $('#confirmCancelBtn').click(); await settle(2);
   assert.equal(app.router.calls.some(c => c.method !== 'GET'), false);
   $('#evoDetailActions [data-evo-approve]').click(); await settle(2);
-  assert.match($('#confirmModal').textContent, /全量发布.*进入发布后观察/s);
+  assert.match($('#confirmModal').textContent, /Full rollout.*observation/s);
   $('#confirmCancelBtn').click(); await settle(2);
   assert.equal(app.router.calls.some(c => c.method !== 'GET'), false);
   app.router.post('/api/evolution/proposals/change-1/approve', { ...trial, status: 'released', releasedVersion: 3 });
@@ -292,7 +292,7 @@ test('passed trial publish and stop actions require explicit confirmation', asyn
   assert.deepEqual(writes[0].body, { note: '', force: false });
 });
 
-const queued = { id: 'queue-1', projectId: 'project-1', findingId: 'finding-next', assetKind: 'agent', assetId: 'developer', assetName: '后端开发角色', status: 'queued', title: '下一项 <img src=x onerror=alert(1)>' };
+const queued = { id: 'queue-1', projectId: 'project-1', findingId: 'finding-next', assetKind: 'agent', assetId: 'developer', assetName: 'Backend Dev Role', status: 'queued', title: 'Next item <img src=x onerror=alert(1)>' };
 
 test('queue cannot start while the asset is occupied, and cancel is confirmed without auto-starting another item', async t => {
   const app = await loadApp({ routes: [...routes, { method: 'GET', path: '/api/evolution/overview?projectId=project-1', body: { ...overview, queue: [queued, { ...queued, id: 'queue-2' }] } }] }); t.after(app.close);
@@ -300,14 +300,14 @@ test('queue cannot start while the asset is occupied, and cancel is confirmed wi
   await open(app);
   assert.equal(app.document.querySelectorAll('[data-evo-asset-group]').length, 1);
   $('[data-evo-asset-group]').click(); await settle(5);
-  assert.match($('[data-evo-queue]').textContent, /后续建议 2/);
+  assert.match($('[data-evo-queue]').textContent, /Follow-ups 2/);
   $('[data-evo-queue]').click(); await settle(3);
   assert.equal($('#kbDrawer img'), null);
   assert.equal($('#kbDrawer [data-evo-queue-start="queue-1"]').disabled, true);
   $('#kbDrawer [data-evo-queue-start="queue-1"]').click(); await settle(2);
   assert.equal(app.router.calls.some(c => c.method !== 'GET'), false);
   $('#kbDrawer [data-evo-queue-reject="queue-1"]').click(); await settle(2);
-  assert.match($('#confirmModal').textContent, /尚未生成修改稿.*退出队列/s);
+  assert.match($('#confirmModal').textContent, /Remove from queue.*without a revision/s);
   $('#confirmCancelBtn').click(); await settle(2);
   assert.equal(app.router.calls.some(c => c.method !== 'GET'), false);
   app.router.post('/api/evolution/queue/queue-1/reject', () => { app.router.get('/api/evolution/overview?projectId=project-1', { ...overview, queue: [{ ...queued, id: 'queue-2' }] }); return { ...queued, status: 'rejected' }; });
@@ -324,7 +324,7 @@ test('queue cannot start while the asset is occupied, and cancel is confirmed wi
 
 test('queue start waits for confirmation and opens a newly generated proposal using latest content', async t => {
   const archived = { ...detail, status: 'rejected' };
-  const next = { ...detail, id: 'change-next', findingId: queued.findingId, status: 'validating', title: '按最新正文重新验证', baseHash: 'latest', baseContent: '线上已更新的正文', candidateContent: '', summary: { total: 2, finished: 0, passed: false } };
+  const next = { ...detail, id: 'change-next', findingId: queued.findingId, status: 'validating', title: 'Re-verify against latest content', baseHash: 'latest', baseContent: 'Live updated content', candidateContent: '', summary: { total: 2, finished: 0, passed: false } };
   const queueOverview = { ...overview, pending: [], recent: [archived], queue: [queued] };
   const app = await loadApp({ routes: [...routes,
     { method: 'GET', path: '/api/evolution/overview?projectId=project-1', body: queueOverview },
@@ -336,7 +336,7 @@ test('queue start waits for confirmation and opens a newly generated proposal us
   $('[data-evo-queue]').click(); await settle(3);
   const start = $('#kbDrawer [data-evo-queue-start="queue-1"]');
   assert.equal(start.disabled, false); start.click(); await settle(2);
-  assert.match($('#confirmModal').textContent, /当前最新正文.*重新生成修改稿.*不直接使用旧修改稿/s);
+  assert.match($('#confirmModal').textContent, /read the latest body.*regenerate the revision.*not reused/s);
   $('#confirmCancelBtn').click(); await settle(2);
   assert.equal(app.router.calls.some(c => c.method !== 'GET'), false);
   app.router.post('/api/evolution/queue/queue-1/start', () => { app.router.get('/api/evolution/overview?projectId=project-1', { ...queueOverview, queue: [], validating: [next] }); return next; }, 202);
@@ -347,20 +347,20 @@ test('queue start waits for confirmation and opens a newly generated proposal us
   assert.deepEqual(writes[0].body, {});
   assert.equal(app.window.location.hash, '#/evolution/proposals/change-next');
   assert.equal($('#evoFindingTitle').textContent, next.title);
-  assert.match($('#evoReviewDiff').textContent, /暂无正文修改/s);
+  assert.match($('#evoReviewDiff').textContent, /No body changes/s);
   assert.equal($('#evoDetailActions [data-evo-approve]'), null);
   assert.equal($('#evoDetailActions [data-evo-canary]'), null);
 });
 
 for (const reply of [{ queued: true, queueId: queued.id }, queued, { status: 'queued', queueId: queued.id, queue: queued }]) {
   test(`busy proposal request queues without fetching a nonexistent proposal (${reply.queue ? 'queue envelope' : reply.queued ? 'queued flag' : 'queued object'})`, async t => {
-    const later = { ...finding, id: 'finding-next', status: 'open', proposalId: '', clusters: [{ id: 'next', label: '后续问题', runs: 2 }] };
+    const later = { ...finding, id: 'finding-next', status: 'open', proposalId: '', clusters: [{ id: 'next', label: 'Follow-up issue', runs: 2 }] };
     const app = await loadApp({ routes: [...routes, { method: 'GET', path: '/api/evolution/findings?projectId=project-1', body: [finding, later] }] }); t.after(app.close);
     const $ = s => app.document.querySelector(s);
     await open(app); $('[data-evo-asset-group]').click(); await settle(5);
     $('[data-evo-queue]').click(); await settle(3);
     const add = $('#kbDrawer [data-evo-propose="finding-next"]');
-    assert.match(add.textContent, /加入后续改进/);
+    assert.match(add.textContent, /Queue follow-up/);
     app.router.post('/api/evolution/proposals', () => { app.router.get('/api/evolution/overview?projectId=project-1', { ...overview, queue: [queued] }); return reply; }, 202);
     add.click(); await settle(6);
     const writes = app.router.calls.filter(c => c.method !== 'GET');
@@ -369,23 +369,23 @@ for (const reply of [{ queued: true, queueId: queued.id }, queued, { status: 'qu
     assert.equal(app.router.calls.some(c => /\/proposals\/(undefined|queue-1)$/.test(c.path)), false);
     assert.ok($('#kbDrawer [data-evo-queue-reject="queue-1"]'));
     assert.equal($('#kbDrawer [data-evo-queue-start="queue-1"]').disabled, true);
-    assert.equal($('#evoFindingTitle').textContent, '空输入返回 500');
+    assert.equal($('#evoFindingTitle').textContent, 'Empty input returns 500');
   });
 }
 
 test('modification summary contains only real removed and added lines and treats identical content as no change', async t => {
-  const changed = { ...detail, baseContent: '保留内容\n旧要求', candidateContent: '保留内容\n新要求 <img src=x onerror=alert(1)>', rationale: '不能当作真实修改的模型理由' };
+  const changed = { ...detail, baseContent: 'Kept content\nOld requirement', candidateContent: 'Kept content\nNew requirement <img src=x onerror=alert(1)>', rationale: 'Model rationale not treated as real change' };
   const app = await loadApp({ routes: [...routes, { method: 'GET', path: '/api/evolution/proposals/change-1', body: changed }] }); t.after(app.close);
   const $ = s => app.document.querySelector(s);
   await open(app); $('[data-evo-asset-group]').click(); await settle(5);
-  assert.equal($('#evoReviewDiff .evo-diff-preview-line.del code').textContent, '旧要求');
-  assert.equal($('#evoReviewDiff .evo-diff-preview-line.add code').textContent, '新要求 <img src=x onerror=alert(1)>');
-  assert.doesNotMatch($('#evoReviewDiff').textContent, /保留内容|模型理由/);
+  assert.equal($('#evoReviewDiff .evo-diff-preview-line.del code').textContent, 'Old requirement');
+  assert.equal($('#evoReviewDiff .evo-diff-preview-line.add code').textContent, 'New requirement <img src=x onerror=alert(1)>');
+  assert.doesNotMatch($('#evoReviewDiff').textContent, /Kept content|Model rationale/);
   assert.equal($('#evoReviewDiff img'), null);
   app.router.get('/api/evolution/proposals/change-1', { ...changed, candidateContent: changed.baseContent });
   $('[data-evo-detail-refresh]').click(); await settle(5);
   assert.equal($('#evoReviewDiff .evo-diff-preview-line.add, #evoReviewDiff .evo-diff-preview-line.del'),null);
-  assert.doesNotMatch($('#evoReviewDiff').textContent, /仅补充要求|仅移除部分要求/);
+  assert.doesNotMatch($('#evoReviewDiff').textContent, /Added requirements only|Removed requirements only/);
   assert.equal(app.router.calls.some(c => c.method !== 'GET'), false);
 });
 
@@ -417,7 +417,7 @@ test('traffic adjustment requires confirmation, no-ops at the current percent an
   apply.click(); await settle(2);
   assert.equal(app.router.calls.some(c => c.method !== 'GET'), false);
   $('#evoTrafficPercent').value = '50'; apply.click(); await settle(2);
-  assert.match($('#confirmModal').textContent, /从 25% 调整为 50%.*统计保留.*之后启动的新运行/s);
+  assert.match($('#confirmModal').textContent, /from 25% to 50%.*kept.*only new runs/s);
   assert.equal(app.router.calls.some(c => c.method !== 'GET'), false);
   $('#confirmCancelBtn').click(); await settle(2);
   assert.equal(app.router.calls.some(c => c.method !== 'GET'), false);
@@ -432,7 +432,7 @@ test('traffic adjustment requires confirmation, no-ops at the current percent an
   assert.equal(writes[0].path, '/api/evolution/proposals/change-1/canary/traffic');
   assert.deepEqual(writes[0].body, { percent: 50 });
   assert.equal($('#evoTrafficPercent').value, '50');
-  assert.match($('.evo-traffic-legend').textContent, /试用版 50%.*原版 50%/s);
+  assert.match($('.evo-traffic-legend').textContent, /Canary 50%.*Current 50%/s);
   const arms = [...app.document.querySelectorAll('#evoStagePanel .evo-review-trial tbody tr')];
   assert.deepEqual(arms.map(arm=>arm.cells[2].textContent),['2/4','3/5']);
   assert.equal($('#evoDetailActions [data-evo-approve]').disabled, true);
@@ -457,11 +457,11 @@ test('traffic controls stay disabled until live-version verification succeeds an
   $('[data-evo-detail-refresh]').click(); await settle(5);
   assert.equal($('[data-evo-traffic-apply]').disabled, true);
   assert.equal($('#evoTrafficBlock').hidden, true);
-  assert.match($('#evoLiveVersion').getAttribute('data-tooltip'), /正文已变化.*不能直接发布/);
+  assert.match($('#evoLiveVersion').getAttribute('data-tooltip'), /Live content changed.*Regenerate before publishing/);
   app.router.get('/api/evolution/assets/agent/developer/versions', { status: 503, body: { error: 'version unavailable' } });
   $('[data-evo-detail-refresh]').click(); await settle(5);
   assert.equal($('[data-evo-traffic-apply]').disabled, true);
-  assert.match($('#evoLiveVersion').textContent, /版本核对失败/);
+  assert.match($('#evoLiveVersion').textContent, /Version check failed/);
   assert.equal(app.router.calls.some(c => c.method !== 'GET'), false);
 });
 
@@ -478,8 +478,8 @@ test('released traffic is hidden until the exact live release is verified and st
   assert.equal($('#evoTrafficBlock').hidden, true, 'historical release must not imply current traffic while verification is pending');
   resolve({ ...live, currentVersion: 3, liveHash: 'published-hash' }); await settle(4);
   assert.equal($('#evoTrafficBlock').hidden, false);
-  assert.match($('#evoTrafficBlock').textContent, /新版 100%/);
-  assert.match($('#evoLiveVersion').getAttribute('data-tooltip'), /当前仍生效/);
+  assert.match($('#evoTrafficBlock').textContent, /New 100%/);
+  assert.match($('#evoLiveVersion').getAttribute('data-tooltip'), /The published content is still live/);
   for (const version of [{ ...live, currentVersion: 4 }, { ...live, currentVersion: 3, drifted: true }, { ...live, currentVersion: 3, liveHash: '' }, { ...live, currentVersion: 0 }]) {
     app.router.get('/api/evolution/assets/agent/developer/versions', version);
     $('[data-evo-detail-refresh]').click(); await settle(5);
@@ -488,7 +488,7 @@ test('released traffic is hidden until the exact live release is verified and st
   app.router.get('/api/evolution/assets/agent/developer/versions', { status: 503, body: { error: 'version unavailable' } });
   $('[data-evo-detail-refresh]').click(); await settle(5);
   assert.equal($('#evoTrafficBlock').hidden, true);
-  assert.match($('#evoLiveVersion').textContent, /版本核对失败/);
+  assert.match($('#evoLiveVersion').textContent, /Version check failed/);
   assert.equal(app.router.calls.some(c => c.method !== 'GET'), false);
 });
 
@@ -514,7 +514,7 @@ test('queue-only asset shows one waiting improvement and opens its queue without
   const $ = s => app.document.querySelector(s);
   await open(app);
   assert.equal(app.document.querySelectorAll('[data-evo-asset-group]').length, 1);
-  assert.match($('#evoUnifiedList').textContent, /等待处理的改进.*等待开始下一项/s);
+  assert.match($('#evoUnifiedList').textContent, /Improvements awaiting action.*Waiting to start the next item/s);
   $('[data-evo-asset-group]').click(); await settle(4);
   assert.equal($('#evoDetailPage'), null);
   assert.equal($('#kbDrawer').classList.contains('open'), true);
@@ -532,13 +532,13 @@ test('polling preserves an unsubmitted traffic selection and focus only while th
   await app.evaluate('evoRefresh().then(() => evoRender())'); await settle(6);
   assert.equal($('#evoTrafficPercent').value, '50', 'an unchanged server allocation must not reset an unsubmitted selection');
   assert.equal(app.document.activeElement.id, 'evoTrafficPercent');
-  assert.match($('.evo-traffic-legend').textContent, /试用版 25%.*原版 75%/s);
+  assert.match($('.evo-traffic-legend').textContent, /Canary 25%.*Current 75%/s);
   assert.equal(app.window.location.hash, hash);
   const updated = { ...trafficTrial, canary: { ...trafficTrial.canary, percent: 10 } };
   app.router.get('/api/evolution/proposals/change-1', updated);
   await app.evaluate('evoRefresh().then(() => evoRender())'); await settle(6);
   assert.equal($('#evoTrafficPercent').value, '10', 'server allocation changes must replace the stale unsubmitted selection');
-  assert.match($('.evo-traffic-legend').textContent, /试用版 10%.*原版 90%/s);
+  assert.match($('.evo-traffic-legend').textContent, /Canary 10%.*Current 90%/s);
   const arms = [...app.document.querySelectorAll('#evoStagePanel .evo-review-trial tbody tr')];
   assert.deepEqual(arms.map(arm=>arm.cells[2].textContent),['2/4','3/5']);
   assert.equal(app.router.calls.some(c => c.method !== 'GET'), false);

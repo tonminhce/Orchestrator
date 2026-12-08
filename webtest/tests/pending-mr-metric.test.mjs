@@ -29,7 +29,8 @@ test('project header counts pending MRs instead of artifacts and filters by them
     return {counts,metrics,filtered};
   })()`);
   assert.deepEqual([...result.counts], [1, 0, 1, 0]);
-  assert.match(result.metrics, /<span>\u5f85\u5904\u7406 MR<\/span><b>2<\/b>/);
-  assert.equal(result.metrics.includes('\u4ea4\u4ed8\u7269'), false);
+  assert.match(result.metrics, /<span>Pending MRs<\/span><b>2<\/b>/);
+  assert.equal(result.metrics.includes('Deliverables'), false);
+  assert.equal(result.metrics.includes('Artifacts'), false);
   assert.deepEqual([...result.filtered].sort(), ['a', 'c']);
 });

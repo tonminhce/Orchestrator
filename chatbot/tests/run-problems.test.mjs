@@ -7,11 +7,11 @@ const run = (status, nodes) => ({
   id: "run-1",
   status,
   workflowSnapshot: {
-    name: "通用后端交付 LOOP",
+    name: "Generic backend delivery LOOP",
     nodes: [
-      { id: "design", name: "方案设计", type: "agent" },
-      { id: "mr", name: "提交 MR", type: "agent" },
-      { id: "approve", name: "上线确认", type: "approval" },
+      { id: "design", name: "Design the approach", type: "agent" },
+      { id: "mr", name: "Submit MR", type: "agent" },
+      { id: "approve", name: "Release approval", type: "approval" },
     ],
   },
   nodes,
@@ -24,10 +24,10 @@ test("failed and waiting nodes surface with the reason in workflow order", () =>
       mr: {
         status: "waiting_approval",
         attempt: 1,
-        error: "agent requested human confirmation: 推送被拒绝",
+        error: "agent requested human confirmation: Push rejected",
         gateResult: {
-          reason: "运行账号没有写权限",
-          actionRequired: "加为 Developer",
+          reason: "Run account lacks write permission",
+          actionRequired: "Add as Developer",
         },
       },
       design: {
@@ -42,9 +42,9 @@ test("failed and waiting nodes surface with the reason in workflow order", () =>
   assert.deepEqual(
     problems.map((p) => [p.nodeName, p.kind]),
     [
-      ["方案设计", "failed"],
-      ["提交 MR", "waiting_approval"],
-      ["上线确认", "waiting_approval"],
+      ["Design the approach", "failed"],
+      ["Submit MR", "waiting_approval"],
+      ["Release approval", "waiting_approval"],
     ],
   );
   assert.deepEqual(
@@ -53,11 +53,11 @@ test("failed and waiting nodes surface with the reason in workflow order", () =>
   );
   assert.equal(
     problems[1].reason,
-    "运行账号没有写权限；需要处理：加为 Developer",
+    "Run account lacks write permission; Action required: Add as Developer",
   );
   assert.equal(
     problems[2].reason,
-    "LOOP「通用后端交付 LOOP」在这一步设置了人工门禁，需要有权限的成员确认，确认后运行结束。",
+    "The LOOP “Generic backend delivery LOOP” is waiting for approval at this step. Approving completes the run.",
   );
   assert.deepEqual(problems[0].expected, {
     status: "failed",
@@ -68,7 +68,7 @@ test("failed and waiting nodes surface with the reason in workflow order", () =>
   assert.equal(hint?.field, "gitToken");
   assert.match(
     CREDENTIAL_GUIDES.gitToken.steps.join(""),
-    /Contents 和 Pull requests/,
+    /Contents and Pull requests/,
   );
 });
 
@@ -87,11 +87,11 @@ test("finished runs and healthy nodes raise nothing", () => {
 test("engine credential messages map to the owner's setting", () => {
   for (const [text, field] of [
     [
-      "运行责任人未配置 Git Token，无法拉取仓库。请责任人到「个人配置 → GitHub Git Token」配置",
+      "The run owner has not configured a Git Token and cannot clone the repository. Ask the owner to configure it under Personal settings -> GitHub Git Token.",
       "gitToken",
     ],
     [
-      "当前责任人未配置 CodeBuddy API Key：请先在个人配置中配置",
+      "The current assignee has not configured a CodeBuddy API Key: configure it in Personal settings first.",
       "codeBuddyApiKey",
     ],
   ]) {
@@ -106,18 +106,18 @@ test("approval reason names completed upstream, downstream, rework and instructi
   const { approvalWaitReason } = await import("../src/runs.js");
   const run = {
     workflowSnapshot: {
-      name: "通用后端交付 LOOP",
+      name: "Generic backend delivery LOOP",
       nodes: [
-        { id: "impl", name: "代码实现" },
-        { id: "test", name: "测试" },
+        { id: "impl", name: "Implement" },
+        { id: "test", name: "Testing" },
         {
           id: "gate",
-          name: "上线确认",
+          name: "Release approval",
           type: "approval",
           rejectTo: "impl",
-          taskPrompt: "检查测试报告和 MR 改动范围",
+          taskPrompt: "Check the test report and MR change scope",
         },
-        { id: "release", name: "发布" },
+        { id: "release", name: "Publish" },
       ],
       edges: [
         { source: "impl", target: "gate" },
@@ -129,11 +129,11 @@ test("approval reason names completed upstream, downstream, rework and instructi
   };
   // Same expectation as TestApprovalWaitReason in internal/domain.
   const reason =
-    "LOOP「通用后端交付 LOOP」在这一步设置了人工门禁：「代码实现」、「测试」已完成，需要有权限的成员检查结果后确认，确认后继续「发布」；不通过可打回到「代码实现」重做。确认要求：检查测试报告和 MR 改动范围";
+    "The LOOP “Generic backend delivery LOOP” is waiting for approval at this step. Review the results from “Implement”, “Testing”. Approving continues to “Publish”. Send the work back to “Implement” if it needs changes. Approval requirements: Check the test report and MR change scope";
   assert.equal(approvalWaitReason(run, "gate"), reason);
   run.nodes.impl.status = "skipped";
   assert.equal(
     approvalWaitReason(run, "gate"),
-    reason.replace("「代码实现」、", ""),
+    reason.replace("“Implement”, ", ""),
   );
 });

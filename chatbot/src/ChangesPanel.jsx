@@ -3,7 +3,6 @@ import HarnessIcon from "./HarnessIcon";
 import { IconButton } from "./ui";
 import { branchCompareUrl } from "./changes";
 import { isWorkflowDocument } from "./platform.js";
-import { uiText } from "./display-copy.js";
 import "./changes-panel.css";
 
 // Rendering a huge generated file line by line is slower than it is useful.
@@ -51,12 +50,12 @@ function FileRow({ file, selected, onSelect }) {
       </span>
       <span className="change-copy">
         <strong data-i18n-skip="">{file.name}</strong>
-        <small data-i18n-skip={file.dir || file.repository ? "" : undefined}>{file.dir || file.repository || "工作区根目录"}</small>
+        <small data-i18n-skip={file.dir || file.repository ? "" : undefined}>{file.dir || file.repository || "Workspace root"}</small>
       </span>
       <span className="change-stat">
         {file.additions ? <i className="is-add">+{file.additions}</i> : null}
         {file.deletions ? <i className="is-del">−{file.deletions}</i> : null}
-        {file.untracked ? <i className="is-new">未跟踪</i> : null}
+        {file.untracked ? <i className="is-new">Untracked</i> : null}
       </span>
       <HarnessIcon name="chevron-right" size={13} className="change-row-arrow" />
     </button>
@@ -72,10 +71,10 @@ function BranchEntry({ repository }) {
   return (
     <>
       <small className="changes-branch">
-        {uiText("工作分支 ", "Work branch ")}<code data-i18n-skip="">{repository.workBranch}</code>
+        Work branch <code data-i18n-skip="">{repository.workBranch}</code>
         {repository.baseBranch && repository.baseBranch !== repository.workBranch ? (
           <>
-            {uiText("，基线 ", ", base ")}<code data-i18n-skip="">{repository.baseBranch}</code>
+            , base <code data-i18n-skip="">{repository.baseBranch}</code>
           </>
         ) : null}
       </small>
@@ -87,7 +86,7 @@ function BranchEntry({ repository }) {
           rel="noopener noreferrer"
         >
           <HarnessIcon name="preview-expand" size={13} />
-          在代码仓库查看这个分支的改动
+          View branch changes in the repository
         </a>
       ) : null}
     </>
@@ -98,17 +97,17 @@ function EmptyChanges({ repository }) {
   return (
     <div className="changes-empty">
       <HarnessIcon name="git" size={24} />
-      <p>工作区没有未提交改动。</p>
+      <p>No uncommitted workspace changes.</p>
       {repository?.workBranch ? null : (
-        <small>助手写入或命令修改的文件会出现在这里，相对 HEAD 实时统计。</small>
+        <small>Files changed by the assistant or its commands appear here, compared with HEAD.</small>
       )}
-      <small>已提交或已推送的改动不计入这里。</small>
+      <small>Committed or pushed changes are excluded.</small>
       <BranchEntry repository={repository} />
     </div>
   );
 }
 
-// The "改动" view of the conversation side panel: every file the agent touched
+// The "Changes" view of the conversation side panel: every file the agent touched
 // in the workspace, with a line-by-line diff. The workspace git state is the
 // source of truth, so files changed by shell commands show up too.
 export default function ChangesPanel({ changes, onPrepareWorkflowDraft }) {
@@ -151,15 +150,15 @@ export default function ChangesPanel({ changes, onPrepareWorkflowDraft }) {
       <span className="changes-summary">
         {files.length ? (
           <>
-            <strong>{files.length}</strong>{uiText(" 个文件", files.length === 1 ? " file" : " files")}
+            <strong>{files.length}</strong>{files.length === 1 ? " file" : " files"}
             <i className="is-add">+{changes.additions || 0}</i>
             <i className="is-del">−{changes.deletions || 0}</i>
           </>
         ) : (
-          "相对 HEAD"
+          "Compared with HEAD"
         )}
       </span>
-      <IconButton label="刷新改动" onClick={changes?.refresh}>
+      <IconButton label="Refresh changes" onClick={changes?.refresh}>
         <HarnessIcon name="refresh" size={14} />
       </IconButton>
     </div>
@@ -178,7 +177,7 @@ export default function ChangesPanel({ changes, onPrepareWorkflowDraft }) {
             onClick={() => setSelectedPath("")}
           >
             <HarnessIcon name="chevron-left" size={13} />
-            <span>返回改动列表</span>
+            <span>Back to the changes list</span>
           </button>
           <span className="changes-detail-path" data-i18n-skip="" title={selected.path}>
             {selected.path}
@@ -186,28 +185,28 @@ export default function ChangesPanel({ changes, onPrepareWorkflowDraft }) {
           {onPrepareWorkflowDraft && patch && !patch.binary && selected.status !== "D" && isWorkflowDocument(selected.path) ? (
             <button type="button" className="changes-back" onClick={() => onPrepareWorkflowDraft({ workspacePath: selected.path })}>
               <HarnessIcon name="workflow" size={13} />
-              <span>存为流程草稿</span>
+              <span>Save as workflow draft</span>
             </button>
           ) : null}
         </div>
         <div className="changes-diff">
           {loadingPath === selected.path ? (
-            <p className="changes-note">正在读取改动…</p>
+            <p className="changes-note">Loading changes…</p>
           ) : error ? (
             <p className="changes-note is-error" role="alert">
               {error}
             </p>
           ) : !patch ? (
             <p className="changes-note">
-              这个文件没有可展示的文本改动（可能是二进制文件或内容过大）。
+              This file has no text changes to show. It may be binary or too large.
             </p>
           ) : patch.binary ? (
-            <p className="changes-note">二进制文件，无法逐行展示。</p>
+            <p className="changes-note">Line-by-line preview is unavailable for binary files.</p>
           ) : rows.length ? (
             <>
               {selected.untracked ? (
                 <p className="changes-note">
-                  该文件尚未纳入 git，下面是它的完整内容。
+                  Git does not track this file yet. Its full contents are shown below.
                 </p>
               ) : null}
               <div className="diff-body" data-i18n-skip="">
@@ -224,12 +223,12 @@ export default function ChangesPanel({ changes, onPrepareWorkflowDraft }) {
               </div>
               {rows.length > shown.length ? (
                 <p className="changes-note">
-                  {uiText(`改动较大，仅展示前 ${MAX_LINES} 行（共 ${rows.length} 行）。`, `Showing the first ${MAX_LINES} of ${rows.length} lines.`)}
+                  {`Showing the first ${MAX_LINES} of ${rows.length} lines.`}
                 </p>
               ) : null}
             </>
           ) : (
-            <p className="changes-note">这个文件没有内容差异。</p>
+            <p className="changes-note">This file has no content changes.</p>
           )}
         </div>
       </div>
@@ -245,19 +244,19 @@ export default function ChangesPanel({ changes, onPrepareWorkflowDraft }) {
         </p>
       ) : null}
       {status === "loading" ? (
-        <p className="changes-note">正在读取工作区改动…</p>
+        <p className="changes-note">Loading workspace changes…</p>
       ) : status === "unavailable" || status === "error" ? (
         <div className="changes-empty">
           <HarnessIcon name="git" size={24} />
-          <p>{changes?.reason || "工作区不可用。"}</p>
-          <small>工作区可用后，这里会显示本次会话的改动。</small>
+          <p>{changes?.reason || "The workspace is unavailable."}</p>
+          <small>Changes from this conversation will appear when the workspace is available.</small>
           {status === "unavailable" ? <BranchEntry repository={repository} /> : null}
         </div>
       ) : status === "idle" ? (
         <div className="changes-empty">
           <HarnessIcon name="git" size={24} />
-          <p>这个会话还没有工作区。</p>
-          <small>助手开始改代码后，改动会出现在这里。</small>
+          <p>This conversation has no workspace yet.</p>
+          <small>Code changes will appear here when the assistant starts editing.</small>
         </div>
       ) : files.length ? (
         <div className="changes-list" role="list">
@@ -275,11 +274,11 @@ export default function ChangesPanel({ changes, onPrepareWorkflowDraft }) {
       )}
       {changes?.truncated ? (
         <p className="changes-note">
-          改动内容超过预览上限，部分文件的行数统计可能不完整。
+          The changes exceed the preview limit. Some file line counts may be incomplete.
         </p>
       ) : null}
       <p className="changes-footnote">
-        只统计相对 HEAD 的未提交改动，包含命令修改的文件；提交 MR 前请逐项核对。
+        This view includes uncommitted changes relative to HEAD, including edits made by commands. Review each file before opening a merge request.
       </p>
     </div>
   );

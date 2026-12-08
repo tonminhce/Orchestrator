@@ -1,6 +1,6 @@
-/* 需求列表页 · Harness UI 设计语言（MIT，见 harness-ui-LICENSE.txt）。
- * --hui-* 令牌、按钮、徽标、Selector 与菜单来自 app/harness-ui.css；这里只写本页布局与独有差异，
- * 规则限定在 #issuesView 与它挂到 <body> 的行内 ⋯ 菜单。
+/* Requirements list page · Harness UI design language (MIT, see harness-ui-LICENSE.txt).
+ * --hui-* tokens, buttons, badges, Selectors, and menus come from app/harness-ui.css;
+ * this file defines only page layout and view-specific overrides, scoped to #issuesView and its inline ... menu appended to <body>.
  */
 #issuesView .harness-icon { flex: none; }
 
@@ -284,7 +284,7 @@ html[data-theme="dark"] #issuesView .issue-title-cell .issue-title-tag.tone-dang
 #issuesView .issue-source-chip.tone-tapd { border-color: transparent; background: var(--hui-accent-soft); color: var(--hui-accent); }
 #issuesView .issue-source-chip.tone-gongfeng { border-color: transparent; background: color-mix(in srgb, var(--hui-success) 10%, transparent); color: var(--hui-success); }
 #issuesView .issue-source-chip.tone-github { border-color: transparent; background: color-mix(in srgb, var(--hui-text) 8%, transparent); color: var(--hui-text); }
-/* 责任人头像复用统一头像组件：真实头像填满，未取到照片时回退首字渐变圆。 */
+/* Assignee avatars reuse the shared avatar component: real photo fills the circle, falling back to an initial gradient circle. */
 #issuesView .issue-assignee-avatar {
   position: relative;
   flex: none;

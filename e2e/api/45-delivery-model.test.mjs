@@ -9,11 +9,11 @@ before(ensureProject);
 after(cleanup);
 
 test('real delivery LOOP plans, fixes code, reviews, tests, waits for approval and delivers',{skip:!cfg.model,timeout:900_000},async()=>{
-  const common='这是隔离项目内的真实自动化验收。只处理当前工作目录的测试任务，不访问网络、不安装依赖、不执行 Git、不修改测试文件。';
-  const plan=await createAgent('delivery-plan',common+' 阅读 mathutil.py 和 test_mathutil.py，写 plan.md，简要说明 clamp 的目标与实现计划。不修改代码。');
-  const implement=await createAgent('delivery-implement',common+' 阅读 plan.md，修复 mathutil.py 的 clamp，使已有测试通过。执行 python3 -m unittest test_mathutil。写 implementation.md 记录实际改动和测试。');
-  const review=await createAgent('delivery-review',common+' 独立检查 mathutil.py 和 test_mathutil.py，并执行 python3 -m unittest test_mathutil。不要修改代码。将真实评审结论写 review.md，通过时第一行写 APPROVED，有缺陷时写 REJECT 并说明。');
-  const deliver=await createAgent('delivery-summary',common+' 阅读 plan.md、implementation.md、review.md 和 verification.txt，将已完成的变更、测试结果与交付物清单写 delivery.md。只写总结，不修改代码或已有报告。');
+  const common='This is a real automated acceptance run inside an isolated project. Only work on the test task in the current working directory; do not access the network, install dependencies, run Git, or modify test files.';
+  const plan=await createAgent('delivery-plan',common+' Read mathutil.py and test_mathutil.py, then write plan.md briefly explaining the goal and implementation plan for clamp. Do not modify code.');
+  const implement=await createAgent('delivery-implement',common+' Read plan.md, fix clamp in mathutil.py so the existing tests pass, and run python3 -m unittest test_mathutil. Write implementation.md recording the actual changes and test results.');
+  const review=await createAgent('delivery-review',common+' Independently inspect mathutil.py and test_mathutil.py and run python3 -m unittest test_mathutil. Do not modify code. Write your genuine review conclusion in review.md, starting the first line with APPROVED if passing or REJECT with details if defective.');
+  const deliver=await createAgent('delivery-summary',common+' Read plan.md, implementation.md, review.md, and verification.txt, then write delivery.md summarizing the completed changes, test results, and deliverable list. Write the summary only; do not modify code or existing reports.');
   const artifact=(name,path,mediaType='text/markdown')=>({name,path,mediaType,required:true});
   const fixture=[
     "cat > mathutil.py <<'PY'",'def clamp(value, lower, upper):','    return value','PY',
@@ -32,7 +32,7 @@ test('real delivery LOOP plans, fixes code, reviews, tests, waits for approval a
     agentNode('delivery',deliver,{artifactOutputs:[artifact('delivery','delivery.md')]}),
     script('confirm','set -eu\npython3 -m unittest test_mathutil\nsha256sum -c code.sha256'),
   ]);
-  const {id}=await startRun(workflow,'修复 clamp 的上下界截断，完成独立评审、测试和人工验收后交付。');
+  const {id}=await startRun(workflow,'Fix clamp bounds clamping, complete independent review, testing, and human acceptance, then deliver.');
   const waiting=await waitRun(id,r=>r.status==='waiting',{label:'real delivery awaiting human acceptance',timeoutMs:720_000});
   for(const node of ['plan','implement','review','verify'])assert.equal(nodeOf(waiting,node).status,'succeeded',node);
   assert.equal(nodeOf(waiting,'accept').status,'waiting_approval');

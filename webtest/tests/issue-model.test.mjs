@@ -7,26 +7,26 @@ test('issue model derives lanes, health, stages, outcomes, and action markup', a
   t.after(app.close);
   const result = structuredClone(app.evaluate(`(() => {
     state.data.workflows=[
-      {id:'wf-product',name:'产品交付',sopLane:'product',nodes:[{id:'p1',name:'定义'}],edges:[]},
-      {id:'wf-back',name:'后端交付',tags:['backend'],nodes:[{id:'b1',name:'实现'}],edges:[]},
-      {id:'wf-fix',name:'缺陷修复',nodes:[{id:'f1',name:'修复'}],edges:[]}
+      {id:'wf-product',name:'Product delivery',sopLane:'product',nodes:[{id:'p1',name:'Define'}],edges:[]},
+      {id:'wf-back',name:'Backend delivery',sopLane:'backend',tags:['backend'],nodes:[{id:'b1',name:'Implement'}],edges:[]},
+      {id:'wf-fix',name:'Bug fix',sopLane:'repair',nodes:[{id:'f1',name:'Fix'}],edges:[]}
     ];
-    state.data.projects=[{id:'p1',name:'项目',workflowId:'wf-back',
+    state.data.projects=[{id:'p1',name:'Project',workflowId:'wf-back',
       sopBindings:[{workflowId:'wf-product',order:2},{workflowId:'wf-back',order:1}]}];
     const base={id:'i1',projectId:'p1',kind:'requirement',source:'local',status:'backlog',
-      title:'需求',workflowId:'wf-product',assigneeUserId:1,
+      title:'Requirement',workflowId:'wf-product',assigneeUserId:1,
       sopBindings:[{id:'s1',workflowId:'wf-product',order:1,assigneeUserId:1},
                    {id:'s2',workflowId:'wf-back',order:2,assigneeUserId:2}]};
     state.data.issues=[base];
     state.data.tasks=[];
     state.data.runs=[];
     const laneNames=clientIssueLanes(base).map(x=>[x.lane,x.status,x.label]);
-    const inferred=['产品','generic-frontend delivery','设计交付','requirement-development','issue-fix','misc']
+    const inferred=['Product','generic-frontend delivery','Design delivery','requirement-development','issue-fix','misc']
       .map((name,i)=>inferSOPLane({id:'x'+i,name}));
     const playbooks=normalizePlaybookList([
-      {id:'one',name:'套餐一',default:true,bindings:[{workflowId:'wf-product'}]},
-      {id:'one',name:'重复',default:true,bindings:[]},
-      {id:'two',name:'套餐二',default:true,bindings:[{workflowId:'wf-back',assigneeUserId:'2'}]}
+      {id:'one',name:'Bundle 1',default:true,bindings:[{workflowId:'wf-product'}]},
+      {id:'one',name:'Duplicate',default:true,bindings:[]},
+      {id:'two',name:'Bundle 2',default:true,bindings:[{workflowId:'wf-back',assigneeUserId:'2'}]}
     ]);
     const running={id:'r1',workflowId:'wf-product',status:'running',createdAt:'2026-01-01',
       executionContext:{issueId:'i1'},workflowSnapshot:state.data.workflows[0],
@@ -48,7 +48,7 @@ test('issue model derives lanes, health, stages, outcomes, and action markup', a
       deliveryMrs:[{url:'https://git.example.com/team/repo/-/merge_requests/17',state:'merged',repository:'repo'}]};
     const closed={...base,status:'closed',closeSource:'manual'};
     return {
-      normalized:['产品','front','后端','uiux','bugfix','strange'].map(normalizeSOPLane),
+      normalized:['Product','front','Backend','uiux','bugfix','strange'].map(normalizeSOPLane),
       inferred,laneNames,playbooks,
       bindingOrder:projectSOPBindings(state.data.projects[0]).map(x=>x.workflowId),
       names:playbookNames(state.data.projects[0]),
@@ -67,24 +67,24 @@ test('issue model derives lanes, health, stages, outcomes, and action markup', a
   assert.deepEqual(result.bindingOrder, ['wf-back','wf-product']);
   assert.equal(result.playbooks.length, 2);
   assert.equal(result.playbooks.filter(x => x.default).length, 1);
-  assert.deepEqual(result.laneNames, [['product','not_started','产品交付'],['backend','not_started','后端交付']]);
+  assert.deepEqual(result.laneNames, [['product','not_started','Product delivery'],['backend','not_started','Backend delivery']]);
   assert.deepEqual(result.quick, ['wf-back','wf-fix']);
-  assert.equal(result.activeStage.label, '定义');
-  assert.equal(result.activeActor.title, 'Agent 执行中');
+  assert.equal(result.activeStage.label, 'Define');
+  assert.equal(result.activeActor.title, 'Agent running');
   assert.equal(result.activeOutcome.key, 'active');
-  assert.match(result.failedStage.label, /失败/);
-  assert.equal(result.failedOutcome.title, '运行失败');
+  assert.match(result.failedStage.label, /Failed/);
+  assert.equal(result.failedOutcome.title, "Run failed");
   assert.equal(result.waitingStage.key, 'waiting');
   assert.equal(result.mrList[0].iid, 17);
-  assert.equal(result.mrLabel, 'MR 已合入');
+  assert.equal(result.mrLabel, 'MR merged');
   assert.match(result.mrButtons, /merge_requests\/17/);
-  assert.match(result.block, /MR 已合入/);
-  assert.equal(result.closedOutcome.title, '需求已关闭');
-  assert.match(result.reopen, /重新打开/);
-  assert.match(result.triggerClosed, /关闭/);
+  assert.match(result.block, /MR merged/);
+  assert.equal(result.closedOutcome.title, "Requirement closed");
+  assert.match(result.reopen, /Reopen/);
+  assert.match(result.triggerClosed, /Close/);
   assert.equal(result.retrigger, true);
-  assert.match(result.retriggerHTML, /重新触发/);
-  assert.deepEqual(result.chips, ['需要介入','修复','未指定 · +1']);
+  assert.match(result.retriggerHTML, /Retrigger/);
+  assert.deepEqual(result.chips, ["Needs attention","Fix",'Unassigned · +1']);
   const edge = structuredClone(app.evaluate(`(() => {
     const base={id:'edge',projectId:'p1',title:'Edge',source:'local',kind:'requirement',
       status:'backlog',workflowId:'wf-product',clarification:{status:'ready'}};
@@ -117,17 +117,17 @@ test('issue model derives lanes, health, stages, outcomes, and action markup', a
       triggerSOPButton({...base,clarification:{status:'needs_user',gated:true}})
     ];
     return {stages,actionKinds,triggers,askedTrigger,externals:[
-      issueExternalState({externalRef:{externalState:' 已关闭 '}}),
-      issueExternallyDone({externalRef:{externalState:'已完成'}}),
+      issueExternalState({externalRef:{externalState:' Closed '}}),
+      issueExternallyDone({externalRef:{externalState:'Done'}}),
       issueInPlanning({externalRef:{externalState:'planning'}})
     ]};
   })()`));
-  assert.deepEqual(edge.stages, ['已关闭','已完成','澄清已完成','排队中','交付闭环','已取消 · 定义','待澄清','clarifying','not_started','等待执行']);
+  assert.deepEqual(edge.stages, ["Closed","done","Clarification complete","Pending","Delivered",'Cancelled · Define',"Needs clarification",'clarifying','not_started',"Waiting to run"]);
   assert.match(edge.askedTrigger, /data-dispatch-issue/);
-  assert.match(edge.actionKinds.join(' '), /更多操作/);
-  assert.match(edge.triggers[0], /确认结论/);
-  assert.match(edge.triggers[1], /触发/);
-  assert.deepEqual(edge.externals, ['已关闭',true,true]);
+  assert.match(edge.actionKinds.join(' '), /More actions/);
+  assert.match(edge.triggers[0], /Confirm summary/);
+  assert.match(edge.triggers[1], /Trigger/);
+  assert.deepEqual(edge.externals, ["closed",true,true]);
   app.evaluate(`
     state.data.issues=[{id:'menu-edge',projectId:'p1',title:'Menu issue',status:'backlog',
       priority:'medium',closureAllowed:true,deletionAllowed:true,workflowId:'wf-product'}];
@@ -135,8 +135,8 @@ test('issue model derives lanes, health, stages, outcomes, and action markup', a
     const button=document.querySelector('[data-issue-menu]');
     showIssueActionMenu({preventDefault(){},stopPropagation(){},currentTarget:button},'menu-edge');
   `);
-  assert.match(app.document.querySelector('#issueActionPopover').textContent, /编辑需求/);
-  assert.match(app.document.querySelector('#issueActionPopover').textContent, /关闭需求/);
+  assert.match(app.document.querySelector('#issueActionPopover').textContent, /Edit requirement/);
+  assert.match(app.document.querySelector('#issueActionPopover').textContent, /Close requirement/);
 });
 
 test('read-only project members can open requirements and logs without mutation controls', async (t) => {

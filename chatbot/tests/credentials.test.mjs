@@ -38,7 +38,7 @@ test("CodeBuddy key links follow the selected network environment", () => {
   assert.match(
     credentialGuide("codeBuddyApiKey", { codeBuddyInternetEnvironment: "china" })
       .link,
-    /国内站/,
+    /China/,
   );
 
   const intl = credentialGuide("codeBuddyApiKey", {});
@@ -47,7 +47,7 @@ test("CodeBuddy key links follow the selected network environment", () => {
     codeBuddyInternetEnvironment: "internal",
   });
   assert.equal(china.url, "https://copilot.tencent.com/profile/");
-  assert.match(china.link, /国内站/);
+  assert.match(china.link, /China/);
   assert.deepEqual(china.steps, CREDENTIAL_GUIDES.codeBuddyApiKey.steps);
   assert.equal(credentialGuide("gitToken", {}), CREDENTIAL_GUIDES.gitToken);
   assert.equal(credentialGuide("unknown", {}), null);
@@ -56,32 +56,32 @@ test("CodeBuddy key links follow the selected network environment", () => {
 test("third-party model keys are flagged before CodeBuddy rejects them", () => {
   assert.equal(codeBuddyKeyWarning(""), "");
   assert.equal(codeBuddyKeyWarning("ck_abc"), "");
-  assert.match(codeBuddyKeyWarning("sk-abc"), /第三方/);
+  assert.match(codeBuddyKeyWarning("sk-abc"), /third-party/);
   assert.match(codeBuddyKeyWarning("abc"), /ck_/);
 });
 
 test("credential errors from the platform link to the right setting", () => {
   const cases = [
-    ["平台共享 CodeBuddy 支持以下模型（flash）。使用其他模型时，请选择已配置个人凭据的执行器", "executors", false],
-    ["请先在个人配置中配置自己的 CodeBuddy API Key", "codeBuddyApiKey", false],
-    ["请先配置个人 CodeBuddy API Key", "codeBuddyApiKey", false],
+    ["Platform-shared CodeBuddy supports these models (flash). To use another model, select an executor with personal credentials configured", "executors", false],
+    ["Set your own CodeBuddy API key in Personal settings first", "codeBuddyApiKey", false],
+    ["Set your personal CodeBuddy API key first", "codeBuddyApiKey", false],
     [
-      "CodeBuddy 拒绝了你的 API Key（401/403）：请在「个人配置 → CodeBuddy API Key」确认网络环境与创建 Key 的站点一致，且填的是 CodeBuddy 的 Key，而不是 DeepSeek、OpenAI 等第三方模型的 Key",
+      "CodeBuddy rejected your API Key (401/403): under Personal settings -> CodeBuddy API Key, verify the network matches where the key was created and that it is a CodeBuddy key rather than a third-party key like DeepSeek or OpenAI",
       "codeBuddyApiKey",
       false,
     ],
     [
-      "当前责任人未配置 CodeBuddy API Key：请先在个人配置中配置",
+      "The current owner has not configured a CodeBuddy API Key: configure it in Personal settings first",
       "codeBuddyApiKey",
       true,
     ],
     [
-      "当前责任人未配置 Codex API Key：请先在个人配置中配置，或将执行机器认证方式切回本机登录",
+      "The current assignee has not configured a Codex API Key: configure it in Personal settings first, or switch the runner auth back to local login",
       "codexApiKey",
       true,
     ],
     [
-      "需求责任人未配置 Claude Code API Key，请在个人配置中配置",
+      "The requirement assignee has not configured a Claude Code API Key; configure it in Personal settings",
       "claudeCodeApiKey",
       true,
     ],
@@ -91,7 +91,7 @@ test("credential errors from the platform link to the right setting", () => {
       false,
     ],
     [
-      "项目责任人未配置工蜂 Git Token（未指定责任人时用项目 Owner），请让该账号到「个人配置 → 个人凭证」填写",
+      "The project owner has not configured a Gongfeng Git Token (uses project owner when unassigned); ask that account to fill it in under Personal settings -> Personal credentials",
       "gitToken",
       true,
     ],
@@ -106,7 +106,7 @@ test("credential errors from the platform link to the right setting", () => {
       false,
     ],
     [
-      "当前配置的是工蜂「私人令牌」，只能用于 API，不能克隆或推送仓库",
+      "Configured with a Gongfeng personal Git access token, which only works for APIs and cannot clone or push repositories",
       "gitToken",
       false,
     ],
@@ -119,11 +119,11 @@ test("credential errors from the platform link to the right setting", () => {
 });
 
 test("unknown credential errors do not point at a hidden credential", () => {
-  assert.equal(credentialHint("当前责任人未配置个人令牌：请先在个人凭证中配置"), null);
+  assert.equal(credentialHint("The current owner has not configured a personal token: configure it in Personal credentials first"), null);
 });
 
 test("MCP calls missing a GitHub token point at the Git token", () => {
-  assert.equal(credentialHint("MCP GitHub 需要 GitHub Git Token：请先在个人凭证中配置")?.field, "gitToken");
+  assert.equal(credentialHint("MCP GitHub requires a GitHub Git Token: configure it in Personal credentials first")?.field, "gitToken");
 });
 
 test("the Git token guide opens the GitHub connection settings", () => {
@@ -136,11 +136,11 @@ test("unrelated errors do not suggest personal credentials", () => {
   for (const message of [
     "",
     null,
-    "连接暂时中断，正在重连…",
-    "群协作暂不可用：服务端未配置 AGENTFLOW_PLATFORM_MCP_URL",
-    "云端执行池未配置，无法为该运行分配执行机器",
+    "The connection dropped. Reconnecting…",
+    "Group collaboration is temporarily unavailable: AGENTFLOW_PLATFORM_MCP_URL is not configured on the server",
+    "Cloud execution pool is not configured; cannot assign a runner for this run",
     "git clone: fatal: unable to access 'https://git.example.com/': Could not resolve host",
-    "TAPD 同步未配置",
+    "TAPD sync is not configured",
     "executor reported an error: 401 Unauthorized",
   ])
     assert.equal(credentialHint(message), null, String(message));
@@ -149,10 +149,10 @@ test("unrelated errors do not suggest personal credentials", () => {
 
 test("each agent CLI rejection links to its own credential and retry guide", () => {
   for (const [id, label] of Object.entries({cursor: "Cursor CLI", opencode: "OpenCode", agy: "Antigravity", kimi: "Kimi Code", pi: "Pi", dsh: "DeepSeek Harness", zcode: "ZCode"})) {
-    const hint = credentialHint(`${label} 拒绝了你的 API Key（401/403）`);
+    const hint = credentialHint(`${label} API Key was rejected (401/403)`);
     assert.equal(hint?.field, `agentCli.${id}`);
     assert.ok(credentialGuide(hint.field).steps[0].includes(label));
     assert.ok(credentialFieldConfigured({agentCliCredentials: {[id]: {apiKeyConfigured: true}}}, hint.field));
   }
-  assert.equal(credentialHint("拒绝了你的 API Key"), null);
+  assert.equal(credentialHint("API Key was rejected"), null);
 });

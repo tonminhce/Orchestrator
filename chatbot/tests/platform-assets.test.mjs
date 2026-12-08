@@ -5,7 +5,7 @@ test("automatic platform writes become artifacts; confirmation receipts merge in
   const role = {
     kind: "role",
     id: "p-role",
-    name: "分析员",
+    name: "Analyst",
     tool: "agents_save",
   };
   const session = {
@@ -14,21 +14,21 @@ test("automatic platform writes become artifacts; confirmation receipts merge in
         role: "assistant",
         assets: [
           role,
-          { kind: "sop", id: "p-sop", name: "流程", status: "published" },
+          { kind: "sop", id: "p-sop", name: "Flows", status: "published" },
           { kind: "run", id: "run-1" },
         ],
-        content: '{"message":"保存成功","drafts":[]}',
+        content: '{"message":"Saved successfully","drafts":[]}',
       },
       {
         role: "assistant",
         content: JSON.stringify({
-          message: "确认成功",
+          message: "Confirmed successfully",
           drafts: [
             {
               tool: "agents_save",
               saved: true,
-              body: { name: "分析员" },
-              savedResult: { id: "p-role", name: "分析员" },
+              body: { name: "Analyst" },
+              savedResult: { id: "p-role", name: "Analyst" },
             },
           ],
         }),
@@ -62,12 +62,12 @@ test("a merge request submitted in the conversation becomes a sidebar artifact",
       {
         role: "assistant",
         content: JSON.stringify({
-          message: `MR 已提交到 preview 分支：\n\n${mr}\n\n- 源分支: feature/x → preview`,
+          message: `MR submitted to the preview branch:\n\n${mr}\n\n- Source branch: feature/x -> preview`,
           drafts: [],
         }),
       },
-      { role: "assistant", content: `同一个 MR 又提了一次：${mr}` },
-      { role: "user", content: `看下这个 ${mr}` },
+      { role: "assistant", content: `Submitted the same MR again: ${mr}` },
+      { role: "user", content: `Check this ${mr}` },
     ],
   };
   const artifacts = collectArtifacts(session);
@@ -84,8 +84,8 @@ test("a GitHub pull request submitted in the conversation becomes a sidebar arti
   const pr = "https://github.com/example/agent-flow/pull/12";
   const artifacts = collectArtifacts({
     messages: [
-      { role: "assistant", content: `PR 已提交：${pr}` },
-      { role: "assistant", content: `同一个 PR：${pr}` },
+      { role: "assistant", content: `PR submitted: ${pr}` },
+      { role: "assistant", content: `Same PR: ${pr}` },
     ],
   });
   assert.equal(artifacts.length, 1);
@@ -102,8 +102,8 @@ test("a /-/ merge request link names the repository, not the dash segment", () =
     "https://git.example.com/example/agent-flow/merge_requests/642";
   const artifacts = collectArtifacts({
     messages: [
-      { role: "assistant", content: `MR：${dashed}` },
-      { role: "assistant", content: `同一个：${plain}` },
+      { role: "assistant", content: `MR: ${dashed}` },
+      { role: "assistant", content: `Same: ${plain}` },
     ],
   });
   assert.equal(artifacts.length, 1);

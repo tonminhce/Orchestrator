@@ -1,6 +1,6 @@
-/* 资产管理页（规则 / 技能 / 沙箱）· Harness UI 设计语言
- * （MIT，见 harness-ui-LICENSE.txt）。令牌、按钮与 ⋯ 菜单来自 app/harness-ui.css，
- * 外层 1200px 居中容器由其设置区规则统一提供。Every rule stays inside #assetsView.
+/* Assets management page (Rules / Skills / Sandboxes) - Harness UI design language
+ * (MIT, see harness-ui-LICENSE.txt). Tokens, buttons, and more-menu come from app/harness-ui.css,
+ * and the outer 1200px centered container is provided uniformly by its settings section rules. Every rule stays inside #assetsView.
  */
 #assetsView.page-view.active { background: var(--hui-canvas); }
 #assetsView [hidden] { display: none !important; }
@@ -242,7 +242,7 @@
 #assetsView .asset-dirty { display: inline-flex; align-items: center; gap: 6px; margin-right: 4px; color: var(--hui-warn); font-size: 12px; white-space: nowrap; }
 #assetsView .asset-dirty i { width: 6px; height: 6px; border-radius: 50%; background: var(--hui-warn); }
 
-/* 「⋯」menu: panel, items and motion come from the shared .hui-menu in app/harness-ui.css. */
+/* "..." menu: panel, items and motion come from the shared .hui-menu in app/harness-ui.css. */
 #assetsView .asset-more { position: relative; display: inline-flex; }
 #assetsView .hui-menu { min-width: 220px; max-width: 300px; }
 #assetsView .asset-menu-reason { margin: 0; padding: 2px 10px 8px 32px; color: var(--hui-tertiary); font-size: 11.5px; line-height: 1.45; white-space: normal; }
@@ -645,8 +645,8 @@
   #assetsView .skillhub-drawer.is-open { transition: none; }
 }
 
-/* 能力资产（MCP / 规则 / 技能）的类型标签：
- * 下划线分段，沿用 Bot 记录页的 SlidingTabs 指示层；mcpView 与 assetsView 共用。 */
+/* Capability asset (MCP / Rules / Skills) type tabs:
+ * underlined segments reusing the Bot logs page SlidingTabs indicator; shared by mcpView and assetsView. */
 :is(#mcpView, #assetsView) .asset-type-tabs{display:flex;align-items:flex-end;gap:22px;margin:-6px 0 16px;border-bottom:1px solid var(--hui-border-soft,var(--hui-border))}
 /* SlidingTabs adds .sliding-tabs[data-sliding-tabs] and the enhanced rule below forces display:flex;
  * the hidden group must out-rank it, otherwise the tab row also shows on pages outside its group. */

@@ -26,19 +26,19 @@ eval(code.slice(code.indexOf('function scheduleJobRunning('), code.indexOf('func
 assert.equal(scheduleLatestExecutionAction({ id: 'j0', skipDispatch: true }), null);
 assert.deepEqual(
   scheduleLatestExecutionAction({ id: 'j1', skipDispatch: true, projectId: 'p1', lastStatus: 'running', lastSessionId: 'chat-live' }),
-  { kind: 'session', sessionId: 'chat-live', projectId: 'p1', label: '查看实时执行 ↗', tone: 'info' },
+  { kind: 'session', sessionId: 'chat-live', projectId: 'p1', label: 'View live run ↗', tone: 'info' },
 );
 assert.deepEqual(
   scheduleLatestExecutionAction({ id: 'j2', skipDispatch: true, projectId: 'p1', lastStatus: 'success', lastSessionId: 'chat-ok', lastRunAt: '2026-11-26T01:00:00Z' }),
-  { kind: 'session', sessionId: 'chat-ok', projectId: 'p1', label: '查看最近执行 ↗', tone: 'success' },
+  { kind: 'session', sessionId: 'chat-ok', projectId: 'p1', label: 'View latest run ↗', tone: 'success' },
 );
 assert.deepEqual(
   scheduleLatestExecutionAction({ id: 'j3', skipDispatch: true, projectId: 'p1', lastStatus: 'failed', lastSessionId: 'chat-err', lastRunAt: '2026-11-26T01:00:00Z' }),
-  { kind: 'session', sessionId: 'chat-err', projectId: 'p1', label: '查看失败会话 ↗', tone: 'error' },
+  { kind: 'session', sessionId: 'chat-err', projectId: 'p1', label: 'View failed conversation ↗', tone: 'error' },
 );
 assert.deepEqual(
   scheduleLatestExecutionAction({ id: 'j4', skipDispatch: true, projectId: 'p1', lastStatus: 'success', lastSessionId: 'chat-gone', lastSessionGone: true, lastRunAt: '2026-11-26T01:00:00Z' }),
-  { kind: 'executions', jobId: 'j4', label: '执行记录（会话已清理）', tone: 'neutral' },
+  { kind: 'executions', jobId: 'j4', label: 'Run history (session cleaned up)', tone: 'neutral' },
 );
 
 const form = {
@@ -49,10 +49,10 @@ const form = {
   querySelectorAll: () => [],
 };
 form.elements.timeoutMinutes = { value: '', validity: { valid: true } };
-form.elements.name.value = '每日巡检';
+form.elements.name.value = 'Daily check';
 form.elements.jobKind.value = 'assistant';
 form.elements.intervalSec.value = '3600';
-form.elements.assistantPrompt.value = '检查 PR';
+form.elements.assistantPrompt.value = 'Check PR';
 form.elements.openAfterRun.checked = true;
 
 let ran = null;

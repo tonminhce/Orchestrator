@@ -1,4 +1,4 @@
-/* SOP 维度 RSI 工作台样式；仅引用 Harness UI（MIT）共享令牌 --hui-*。 */
+/* LOOP-level RSI workbench styles; only references Harness UI (MIT) shared tokens --hui-*. */
 .evo-sop-home,
 .evo-sop-detail {
   min-width: 0;
@@ -10,7 +10,7 @@
   margin-bottom: 10px;
 }
 
-/* 覆盖 knowledge.css 对 .kb-btn.quiet 的红色和自动右边距，保持工作台次要按钮中性克制 */
+/* Override knowledge.css red color and auto right margin on .kb-btn.quiet to keep secondary workbench buttons neutral and restrained */
 #evolutionView :is(.evo-sop-home, .evo-sop-detail, .evo-sop-dialog) .kb-btn.quiet {
   margin-right: 0;
   color: var(--hui-secondary);
@@ -261,7 +261,7 @@
   height: 13px;
 }
 
-/* ---------- SOP 详情页 ---------- */
+/* ---------- LOOP detail page ---------- */
 
 .evo-sop-detail > .evo-back {
   justify-self: start;
@@ -353,7 +353,7 @@
   flex-wrap: wrap;
 }
 
-/* ---------- 5 核心指标卡 ---------- */
+/* ---------- 5 core KPI cards ---------- */
 
 .evo-sop-kpi-grid {
   display: grid;
@@ -455,7 +455,7 @@
   color: var(--hui-muted);
 }
 
-/* ---------- 详情双 Tab ---------- */
+/* ---------- Detail dual tabs ---------- */
 
 .evo-sop-tabs {
   display: flex;
@@ -634,7 +634,7 @@
   line-height: 1.6;
 }
 
-/* ---------- 本次修改与问题 ---------- */
+/* ---------- Current changes & issues ---------- */
 
 .evo-sop-batch-summary {
   display: grid;
@@ -776,7 +776,7 @@
   white-space: nowrap;
 }
 
-/* 左右对比 Diff */
+/* Side-by-side Diff */
 .evo-sop-split-diff {
   display: grid;
   font: 12px/1.6 var(--hui-mono);
@@ -884,7 +884,7 @@
   text-align: center;
 }
 
-/* ---------- 偏好、周期与模型弹窗 ---------- */
+/* ---------- Preferences, schedule, and model dialogs ---------- */
 
 .evo-sop-dialog {
   padding: 0;
@@ -1258,7 +1258,7 @@
   border-top: 1px solid var(--hui-border-soft);
 }
 
-/* ---------- 三层衡量器：结果验收弹窗、扣分溯源与 AI 语义参考 ---------- */
+/* ---------- Three-layer evaluator: result check dialog, deduction trace, and AI semantic reference ---------- */
 
 .evo-sop-detail-actions .kb-btn.is-assert-ready {
   border-color: var(--hui-success);

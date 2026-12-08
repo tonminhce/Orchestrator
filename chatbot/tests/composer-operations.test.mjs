@@ -16,18 +16,18 @@ import { actionName } from "../src/platform.js";
 import { collectArtifacts } from "../src/api.js";
 
 test("mentions replace only the active token and retain the surrounding user text", () => {
-  const text = "请参考@排版继续分析";
-  const range = mentionAt(text, 6);
-  assert.deepEqual(range, { start: 3, end: 6, query: "排版" });
-  assert.deepEqual(insertMention(text, range, { name: "排版 LOOP" }), {
-    text: "请参考@排版 LOOP 继续分析",
-    caret: 12,
+  const text = "Check @Layout(next)";
+  const range = mentionAt(text, 13);
+  assert.deepEqual(range, { start: 6, end: 13, query: "Layout" });
+  assert.deepEqual(insertMention(text, range, { name: "Layout LOOP" }), {
+    text: "Check @Layout LOOP (next)",
+    caret: 19,
   });
   assert.equal(mentionAt("mail@example.com", 16), null);
-  assert.equal(mentionAt("@排版 LOOP 后续", 10, [{ name: "排版 LOOP" }]), null);
+  assert.equal(mentionAt("@Layout LOOP next", 14, [{ name: "Layout LOOP" }]), null);
   assert.deepEqual(
-    mentionAt("@排版 LOOP 后续 @角", 14, [{ name: "排版 LOOP" }]),
-    { start: 12, end: 14, query: "角" },
+    mentionAt("@Layout LOOP next @Ro", 21, [{ name: "Layout LOOP" }]),
+    { start: 18, end: 21, query: "Ro" },
   );
 });
 const draft = {
@@ -39,14 +39,14 @@ const draft = {
   },
 };
 test("TAPD import requires the target project, link and an explicit repository", () => {
-  assert.match(operationValidation(draft), /代码仓库/);
+  assert.match(operationValidation(draft), /code repository/);
   assert.match(
     operationValidation({ ...draft, body: { ...draft.body, url: 123 } }),
-    /链接/,
+    /link/,
   );
   assert.match(
     operationValidation({ ...draft, body: { url: "url" } }),
-    /目标项目/,
+    /project/,
   );
   assert.equal(
     operationValidation({
@@ -71,14 +71,14 @@ test("confirmation applies only the reviewed repository change, leaving the orig
   assert.equal(reviewed.body.projectId, "p");
   assert.deepEqual(reviewed.body.repositoryIds, ["r"]);
   assert.deepEqual(draft.body.repositoryIds, []);
-  assert.throws(() => reviewedOperation(draft), /代码仓库/);
+  assert.throws(() => reviewedOperation(draft), /code repository/);
   assert.throws(
     () =>
       reviewedOperation(
         { ...draft, body: { ...draft.body, projectId: "changed" } },
         { expected: draft, bodyPatch: { repositoryIds: ["r"] } },
       ),
-    /已更新/,
+    /changed/,
   );
 });
 test("operation summaries identify the action, real project and target instead of a generic platform operation", () => {
@@ -86,64 +86,64 @@ test("operation summaries identify the action, real project and target instead o
     { ...draft, body: { ...draft.body, repositoryIds: ["r"] } },
     {
       projects: [{ id: "p", name: "Payments" }],
-      references: [{ type: "repository", id: "r", name: "后台仓库" }],
+      references: [{ type: "repository", id: "r", name: "Backend repo" }],
     },
   );
-  assert.equal(summary.title, "导入 TAPD 需求");
+  assert.equal(summary.title, "Import TAPD requirement");
   assert.deepEqual(summary.fields.slice(0, 3), [
-    ["项目", "Payments"],
-    ["TAPD 链接", draft.body.url],
-    ["代码仓库", "后台仓库"],
+    ["Projects", "Payments"],
+    ["TAPD link", draft.body.url],
+    ["Repos", "Backend repo"],
   ]);
-  assert.equal(actionName("mcp_servers_save"), "保存MCP 服务");
-  assert.equal(actionName("unknown_tool"), "执行 unknown_tool");
+  assert.equal(actionName("mcp_servers_save"), "SaveMCP service");
+  assert.equal(actionName("unknown_tool"), "Run unknown_tool");
   assert.equal(
-    operationError('{"error":"请至少选择一个代码仓库"}'),
-    "请至少选择一个代码仓库",
+    operationError('{"error":"Select at least one repository"}'),
+    "Select at least one repository",
   );
-  assert.equal(operationError("连接失败"), "连接失败");
+  assert.equal(operationError("Connection failed"), "Connection failed");
 });
 test("a new project drafted inside another project's chat is not shown as belonging to it", () => {
   const projects = [{ id: "skillhub", name: "SkillHub" }];
   // Drafts stored before the fix still carry the session project in the body.
   for (const body of [
-    { id: "okr", name: "OKR系统" },
-    { id: "okr", name: "OKR系统", projectId: "skillhub" },
+    { id: "okr", name: "OKR system" },
+    { id: "okr", name: "OKR system", projectId: "skillhub" },
   ]) {
     const summary = operationSummary(
       { tool: "projects_save", body },
       { projects, projectId: "skillhub" },
     );
     assert.equal(
-      summary.fields.find(([label]) => label === "项目"),
+      summary.fields.find(([label]) => label === "Projects"),
       undefined,
     );
     assert.deepEqual(summary.fields.slice(0, 2), [
-      ["名称", "OKR系统"],
-      ["目标", "okr"],
+      ["Name", "OKR system"],
+      ["Target", "okr"],
     ]);
-    assert.match(summary.effect, /新建一个独立项目/);
+    assert.match(summary.effect, /Creates a standalone project/);
   }
   assert.match(
     operationSummary(
       { tool: "projects_save", body: { id: "skillhub", name: "SkillHub" } },
       { projects, projectId: "skillhub" },
     ).effect,
-    /修改这个项目/,
+    /Changes this project's settings/,
   );
   // A new project is bound to the generic backend LOOP unless one is chosen;
   // the card says so, so the reply cannot claim "not bound".
   const sopOf = (body, references = []) =>
     operationSummary({ tool: "projects_save", body }, { projects, references, projectId: "skillhub" })
       .fields.find(([label]) => label === "LOOP")?.[1];
-  assert.equal(sopOf({ id: "okr", name: "OKR系统" }), "通用后端交付 LOOP（默认）");
+  assert.equal(sopOf({ id: "okr", name: "OKR system" }), "Generic backend delivery LOOP (default)");
   assert.equal(
-    sopOf({ id: "okr", name: "OKR系统" }, [{ type: "sop", id: "generic-backend-delivery", name: "通用后端交付 LOOP（Orqestra）" }]),
-    "通用后端交付 LOOP（Orqestra）（默认）",
+    sopOf({ id: "okr", name: "OKR system" }, [{ type: "sop", id: "generic-backend-delivery", name: "Generic backend delivery LOOP (Orqestra)" }]),
+    "Generic backend delivery LOOP (Orqestra) (default)",
   );
   assert.equal(
-    sopOf({ id: "okr", name: "OKR系统", workflowId: "generic-frontend-delivery" }, [{ type: "sop", id: "generic-frontend-delivery", name: "通用前端交付 LOOP" }]),
-    "通用前端交付 LOOP",
+    sopOf({ id: "okr", name: "OKR system", workflowId: "generic-frontend-delivery" }, [{ type: "sop", id: "generic-frontend-delivery", name: "Generic frontend delivery LOOP" }]),
+    "Generic frontend delivery LOOP",
   );
   assert.equal(sopOf({ id: "skillhub", name: "SkillHub" }), undefined);
   // Project-scoped resources still show the session project.
@@ -152,7 +152,7 @@ test("a new project drafted inside another project's chat is not shown as belong
       { tool: "agents_save", body: { id: "a", name: "A" } },
       { projects, projectId: "skillhub" },
     ).fields[0],
-    ["项目", "SkillHub"],
+    ["Projects", "SkillHub"],
   );
 });
 test("every write tool's card shows the chat's project only for project resources", () => {
@@ -174,24 +174,24 @@ test("every write tool's card shows the chat's project only for project resource
       const row = operationSummary(
         { tool, body },
         { projects, projectId: "skillhub" },
-      ).fields.find(([label]) => label === "项目");
+      ).fields.find(([label]) => label === "Projects");
       if (scope === "global") assert.equal(row, undefined, tool);
-      else assert.deepEqual(row, ["项目", "SkillHub"], tool);
+      else assert.deepEqual(row, ["Projects", "SkillHub"], tool);
     }
   }
 });
 test("a requirement saved without a LOOP says so instead of naming the LOOP it drops", () => {
-  const references = [{ type: "sop", id: "wf", name: "后端交付 LOOP" }];
+  const references = [{ type: "sop", id: "wf", name: "Backend delivery LOOP" }];
   const sopOf = (body) =>
     operationSummary(
       {
         tool: "issues_save",
-        body: { projectId: "p", title: "导出 CSV", ...body },
+        body: { projectId: "p", title: "Export CSV", ...body },
       },
       { references },
     ).fields.find(([label]) => label === "LOOP")?.[1];
-  assert.equal(sopOf({ sopMode: "none", workflowId: "wf" }), "不使用 LOOP");
-  assert.equal(sopOf({ workflowId: "wf" }), "后端交付 LOOP");
+  assert.equal(sopOf({ sopMode: "none", workflowId: "wf" }), "No LOOP");
+  assert.equal(sopOf({ workflowId: "wf" }), "Backend delivery LOOP");
   assert.equal(sopOf({}), undefined);
 });
 
@@ -199,25 +199,25 @@ test("a requirement card shows the title it saves, not a name the model added", 
   // Issues have no name field: PUT /api/issues stores the title and drops "name".
   const draft = {
     tool: "issues_save",
-    body: { id: "sw-currency-round", name: "sw-currency-round", projectId: "p", title: "货币金额按币种精度取整" },
+    body: { id: "sw-currency-round", name: "sw-currency-round", projectId: "p", title: "Round currency amounts by currency precision" },
   };
   const fields = Object.fromEntries(operationSummary(draft, { projects: [] }).fields);
-  assert.equal(fields["名称"], "货币金额按币种精度取整");
+  assert.equal(fields["Name"], "Round currency amounts by currency precision");
   const [card] = collectArtifacts({ messages: [{ role: "assistant", content: JSON.stringify({ message: "", drafts: [draft] }) }] })
     .filter((a) => a.kind === "operation");
-  assert.equal(card.name, "货币金额按币种精度取整");
+  assert.equal(card.name, "Round currency amounts by currency precision");
   // Other resources are still named by their name field.
-  const loop = { tool: "workflows_save", body: { id: "wf", name: "后端交付", title: "ignored" } };
-  assert.equal(Object.fromEntries(operationSummary(loop, { projects: [] }).fields)["名称"], "后端交付");
+  const loop = { tool: "workflows_save", body: { id: "wf", name: "Backend delivery", title: "ignored" } };
+  assert.equal(Object.fromEntries(operationSummary(loop, { projects: [] }).fields)["Name"], "Backend delivery");
 });
 
 test("confirmation cards name the LOOP, repositories and target instead of internal IDs", () => {
-  const projects = [{ id: "unitkit", name: "unitkit 走查" }];
+  const projects = [{ id: "unitkit", name: "unitkit audit" }];
   const references = [
-    { type: "sop", id: "sop-mx2wdu0t-00nl", name: "后端交付 LOOP" },
+    { type: "sop", id: "sop-mx2wdu0t-00nl", name: "Backend delivery LOOP" },
     { type: "repository", id: "repo-1796", name: "orqestra-sweep" },
-    { type: "issue", id: "gh-repo-1796-3", name: "wrap_words 遇到超长单词应强制断行" },
-    { type: "run", id: "run-1", name: "缺陷修复 LOOP · run-1" },
+    { type: "issue", id: "gh-repo-1796-3", name: "wrap_words should force line breaks for extra-long words" },
+    { type: "run", id: "run-1", name: "Bugfix LOOP · run-1" },
   ];
   const fields = (draft) =>
     Object.fromEntries(
@@ -230,26 +230,26 @@ test("confirmation cards name the LOOP, repositories and target instead of inter
     body: {
       id: "gh-repo-1796-3",
       projectId: "unitkit",
-      title: "wrap_words 遇到超长单词应强制断行",
+      title: "wrap_words should force line breaks for extra-long words",
       repositoryId: "repo-1796",
       workflowId: "sop-mx2wdu0t-00nl",
     },
   });
-  assert.equal(edit["LOOP"], "后端交付 LOOP");
-  assert.equal(edit["代码仓库"], "orqestra-sweep");
-  assert.equal(edit["目标"], undefined);
+  assert.equal(edit["LOOP"], "Backend delivery LOOP");
+  assert.equal(edit["Repos"], "orqestra-sweep");
+  assert.equal(edit["Target"], undefined);
   // Dispatching a requirement names it.
   assert.equal(
-    fields({ tool: "issues_dispatch", path: { id: "gh-repo-1796-3" }, body: { projectId: "unitkit" } })["目标"],
-    "wrap_words 遇到超长单词应强制断行",
+    fields({ tool: "issues_dispatch", path: { id: "gh-repo-1796-3" }, body: { projectId: "unitkit" } })["Target"],
+    "wrap_words should force line breaks for extra-long words",
   );
   assert.equal(
-    fields({ tool: "runs_approve", path: { id: "run-1" }, body: { nodeId: "accept" } })["目标"],
-    "缺陷修复 LOOP · run-1",
+    fields({ tool: "runs_approve", path: { id: "run-1" }, body: { nodeId: "accept" } })["Target"],
+    "Bugfix LOOP · run-1",
   );
   // Unknown IDs still show, so nothing disappears from the card.
   assert.equal(
-    fields({ tool: "issues_dispatch", path: { id: "issue-9" }, body: { workflowId: "sop-x" } })["目标"],
+    fields({ tool: "issues_dispatch", path: { id: "issue-9" }, body: { workflowId: "sop-x" } })["Target"],
     "issue-9",
   );
   assert.equal(
@@ -258,17 +258,17 @@ test("confirmation cards name the LOOP, repositories and target instead of inter
   );
   // The clarification a dispatch hands to the LOOP is shown before confirming.
   assert.equal(
-    fields({ tool: "issues_dispatch", path: { id: "issue-9" }, body: { clarification: "问：按用户还是 IP？\n答：按用户" } })["澄清结论"],
-    "问：按用户还是 IP？\n答：按用户",
+    fields({ tool: "issues_dispatch", path: { id: "issue-9" }, body: { clarification: "Q: By user or IP?\nA: By user" } })["Clarification result"],
+    "Q: By user or IP?\nA: By user",
   );
   assert.equal(
-    fields({ tool: "issues_save", body: { title: "x", clarification: "ignored" } })["澄清结论"],
+    fields({ tool: "issues_save", body: { title: "x", clarification: "ignored" } })["Clarification result"],
     undefined,
   );
   // An existing project's target is its name.
   assert.equal(
-    fields({ tool: "projects_save", path: { id: "unitkit" }, body: { description: "x" } })["目标"],
-    "unitkit 走查",
+    fields({ tool: "projects_save", path: { id: "unitkit" }, body: { description: "x" } })["Target"],
+    "unitkit audit",
   );
 });
 
@@ -310,10 +310,10 @@ test("a run card names the LOOP and the node from the conversation's loaded run"
     {
       id: "run-17960233",
       workflowSnapshot: {
-        name: "后端交付 LOOP",
+        name: "Backend delivery LOOP",
         nodes: [
-          { id: "test", name: "测试验证" },
-          { id: "accept", name: "人工验收" },
+          { id: "test", name: "Test" },
+          { id: "accept", name: "Manual acceptance" },
         ],
       },
     },
@@ -322,11 +322,11 @@ test("a run card names the LOOP and the node from the conversation's loaded run"
     Object.fromEntries(operationSummary(draft, { projectId: "unitkit", runs }).fields);
   assert.deepEqual(
     fields({ tool: "runs_approve", path: { id: "run-17960233" }, body: { nodeId: "accept" } }),
-    { 项目: "unitkit", 目标: "后端交付 LOOP · run-17960233", 节点: "人工验收" },
+    { Projects: "unitkit", Target: "Backend delivery LOOP · run-17960233", Step: "Manual acceptance" },
   );
   // A run outside the conversation keeps its IDs (or a looked-up name).
   assert.deepEqual(
     fields({ tool: "runs_reject", path: { id: "run-other" }, body: { nodeId: "accept" } }),
-    { 项目: "unitkit", 目标: "run-other", 节点: "accept" },
+    { Projects: "unitkit", Target: "run-other", Step: "accept" },
   );
 });

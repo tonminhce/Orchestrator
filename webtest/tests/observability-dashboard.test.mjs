@@ -40,17 +40,17 @@ test('grouped design keeps personal/project and owner filters, with all metrics 
   assert.equal(app.document.querySelector('#obsUserFilter').value,'7');
   assert.equal([...app.document.querySelectorAll('#obsUserFilter option')].some(o=>o.value===''),false,'personal scope must not offer an empty all-members owner option');
   assert.equal(app.document.querySelector('.obs-member-panel').hidden,true,'personal scope hides team member leaderboard');
-  assert.match(app.document.querySelector('.obs-scopeline').textContent,/跨项目与个人对话/);
+  assert.match(app.document.querySelector('.obs-scopeline').textContent,/all projects & personal chats/);
   let call=app.router.calls.filter(c=>c.path==='/api/analytics').at(-1);
   assert.equal(call.url.searchParams.has('projectId'),false,'personal scope queries across projects including personal chats');
   assert.equal(call.url.searchParams.get('userId'),'7');
   assert.equal(app.evaluate('state.analytics.summary.totalCostCny'),7);
-  assert.match(activityText(app),/Vibe Coding|会话数/);
+  assert.match(activityText(app),/Vibe Coding|Sessions/);
   assert.ok(app.document.querySelector('[data-obs-card="human"]'));
   assert.deepEqual([...app.document.querySelectorAll('#obsBody [data-obs-card]')].map(el=>el.dataset.obsCard),['summary','vibe','human','cost']);
   assert.equal(app.document.querySelectorAll('#obsBody .obs-kpi').length,9);
   assert.equal(app.document.querySelectorAll('#obsBody .obs-kpi-foot, #obsBody .obs-info').length,0);
-  assert.match(app.document.querySelector('[data-obs-card="summary"] .obs-card-heading p').textContent,/累计/);
+  assert.match(app.document.querySelector('[data-obs-card="summary"] .obs-card-heading p').textContent,/All-time/);
   assert.ok(app.document.querySelector('[data-obs-jump="traces"]'));
   assert.equal(stat(app,'delivered'),'1');assert.equal(stat(app,'sop-success'),'100%');
   assert.equal(app.evaluate(`obsTokenRows('members').length`),1);
@@ -63,7 +63,7 @@ test('grouped design keeps personal/project and owner filters, with all metrics 
   assert.equal(app.document.querySelector('#obsUserFilter'),null);
   assert.equal(app.document.querySelector('.obs-member-panel').hidden,false,'project scope displays team member leaderboard');
   assert.ok(app.document.querySelector('[data-obs-scope="project"].active'));
-  assert.match(app.document.querySelector('.obs-scopeline').textContent,/全部成员/);
+  assert.match(app.document.querySelector('.obs-scopeline').textContent,/All members/);
   call=app.router.calls.filter(c=>c.path==='/api/analytics'&&c.url.searchParams.has('projectId')).at(-1);
   assert.equal(call.url.searchParams.has('userId'),false);
   assert.equal(call.url.searchParams.get('dashboard'),'1');assert.equal(call.url.searchParams.get('scope'),'overview');
@@ -169,8 +169,8 @@ test('partial query failures are surfaced instead of showing zero metrics, and r
   const app=await loadApp();t.after(app.close);prepare(app);
   app.router.get(/^\/api\/analytics\?/,()=>({...snapshot(),dataErrors:['delivery read failed']}));
   await app.evaluate('refreshObs()');
-  assert.match(app.document.querySelector('#obsBody [role="alert"]').textContent,/加载失败/);
-  assert.match(app.document.querySelector('#obsLiveState').textContent,/加载失败/);
+  assert.match(app.document.querySelector('#obsBody [role="alert"]').textContent,/Unable to load/);
+  assert.match(app.document.querySelector('#obsLiveState').textContent,/Load failed/);
   assert.equal(app.document.querySelector('#obsBody [data-obs-stat]'),null);
   assert.equal(app.document.querySelector('#exportObsReport').disabled,true);
   const empty={dashboard:{sopRuns:0,deliveredIssues:0,trend:[],humanNodes:[],humanTrend:[]},summary:{},activity:{},trend:[],activityTrend:[],runTraces:[]};
@@ -178,7 +178,7 @@ test('partial query failures are surfaced instead of showing zero metrics, and r
   assert.equal(app.document.querySelector('#obsBody [role="alert"]'),null);
   assert.equal(stat(app,'sessions'),'0');assert.equal(stat(app,'sop-success'),'—');assert.equal(stat(app,'human-rate'),'—');
   assert.equal(app.document.querySelectorAll('#obsBody [data-obs-chart][data-empty="1"]').length,4);
-  assert.doesNotMatch(app.document.querySelector('#obsBody').textContent,/NaN|Infinity|输入 0 \/ 输出 0/);
+  assert.doesNotMatch(app.document.querySelector('#obsBody').textContent,/NaN|Infinity|in 0 \/ out 0/);
 });
 
 test('member daily and model token views share the selected time range without adding duplicate KPIs', async t => {
@@ -196,7 +196,7 @@ test('member daily and model token views share the selected time range without a
   card.querySelector('[data-obs-token-view="models"]').click();
   assert.equal(app.document.querySelector('[data-obs-card="cost"]'),card);
   assert.equal(app.evaluate(`obsTokenRows('models').reduce((n,r)=>n+r.tokens,0)`),1000);
-  assert.match(app.evaluate(`obsTokenRows('models')[0].name`),/未识别模型/);
+  assert.match(app.evaluate(`obsTokenRows('models')[0].name`),/Unattributed model/);
   app.evaluate(`state.obsTrendGrain='month';state.obsPeriodKey='2026-11';renderObservability()`);
   assert.equal(app.evaluate(`obsTokenRows('members').reduce((n,r)=>n+r.tokens,0)`),900);
   const options=app.evaluate(`(()=>{const rows=obsTokenRows('models'),option=obsTokenOption('models',rows,{theme:OBS_THEME_PRESETS.light,reduced:true});return {total:option.series[0].data.reduce((n,r)=>n+r.value,0),tooltip:option.tooltip.formatter({dataIndex:0}),animation:option.animation}})()`);
@@ -343,7 +343,7 @@ test('dashboard fallback charts retain delivery, coding, timing and model data w
   await app.evaluate('refreshObs()');await settle(3);
   const chart=key=>app.document.querySelector(`[data-obs-chart="dashboard-${key}"]`);
   assert.equal(app.document.querySelectorAll('.obs-chart.is-fallback').length,4);
-  assert.match(chart('delivery').querySelector('svg').getAttribute('aria-label'),/交付/);
+  assert.match(chart('delivery').querySelector('svg').getAttribute('aria-label'),/Delivery/);
   assert.equal(chart('vibe').querySelectorAll('polyline').length,2);
   assert.ok(chart('human').querySelector('rect'));
   app.document.querySelector('[data-obs-vibe-view="outcomes"]').click();
@@ -375,14 +375,14 @@ test('personal scope recovers from late currentUser, never falls back to all-mem
   app.evaluate(`state.currentUser={id:7,loginName:'alice',isGuest:false};`);
   await app.evaluate('refreshObs()');await settle(4);
   assert.equal(app.evaluate('state.obsUserFilter'),'7');
-  assert.match(app.document.querySelector('.obs-scopeline').textContent,/跨项目与个人对话/);
-  assert.equal(app.evaluate(`obsProjectName('unassigned')`),'个人对话（无项目）');
+  assert.match(app.document.querySelector('.obs-scopeline').textContent,/all projects & personal chats/);
+  assert.equal(app.evaluate(`obsProjectName('unassigned')`),'Personal chats (no project)');
   const cross=app.evaluate(`obsCrossProjectTable()`);
-  assert.ok(cross&&cross.tables[0].rows.some(r=>r.cells[0].includes('个人对话（无项目）')));
+  assert.ok(cross&&cross.tables[0].rows.some(r=>r.cells[0].includes('Personal chats (no project)')));
 
   // Clearing user filter while viewing bob returns to self instead of clearing to all-members.
   await app.evaluate(`state.obsUserFilter='8';applyObsFilter()`);await settle(4);
-  assert.match(app.document.querySelector('.obs-scopeline').textContent,/不含对方个人对话/);
+  assert.match(app.document.querySelector('.obs-scopeline').textContent,/excluding private chats/);
   app.document.querySelector('[data-obs-clear-filter="user"]').click();await settle(4);
   assert.equal(app.evaluate('state.obsScope'),'user');
   assert.equal(app.evaluate('state.obsUserFilter'),'7');

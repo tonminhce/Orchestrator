@@ -5,7 +5,7 @@ import { loadApp, settle } from '../lib/load-app.mjs';
 // Issue #7: editing from the detail drawer comes back to the same drawer and
 // tab after save (and cancel); editing from the list stays on the list.
 const issue = {
-  id: 'edit-detail', projectId: 'project-1', number: 7, title: '编辑后回到详情', description: '旧描述',
+  id: 'edit-detail', projectId: 'project-1', number: 7, title: 'Return to detail after editing', description: 'Old description',
   status: 'todo', priority: 'medium', source: 'local', repositoryIds: ['repo-1'],
 };
 
@@ -61,7 +61,7 @@ test('saving an edit started from the detail drawer reopens that drawer on its t
   assert.ok(app.document.querySelector('#issueModal').classList.contains('open'));
   assert.ok(!drawer.classList.contains('open'), 'the drawer steps aside while the editor is open');
   const form = app.document.querySelector('#issueForm');
-  form.elements.description.value = '新描述';
+  form.elements.description.value = 'New description';
   form.dispatchEvent(new app.window.Event('submit', { bubbles: true, cancelable: true }));
   await settle(4);
   assert.ok(!app.document.querySelector('#issueModal').classList.contains('open'));
@@ -69,8 +69,8 @@ test('saving an edit started from the detail drawer reopens that drawer on its t
   assert.equal(app.evaluate('state.issueDetailData?.issue?.id'), 'edit-detail');
   assert.equal(app.evaluate('state.issueDetailTab'), tab, 'on the tab it came from');
   assert.equal(drawerBody.scrollTop, 160, 'the previous reading position is restored');
-  assert.equal(drawer.querySelector('#issueDetailStatus').textContent, '需求已保存');
-  assert.equal(stored.description, '新描述');
+  assert.equal(drawer.querySelector('#issueDetailStatus').textContent, "Requirement saved");
+  assert.equal(stored.description, 'New description');
 
   // Cancelling the editor also goes back to the drawer.
   drawer.querySelector('[data-edit-issue]').click();
@@ -105,9 +105,9 @@ test('audited changes disclose before and after, with an accessible summary for 
   const recorded = {
     ...issue,
     operations: [
-      { at: '2026-10-21T09:09:00Z', action: 'update', actor: 'Alex', detail: '描述 "旧" → "新"' },
-      { at: '2026-10-22T09:09:00Z', action: 'update', actor: 'Alex', detail: '描述 changed', changes: [
-        { field: '描述', before: '旧的 Markdown\n<unsafe>', after: '新的 Markdown', truncated: true },
+      { at: '2026-10-21T09:09:00Z', action: 'update', actor: 'Alex', detail: 'Description "Old" -> "New"' },
+      { at: '2026-10-22T09:09:00Z', action: 'update', actor: 'Alex', detail: 'Description changed', changes: [
+        { field: "Description", before: 'Old Markdown\n<unsafe>', after: 'New Markdown', truncated: true },
       ] },
     ],
   };
@@ -116,11 +116,11 @@ test('audited changes disclose before and after, with an accessible summary for 
   const [newEdit, oldEdit] = app.document.querySelectorAll('#issueDetailBody details');
   assert.equal(newEdit.open, false);
   assert.equal(oldEdit.open, false);
-  assert.match(newEdit.querySelector('summary').textContent, /查看变更.*描述/);
+  assert.match(newEdit.querySelector('summary').textContent, /View changes.*Description/);
   newEdit.open = true;
-  assert.deepEqual([...newEdit.querySelectorAll('pre')].map(el => el.textContent), ['旧的 Markdown\n<unsafe>', '新的 Markdown']);
+  assert.deepEqual([...newEdit.querySelectorAll('pre')].map(el => el.textContent), ['Old Markdown\n<unsafe>', 'New Markdown']);
   assert.equal(newEdit.querySelector('unsafe'), null);
-  assert.match(newEdit.textContent, /仅保留变更处的部分内容/);
-  assert.match(oldEdit.textContent, /历史记录保存的是变更摘要/);
-  assert.match(oldEdit.querySelector('.issue-operation-detail').textContent, /旧.*新/);
+  assert.match(newEdit.textContent, /excerpt around the change was recorded/);
+  assert.match(oldEdit.textContent, /earlier entry contains a change summary/);
+  assert.match(oldEdit.querySelector('.issue-operation-detail').textContent, /Old.*New/);
 });

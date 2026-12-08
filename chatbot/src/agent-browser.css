@@ -1,4 +1,4 @@
-/* Agent browser in the conversation side panel ("浏览器" tab).
+/* Agent browser in the conversation side panel ("Browser" tab).
  * Mirrors the task panel browser in web/collaboration.css with the chat tokens.
  */
 .chat-shell .artifact-panel .agent-browser-content {
@@ -59,7 +59,7 @@
   background: var(--subtle);
   color: var(--muted);
 }
-/* Only typing an address highlights the bar, not its 标记元素 button. */
+/* Only typing an address highlights the bar, not its "Annotate element" button. */
 .agent-browser-address:has(input:focus) {
   border-color: var(--accent);
 }
@@ -435,7 +435,7 @@
   opacity: 0.6;
   cursor: progress;
 }
-/* "标记元素" sits at the end of the address bar, like the page's own tool. */
+/* "Annotate element" sits at the end of the address bar, like the page's own tool. */
 .agent-browser-annotate {
   display: inline-flex;
   flex: none;

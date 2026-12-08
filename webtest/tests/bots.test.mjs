@@ -43,15 +43,15 @@ test('bot editor validates, creates, selects a target, sends a test, and renders
   app.router.post('/api/notification-bots', (call) => ({ ...bot, ...call.body }));
   app.router.get('/api/notification-bots/bot-new/sessions', {
     sessions: [
-      { id: 'chat-1', name: '研发群', type: 'group', lastMessageTime: 'today' },
+      { id: 'chat-1', name: 'Eng Group', type: 'group', lastMessageTime: 'today' },
       { id: 'chat-2', name: 'Alice', type: 'single', lastMessageTime: 'yesterday' },
     ],
     total: 2,
   });
   app.router.put('/api/notification-bots/bot-new', (call) => ({
-    ...bot, ...call.body, target: call.body.targetId ? { id: call.body.targetId, name: '研发群', type: 'group' } : null,
+    ...bot, ...call.body, target: call.body.targetId ? { id: call.body.targetId, name: 'Eng Group', type: 'group' } : null,
   }));
-  app.router.post('/api/notification-bots/bot-new/test', { targetName: '研发群' });
+  app.router.post('/api/notification-bots/bot-new/test', { targetName: 'Eng Group' });
   app.router.post('/api/notification-deliveries/delivery-1/retry', { ok: true });
   app.router.delete('/api/notification-bots/bot-new', { ok: true });
   app.router.get('/api/notification-bots/bot-new/interactions', {
@@ -73,7 +73,7 @@ test('bot editor validates, creates, selects a target, sends a test, and renders
 
   host().querySelector('#botRefreshSessions').click();
   await settle(8);
-  assert.match(host().textContent, /研发群/);
+  assert.match(host().textContent, /Eng Group/);
   const target = host().querySelector('input[value="chat-1"]');
   target.checked = true;
   target.dispatchEvent(new app.window.Event('change', { bubbles: true }));
@@ -83,17 +83,17 @@ test('bot editor validates, creates, selects a target, sends a test, and renders
   assert.equal(app.router.calls.find(c => c.method === 'PUT' && c.path.endsWith('/bot-new')).body.targetId, 'chat-1');
   host().querySelector('#botSendTest').click();
   await settle(8);
-  assert.match(host().textContent, /测试通知已发送到 研发群/);
+  assert.match(host().textContent, /Test notification sent to Eng Group/);
 
   app.evaluate(`
     botUI.tab='records';
     botUI.recordsTab='deliveries';
-    botUI.deliveries=[{id:'delivery-1',botId:'bot-new',targetName:'研发群',sourceName:'Nightly',
+    botUI.deliveries=[{id:'delivery-1',botId:'bot-new',targetName:'Eng Group',sourceName:'Nightly',
       sourceType:'schedule_job',eventType:'failed',status:'failed',contentSource:'ai',
       lastError:'network down',createdAt:'2026-10-20T10:00:00Z'}];
     renderBots();
   `);
-  assert.match(host().textContent, /发送失败/);
+  assert.match(host().textContent, /Send failed/);
   assert.match(host().textContent, /network down/);
   host().querySelector('[data-delivery-retry="delivery-1"]').click();
   await settle(4);
@@ -110,17 +110,17 @@ test('bot pure helpers enforce permissions, filtering, and status labels', async
   const app = await loadApp();
   t.after(app.close);
   const values = app.evaluate(`({
-    filtered:filteredBotSessions([{name:'研发群'},{name:'销售群'}],'研发').map(x=>x.name),
+    filtered:filteredBotSessions([{name:'Eng Group'},{name:'Sales Group'}],'Eng').map(x=>x.name),
     type:botTypeLabel('group'),
     failed:botStatusLabel('failed'),
     message:botMessageBadge('reply_failed'),
     target:botTargetHTML({name:'Alice',type:'single'}),
     allowed:botStepAllowed({id:'b',target:{id:'c'}},3)
   })`);
-  assert.equal(JSON.stringify(values.filtered), JSON.stringify(['研发群']));
-  assert.equal(values.type, '群聊');
-  assert.equal(values.failed, '发送失败');
-  assert.match(values.message, /回复失败/);
+  assert.equal(JSON.stringify(values.filtered), JSON.stringify(['Eng Group']));
+  assert.equal(values.type, "Group chat");
+  assert.equal(values.failed, "Send failed");
+  assert.match(values.message, /Reply failed/);
   assert.match(values.target, /Alice/);
   assert.equal(values.allowed, true);
 });
@@ -137,9 +137,9 @@ test('feishu bot is created read-only and confirms its enterprise', async (t) =>
   app.router.get('/api/notification-bots/bot-fs/tenant', {
     tenantState: 'awaiting_confirmation', configVersion: 1,
     candidate: { tenantKey: 'tenant-1', receivedAt: '2026-11-18T03:00:00Z', credentialVersion: 1 },
-    queried: { tenantKey: 'tenant-1', tenantName: '测试企业' },
+    queried: { tenantKey: 'tenant-1', tenantName: 'Test Org' },
   });
-  app.router.post('/api/notification-bots/bot-fs/tenant/confirm', (call) => ({ ...created, configVersion: 2, tenantState: 'locked', tenantKey: call.body.tenantKey, tenantName: '测试企业' }));
+  app.router.post('/api/notification-bots/bot-fs/tenant/confirm', (call) => ({ ...created, configVersion: 2, tenantState: 'locked', tenantKey: call.body.tenantKey, tenantName: 'Test Org' }));
   app.router.get('/api/notification-deliveries', []);
   app.evaluate(`botUI.projectId=state.projectFilter;botUI.items=[];botUI.loading=false;renderBots();botOpenEditor(null)`);
   const host = () => app.document.querySelector('#botsContent');
@@ -149,7 +149,7 @@ test('feishu bot is created read-only and confirms its enterprise', async (t) =>
   await settle(4);
   form = host().querySelector('#botForm');
   assert.match(host().textContent, /App ID/);
-  assert.match(host().textContent, /只读查询/);
+  assert.match(host().textContent, /Read-only queries/);
   // Feishu/DingTalk: read-only or web confirmation, never automatic writes.
   assert.deepEqual([...form.elements.writeApproval.options].map(o => o.value), ['readonly', 'confirm']);
   assert.equal(form.elements.writeApproval.value, 'readonly');
@@ -167,13 +167,13 @@ test('feishu bot is created read-only and confirms its enterprise', async (t) =>
   assert.equal(app.evaluate(`botUI.step`), 2);
   await settle(6);
   assert.match(host().textContent, /tenant-1/);
-  assert.match(host().textContent, /与平台查询一致/);
+  assert.match(host().textContent, /Matches platform lookup/);
   host().querySelector('#botTenantConfirm').click();
   await settle(8);
   const confirm = app.router.calls.find(c => c.path === '/api/notification-bots/bot-fs/tenant/confirm').body;
   assert.equal(confirm.tenantKey, 'tenant-1');
   assert.equal(confirm.configVersion, 1);
-  assert.match(host().textContent, /企业已确认/);
+  assert.match(host().textContent, /Organization confirmed/);
 });
 
 test('records offer confirm and resend for unknown deliveries', async (t) => {
@@ -192,8 +192,8 @@ test('records offer confirm and resend for unknown deliveries', async (t) => {
   await app.evaluate(`loadBotInteractions()`);
   await settle(4);
   const host = app.document.querySelector('#botsContent');
-  assert.match(host.textContent, /送达待核对/);
-  assert.match(host.textContent, /会话回复授权已过期/);
+  assert.match(host.textContent, /Delivery not confirmed/);
+  assert.match(host.textContent, /session reply authorization expired/);
   assert.ok(host.querySelector('[data-interaction-confirm="i-unknown"]'));
   assert.ok(host.querySelector('[data-interaction-resend="i-unknown"]'));
   assert.equal(host.querySelector('[data-interaction-resend="i-expired"]'), null);
@@ -245,7 +245,7 @@ test('dingtalk bot requires a CorpId and shows automatic enterprise confirmation
   assert.equal(app.evaluate(`botUI.step`), 2);
   await settle(6);
   assert.match(host().textContent, /ding-corp/);
-  assert.match(host().textContent, /自动确认/);
+  assert.match(host().textContent, /confirmed automatically/);
   assert.equal(host().querySelector('#botTenantConfirm'), null, 'no manual confirm for DingTalk');
 });
 
@@ -256,18 +256,18 @@ test('dingtalk notification recipient is saved after a trial and pending deliver
     id: 'bot-dt', projectId: 'project-1', ownerId: 'user-1', name: 'DingTalk Bot', channel: 'dingtalk',
     botId: 'ding-app', model: 'glm-5.3-flash-ioa', enabled: true, interactionEnabled: false, writeApproval: 'readonly',
     secretConfigured: true, health: 'ready', configVersion: 4, tenantState: 'locked', tenantKey: 'ding-corp', tenantExpected: 'ding-corp',
-    target: { id: 'staff-old', name: '旧成员 · st***ld', type: 'single', verifiedAt: '2026-11-19T02:00:00Z' },
+    target: { id: 'staff-old', name: 'Old member · st***ld', type: 'single', verifiedAt: '2026-11-19T02:00:00Z' },
   };
-  const member = { id: 'staff-1', name: '成员（member） · st***-1', type: 'single' };
+  const member = { id: 'staff-1', name: 'Member (member) · st***-1', type: 'single' };
   app.router.get('/api/notification-bots/bot-dt/tenant', { tenantState: 'locked', configVersion: 4, queried: {} });
   app.router.get('/api/notification-bots/bot-dt/sessions', { sessions: [member], total: 1 });
   app.router.get('/api/notification-deliveries', [
-    { id: 'd-unknown', botId: 'bot-dt', status: 'send_unknown', eventType: 'failed', targetName: '旧成员', createdAt: '2026-11-19T02:00:00Z', lastError: '钉钉返回服务端错误，送达结果未知' },
+    { id: 'd-unknown', botId: 'bot-dt', status: 'send_unknown', eventType: 'failed', targetName: 'Old member', createdAt: '2026-11-19T02:00:00Z', lastError: 'DingTalk returned a server error; delivery status unknown' },
   ]);
   let puts = 0;
   app.router.put('/api/notification-bots/bot-dt', (call) => {
     puts++;
-    if (!call.body.pendingTargetAction) return { status: 409, body: { error: '原接收人还有 2 条待发通知，请选择取消或改发到新接收人', code: 'pending_deliveries', pending: 2 } };
+    if (!call.body.pendingTargetAction) return { status: 409, body: { error: 'The previous recipient still has 2 pending notifications; choose cancel or reroute to the new recipient', code: 'pending_deliveries', pending: 2 } };
     return { ...bot, configVersion: 5, target: { ...member, verifiedAt: '2026-11-19T03:00:00Z' } };
   });
   app.router.post('/api/notification-deliveries/d-unknown/confirm', {});
@@ -276,8 +276,8 @@ test('dingtalk notification recipient is saved after a trial and pending deliver
   app.evaluate(`botGoStep(3)`);
   await settle(4);
   const host = () => app.document.querySelector('#botsContent');
-  assert.match(host().textContent, /通知接收人/);
-  assert.match(host().textContent, /试发成功/);
+  assert.match(host().textContent, /Notification recipient/);
+  assert.match(host().textContent, /Trial sent/);
   host().querySelector('#botRefreshSessions').click();
   await settle(6);
   const radio = host().querySelector('input[name="targetId"][value="staff-1"]');
@@ -293,9 +293,9 @@ test('dingtalk notification recipient is saved after a trial and pending deliver
   assert.equal(calls[0].body.pendingTargetAction, '');
   assert.equal(calls[1].body.pendingTargetAction, 'migrate');
   assert.equal(app.evaluate(`botUI.selected.target.id`), 'staff-1');
-  assert.match(host().textContent, /试发消息已发送到/);
+  assert.match(host().textContent, /Trial message sent to/);
   // Records: an unknown delivery can be confirmed as received.
-  app.evaluate(`botUI.tab='records';botUI.recordsTab='deliveries';botUI.deliveries=[{id:'d-unknown',botId:'bot-dt',status:'send_unknown',eventType:'failed',targetName:'旧成员',createdAt:'2026-11-19T02:00:00Z'}];renderBots()`);
+  app.evaluate(`botUI.tab='records';botUI.recordsTab='deliveries';botUI.deliveries=[{id:'d-unknown',botId:'bot-dt',status:'send_unknown',eventType:'failed',targetName:'Old member',createdAt:'2026-11-19T02:00:00Z'}];renderBots()`);
   await settle(4);
   assert.ok(host().querySelector('[data-delivery-retry="d-unknown"]'), 'resend offered');
   host().querySelector('[data-delivery-confirm="d-unknown"]').click();
@@ -348,13 +348,13 @@ test('records hide manual actions for text removed by the retention cleanup', as
   await app.evaluate(`loadBotInteractions()`);
   await settle(4);
   const host = app.document.querySelector('#botsContent');
-  assert.match(host.textContent, /正文已按保留期清理/);
+  assert.match(host.textContent, /Message body cleared after retention period/);
   assert.equal(host.querySelector('[data-interaction-resend="i-purged"]'), null);
   assert.ok(host.querySelector('[data-interaction-resend="i-live"]'));
-  app.evaluate(`botUI.recordsTab='deliveries';botUI.deliveries=[{id:'d-purged',botId:'bot-r',status:'failed',eventType:'failed',targetName:'群',contentSource:'purged',createdAt:'2026-01-01T00:00:00Z'}];renderBots()`);
+  app.evaluate(`botUI.recordsTab='deliveries';botUI.deliveries=[{id:'d-purged',botId:'bot-r',status:'failed',eventType:'failed',targetName:'Group',contentSource:'purged',createdAt:'2026-01-01T00:00:00Z'}];renderBots()`);
   await settle(4);
   assert.ok(app.document.querySelector('#botsContent [data-delivery-row="d-purged"]'), 'delivery row rendered');
-  assert.match(app.document.querySelector('#botsContent').textContent, /正文已按保留期清理/);
+  assert.match(app.document.querySelector('#botsContent').textContent, /Body removed after the retention period/);
   assert.equal(app.document.querySelector('#botsContent [data-delivery-retry="d-purged"]'), null);
 });
 
@@ -377,7 +377,7 @@ test('new bot form picks an executor and model and submits the concrete model', 
   form.elements.channel.value = 'feishu';
   form.elements.channel.dispatchEvent(new app.window.Event('change', { bubbles: true }));
   await settle(4);
-  assert.match(host().textContent, /执行器与模型/);
+  assert.match(host().textContent, /Executor & model/);
   const executor = () => host().querySelector('#botModelPicker [data-feature-executor]');
   const model = () => host().querySelector('#botModelPicker [data-feature-model]');
   assert.deepEqual([...executor().options].map(o => o.value), ['codebuddy', 'codex']);
@@ -388,7 +388,7 @@ test('new bot form picks an executor and model and submits the concrete model', 
   assert.deepEqual([...model().options].map(o => o.value), ['codex:gpt-x']);
   assert.equal(model().value, 'codex:gpt-x');
   form = host().querySelector('#botForm');
-  form.elements.name.value = '飞书 Bot';
+  form.elements.name.value = 'Feishu Bot';
   form.elements.botId.value = 'cli_x';
   form.elements.secret.value = 's';
   form.dispatchEvent(new app.window.Event('input', { bubbles: true }));

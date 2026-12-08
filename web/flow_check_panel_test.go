@@ -6,7 +6,7 @@ import (
 	"testing"
 )
 
-// 配置检查面板在属性抽屉打开时必须让出抽屉宽度，并按剩余宽度自适应列数。
+// The check panel must yield to the properties drawer width when open and adapt columns to the remaining width.
 func TestFlowCheckPanelYieldsToDrawer(t *testing.T) {
 	b, err := os.ReadFile("app/flow-canvas.css")
 	if err != nil {

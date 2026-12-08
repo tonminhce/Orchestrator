@@ -133,17 +133,17 @@ export default function IssueContext({
             className={`context-pill issue-context${issueUnavailable ? " is-unavailable" : ""}`}
             title={
               chat.session?.shared
-                ? uiText("需求由当前运行关联", "Requirement linked by this run")
+                ? uiText("Linked from the current run", "Requirement linked by this run")
                 : issueUnavailable
-                  ? uiText("原关联需求不可用，点击重新关联或解除关联", "Linked requirement unavailable; click to relink or unlink")
-                  : uiText("关联当前会话的主需求；其他 @引用只作用于当前消息", "Link a primary requirement to this conversation; other @mentions apply only to one message")
+                  ? uiText("Linked requirement unavailable. Click to link another or unlink", "Linked requirement unavailable; click to relink or unlink")
+                  : uiText("Primary requirement for this conversation. Other @references apply only to the current message.", "Link a primary requirement to this conversation; other @mentions apply only to one message")
             }
             disabled={unavailable}
             onClick={() => setInternalOpen(true)}
           >
             <HarnessIcon name={issueUnavailable ? "warning" : "doc"} size={14} />
             <span data-i18n-skip={chat.issueId && !issueUnavailable ? "" : undefined}>
-              {issueUnavailable ? "关联需求不可用" : chat.issueId ? issue?.title || chat.issueId : "关联需求"}
+              {issueUnavailable ? "Linked requirement unavailable" : chat.issueId ? issue?.title || chat.issueId : "Linked requirements"}
             </span>
           </button>
           {chat.issueId && !issueUnavailable ? (
@@ -152,8 +152,8 @@ export default function IssueContext({
               href={issueHref(chat.issueId, chat.projectId)}
               target="_blank"
               rel="noreferrer"
-              title={uiText("打开关联需求", "Open linked requirement")}
-              aria-label={uiText("打开关联需求", "Open linked requirement")}
+              title={uiText("Open the linked requirement", "Open linked requirement")}
+              aria-label={uiText("Open the linked requirement", "Open linked requirement")}
             >
               <HarnessIcon name="preview-expand" size={13} />
             </a>
@@ -161,10 +161,10 @@ export default function IssueContext({
         </>
       ) : null}
       {open ? (
-        <Dialog title="会话主需求" onClose={close}>
+        <Dialog title="Primary requirement" onClose={close}>
           <div className="issue-selector">
             <p className="issue-selector-desc">
-              主需求可选。关联后，对话会读取该需求的最新内容。
+              Linking a requirement is optional. The conversation will use its latest details.
             </p>
             {issueUnavailable ? (
               <div className="issue-current-card is-unavailable">
@@ -172,7 +172,7 @@ export default function IssueContext({
                   <span className="issue-current-icon" aria-hidden="true">
                     <HarnessIcon name="warning" size={14} interactive={false} />
                   </span>
-                  <p role="status">原关联需求已不可用。可解除关联，也可选择其他需求。</p>
+                  <p role="status">The linked requirement is unavailable. Unlink it or choose another.</p>
                 </div>
                 <button
                   type="button"
@@ -180,7 +180,7 @@ export default function IssueContext({
                   disabled={unavailable || saving}
                   onClick={() => choose("")}
                 >
-                  {saving ? "解除中…" : "解除关联"}
+                  {saving ? "Unlinking…" : "Unlink"}
                 </button>
               </div>
             ) : chat.issueId ? (
@@ -190,7 +190,7 @@ export default function IssueContext({
                     <HarnessIcon name="doc" size={14} interactive={false} />
                   </span>
                   <div className="issue-current-meta">
-                    <span className="issue-current-label">已关联</span>
+                    <span className="issue-current-label">Linked</span>
                     <a
                       className="issue-current-link"
                       href={issueHref(chat.issueId, chat.projectId)}
@@ -209,7 +209,7 @@ export default function IssueContext({
                   disabled={unavailable || saving}
                   onClick={() => choose("")}
                 >
-                  {saving ? "解除中…" : "解除关联"}
+                  {saving ? "Unlinking…" : "Unlink"}
                 </button>
               </div>
             ) : null}
@@ -217,8 +217,8 @@ export default function IssueContext({
               <HarnessIcon name="search" size={16} interactive={false} aria-hidden="true" />
               <input
                 autoFocus
-                aria-label={uiText("搜索关联需求", "Search requirements")}
-                placeholder={uiText("搜索当前项目的需求…", "Search requirements in this project…")}
+                aria-label={uiText("Search linked requirements", "Search requirements")}
+                placeholder={uiText("Search requirements in this project…", "Search requirements in this project…")}
                 value={query}
                 disabled={unavailable || saving}
                 onChange={(e) => setQuery(e.target.value)}
@@ -227,8 +227,8 @@ export default function IssueContext({
                 <button
                   type="button"
                   className="issue-search-clear"
-                  aria-label="清空搜索"
-                  title="清空搜索"
+                  aria-label="Clear search"
+                  title="Clear search"
                   disabled={unavailable || saving}
                   onClick={() => setQuery("")}
                 >
@@ -259,7 +259,7 @@ export default function IssueContext({
                       {selected ? (
                         <span className="issue-option-badge">
                           <HarnessIcon name="check" size={12} interactive={false} />
-                          已关联
+                          Linked
                         </span>
                       ) : null}
                     </button>
@@ -270,11 +270,11 @@ export default function IssueContext({
             {loading ? (
               <p className="issue-selector-status" role="status">
                 <HarnessIcon name="arc-spinner" size={14} motion="busy" interactive={false} aria-hidden="true" />
-                <span>正在查找…</span>
+                <span>Searching…</span>
               </p>
             ) : null}
             {!loading && !rows.length && !error ? (
-              <p className="issue-selector-empty">没有匹配的需求；可先在聊天中创建或导入。</p>
+              <p className="issue-selector-empty">No matching requirements. Create or import one in chat first.</p>
             ) : null}
             {error ? <p className="chat-error issue-selector-error" role="alert">{error}</p> : null}
             {next ? (
@@ -284,7 +284,7 @@ export default function IssueContext({
                 disabled={loading || unavailable || saving}
                 onClick={more}
               >
-                加载更多
+                Load more
               </button>
             ) : null}
           </div>

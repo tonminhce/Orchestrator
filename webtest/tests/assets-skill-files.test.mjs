@@ -15,7 +15,7 @@ test('skill file tree groups folders and previews markdown and source modes', as
   };
   app.evaluate(`state.data.skills=[${JSON.stringify(skill)}];state.assetType='skills';state.selectedAsset='skill-files';renderAssets()`);
   const html = app.evaluate(`skillFileRowsHTML(state.data.skills[0])`);
-  assert.match(html, /scripts\/|SKILL\.md|可执行/);
+  assert.match(html, /scripts\/|SKILL\.md|Executable/);
   app.router.get('/api/skills/skill-files/files/SKILL.md', '# File Skill\n\nUse safely.');
   await app.evaluate(`openSkillFilePreview(state.data.skills[0],'SKILL.md')`);
   app.document.querySelector('[data-mode="source"]')?.click();
@@ -81,5 +81,5 @@ test('single SKILL.md upload accepts 10 MiB and rejects larger files', async (t)
   app.evaluate('skillMdUploadLastStart=0');
   await uploadMarkdown({ files: [{ name: 'SKILL.md', size: maxBytes + 1 }], value: 'selected' });
   assert.equal(app.router.calls.filter((call) => call.method === 'POST' && call.path === path).length, 1);
-  assert.match(app.document.querySelector('#toastContainer').textContent, /SKILL\.md 超过 10MB/);
+  assert.match(app.document.querySelector('#toastContainer').textContent, /SKILL\.md exceeds the 10 MB limit/);
 });

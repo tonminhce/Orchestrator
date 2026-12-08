@@ -28,7 +28,7 @@ test('cloud path: nodes of one run share the sandbox and the run succeeds', asyn
       artifactOutputs: [{ name: 'second', path: 'second.md', mediaType: 'text/markdown', required: true }],
     }),
   ]);
-  const { id } = await startRun(wf, 'e2e 云端执行共享沙箱');
+  const { id } = await startRun(wf, 'e2e cloud execution shared sandbox');
   const run = await waitRun(id, r => r.status === 'succeeded', { label: 'succeeded', timeoutMs: 900_000 });
   assert.equal(nodeStatus(run, 'second'), 'succeeded');
   const ctx = run.executionContext || {};

@@ -6,10 +6,10 @@ import vm from 'node:vm';
 import { JSDOM } from 'jsdom';
 import { loadApp, settle, WEB_ROOT } from '../lib/load-app.mjs';
 
-const HAN = /[㐀-鿿]/;
+const HAN = /[\u3400-\u9fff]/;
 const ATTRS = ['placeholder', 'title', 'aria-label', 'data-tip', 'data-tooltip'];
 
-// Chinese left in product copy. User data (data-i18n-data / data-i18n-skip) may stay Chinese.
+// Product copy must contain no Han characters. User data (data-i18n-data / data-i18n-skip) stays as typed.
 function leftoverChinese(root) {
   const left = [];
   const skip = '[data-i18n-data],[data-i18n-skip],code,script,style';
@@ -73,8 +73,7 @@ function sopDetail(overrides = {}) {
   };
 }
 
-// The app page runs in Chinese; lfT answers in English like a page loaded with data-lang="en",
-// and the rendered markup is moved into the English document so the runtime translator applies.
+// Renders the evolution workbench in English mode and checks all rendered markup for Han characters.
 async function workbench(t, detail = sopDetail()) {
   const overview = {
     projectId: 'project-1', findings: [], health: [], policies: [],
@@ -87,6 +86,7 @@ async function workbench(t, detail = sopDetail()) {
     ],
   };
   const app = await loadApp({
+    lang: 'en',
     routes: [
       { method: 'GET', path: '/api/evolution/overview?projectId=project-1', body: overview },
       { method: 'GET', path: '/api/evolution/findings?projectId=project-1', body: [] },
@@ -96,7 +96,7 @@ async function workbench(t, detail = sopDetail()) {
     ],
   });
   t.after(app.close);
-  app.evaluate('window.lfT=(zh,en)=>en;toast=()=>{}');
+  app.evaluate('toast=()=>{}');
   // The trend chart draws on a canvas that jsdom has no context for.
   app.evaluate('window.HTMLCanvasElement.prototype.getContext=()=>new Proxy({}, {get:(o,k)=>k==="measureText"?()=>({width:5}):()=>{}})');
   const en = await englishPage();
@@ -123,10 +123,10 @@ test('English evolution home and its dialogs leave no Chinese product copy', asy
   const home = await copy();
   assert.deepEqual(leftovers, []);
   assert.equal(home.querySelector('[aria-label="LOOP evolution list"]')?.tagName, 'SECTION');
-  assert.equal(home.querySelector('[aria-label="Filter LOOPs by status"]')?.tagName, 'DIV');
+  assert.equal(home.querySelector('[aria-label="Filter by LOOP status"]')?.tagName, 'DIV');
   assert.match(home.querySelector('[data-evo-budget-open]').textContent, /^Token budget$/);
   assert.equal(home.querySelector('[data-evo-budget-open]').getAttribute('title'), 'Set the project\'s daily and monthly RSI token budget (checked before each automatic trigger)');
-  assert.equal(home.querySelector('[data-evo-sop-search]').getAttribute('placeholder'), 'Search LOOP names or descriptions');
+  assert.equal(home.querySelector('[data-evo-sop-search]').getAttribute('placeholder'), 'Search LOOP name or description');
   // Stage labels come from the badge map, not the dictionary fragment rules.
   const stages = [...home.querySelectorAll('.evo-sop-row-stage')].map((el) => el.textContent.trim());
   assert.deepEqual(stages, ['Canary', 'Optimizing', 'Sleeping', 'Monitoring']);
@@ -151,7 +151,7 @@ test('English evolution home and its dialogs leave no Chinese product copy', asy
   assert.equal(firstOption.querySelector('.evo-sop-pref-copy small').textContent, 'Trim redundant context, repeated research and unproductive output');
   assert.equal(firstOption.querySelector('.evo-sop-rank').textContent, 'P1 main goal');
   assert.equal(firstOption.querySelector('[data-evo-sop-pref-move="down"]').getAttribute('aria-label'), 'Lower the priority of Reduce tokens');
-  assert.equal(pref.querySelector('.evo-sop-pref-divider').textContent, 'Not used (check to add as the next priority)');
+  assert.equal(pref.querySelector('.evo-sop-pref-divider').textContent, 'Disabled (check to append as next priority)');
   assert.equal(pref.querySelector('[data-evo-sop-pref-preset="speed"]').getAttribute('title'), 'Faster › Fewer tool calls');
   $('[data-evo-sop-pref-close]').click();
 
@@ -189,12 +189,12 @@ test('English LOOP detail, canary table and change tab leave no Chinese product 
   assert.equal(detail.querySelector('[data-evo-asset]').textContent, 'Versions & rollback · v3');
   const tabs = [...detail.querySelectorAll('[role=tab]')].map((el) => el.firstChild.textContent.trim());
   assert.deepEqual(tabs, ['Version history trend', 'Changes & problems']);
-  assert.equal(detail.querySelector('.evo-sop-kpi-label').textContent, 'LOOP Score');
+  assert.equal(detail.querySelector('.evo-sop-kpi-label').textContent, 'LOOP score');
   assert.equal(detail.querySelector('.evo-sop-kpi-p1').textContent, 'P1 main goal');
   assert.match(detail.querySelector('.evo-sop-callout').textContent, /Canary in progress \(50% traffic · candidate v4\)/);
   assert.match(detail.querySelector('.evo-sop-callout').textContent, /Control 5 runs · candidate 5 runs \(target ≥5 per group\) · ok\. Publish to apply it and start the next round of statistics\./);
   assert.equal(detail.querySelector('[data-evo-sop-publish]').textContent.trim(), 'Publish v4');
-  assert.match(detail.querySelector('.evo-sop-method summary').textContent, /How are the metrics and the three scoring layers calculated\?/);
+  assert.match(detail.querySelector('.evo-sop-method summary').textContent, /How are metrics and the three-layer evaluator calculated\?/);
 
   $('[data-evo-sop-scope="gray"]').click();
   const gray = await copy();
@@ -257,11 +257,16 @@ test('English LOOP detail, canary table and change tab leave no Chinese product 
   assert.equal(trendCopy.querySelector('#evoSopChartEmpty').textContent, 'Not enough past runs to draw a trend yet');
 });
 
-test('the repository default label translates whole instead of leaving 仓库 behind', async () => {
-  const window = await englishPage();
-  assert.equal(window.lfTranslate('设为项目默认仓库'), 'Set as project default repository');
-  assert.equal(window.lfTranslate('已绑定仓库，未设默认'), 'Repositories bound, no default set');
-  // The shorter key that used to rewrite only its own prefix still works on its own.
-  assert.equal(window.lfTranslate('设为项目默认'), 'Set as project default');
-  window.close();
+test('the repository default label and i18n shim render in pure English', async (t) => {
+  const app = await loadApp({ lang: 'en' });
+  t.after(app.close);
+  assert.equal(app.window.lfLang(), 'en');
+  assert.equal(app.document.documentElement.dataset.lang, 'en');
+  assert.equal(app.window.lfT('ignored', 'Set as project default repository'), 'Set as project default repository');
+  const cardHtml = app.evaluate(`(() => {
+    state.data.repositories = [{ id: 'repo-a', projectId: 'p-repo', name: 'svc-api' }];
+    return projectCardHTML({ id: 'p-repo', key: 'API', name: 'API Project', defaultRepositoryId: '' }, { repos: state.data.repositories });
+  })()`);
+  assert.match(cardHtml, /title="Repositories bound, no default set"/);
+  assert.doesNotMatch(cardHtml, HAN);
 });

@@ -111,8 +111,8 @@ export async function ensureProject() {
     project = await post('/api/projects', {
       id: cfg.projectId,
       key: 'E2E',
-      name: 'E2E 自动化测试（勿用）',
-      description: 'e2e/ 目录下的实测套件专用项目，资源会被自动创建和清理。',
+      name: 'E2E Automated Testing (Do Not Use)',
+      description: 'Dedicated project for the e2e/ acceptance suite; resources are created and cleaned up automatically.',
       color: '#8b5cf6',
     });
   }
@@ -132,7 +132,7 @@ export async function ensureProject() {
 async function ensureSandbox() {
   if (cfg.sandbox !== defaultSandbox) return;
   if (list(await get('/api/sandboxes')).some(s => s.id === defaultSandbox)) return;
-  await put('/api/sandboxes', { id: defaultSandbox, name: 'E2E 轻量沙箱', projectId: cfg.projectId, driver: 'native' });
+  await put('/api/sandboxes', { id: defaultSandbox, name: 'E2E Lightweight Sandbox', projectId: cfg.projectId, driver: 'native' });
 }
 
 // tokenOwner resolves who the API token belongs to. There is no "whoami" for

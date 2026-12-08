@@ -11,13 +11,13 @@ test('a user without model credentials can draft, configure credentials and retu
   const path=`/api/users/${current.user.id}/credentials`;
   // This is an inert value for a UI state transition. No model request is sent.
   const marker='e2e-placeholder-credential-not-for-model-use';
-  const draft='保留这份尚未发送的需求草稿';
+  const draft='Keep this unsent requirement draft';
   let clearCredential;
   try {
     let input=await openHome(page);
     await input.fill(draft);
     const chooser=await openExecutorSetup(page);
-    if(chooser)await page.getByRole('listbox',{name:'新增执行器',exact:true}).getByRole('option',{name:'ZCode',exact:true}).click();
+    if(chooser)await page.getByRole('listbox',{name:"Add executor",exact:true}).getByRole('option',{name:'ZCode',exact:true}).click();
     const wizard=page.locator('#credentialWizard');
     const pane=wizard.locator('.credential-pane:not(.is-leaving)');
     const next=wizard.locator('[data-wizard-next]');
@@ -65,7 +65,7 @@ test('the configured home composer sends a real model reply and reloads its save
   await switchProject(page,'welcome');
   const input=await openHome(page);
   const marker=`BROWSER-LIVE-${Date.now().toString(36)}`;
-  await input.fill(`这是只读的自动化测试。请回复一句话，包含 ${marker}。不要创建、修改或删除任何平台对象或文件。`);
+  await input.fill(`This is a read-only automated test. Reply with one sentence containing ${marker}. Do not create, modify, or delete any platform objects or files.`);
   await chat(page).locator('.send-button').click();
   const reply=chat(page).locator('.message.assistant').last();
   const sessionId=()=>new URL(page.frames().find(f=>f.url().includes('/chatbot/'))?.url()||'http://x/').searchParams.get('session')||'';

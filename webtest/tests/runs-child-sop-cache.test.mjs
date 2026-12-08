@@ -29,7 +29,7 @@ test('child SOP cache immediately refetches when parent recovers from failed or 
 
   let childState = {
     id: 'run-child', status: 'failed', workflowId: 'child-wf',
-    workflowSnapshot: { id: 'child-wf', name: '子流程A', nodes: [{ id: 's1', name: '子步骤', type: 'script' }], edges: [] },
+    workflowSnapshot: { id: 'child-wf', name: 'Child LOOP A', nodes: [{ id: 's1', name: 'Child step', type: 'script' }], edges: [] },
     nodes: { s1: { status: 'failed', attempt: 1, error: 'boom' } },
   };
   let childFetches = 0;
@@ -40,7 +40,7 @@ test('child SOP cache immediately refetches when parent recovers from failed or 
 
   const parentFailed = {
     id: 'run-parent', status: 'failed', workflowId: 'parent-wf',
-    workflowSnapshot: { id: 'parent-wf', name: '父流程', nodes: [{ id: 'sub', name: '调用子流程', type: 'sop', sopWorkflowId: 'child-wf' }], edges: [] },
+    workflowSnapshot: { id: 'parent-wf', name: 'Parent LOOP', nodes: [{ id: 'sub', name: 'Invoke child LOOP', type: 'sop', sopWorkflowId: 'child-wf' }], edges: [] },
     nodes: { sub: { status: 'failed', attempt: 1, childRunId: 'run-child', finishedAt: '2026-12-06T10:00:00Z' } },
   };
   app.evaluate(`state.activeRun=${JSON.stringify(parentFailed)};state.selectedRun='run-parent';`);
@@ -88,15 +88,15 @@ test('child SOP cache immediately refetches when parent recovers from failed or 
   assert.equal(app.evaluate(`state.childRuns['run-child']?.run?.status`), 'cancelled', 'parent cancel within 4s throttle must refresh cached running child');
 });
 
-test('English child SOP callout and panel render English chrome while preserving Chinese names', async (t) => {
+test('English child SOP callout and panel render English chrome while preserving user-defined names', async (t) => {
   const app = await loadApp({ lang: 'en' });
   t.after(app.close);
 
   const parent = {
     id: 'run-parent-en', status: 'running', workflowId: 'parent-wf',
     workflowSnapshot: {
-      id: 'parent-wf', name: '主交付流程',
-      nodes: [{ id: 'sub', name: '子流程节点', type: 'sop', sopWorkflowId: 'child-wf' }],
+      id: 'parent-wf', name: 'Main delivery LOOP',
+      nodes: [{ id: 'sub', name: 'Child LOOP node', type: 'sop', sopWorkflowId: 'child-wf' }],
       edges: [],
     },
     nodes: { sub: { status: 'running', attempt: 1, childRunId: 'run-child-en' } },
@@ -104,8 +104,8 @@ test('English child SOP callout and panel render English chrome while preserving
   const child = {
     id: 'run-child-en', status: 'waiting', workflowId: 'child-wf',
     workflowSnapshot: {
-      id: 'child-wf', name: '子交付模板',
-      nodes: [{ id: 'gate', name: '子人工审批', type: 'approval' }],
+      id: 'child-wf', name: 'Child delivery template',
+      nodes: [{ id: 'gate', name: 'Child human approval', type: 'approval' }],
       edges: [],
     },
     nodes: { gate: { status: 'waiting_approval', attempt: 1 } },
@@ -113,11 +113,9 @@ test('English child SOP callout and panel render English chrome while preserving
   app.evaluate(`state.childRuns={ 'run-child-en': { run: ${JSON.stringify(child)}, at: Date.now(), loading: false } };`);
   const callout = app.evaluate(`childSOPCalloutHTML(${JSON.stringify(parent)})`);
   const panel = app.evaluate(`childSOPPanelHTML(${JSON.stringify(parent)}, 'sub')`);
-  assert.match(callout, /Child LOOP inside “子流程节点” awaits human approval/);
-  assert.doesNotMatch(callout, /里的子 LOOP/);
-  assert.match(panel, /Child LOOP: <span>子交付模板<\/span>/);
+  assert.match(callout, /Child LOOP inside “Child LOOP node” awaits human approval/);
+  assert.match(panel, /Child LOOP: <span>Child delivery template<\/span>/);
   assert.match(panel, /Open child LOOP run/);
-  assert.doesNotMatch(panel, /打开子 LOOP/);
 });
 
 test('a failed parent refreshes the error when the same child fails again while the panel stays open', async (t) => {
@@ -274,7 +272,7 @@ test('a failed parent keeps polling with backoff after its child succeeds until 
   assert.match(app.evaluate('state.runStream?.url'), /run-slow-restore-parent\/stream/);
 });
 
-test('English project repo card and project header keep user Chinese names intact and translate chrome', async (t) => {
+test('English project repo card and project header keep user names intact and render English chrome', async (t) => {
   const app = await loadApp({ lang: 'en' });
   t.after(app.close);
 
@@ -288,10 +286,10 @@ test('English project repo card and project header keep user Chinese names intac
   assert.equal(repoHost.querySelector('[data-repo-delete]')?.getAttribute('aria-label'), 'Delete repository demo-repo');
   assert.doesNotMatch(repoHost.textContent, HAN);
 
-  const headerHTML = `<span data-i18n-skip>客服交班QA项目</span>`;
+  const headerHTML = `<span data-i18n-skip>Support Handoff QA Project</span>`;
   const { dom, host } = await translateHTML(headerHTML);
   t.after(() => dom.window.close());
-  assert.equal(host.textContent.trim(), '客服交班QA项目', 'user project name must not be rewritten into QAProjects');
+  assert.equal(host.textContent.trim(), 'Support Handoff QA Project', 'user project name must not be rewritten');
 });
 
 test('child SOP panel redraws when a retried child run fails again with a new error', async (t) => {
@@ -301,14 +299,14 @@ test('child SOP panel redraws when a retried child run fails again with a new er
   let childState = {
     id: 'run-child-retry', status: 'failed', workflowId: 'child-wf',
     updatedAt: '2026-12-06T10:00:00Z',
-    workflowSnapshot: { id: 'child-wf', name: '子流程重试', nodes: [{ id: 's1', name: '子步骤', type: 'script' }], edges: [] },
+    workflowSnapshot: { id: 'child-wf', name: 'Child LOOP retry', nodes: [{ id: 's1', name: 'Child step', type: 'script' }], edges: [] },
     nodes: { s1: { status: 'failed', attempt: 1, error: 'first failure error' } },
   };
   app.router.get('/api/runs/run-child-retry', () => childState);
 
   const parentFail1 = {
     id: 'run-parent-retry', status: 'failed', workflowId: 'parent-wf',
-    workflowSnapshot: { id: 'parent-wf', name: '父流程', nodes: [{ id: 'sub', name: '调用子流程', type: 'sop', sopWorkflowId: 'child-wf' }], edges: [] },
+    workflowSnapshot: { id: 'parent-wf', name: 'Parent LOOP', nodes: [{ id: 'sub', name: 'Invoke child LOOP', type: 'sop', sopWorkflowId: 'child-wf' }], edges: [] },
     nodes: { sub: { status: 'failed', attempt: 1, childRunId: 'run-child-retry', finishedAt: '2026-12-06T10:00:00Z' } },
   };
   let parentState = parentFail1;
@@ -387,7 +385,7 @@ test('child polling preserves an in-progress approval note and its focus in the 
   assert.equal(field().value, '', 'a new approval attempt starts with a fresh field');
 });
 
-test('runStepStatusText recognizes English and Chinese manually passed script activities', async (t) => {
+test('runStepStatusText recognizes manually passed and skipped script activities', async (t) => {
   const app = await loadApp({ lang: 'en' });
   t.after(app.close);
 
@@ -396,11 +394,11 @@ test('runStepStatusText recognizes English and Chinese manually passed script ac
     'Skipped by operator',
   );
   assert.equal(
-    app.evaluate(`runStepStatusText({ status: 'succeeded', activity: '人工跳过脚本，继续下游' })`),
+    app.evaluate(`runStepStatusText({ status: 'succeeded', activity: 'Passed by operator to continue downstream' })`),
     'Skipped by operator',
   );
   assert.equal(
-    app.evaluate(`runStepStatusText({ status: 'succeeded', activity: '人工通过脚本' })`),
+    app.evaluate(`runStepStatusText({ status: 'succeeded', activity: 'Skipped by operator' })`),
     'Skipped by operator',
   );
   assert.equal(
@@ -411,7 +409,7 @@ test('runStepStatusText recognizes English and Chinese manually passed script ac
   // Built-in generic-docker displays as "Docker sandbox" in EN while preserving raw persisted name.
   const card = app.evaluate(`(() => {
     state.assetType = 'sandboxes';
-    return assetCardHTML({ id: 'generic-docker', name: '通用后端容器沙箱', projectId: 'platform', shared: true, driver: 'docker' });
+    return assetCardHTML({ id: 'generic-docker', name: 'Generic backend container sandbox', projectId: 'platform', shared: true, driver: 'docker' });
   })()`);
   assert.match(card, /<h3 data-i18n-skip>Docker sandbox<\/h3>/);
 });

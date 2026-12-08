@@ -1,19 +1,19 @@
 import React, { useEffect, useRef, useState } from "react";
 import { SelectMenu } from "./ui";
 import HarnessIcon from "./HarnessIcon";
-import { displayCopy, isEnglishUI, uiText } from "./display-copy.js";
+import { displayCopy, isEnglishUI } from "./display-copy.js";
 import "./sandbox-picker.css";
 
 const SANDBOX_KINDS = ["docker", "native"];
 const SANDBOX_KIND_LABELS = {
   docker: "Docker",
-  native: "系统轻量隔离",
+  native: "Lightweight system isolation",
 };
 
 export function sandboxDriverPresentation(driver) {
   if (driver === "" || driver === "docker") return { label: SANDBOX_KIND_LABELS.docker, icon: "sandbox-container" };
   if (["native", "seatbelt", "bwrap"].includes(driver)) return { label: SANDBOX_KIND_LABELS.native, icon: "sandbox-shield" };
-  return { label: driver || "未知类型", icon: "terminal" };
+  return { label: driver || "Unknown type", icon: "terminal" };
 }
 
 function sandboxKind(sandbox) {
@@ -22,10 +22,10 @@ function sandboxKind(sandbox) {
 
 function sandboxDisplayName(sandbox) {
   const name = sandbox?.name || sandbox?.id;
-  if (sandbox?.id === "generic-docker" && (name === "Docker 隔离沙箱" || name === "通用后端容器沙箱")) {
+  if (sandbox?.id === "generic-docker" && (name === "Docker sandbox" || name === "Generic backend container sandbox")) {
     if (isEnglishUI()) return "Docker sandbox";
-    const translated = displayCopy("Docker 隔离沙箱");
-    return translated !== "Docker 隔离沙箱" ? translated : name;
+    const translated = displayCopy("Docker sandbox");
+    return translated !== "Docker sandbox" ? translated : name;
   }
   return name;
 }
@@ -35,13 +35,13 @@ export function conversationSandboxOptions(sandboxes, project, selected = "") {
     .filter((s) => s.projectId === project?.id || s.shared)
     .sort((a, b) => SANDBOX_KINDS.indexOf(sandboxKind(a)) - SANDBOX_KINDS.indexOf(sandboxKind(b)));
   const options = [
-    { value: "", label: "由 Agent 选择" },
+    { value: "", label: "Let the agent choose" },
     ...available.map((s) => ({ value: s.id, label: sandboxDisplayName(s), kind: sandboxKind(s) })),
   ];
   if (selected && !available.some((s) => s.id === selected)) {
     options.push({
       value: selected,
-      label: uiText(`环境已不可用 · ${selected}`, `Environment unavailable · ${selected}`),
+      label: `Environment unavailable · ${selected}`,
       disabled: true,
     });
   }
@@ -64,11 +64,11 @@ export default function SandboxPicker({ chat, onCreate }) {
     return (
       <span
         className="sandbox-context sandbox-fixed"
-        title="任务会话使用任务的运行环境。"
+        title="A task conversation uses that task's runtime."
       >
         <HarnessIcon name="lock" size={12} interactive={false} />
         <span data-i18n-skip={chat.workspaceSandbox?.name ? "" : undefined}>
-          {sandboxDisplayName(chat.workspaceSandbox) || "任务运行环境"}
+          {sandboxDisplayName(chat.workspaceSandbox) || "Task runtime"}
         </span>
       </span>
     );
@@ -88,7 +88,7 @@ export default function SandboxPicker({ chat, onCreate }) {
       id: o.value,
       label: o.label,
       system: !o.value,
-      description: o.value ? SANDBOX_KIND_LABELS[o.kind] : "按 AI 助手设置里倾向的沙箱和任务需要自动选择",
+      description: o.value ? SANDBOX_KIND_LABELS[o.kind] : "Pick automatically from the sandbox you prefer in AI settings and what the task needs",
       icon: o.value ? "terminal" : "folder",
     }));
   return (
@@ -97,7 +97,7 @@ export default function SandboxPicker({ chat, onCreate }) {
         ref={trigger}
         type="button"
         className="context-pill sandbox-picker"
-        aria-label={`运行环境：${label}`}
+        aria-label={`Sandbox: ${label}`}
         aria-haspopup="listbox"
         aria-expanded={open}
         disabled={disabled}
@@ -109,7 +109,7 @@ export default function SandboxPicker({ chat, onCreate }) {
       </button>
       <SelectMenu
         open={open}
-        label="沙箱"
+        label="Sandboxes"
         value={chat.sandboxProfileId || ""}
         options={menuOptions}
         onSelect={(id) => void chat.selectSandbox(id)}
@@ -121,7 +121,7 @@ export default function SandboxPicker({ chat, onCreate }) {
             ? [
                 {
                   id: "new-sandbox",
-                  label: "新增沙箱",
+                  label: "New sandbox",
                   icon: "plus",
                   onSelect: onCreate,
                 },

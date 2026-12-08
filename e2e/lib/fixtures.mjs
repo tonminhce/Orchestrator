@@ -30,7 +30,7 @@ export async function createWorkflow(label, nodes, extra = {}) {
   const id = uid(label);
   track(`workflow ${id}`, () => del(`/api/workflows/${id}`));
   await put('/api/workflows', {
-    id, name: `E2E ${label}`, projectId: cfg.projectId, description: 'e2e 自动化用例（自动清理）',
+    id, name: `E2E ${label}`, projectId: cfg.projectId, description: 'e2e automated test (auto-cleaned)',
     status: 'draft', revision: 0, sandboxProfileId: cfg.sandbox, nodes, edges: chain(nodes), ...extra,
   });
   await post(`/api/workflows/${id}/publish`, {});
@@ -86,7 +86,7 @@ export async function createRepository(label = 'repo') {
 // repositoryId, the path that freezes repositories into the run.
 export async function dispatchWithRepository(workflowId, repositoryId, title = 'repository run') {
   const issue = await post('/api/issues', {
-    projectId: cfg.projectId, title: `E2E ${title} ${cfg.runTag}`, description: 'e2e 自动化（会被关闭）',
+    projectId: cfg.projectId, title: `E2E ${title} ${cfg.runTag}`, description: 'e2e automated (will be closed)',
     priority: 'medium', kind: 'requirement', status: 'todo', workflowId, repositoryIds: [repositoryId],
   });
   track(`issue ${issue.id}`, () => post(`/api/issues/${issue.id}/close`, {}, { expect: [200, 404, 409] }));
@@ -138,7 +138,7 @@ export async function childSOPHandoffScenario({ label = 'handoff', extra = {}, c
     repoScript('p2', 'test "$(cat child.txt)" = child && echo PARENT_SAW_CHILD'),
     approval('hold', ''),
   ], extra);
-  const runId = await dispatchWithRepository(parent, repositoryId, `${label} 子 LOOP 交接`);
+  const runId = await dispatchWithRepository(parent, repositoryId, `${label} child LOOP handoff`);
   const waiting = await waitRun(runId, r => r.nodes?.hold?.status === 'waiting_approval', { label: 'parent at the final gate', timeoutMs });
   const childRun = await get(`/api/runs/${waiting.nodes.sub.childRunId}`);
   assert.equal(childRun.status, 'succeeded', `child run ${childRun.id}`);

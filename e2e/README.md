@@ -1,58 +1,58 @@
-# 平台实测套件
+# Platform Acceptance Suite
 
-测试真实部署的 HTTP/API、Runner、MySQL、模型执行和浏览器页面。默认目标为 `http://127.0.0.1:8090`；请显式选择自己的验收环境，用例会创建、修改并清理测试资源。
+Tests a deployed HTTP/API instance, Runner, MySQL, model execution, and browser pages. The default target is `http://127.0.0.1:8090`; select your acceptance environment explicitly, as test cases create, modify, and clean up test resources.
 
 ```bash
 cd e2e
 npm ci
 npx playwright install chromium
-./run.sh unit     # 纯 Node 单元检查，无浏览器、平台或 webtest 依赖
-./run.sh layout   # 隔离 Chromium 布局检查，无平台、登录或 webtest 依赖
-# 先在平台个人设置创建 API Token，通过当前终端环境安全传入。
+./run.sh unit     # Pure Node unit checks; no browser, platform, or webtest dependency
+./run.sh layout   # Isolated Chromium layout checks; no platform, login, or webtest dependency
+# First create an API Token in Personal settings on the platform and pass it via the current terminal environment.
 export AGENTFLOW_E2E_BASE=http://127.0.0.1:8090
 ./run.sh api
 ./run.sh ui
 ```
 
-### 用当前代码跑
+### Run against the current checkout
 
-要验证本地还没合并的改动，用 `local.sh`。它用当前检出的代码编译并启动临时平台，准备 MySQL 容器、测试用户和 Token，以及一个本机裸仓库，跑完全部清理。平台提供内置的 `generic-docker`，用例按需创建 `e2e-native`。
+To verify unmerged local changes, use `local.sh`. It builds and starts a temporary platform instance from the current checkout, prepares a MySQL container, test users and tokens, and a local bare repository, then cleans everything up afterwards. The platform provides the built-in `generic-docker`, and tests create `e2e-native` on demand.
 
 ```bash
-./local.sh                                         # 全部 API 用例
+./local.sh                                         # All API tests
 ./local.sh api/30-runs.test.mjs api/35-runner-mode.test.mjs
-AGENTFLOW_E2E_CODEBUDDY_API_KEY=ck_... ./local.sh api/40-model.test.mjs   # 带真实模型
+AGENTFLOW_E2E_CODEBUDDY_API_KEY=ck_... ./local.sh api/40-model.test.mjs   # With real models
 ./local.sh all                                     # API + UI
 ```
 
-全新库里没有知识库、通用模板和内置角色，依赖这些的断言在本地会跳过。`local.sh` 还会：开启仅限本机的验收登录（`AGENTFLOW_LOCAL_LOGIN_USER`，给只认网页登录态的接口用）、创建第二个非管理员用户 B 及其 Token、在表就绪后执行 `migrations/001_run_obs_generated_columns.sql`（迁移不随启动执行，缺了它运行详情的遥测筛选会 400）。
+A fresh database has no knowledge base, generic templates, or built-in roles, so assertions depending on them are skipped locally. `local.sh` also enables loopback-only acceptance login (`AGENTFLOW_LOCAL_LOGIN_USER`, for endpoints that only accept browser session cookies), creates a second non-admin user B and its token, and runs `migrations/001_run_obs_generated_columns.sql` once tables are ready (migrations do not run on startup; without it, run detail telemetry filtering returns 400).
 
-| 变量 | 用途 |
+| Variable | Purpose |
 | --- | --- |
-| `AGENTFLOW_E2E_TOKEN` | 测试账号的 API Token，必须显式提供；不读取其他应用的本机配置 |
-| `AGENTFLOW_E2E_TOKEN_B` | 第二个**非管理员**用户的 Token，用来验证非成员、viewer、member、maintainer 的越权边界。不设置就跳过这些用例；`local.sh` 会自动设置 |
-| `AGENTFLOW_E2E_BASE` | 验收环境，默认 localhost:8090 |
-| `AGENTFLOW_E2E_MODEL` | 显式设为 `1` 启用付费模型测试，默认关闭 |
-| `AGENTFLOW_E2E_MODEL_ID` | 真实 Agent 节点使用的模型 ID，例如 `deepseek-v4.1-flash` |
-| `AGENTFLOW_E2E_CLI_KEY` | 本地实测时所选 CLI 的个人凭据 |
-| `AGENTFLOW_E2E_CLI_BASE_URL` | 本地实测可选的自定义模型网关 |
-| `AGENTFLOW_E2E_EXECUTOR` | 执行器，默认 `codebuddy` |
-| `AGENTFLOW_E2E_SANDBOX` | LOOP 用的沙箱，默认 `e2e-native`：测试项目里自动创建的 native 沙箱，脚本在部署机上隔离执行（Linux 需要 bubblewrap） |
-| `AGENTFLOW_E2E_MODEL_SANDBOX` | 真实模型用例使用的沙箱，镜像里要有执行器 CLI；默认同 `AGENTFLOW_E2E_SANDBOX` |
-| `AGENTFLOW_E2E_REPO_CLONE_URL` | 带代码仓库的用例克隆这个仓库（只读，不推送）。不设置就跳过这些用例；`local.sh` 会自动设成本机裸仓库 |
-| `AGENTFLOW_E2E_REPO_BRANCH` | 上面仓库的基线分支，默认 `main` |
-| `AGENTFLOW_E2E_PROJECT` | 测试项目，默认 `e2e-auto` |
-| `AGENTFLOW_E2E_VIEW_PROJECT` | 第二个页面巡检项目，默认 `welcome` |
+| `AGENTFLOW_E2E_TOKEN` | API Token for the test account (must be provided explicitly; never reads other apps' local config) |
+| `AGENTFLOW_E2E_TOKEN_B` | API Token for a second **non-admin** user to verify non-member, viewer, member, and maintainer authorization boundaries. Skips those tests if unset; `local.sh` sets it automatically |
+| `AGENTFLOW_E2E_BASE` | Acceptance environment, default `localhost:8090` |
+| `AGENTFLOW_E2E_MODEL` | Set to `1` explicitly to enable paid model tests; disabled by default |
+| `AGENTFLOW_E2E_MODEL_ID` | Model ID for real Agent nodes, e.g. `deepseek-v4.1-flash` |
+| `AGENTFLOW_E2E_CLI_KEY` | Personal credential for the selected CLI during local testing |
+| `AGENTFLOW_E2E_CLI_BASE_URL` | Optional custom model gateway for local testing |
+| `AGENTFLOW_E2E_EXECUTOR` | Executor, default `codebuddy` |
+| `AGENTFLOW_E2E_SANDBOX` | Sandbox for LOOPs, default `e2e-native`: an auto-created native sandbox in the test project; scripts run isolated on the deployment host (Linux requires `bubblewrap`) |
+| `AGENTFLOW_E2E_MODEL_SANDBOX` | Sandbox for real-model tests; image must include the executor CLI. Defaults to `AGENTFLOW_E2E_SANDBOX` |
+| `AGENTFLOW_E2E_REPO_CLONE_URL` | Repository-bound tests clone this repo read-only (never push). Skipped if unset; `local.sh` sets it to a local bare repo automatically |
+| `AGENTFLOW_E2E_REPO_BRANCH` | Base branch of the repository above, default `main` |
+| `AGENTFLOW_E2E_PROJECT` | Test project, default `e2e-auto` |
+| `AGENTFLOW_E2E_VIEW_PROJECT` | Second project for UI view tour, default `welcome` |
 | `ORQESTRA_TEST_USER` / `ORQESTRA_TEST_PASSWORD` | UI real password login (default admin; falls back to `.local/admin-password`) |
-| `AGENTFLOW_E2E_KEEP` | 设为 `1` 保留资源用于诊断 |
-| `AGENTFLOW_E2E_KNOWN_ERRORS` | 正则。已修复但目标环境尚未部署的前端报错，临时忽略，例如 `'Content Security Policy'` |
-| `E2E_CHROMIUM` | 可选的 Chromium 路径 |
+| `AGENTFLOW_E2E_KEEP` | Set to `1` to keep created resources for inspection |
+| `AGENTFLOW_E2E_KNOWN_ERRORS` | Regex of known frontend errors already fixed upstream but not yet deployed on target, temporarily ignored, e.g. `'Content Security Policy'` |
+| `E2E_CHROMIUM` | Optional Chromium binary path |
 
-API Token 和 UI 登录账号应属于同一用户。模型 Key 在平台个人设置中配置，网络环境必须匹配 Key 所属版本。测试不会将模型 Key 写进测试源码。不要公开 `.auth/`、原始失败 trace 或本地凭据文件。
+The API Token and UI login account should belong to the same user. Model keys are configured in Personal settings on the platform, and the network environment must match the key's edition. Tests never hardcode model keys in test source. Never publish `.auth/`, raw failure traces, or local credential files.
 
-### 测试部署时批量导入模型 Key 和 Git Token
+### Bulk-importing Model Keys and Git Tokens for Test Deployments
 
-把配置模板复制到 Git 已忽略的 `.local/e2e-model-keys.json`，或在 CI 中将同格式的私密 JSON 挂载为文件。每个账号按需填写 `apiKeys` 和 GitHub 个人访问令牌 `gitToken`，密码从 `passwordEnv` 指定的 CI 密钥环境变量读取。测试账号需要提前创建并设置密码。平台健康检查通过后，在仓库根目录执行下面的命令（Node.js 20+）。[配置模板](model-keys.example.json)
+Copy the template to the git-ignored `.local/e2e-model-keys.json`, or mount an identically formatted secret JSON file in CI. Fill in `apiKeys` and GitHub personal access `gitToken` per account as needed; passwords are read from the CI secret environment variable named by `passwordEnv`. Test accounts must already exist with passwords set. After the platform health check passes, run the following command from the repository root (Node.js 20+). [Config template](model-keys.example.json)
 
 ```bash
 export AGENTFLOW_E2E_BASE=http://127.0.0.1:8090
@@ -60,36 +60,36 @@ export AGENTFLOW_E2E_MODEL_KEYS_FILE="$PWD/.local/e2e-model-keys.json"
 node e2e/setup-model-keys.mjs
 ```
 
-如果流水线已调用 `node e2e/setup-auth.mjs`，给该步骤传入相同的环境变量即可，它会先导入凭证再创建 Orqestra 测试 API Token。设置 `ORQESTRA_TEST_USER` 以选择 Token 对应的测试账号。远程测试平台使用 HTTPS。
+If the pipeline already runs `node e2e/setup-auth.mjs`, pass the same environment variables to that step; it imports credentials first and then creates the Orqestra test API Token. Set `ORQESTRA_TEST_USER` to choose the account for the token. Remote test platforms use HTTPS.
 
-- 未指定文件路径、文件为空或所有凭证值为空时跳过导入。空白字符串和 `null` 都按空值处理，对应的已有凭证会保留。显式指定的文件无法读取、配置错误、登录或保存失败时退出非零。
-- `gitToken` 保存到该测试账号的 `github.com` HTTPS Git 凭证。再次导入会更新同一条凭证。单独导入 Git Token 时可省略 `apiKeys`。测试部署需支持按主机保存 Git 凭证。
-- `dsh` 对应 DeepSeek Harness，`kimi` 对应 Kimi Code。CodeBuddy 每个账号只能保存一把 Key，iOA 和国内版分别使用 `ioa` 和 `internal`。国际版显式填 `""`，省略环境字段则沿用账号已有配置。
-- 导入只保存凭证。跑真实模型用例时仍需设置 `AGENTFLOW_E2E_MODEL=1`，并按用例选择执行器和模型 ID。测试部署需支持配置中使用的 CLI。
+- Skipped when no file path is given, the file is empty, or all credential values are blank. Blank strings and `null` are treated as empty, preserving existing credentials. Exits non-zero if an explicitly specified file is unreadable, misconfigured, or login/save fails.
+- `gitToken` is saved as the test account's `github.com` HTTPS Git credential. Re-importing updates the same credential. `apiKeys` may be omitted when importing a Git Token alone. Test deployments must support saving Git credentials per host.
+- `dsh` maps to DeepSeek Harness and `kimi` maps to Kimi Code. CodeBuddy stores one key per account, using `ioa` and `internal` for iOA and China editions respectively; pass `""` explicitly for the international edition, or omit the environment field to keep the account's existing setting.
+- Importing only saves credentials. Running real-model tests still requires `AGENTFLOW_E2E_MODEL=1` and selecting the executor and model ID per test. Test deployments must support the CLIs used in the configuration.
 
-## 覆盖范围
+## Coverage
 
-- `api/00-smoke`：健康、匿名和伪造身份拒绝、Token 权限边界及约 40 个读取接口。
-- `api/10-catalog`：规则、技能文件、MCP、环境、沙箱、角色和 LOOP CRUD，修订/恢复/克隆、引用保护、模板采用、仓库登记。
-- `api/20-issues`：需求、评论、审计、澄清门禁、派发、关闭与重开、删除（已有执行记录需确认强制删除，执行中拒绝，已结束的执行记录可强制删除）。
-- `api/30-runs`：脚本执行、产物与工作区、审批/驳回、返工、重试、暂停/恢复、取消、子 LOOP 与 SSE。
-- `api/30-runs`、`api/35-runner-mode` 里的“带代码仓库的子 LOOP”：父流程写文件 → 子 LOOP 读到并再写一个 → 父流程读到；同时检查节点没有提交、远端没被推送，分别覆盖平台本机和执行机器。
-- `api/35-runner-mode`：下载、启动并绑定真实 Runner，验证跨节点产物交接和失败场景，结束后恢复默认执行机器。
-- `api/36-cloud-pool`：无个人 Runner 时的 Worker/执行池路径与共享沙箱。
-- `api/40-model`：真实模型生成文件并通过脚本验证、子 LOOP 里的 Agent 修改父流程的代码、运行评估、助手问答、会话保存和 SSE；助手在项目对话里新建项目时草稿不归属当前项目，确认执行草稿后下一轮不重复写入。
-- `api/45-delivery-model`：四个真实模型角色完成规划、代码修复、独立评审和交付；真实 Python 测试、人工审批及验收后代码哈希检查。
-- `api/50-platform`：知识审核队列、协作与派发、定时任务、助手任务、平台 MCP、凭据不泄露。外部知识库未配置时明确跳过对应检索用例。
-- `api/60-spaces`：需求会话的创建校验、编辑与置顶、主时间线与话题消息、关联需求、产物版本与沙箱化预览、成员与邀请、只读面板。
-- `api/62-integrations`：通知机器人（Secret 只写不回显）、外部数据源与采集 Token、业务域与项目归属历史、IM 账号绑定（只认网页登录态）。全程不连接外部 IM。
-- `api/64-auth-permissions`：本机验收登录（仅回环 + 同源）、个人 Token 只能用登录态管理、登出、非成员/viewer/member/maintainer 的读写边界、助手附件仅上传者可见。
-- `api/68-workspace-edit`：人工接管已停止的运行工作区：运行中不可写、viewer 不可接管、`expectedSha256` 防覆盖与路径校验、其他成员接力编辑、diff 投影、审批点上 `resume` 不能跳过审批。
-- `api/69-assistant-sessions`：AI 会话保存（作者不可伪造）、改名、关联需求（乐观并发）、分支与编辑、归档、删除，项目会话的共享与权限。
-- `ui/01-views`：真实密码会话下，在体验项目和测试项目逐页巡检；检查页面内容、控制台和失败请求，不模拟登录接口。
-- `ui/02-interactions`：需求创建后列表可见 → 点击打开抽屉 → 启动脚本 LOOP；从侧栏进入审批队列、填写上下文并审批；运行详情审批与必需页签断言；设计器编辑保存与可选真实 AI 分析。
-- `ui/03-workbench-settings`：AI 工作台会话列表（打开、搜索、改名、归档、删除）、个人凭证向导（格式校验、保存、清除）、Bot 新建与删除、viewer/member 看到的 Bot 页面权限、领域管理编辑与重复标识拦截。
-- `public/`：公共登录、语言/主题、真实脚本审批，以及首页草稿和真实模型对话的回归，见[运行说明](public/README.md)。
+- `api/00-smoke`: Health, anonymous and forged identity rejection, token permission boundaries, and ~40 read endpoints.
+- `api/10-catalog`: Rules, skill files, MCP, environments, sandboxes, roles, and LOOP CRUD; revision/restore/clone, reference protection, template adoption, and repository registration.
+- `api/20-issues`: Requirements, comments, audits, clarification gates, dispatch, close/reopen, and delete (execution history requires force confirmation, active runs block deletion, finished runs can be force-deleted).
+- `api/30-runs`: Script execution, artifacts and workspace, approve/reject, rework, retry, pause/resume, cancel, child LOOPs, and SSE.
+- Repository-bound child LOOPs in `api/30-runs` and `api/35-runner-mode`: parent writes a file -> child LOOP reads it and writes another -> parent reads it; also verifies no node commits and no remote pushes, covering both local platform execution and runner machines.
+- `api/35-runner-mode`: Downloads, starts, and binds a real Runner, verifies cross-node artifact handoff and failure cases, and restores the default runner afterwards.
+- `api/36-cloud-pool`: Worker/cloud-pool execution path and shared sandbox when no personal Runner is available.
+- `api/40-model`: Real model generates a file verified by script, child LOOP agent modifies parent code, run evaluation, assistant Q&A, session saving, and SSE; creating a new project inside a project chat drafts it without binding the current project, and confirming a draft avoids repeating the write on the next turn.
+- `api/45-delivery-model`: Four real-model roles complete planning, code fix, independent review, and delivery; real Python tests, human approval, and post-acceptance code hash verification.
+- `api/50-platform`: Knowledge review queue, rooms & dispatch, scheduled jobs, assistant tasks, platform MCP, and secret non-disclosure. Knowledge search tests skip explicitly when no external knowledge base is configured.
+- `api/60-spaces`: Requirement spaces creation validation, editing and pinning, main timeline and thread messages, linked requirements, deliverable versions and sandboxed preview, members and invitations, and read-only panels.
+- `api/62-integrations`: Notification bots (secrets are write-only and never echoed), external insight sources and ingest tokens, business domains and project ownership history, and IM account binding (browser session only). Never connects to external IM.
+- `api/64-auth-permissions`: Local acceptance login (loopback + same-origin only), personal tokens managed via session only, logout, non-member/viewer/member/maintainer read-write boundaries, and assistant attachments visible only to uploader.
+- `api/68-workspace-edit`: Human takeover of a stopped run workspace: read-only while running, viewers cannot take over, `expectedSha256` overwrite protection and path validation, relay edits by another member, diff projection, and `resume` cannot bypass an approval gate.
+- `api/69-assistant-sessions`: AI session persistence (author cannot be spoofed), rename, link requirement (optimistic concurrency), fork and edit, archive, delete, and project session sharing & permissions.
+- `ui/01-views`: Under a real password session, tours every page in both the demo project and test project; checks page content, console errors, and failed requests without mocking login.
+- `ui/02-interactions`: Requirement created -> visible in list -> open drawer -> start script LOOP; enter approvals queue from sidebar, enter context, and approve; run detail approval and required-tab assertions; designer edit & save and optional real AI analysis.
+- `ui/03-workbench-settings`: AI workspace conversation list (open, search, rename, archive, delete), personal credential wizard (format validation, save, clear), bot create & delete, bot page permissions seen by viewer/member, and domain editing & duplicate ID checks.
+- `public/`: Public login, language/theme, real script approval, plus home draft and real-model chat regressions; see [Run guide](public/README.md).
 
-## 单独执行与产物
+## Running Individually & Artifacts
 
 ```bash
 node --test --test-concurrency=1 api/40-model.test.mjs
@@ -97,7 +97,7 @@ npx playwright test ui/02-interactions.spec.mjs
 npm run cleanup -- --all --dry-run
 ```
 
-HTML 报告与截图位于 `test-results/`，也可以用 `--output=<目录>` 写到别处。每个文件登记自己创建的资源并逆序清理；`run.sh` 还会执行兜底清理。测试不创建外部 GitHub PR/Issue、不向外部知识库写回、不发送真实企业通知。涉及这些服务的行为需要独立配置和授权，不能用本地通过的结果代替外部实测。
+HTML reports and screenshots are written to `test-results/`, or elsewhere via `--output=<dir>`. Each file registers the resources it creates and cleans them up in reverse order; `run.sh` also runs a fallback sweep. Tests never create external GitHub PRs/Issues, never write back to external knowledge bases, and never send real enterprise notifications. Behavior involving those services requires separate configuration and authorization; local passes cannot substitute for external live testing.
 
 
 Each `run.sh` invocation exports a unique `AGENTFLOW_E2E_RUN_TAG`. Its final sweep only removes resources belonging to that invocation. To inspect or clean an interrupted run, pass the same tag. `node cleanup.mjs --all --dry-run` lists the whole dedicated test project's leftovers; remove `--dry-run` only when no other suite is running there. Permission tests temporarily change fixture membership, so use separate projects for simultaneous acceptance runs. `api/05-cleanup-scope.test.mjs` protects an unrelated waiting workflow while sweeping another run.

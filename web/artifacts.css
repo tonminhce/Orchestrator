@@ -1,4 +1,4 @@
-/* 交付物面板 */
+/* Artifacts panel */
 .artifact-panel{border:1px solid var(--line);border-radius:11px;background:var(--panel);overflow:hidden;margin:18px 0}
 .artifact-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(185px,1fr));gap:9px;padding:12px}
 .artifact-card{display:flex;flex-direction:column;gap:4px;padding:11px;border:1px solid var(--line-strong);border-radius:9px;color:var(--text);text-decoration:none;background:var(--bg-soft);transition:border-color .14s, background .14s}
@@ -8,7 +8,7 @@
 .artifact-card code{font-size:9px;color:var(--muted-2)}
 .empty-artifacts{padding:18px;color:var(--muted-2);font-size:11px}
 
-/* 产物预览弹窗 */
+/* Artifact preview modal */
 .artifact-preview-modal{width:min(1060px,95vw);max-width:95vw;max-height:90vh;height:86vh;padding:0;overflow:hidden;border-radius:16px;background:var(--panel);color:var(--text);border:1px solid var(--line-strong)}
 .artifact-preview-modal[open]{display:flex;flex-direction:column}
 .artifact-preview-modal::backdrop{background:rgba(3,7,17,.62);backdrop-filter:blur(4px)}
@@ -47,7 +47,7 @@
   .artifact-preview-toolbar,.artifact-toolbar-left{flex-wrap:wrap}
 }
 
-/* Markdown 渲染样式体系 */
+/* Markdown rendering styles */
 .markdown-body{font-size:13px;line-height:1.75;color:var(--text);word-break:break-word}
 .markdown-body>*:first-child{margin-top:0!important}
 .markdown-body>*:last-child{margin-bottom:0!important}
@@ -75,7 +75,7 @@
 .markdown-body blockquote{margin:0 0 16px;padding:10px 16px;border-left:4px solid var(--blue);background:rgba(91,140,255,.08);border-radius:0 8px 8px 0;color:var(--text);font-size:12.5px}
 .markdown-body blockquote>p:last-child{margin-bottom:0}
 
-/* GitHub 风格 Alert / Callout 块 */
+/* GitHub-style Alert / Callout blocks */
 .md-alert{margin:0 0 16px;padding:12px 16px;border-left:4px solid;border-radius:0 8px 8px 0;font-size:12.5px;background:var(--bg-soft)}
 .md-alert-title{display:flex;align-items:center;gap:6px;font-weight:700;margin-bottom:6px;text-transform:uppercase;font-size:11px;letter-spacing:.04em}
 .md-alert-note{border-color:#3b82f6;background:rgba(59,130,246,.08)}.md-alert-note .md-alert-title{color:#60a5fa}
@@ -84,14 +84,14 @@
 .md-alert-warning{border-color:#f59e0b;background:rgba(245,158,11,.08)}.md-alert-warning .md-alert-title{color:#fbbf24}
 .md-alert-caution{border-color:#ef4444;background:rgba(239,68,68,.08)}.md-alert-caution .md-alert-title{color:#f87171}
 
-/* 表格样式 */
+/* Table styles */
 .markdown-body table{width:100%;border-collapse:collapse;margin:16px 0;font-size:12px;display:table;overflow-x:auto}
 .markdown-body th,.markdown-body td{padding:9px 13px;border:1px solid var(--line);text-align:left}
 .markdown-body th{background:var(--panel-2);font-weight:700;color:var(--text)}
 .markdown-body tr:nth-child(even){background:var(--bg-soft)}
 .markdown-body tr:hover{background:var(--hover)}
 
-/* 行内与代码块 */
+/* Inline and code blocks */
 .markdown-body code:not(pre code){padding:2px 6px;border-radius:5px;background:rgba(148,163,184,.14);font:11.5px/1 var(--mono);color:var(--text);border:1px solid var(--line)}
 .md-code-block{position:relative;margin:16px 0;border-radius:10px;background:#0d1117;border:1px solid var(--line);overflow:hidden}
 .md-code-header{display:flex;align-items:center;justify-content:space-between;padding:7px 14px;background:rgba(255,255,255,.04);border-bottom:1px solid rgba(255,255,255,.06);font-size:10.5px;color:#8b949e;user-select:none}

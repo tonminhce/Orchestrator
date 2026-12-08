@@ -18,16 +18,16 @@ function setReqPreview(show){
   preview.hidden=!show;
   $('#chatInput').hidden=show;
   $('#reqPreviewToggle').setAttribute('aria-pressed',String(show));
-  if(show)preview.innerHTML=renderRequirementMarkdown(reqDescription())||`<p class="req-preview-empty">${typeof lfT==='function'?lfT('暂无文字描述','Nothing to preview yet'):'暂无文字描述'}</p>`;
+  if(show)preview.innerHTML=renderRequirementMarkdown(reqDescription())||'<p class="req-preview-empty">Nothing to preview yet</p>';
   else preview.replaceChildren();
 }
 function renderReqImages(){
   const list=$('#reqImages');
   list.hidden=!reqImages.length;
   list.innerHTML=reqImages.map(({file,url},index)=>{
-    const label=file.name||(typeof lfT==='function'?lfT('图片','Image'):'图片');
+    const label=file.name||'Image';
     const name=escapeHTML(label);
-    const remove=escapeHTML(typeof lfT==='function'?lfT(`移除图片 ${file.name||'图片'}`,`Remove image ${file.name||'Image'}`):`移除图片 ${file.name||'图片'}`);
+    const remove=escapeHTML(`Remove image ${label}`);
     return `<li><img src="${escapeHTML(url)}" alt="${name}"><button type="button" data-remove-req-image="${index}" aria-label="${remove}" data-i18n-skip-attrs="aria-label">${reqIcon('close',12)}</button></li>`;
   }).join('');
   const buttons=list.querySelectorAll('[data-remove-req-image]');
@@ -55,9 +55,9 @@ function onReqDescriptionPaste(event){
   let error='';
   let bytes=reqImages.reduce((total,{file})=>total+file.size,0);
   for(const file of images){
-    if(!reqImageTypes.has(file.type)){error='图片格式须为 PNG、JPEG、WebP 或 GIF';continue}
-    if(reqImages.length>=8){error='每条需求最多添加 8 张图片';break}
-    if(!file.size||file.size>10*1024*1024||bytes+file.size>20*1024*1024){error='单张图片最多 10 MB，合计最多 20 MB';continue}
+    if(!reqImageTypes.has(file.type)){error="Images must be PNG, JPEG, WebP, or GIF";continue}
+    if(reqImages.length>=8){error="Up to 8 images per issue";break}
+    if(!file.size||file.size>10*1024*1024||bytes+file.size>20*1024*1024){error="Each image can be up to 10 MB, 20 MB in total";continue}
     reqImages.push({file,url:URL.createObjectURL(file)});
     bytes+=file.size;
   }
@@ -89,7 +89,7 @@ function reqProjectRepositories(){
 function fillReqRepository(){
   const host=$('#reqRepository');
   if(!host)return;
-  // 默认全选项目下所有仓库
+  // Select all repositories in the project by default
   host.dataset.ids=JSON.stringify(reqProjectRepositories().map(r=>r.id));
   renderReqRepositoryPicker();
 }
@@ -114,7 +114,7 @@ function fillReqWorkflow(preferred){
   const preferredId=String(preferred||select.value||'').trim();
   const fallback=defaultSOPForIssue({projectId:state.projectFilter,kind:'requirement'});
   const selected=opts.some(w=>w.id===preferredId)?preferredId:(opts.some(w=>w.id===fallback)?fallback:(opts[0]?.id||''));
-  select.innerHTML=opts.map(w=>`<option value="${escapeHTML(w.id)}" ${w.id===selected?'selected':''} data-i18n-skip>${escapeHTML(w.name)}</option>`).join('')||'<option value="">暂无可选 LOOP</option>';
+  select.innerHTML=opts.map(w=>`<option value="${escapeHTML(w.id)}" ${w.id===selected?'selected':''} data-i18n-skip>${escapeHTML(w.name)}</option>`).join('')||'<option value="">No LOOPs available</option>';
   if(selected)select.value=selected;
   window.enhanceSelect?.(select)?.refresh?.();
 }
@@ -132,14 +132,14 @@ function renderReqWorkflowPreview(){
   const repositories=reqProjectRepositories(),selected=selectedReqRepositoryIds();
   const checks=selected.length?selected:[''];
   const artifacts=sopDeclaredArtifacts(workflow);
-  host.innerHTML=`<h3>${lfT('流程步骤','Workflow steps')}</h3>${workflowStepsHTML(workflow)}
-    <h3>${lfT('已声明产物','Declared artifacts')}</h3>
-    ${artifacts.length?`<ul>${artifacts.map(({name})=>`<li>${escapeHTML(name)}</li>`).join('')}</ul>`:`<p>${lfT('所选流程没有显式声明产物。','This workflow has no declared artifacts.')}</p>`}
+  host.innerHTML=`<h3>${'Workflow steps'}</h3>${workflowStepsHTML(workflow)}
+    <h3>${'Declared artifacts'}</h3>
+    ${artifacts.length?`<ul>${artifacts.map(({name})=>`<li>${escapeHTML(name)}</li>`).join('')}</ul>`:`<p>${'This workflow has no declared artifacts.'}</p>`}
     ${checks.map(()=>'<div class="sop-readiness req-workflow-check" data-req-workflow-check></div>').join('')}`;
   host.querySelectorAll('[data-req-workflow-check]').forEach((check,index)=>{
     const repositoryId=checks[index];
     const repo=repositories.find(item=>item.id===repositoryId);
-    const heading=checks.length>1?lfT(`运行条件 · ${repo?.name||repositoryId}`,`Run requirements · ${repo?.name||repositoryId}`):undefined;
+    const heading=checks.length>1?`Run requirements · ${repo?.name||repositoryId}`:undefined;
     void renderWorkflowStartPreflight(check,workflow,{projectId:state.projectFilter,repositoryId,hideSteps:true,heading});
   });
 }
@@ -161,7 +161,7 @@ function renderReqDelivery(){
     }
   });
   const hint=$('#reqDeliverySOPHint');
-  if(hint)hint.textContent=hasSOP?'按选定的 LOOP 流程跑，可手动或定时触发':'当前项目还没有可运行的 LOOP';
+  if(hint)hint.textContent=hasSOP?"Runs the chosen LOOP, manually or on a schedule":"This project has no runnable LOOP yet";
   const field=$('#reqWorkflowField');
   if(field)field.hidden=delivery!=='sop';
   renderReqWorkflowPreview();
@@ -204,12 +204,12 @@ function renderReqRepositoryPicker(){
   const removable=selected.length>1;
   const tags=selected.map(id=>{
     const name=escapeHTML(repos.find(item=>item.id===id)?.name||id);
-    const def=id===project?.defaultRepositoryId?'<span class="req-chip-def">默认</span>':'';
+    const def=id===project?.defaultRepositoryId?'<span class="req-chip-def">Default</span>':'';
     if(!removable)return `<span class="repo-picker-tag is-single">${name}${def}</span>`;
-    return `<span class="repo-picker-tag">${name}${def}<button type="button" data-remove-req-repo="${escapeHTML(id)}" aria-label="移除 ${name}">×</button></span>`;
+    return `<span class="repo-picker-tag">${name}${def}<button type="button" data-remove-req-repo="${escapeHTML(id)}" aria-label="Remove ${name}">×</button></span>`;
   }).join('');
-  const empty=!repos.length?'<span class="req-help">未绑定仓库</span>':(!selected.length?'<span class="req-help">未选择仓库</span>':'');
-  const add=leftover.length?`<select class="repo-picker-select" aria-label="添加仓库"><option value="">＋ 添加仓库</option>${leftover.map(r=>`<option value="${escapeHTML(r.id)}" data-i18n-skip>${escapeHTML(r.name)}</option>`).join('')}</select>`:'';
+  const empty=!repos.length?'<span class="req-help">No repository bound</span>':(!selected.length?'<span class="req-help">No repository selected</span>':'');
+  const add=leftover.length?`<select class="repo-picker-select" aria-label="Add repository"><option value="">+ Add repository</option>${leftover.map(r=>`<option value="${escapeHTML(r.id)}" data-i18n-skip>${escapeHTML(r.name)}</option>`).join('')}</select>`:'';
   host.innerHTML=`<div class="repo-picker-field">${tags}${empty}${add}</div>`;
   host.querySelectorAll('[data-remove-req-repo]').forEach(b=>b.onclick=e=>{
     e.stopPropagation?.();
@@ -223,13 +223,13 @@ function renderReqRepositoryPicker(){
   syncReqBaseBranch();
   renderReqRepoChip();
 }
-// 分支规则沿用 updateIssueBaseBranchInput；弹窗里把长说明收进悬浮提示，只在多仓时留一行短提示。
+// Branch rules reuse updateIssueBaseBranchInput; the modal puts the full explanation in the tooltip and keeps a one-line hint when multiple repos are selected.
 function syncReqBaseBranch(){
   const input=$('#reqBaseBranch'),hint=$('#reqBaseBranchHint');
   updateIssueBaseBranchInput(input,hint,selectedReqRepositoryIds());
   if(!input||!hint)return;
   input.title=hint.textContent||'';
-  hint.textContent=input.disabled?'只选一个仓库时可指定分支，否则从各自主分支新建':'';
+  hint.textContent=input.disabled?"You can pick a branch when only one repository is selected; otherwise branches are created from each one's main branch":'';
   hint.hidden=!hint.textContent;
 }
 function selectedReqBaseBranch(){
@@ -238,9 +238,8 @@ function selectedReqBaseBranch(){
 function reqRepoNames(ids){
   const repos=reqProjectRepositories();
   const names=(ids||[]).map(id=>repos.find(r=>r.id===id)?.name||id);
-  if(!names.length)return '未选择';
-  const t=(zh,en)=>typeof lfT==='function'?lfT(zh,en):zh;
-  return names.length===1?names[0]:t(`${names[0]} 等 ${names.length} 个`,`${names[0]} +${names.length-1}`);
+  if(!names.length)return "Not selected";
+  return names.length===1?names[0]:`${names[0]} +${names.length-1}`;
 }
 function renderReqRepoChip(){
   const chip=$('#reqRepoChip');
@@ -249,7 +248,7 @@ function renderReqRepoChip(){
   const label=$('#reqRepoChipLabel');
   if(!label)return;
   const branch=selectedReqBaseBranch();
-  label.innerHTML=`仓库 <b>${escapeHTML(reqRepoNames(selectedReqRepositoryIds()))}</b>${branch?` · ${escapeHTML(branch)}`:''}`;
+  label.innerHTML=`Repo <b>${escapeHTML(reqRepoNames(selectedReqRepositoryIds()))}</b>${branch?` · ${escapeHTML(branch)}`:''}`;
 }
 function toggleReqRepoPopover(open){
   const pop=$('#reqRepoPopover');
@@ -270,11 +269,11 @@ function renderReqContext(){
   renderReqDelivery();
 }
 function reqFooterNote(){
-  return reqUsesSOP()?'建单后可在详情里触发 LOOP，也可以先去对话里把需求聊清楚':'不绑定 LOOP，定时任务也不会自动认领；以后想跑 LOOP 可在详情里选择';
+  return reqUsesSOP()?"Trigger the LOOP from the details, or clarify it in chat first":"No LOOP is bound and scheduled jobs won't pick it up; choose a LOOP in the details later if needed";
 }
 function renderReqFooter(){
   const creating=!!state.reqCreating;
-  const reason=reqTitle()||reqDescription()||reqImages.length?'':'请填写标题或描述';
+  const reason=reqTitle()||reqDescription()||reqImages.length?'':"Enter a title or description";
   $('#reqTitle').readOnly=creating;
   $('#chatInput').readOnly=creating;
   $$('#reqImages button').forEach(button=>{button.disabled=creating});
@@ -283,13 +282,13 @@ function renderReqFooter(){
     create.disabled=creating||!!reason;
     create.title=reason;
     create.innerHTML=creating==='issue'
-      ? `<span class="req-spin" aria-hidden="true"></span>${lfT('正在创建…','Creating…')}`
-      : lfT('创建需求','Create requirement');
+      ? `<span class="req-spin" aria-hidden="true"></span>${'Creating…'}`
+      : 'Create requirement';
   }
   if(chat){
     chat.disabled=creating||!!reason;
-    chat.title=reason||'建单后打开 AI 工作台，新对话里已 @ 这个需求';
-    chat.innerHTML=creating==='chat'?'<span class="req-spin" aria-hidden="true"></span>正在创建…':`${reqIcon('chat')}创建并去对话澄清`;
+    chat.title=reason||"Opens the AI workspace with this requirement @-mentioned in a new chat";
+    chat.innerHTML=creating==='chat'?'<span class="req-spin" aria-hidden="true"></span>Creating…':`${reqIcon('chat')}Create & clarify in chat`;
   }
   const note=$('#reqComposerHint');
   if(note)note.textContent=reqFooterNote();
@@ -314,7 +313,7 @@ function renderReqTarget(){
   const field=$('#reqTarget')?.closest('.req-field');
   if(field)field.hidden=!tapdReady;
   const hint=$('#reqTargetTAPDHint');
-  if(hint)hint.textContent=tapdReady?'先在平台建单，再同步到 TAPD':'未配置';
+  if(hint)hint.textContent=tapdReady?"Create it here, then sync to TAPD":"Not configured";
   hydrateReqIcons($('#reqTarget'));
 }
 function setReqTarget(target){
@@ -325,7 +324,7 @@ function setReqTarget(target){
 }
 function updateReqCharCount(){
   const count=$('#reqCharCount'),len=($('#chatInput')?.value||'').length;
-  if(count)count.textContent=len?lfT(`${len} 字`,`${len} chars`):'';
+  if(count)count.textContent=len?`${len} chars`:'';
 }
 function onReqDescriptionInput(){
   updateReqCharCount();
@@ -415,13 +414,13 @@ function restoreRequirementComposer(){
   return true;
 }
 async function closeRequirementComposer(){
-  if(requirementComposerBusy())return toast('正在建单，请稍候');
+  if(requirementComposerBusy())return toast("Creating the requirement, please wait");
   $('#requirementModal').classList.remove('open');
   resetRequirementComposer();
   clearRequirementComposer();
 }
 function openRequirementWizard(){
-  if(!(state.data.projects||[]).length){switchView('projects');return toast('请先创建项目')}
+  if(!(state.data.projects||[]).length){switchView('projects');return toast("Create a project first")}
   if(requirementComposerOpen()){
     setTimeout(()=>$('#chatInput')?.focus(),0);
     return;
@@ -452,7 +451,7 @@ function normalizeClarifyParsed(parsed){
 }
 function clarifyToolLabel(tool){
   const name=String(tool||'').replace(/^mcp__agentflow_session__/,'');
-  return ({Read:'读取',Grep:'搜索',Glob:'查找',MCP:'MCP',submit_clarification:'提交结论',submit_assistant_reply:'提交回复'})[name]||name||'操作';
+  return ({Read:"Read",Grep:"Search",Glob:"Find",MCP:'MCP',submit_clarification:"Submit findings",submit_assistant_reply:"Submit reply"})[name]||name||"Actions";
 }
 function collectRequirementDraft(){
   const description=reqDescription();
@@ -479,27 +478,27 @@ async function pushIssueToTAPDFromDetail(issueId){
   if(!issueId)return;
   try{
     const current=(state.data.issues||[]).find(i=>i.id===issueId)||state.issueDetailData?.issue;
-    if(!current)return toast('未找到工作项');
-    if(!projectTAPDReady((state.data.projects||[]).find(p=>p.id===current.projectId)))return toast('当前项目未配置 TAPD，无法同步');
+    if(!current)return toast("Work item not found");
+    if(!projectTAPDReady((state.data.projects||[]).find(p=>p.id===current.projectId)))return toast("TAPD is not configured for this project, so it cannot be synced");
     const updated=await pushExistingIssueToTAPD(current);
     renderIssues();
-    toast(lfT(`已在 TAPD 创建需求 ${updated.externalRef?.externalId||''}`,`Created requirement ${updated.externalRef?.externalId||''} in TAPD`),'ok');
+    toast(`Created requirement ${updated.externalRef?.externalId||''} in TAPD`,'ok');
     if(state.drawerOpen)openIssueDetail(updated.id);
   }catch(e){toast(e.message,'err')}
 }
-// createIssueFromChat 直接建单，不再在弹窗里澄清。mode 为 'chat' 时建单后打开
-// AI 工作台的新对话，并 @ 这个需求，在对话里把需求聊清楚。
+// createIssueFromChat creates the requirement directly instead of clarifying in the modal.
+// When mode is 'chat', it opens a new AI workspace conversation after creation and @-mentions the requirement so it can be clarified in chat.
 async function createIssueFromChat(target,mode){
   target=target||state.reqTarget||'local';
   const toChat=mode==='chat';
-  if(target!=='local'&&target!=='tapd')return toast('请选择平台或 TAPD');
+  if(target!=='local'&&target!=='tapd')return toast("Choose the platform or TAPD");
   const draft=collectRequirementDraft();
-  if(!draft.title&&!draft.description&&!reqImages.length){$('#reqTitle')?.focus();return toast('请填写标题或描述')}
-  if(target==='tapd'&&!projectTAPDReady())return toast('当前项目未配置 TAPD');
-  if(state.reqCreating)return toast('正在建单，请勿重复点击');
+  if(!draft.title&&!draft.description&&!reqImages.length){$('#reqTitle')?.focus();return toast("Enter a title or description")}
+  if(target==='tapd'&&!projectTAPDReady())return toast("TAPD is not configured for this project");
+  if(state.reqCreating)return toast("Creating, please don't click again");
   const useSOP=reqUsesSOP();
   const workflowId=selectedReqWorkflowId();
-  if(useSOP&&!workflowId)return toast('请选择 LOOP，或改为不使用 LOOP');
+  if(useSOP&&!workflowId)return toast("Choose a LOOP, or switch to No LOOP");
   state.reqCreating=toChat?'chat':'issue';
   renderReqFooter();
   const project=currentProject();
@@ -515,7 +514,7 @@ async function createIssueFromChat(target,mode){
       repositoryIds:selectedReqRepositoryIds(),
       baseBranch:selectedReqBaseBranch(),
       assigneeUserId:Number(state.currentUser?.id)||0,
-      title:draft.title||'新工作项',
+      title:draft.title||"New work item",
       description:draft.description,
       priority:'medium',
     });
@@ -536,9 +535,9 @@ async function createIssueFromChat(target,mode){
     $('#requirementModal').classList.remove('open');
     resetRequirementComposer();
     renderIssues();
-    if(syncError)toast('已在平台建单，TAPD 同步失败：'+syncError,'err');
-    else if(target==='tapd')toast(lfT(`已创建需求并同步 TAPD ${issue.externalRef?.externalId||''}`,`Requirement created and synced to TAPD ${issue.externalRef?.externalId||''}`),'ok');
-    else toast(toChat?'已创建需求，在对话里继续澄清':(useSOP?'已在平台创建需求，可在详情里触发 LOOP':'已创建需求（不使用 LOOP）'),'ok');
+    if(syncError)toast("Created on the platform, but TAPD sync failed: "+syncError,'err');
+    else if(target==='tapd')toast(`Requirement created and synced to TAPD ${issue.externalRef?.externalId||''}`,'ok');
+    else toast(toChat?"Requirement created. Continue clarifying it in the chat.":(useSOP?"Requirement created. Start the LOOP from its details":"Requirement created (no LOOP)"),'ok');
     if(toChat)openIssueInChat(issue,{intent:'clarify'});
     else openIssueDetail(issue.id);
   }catch(err){toast(err.message,'err')}

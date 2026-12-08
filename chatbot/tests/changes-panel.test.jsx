@@ -44,21 +44,21 @@ test("lists changed files with status and line counts", () => {
   render(<ChangesPanel changes={changes} />);
   expect(screen.getByText("approvals.js")).toBeInTheDocument();
   expect(screen.getAllByText("web/app")).toHaveLength(2);
-  expect(screen.getByText("个文件")).toBeInTheDocument();
+  expect(screen.getByText("files")).toBeInTheDocument();
   expect(screen.getAllByText("+2").length).toBeGreaterThan(0);
   expect(screen.getAllByText("−1").length).toBeGreaterThan(0);
-  expect(screen.getByText("未跟踪")).toBeInTheDocument();
+  expect(screen.getByText("Untracked")).toBeInTheDocument();
 });
 
 test("opens a file diff and returns to the list", () => {
   const changes = readyChanges();
   render(<ChangesPanel changes={changes} />);
   fireEvent.click(screen.getByText("approvals.js"));
-  expect(screen.getByText("返回改动列表")).toBeInTheDocument();
+  expect(screen.getByText("Back to the changes list")).toBeInTheDocument();
   expect(screen.getByText("@@ -10,4 +10,5 @@ render()")).toBeInTheDocument();
   expect(screen.getByText("render(state, { batch: true });")).toBeInTheDocument();
   expect(screen.getByText("render(state);")).toBeInTheDocument();
-  fireEvent.click(screen.getByText("返回改动列表"));
+  fireEvent.click(screen.getByText("Back to the changes list"));
   expect(screen.getByText("new.js")).toBeInTheDocument();
 });
 
@@ -79,13 +79,13 @@ test("loads untracked file content on demand", async () => {
   });
   render(<ChangesPanel changes={changes} />);
   fireEvent.click(screen.getByText("new.js"));
-  expect(await screen.findByText("该文件尚未纳入 git，下面是它的完整内容。")).toBeInTheDocument();
+  expect(await screen.findByText("Git does not track this file yet. Its full contents are shown below.")).toBeInTheDocument();
   expect(changes.loadFile).toHaveBeenCalledTimes(1);
 });
 
 test("prepares a workflow draft from the selected workspace text preview", async () => {
   const loadFile = vi.fn(async () => ({ binary: false, additions: 1, deletions: 0, hunks: [
-    { header: "@@ -0,0 +1 @@", lines: [{ kind: "add", text: "# 发布计划", newNo: 1 }] },
+    { header: "@@ -0,0 +1 @@", lines: [{ kind: "add", text: "# Release plan", newNo: 1 }] },
   ] }));
   const prepare = vi.fn();
   const files = mergeChanges([
@@ -94,28 +94,28 @@ test("prepares a workflow draft from the selected workspace text preview", async
   ], []);
   render(<ChangesPanel changes={readyChanges({ files, loadFile })} onPrepareWorkflowDraft={prepare} />);
   fireEvent.click(screen.getByText("launch.md"));
-  const use = await screen.findByRole("button", { name: "存为流程草稿" });
+  const use = await screen.findByRole("button", { name: "Save as workflow draft" });
   fireEvent.click(use);
   expect(prepare).toHaveBeenCalledWith({ workspacePath: "docs/launch.md" });
-  fireEvent.click(screen.getByText("返回改动列表"));
+  fireEvent.click(screen.getByText("Back to the changes list"));
   fireEvent.click(screen.getByText("deleted.md"));
-  expect(await screen.findByText("# 发布计划")).toBeInTheDocument();
-  expect(screen.queryByRole("button", { name: "存为流程草稿" })).toBeNull();
+  expect(await screen.findByText("# Release plan")).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Save as workflow draft" })).toBeNull();
 });
 
 test("an unavailable Git view never reports a clean working tree", () => {
-  const warning = "当前无法读取 Git 变更和历史，工作区文件仍可浏览。";
+  const warning = "Git changes and history are unavailable. You can still browse workspace files.";
   render(<ChangesPanel changes={readyChanges({ files: [], gitUnavailable: true, warning })} />);
   expect(screen.getByRole("alert")).toHaveTextContent(warning);
-  expect(screen.queryByText("工作区没有未提交改动。")).toBeNull();
+  expect(screen.queryByText("No uncommitted workspace changes.")).toBeNull();
 });
 
 test("shows the empty state and the workspace reason", () => {
   const { rerender } = render(
     <ChangesPanel changes={readyChanges({ files: [], additions: 0, deletions: 0 })} />,
   );
-  expect(screen.getByText("工作区没有未提交改动。")).toBeInTheDocument();
-  expect(screen.getByText("已提交或已推送的改动不计入这里。")).toBeInTheDocument();
+  expect(screen.getByText("No uncommitted workspace changes.")).toBeInTheDocument();
+  expect(screen.getByText("Committed or pushed changes are excluded.")).toBeInTheDocument();
   rerender(
     <ChangesPanel
       changes={readyChanges({
@@ -123,17 +123,17 @@ test("shows the empty state and the workspace reason", () => {
         files: [],
         additions: 0,
         deletions: 0,
-        reason: "工作区已回收；有保存的快照时可按需恢复",
+        reason: "The workspace has been reclaimed; restore from a saved snapshot if needed.",
       })}
     />,
   );
   expect(
-    screen.getByText("工作区已回收；有保存的快照时可按需恢复"),
+    screen.getByText("The workspace has been reclaimed; restore from a saved snapshot if needed."),
   ).toBeInTheDocument();
 });
 
 // Committed work never reaches the panel, so the empty state names the branch
-// and links to the code host instead of leaving 「改动 0」looking like a broken panel.
+// and links to the code host instead of leaving "0 changes" looking like a broken panel.
 test("empty state points at the work branch on the code host", () => {
   render(
     <ChangesPanel
@@ -154,7 +154,7 @@ test("empty state points at the work branch on the code host", () => {
   );
   expect(screen.getByText("feature/fix-20261102-1912")).toBeInTheDocument();
   expect(screen.getByText("main")).toBeInTheDocument();
-  const link = screen.getByRole("link", { name: /在代码仓库查看这个分支的改动/ });
+  const link = screen.getByRole("link", { name: /View branch changes in the repository/ });
   expect(link).toHaveAttribute(
     "href",
     "https://github.com/example/agent-flow/compare/main...feature/fix-20261102-1912",
@@ -168,11 +168,11 @@ test("git failures surface above the empty state", () => {
         files: [],
         additions: 0,
         deletions: 0,
-        warning: "Git 状态读取失败",
+        warning: "Failed to read Git status",
       })}
     />,
   );
-  expect(screen.getByRole("alert")).toHaveTextContent("Git 状态读取失败");
+  expect(screen.getByRole("alert")).toHaveTextContent("Failed to read Git status");
 });
 
 // A reclaimed workspace is the usual state once the work is pushed, so the
@@ -183,7 +183,7 @@ test("a reclaimed workspace still points at the work branch on the code host", (
       changes={readyChanges({
         status: "unavailable",
         files: [],
-        reason: "工作区已回收；有保存的快照时可按需恢复",
+        reason: "The workspace has been reclaimed; restore from a saved snapshot if needed.",
         repositories: [
           {
             name: "agent-flow",
@@ -195,8 +195,8 @@ test("a reclaimed workspace still points at the work branch on the code host", (
       })}
     />,
   );
-  expect(screen.getByText("工作区已回收；有保存的快照时可按需恢复")).toBeInTheDocument();
-  expect(screen.getByRole("link", { name: /在代码仓库查看这个分支的改动/ })).toHaveAttribute(
+  expect(screen.getByText("The workspace has been reclaimed; restore from a saved snapshot if needed.")).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: /View branch changes in the repository/ })).toHaveAttribute(
     "href",
     "https://github.com/example/agent-flow/compare/main...feature/fix-1",
   );

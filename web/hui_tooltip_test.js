@@ -11,12 +11,12 @@ const { createDOM } = require('./hui_fake_dom');
   assert.ok(HuiTooltip, 'installs once, a second load is a no-op');
 
   const root = dom.html(`<div class="toolbar">
-    <button id="copy" title="复制链接" aria-describedby="hint"><svg class="harness-icon"></svg></button>
-    <span id="hint">说明</span>
-    <button id="blank" title="  ">空</button>
-    <div data-native><button id="raw" title="浏览器提示">原生</button></div>
-    <button id="off" data-hui-tooltip="off" title="关闭">关</button>
-    <div title="外层提示"><span id="inner">内层</span></div>
+    <button id="copy" title="Copy link" aria-describedby="hint"><svg class="harness-icon"></svg></button>
+    <span id="hint">Note</span>
+    <button id="blank" title="  ">Empty</button>
+    <div data-native><button id="raw" title="Browser tooltip">Native</button></div>
+    <button id="off" data-hui-tooltip="off" title="Off">Off</button>
+    <div title="Outer tooltip"><span id="inner">Inner</span></div>
   </div>`);
   const copy = root.querySelector('#copy');
   const icon = copy.querySelector('svg');
@@ -33,24 +33,24 @@ const { createDOM } = require('./hui_fake_dom');
   assert.strictEqual(tip().getAttribute('role'), 'tooltip');
   assert.ok(!tip().hidden);
   assert.ok(tip().classList.contains('is-visible'));
-  assert.strictEqual(tip().textContent, '复制链接');
+  assert.strictEqual(tip().textContent, 'Copy link');
   assert.strictEqual(HuiTooltip.current(), copy);
   assert.strictEqual(copy.getAttribute('title'), null, 'the native title is parked so the browser bubble does not appear');
-  assert.strictEqual(copy.getAttribute('data-hui-title'), '复制链接');
+  assert.strictEqual(copy.getAttribute('data-hui-title'), 'Copy link');
   assert.strictEqual(copy.getAttribute('aria-describedby'), 'hint huiTooltip', 'existing descriptions are kept');
   assert.strictEqual(tip().dataset.placement, 'top');
 
   out(icon, copy);
   assert.strictEqual(HuiTooltip.current(), copy, 'moving within the element keeps the tooltip');
-  copy.setAttribute('title', '已复制');
+  copy.setAttribute('title', "Copied");
   await dom.settle();
-  assert.strictEqual(tip().textContent, '已复制', 'title rewrites while shown update the bubble');
+  assert.strictEqual(tip().textContent, "Copied", 'title rewrites while shown update the bubble');
   assert.strictEqual(copy.getAttribute('title'), null);
 
   out(copy, root);
   assert.strictEqual(HuiTooltip.current(), null);
   assert.ok(tip().hidden);
-  assert.strictEqual(copy.getAttribute('title'), '已复制', 'title is restored on leave');
+  assert.strictEqual(copy.getAttribute('title'), "Copied", 'title is restored on leave');
   assert.strictEqual(copy.getAttribute('data-hui-title'), null);
   assert.strictEqual(copy.getAttribute('aria-describedby'), 'hint');
 
@@ -64,7 +64,7 @@ const { createDOM } = require('./hui_fake_dom');
     dom.advance(500);
     assert.ok(tip().hidden, `#${id} gets no Harness tooltip`);
   }
-  assert.strictEqual(root.querySelector('#raw').getAttribute('title'), '浏览器提示', '[data-native] keeps its native title');
+  assert.strictEqual(root.querySelector('#raw').getAttribute('title'), 'Browser tooltip', '[data-native] keeps its native title');
 
   over(copy, { pointerType: 'touch' });
   dom.advance(500);
@@ -72,17 +72,17 @@ const { createDOM } = require('./hui_fake_dom');
 
   over(root.querySelector('#inner'));
   dom.advance(400);
-  assert.strictEqual(tip().textContent, '外层提示', 'the nearest titled ancestor is used');
+  assert.strictEqual(tip().textContent, 'Outer tooltip', 'the nearest titled ancestor is used');
   document.dispatchEvent(dom.event('keydown', { key: 'Escape', bubbles: true }));
   assert.ok(tip().hidden, 'Escape hides');
-  assert.strictEqual(root.querySelector('#inner').parentNode.getAttribute('title'), '外层提示');
+  assert.strictEqual(root.querySelector('#inner').parentNode.getAttribute('title'), 'Outer tooltip');
 
   copy.focus();
   dom.advance(0);
   assert.strictEqual(HuiTooltip.current(), copy, 'keyboard focus shows immediately');
   root.querySelector('#blank').focus();
   assert.strictEqual(HuiTooltip.current(), null, 'blur hides');
-  assert.strictEqual(copy.getAttribute('title'), '已复制');
+  assert.strictEqual(copy.getAttribute('title'), "Copied");
 
   over(copy);
   dom.advance(400);
@@ -100,7 +100,7 @@ const { createDOM } = require('./hui_fake_dom');
   await dom.settle();
   assert.strictEqual(HuiTooltip.current(), null, 'removing the element hides its tooltip');
   assert.ok(tip().hidden);
-  assert.strictEqual(copy.getAttribute('title'), '已复制', 'and leaves the title intact for re-insertion');
+  assert.strictEqual(copy.getAttribute('title'), "Copied", 'and leaves the title intact for re-insertion');
 
   console.log('hui tooltip ok');
 })().catch(err => { console.error(err); process.exit(1); });

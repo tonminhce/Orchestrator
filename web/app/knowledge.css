@@ -1,6 +1,6 @@
-/* 我的知识库（#knowledgeView）与连接器配置抽屉（#kbConnDrawer）
- * 令牌、按钮、Status Badge、面板与输入框基础规格来自 app/harness-ui.css；
- * 外层 1200px 居中容器与 .page-view.active 留白由全局布局统一提供。
+/* My Knowledge Base (#knowledgeView) and Connector Configuration Drawer (#kbConnDrawer)
+ * Base specs for tokens, buttons, Status Badge, panels, and inputs come from app/harness-ui.css;
+ * the outer 1200px centered container and .page-view.active padding are provided by the global layout.
  */
 
 #knowledgeView.page-view.active {
@@ -12,7 +12,7 @@
   flex: none;
 }
 
-/* ---------- 页头与按钮 ---------- */
+/* ---------- Header and buttons ---------- */
 #knowledgeView .kb-head {
   display: flex;
   align-items: flex-end;
@@ -91,7 +91,7 @@
   white-space: nowrap;
 }
 
-/* ---------- 安全与隔离说明条 ---------- */
+/* ---------- Security and isolation notice bar ---------- */
 #knowledgeView .kb-notice {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -132,7 +132,7 @@
   font-weight: 600;
 }
 
-/* ---------- 分区标题 ---------- */
+/* ---------- Section header ---------- */
 #knowledgeView .kb-section-head {
   display: flex;
   align-items: flex-end;
@@ -175,7 +175,7 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* ---------- 通用面板 & 状态面板 ---------- */
+/* ---------- Generic panels & state panels ---------- */
 #knowledgeView .kb-panel {
   border: 1px solid var(--hui-border);
   border-radius: 14px;
@@ -192,7 +192,7 @@
   margin: 0;
 }
 
-/* ---------- 常用知识库 · 快速接入 ---------- */
+/* ---------- Common knowledge bases · Quick connect ---------- */
 #knowledgeView .kb-vendor-section {
   margin: 0 0 24px;
 }
@@ -300,7 +300,7 @@
   margin-left: auto;
 }
 
-/* ---------- 品牌图标容器 ---------- */
+/* ---------- Brand icon container ---------- */
 #knowledgeView .kb-vendor-icon {
   width: 36px;
   height: 36px;
@@ -364,7 +364,7 @@ html[data-theme="dark"] #knowledgeView .kb-vendor-icon[data-brand="siyuan"] {
   color: var(--hui-accent);
 }
 
-/* ---------- 空状态与全部连接器类型列表 ---------- */
+/* ---------- Empty state and all connector types list ---------- */
 #knowledgeView .kb-empty-panel {
   margin: 0;
 }
@@ -474,7 +474,7 @@ html[data-theme="dark"] #knowledgeView .kb-vendor-icon[data-brand="siyuan"] {
   white-space: nowrap;
 }
 
-/* ---------- 已接入连接器卡片列表 ---------- */
+/* ---------- Connected connector cards list ---------- */
 #knowledgeView .kb-connectors-section {
   margin: 0 0 24px;
 }
@@ -580,7 +580,7 @@ html[data-theme="dark"] #knowledgeView .kb-vendor-icon[data-brand="siyuan"] {
   flex-wrap: wrap;
 }
 
-/* ---------- 子知识库列表 ---------- */
+/* ---------- Sub-knowledge base list ---------- */
 #knowledgeView .kb-sources-box {
   border: 1px solid var(--hui-border-soft);
   border-radius: 10px;
@@ -630,7 +630,7 @@ html[data-theme="dark"] #knowledgeView .kb-vendor-icon[data-brand="siyuan"] {
   color: var(--hui-secondary);
 }
 
-/* ---------- 表单与提示通用（视图 + 抽屉） ---------- */
+/* ---------- Shared form and hint styles (view + drawer) ---------- */
 :is(#knowledgeView, #kbConnDrawer) .kb-muted {
   color: var(--hui-secondary);
   font-size: 12.5px;
@@ -704,7 +704,7 @@ html[data-theme="dark"] #knowledgeView .kb-vendor-icon[data-brand="siyuan"] {
   color: var(--hui-error);
 }
 
-/* ---------- 连接器编辑抽屉（#kbConnDrawer） ---------- */
+/* ---------- Connector edit drawer (#kbConnDrawer) ---------- */
 #kbConnDrawer {
   position: fixed;
   top: 0;
@@ -821,7 +821,7 @@ html[data-theme="dark"] #knowledgeView .kb-vendor-icon[data-brand="siyuan"] {
   display: none;
 }
 
-/* ---------- 调用统计区块 ---------- */
+/* ---------- Usage stats section ---------- */
 #knowledgeView .kb-usage-section {
   margin-top: 24px;
 }
@@ -1138,7 +1138,7 @@ html[data-theme="dark"] #knowledgeView .kb-vendor-icon[data-brand="siyuan"] {
   margin-top: 8px;
 }
 
-/* ---------- 响应式 ---------- */
+/* ---------- Responsive ---------- */
 @media (max-width: 820px) {
   #knowledgeView .kb-notice {
     grid-template-columns: minmax(0, 1fr);

@@ -28,7 +28,7 @@ func TestToastHarnessTheme(t *testing.T) {
 		return rest[:j]
 	}
 
-	css := section(read("platform.css"), "/* ================= 堆叠式 Toast 通知系统", "/* ================= 列表分页")
+	css := section(read("platform.css"), "/* ================= Stacked Toast Notification System", "/* ================= List pagination")
 	for _, want := range []string{
 		"background:var(--hui-surface)",
 		"border:1px solid var(--hui-border)",
@@ -57,7 +57,7 @@ func TestToastHarnessTheme(t *testing.T) {
 		"{ok:'check',err:'alert',warn:'warning',info:'info'}",
 		`<svg class="agent-icon harness-icon" data-icon="${icons[kind]}" width="16" height="16"`,
 		`<svg class="agent-icon harness-icon" data-icon="close" width="14" height="14"`,
-		`title="关闭"`,
+		`title="Close"`,
 		"window.AgentFlowHarnessIcons?.hydrate?.(item)",
 	} {
 		if !strings.Contains(js, want) {
@@ -74,8 +74,8 @@ func TestToastHarnessTheme(t *testing.T) {
 	}
 }
 
-// Page headers keep their primary actions in the top-right corner (发布版本,
-// 新建需求, 添加连接器…). A toast stacked there sat on the button the user was
+// Page headers keep their primary actions in the top-right corner (Publish,
+// New requirement, Add connector...). A toast stacked there sat on the button the user was
 // about to press, and the hover pause kept it alive, so the stack lives at the
 // bottom-right and only lifts above sticky footers.
 func TestToastStackStaysOffPageHeaderActions(t *testing.T) {
@@ -111,10 +111,10 @@ func TestToastStackStaysOffPageHeaderActions(t *testing.T) {
 	if !strings.Contains(platform, lift) {
 		t.Errorf("platform.css must lift the toast stack above sticky footers: %s", lift)
 	}
-	// The workbench composer (with its 发送 button) is about 125px tall at the
+	// The workbench composer (with its Send button) is about 125px tall at the
 	// bottom of the chat iframe; a toast at bottom:24px sat on the send button.
 	// Only an open conversation keeps the composer at the bottom; the home
-	// page centres it, and a lifted toast landed on 发送 there on short
+	// page centres it, and a lifted toast landed on Send there on short
 	// viewports. :where() keeps the specificity equal, so order still decides.
 	chat := `body:has(#collaborationView.active:not(:where([data-chat-layout="home"]))) #toastContainer{bottom:`
 	i := strings.Index(platform, chat)

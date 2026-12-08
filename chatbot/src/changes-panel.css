@@ -1,4 +1,4 @@
-/* "改动" view of the conversation side panel.
+/* "Changes" view of the conversation side panel.
  * Tabs sit in the artifact panel header; the list and the diff reuse the same
  * panel chrome so opening changes does not move the conversation.
  */

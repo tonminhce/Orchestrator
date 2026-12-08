@@ -17,7 +17,7 @@ test('issue list helpers filter, format, parse repositories, and persist edits',
     state.data.gongfengHost='git.review.test:8443';
     state.data.projects[0].key='ATL';
     state.data.issues=[
-      {id:'a',projectId:'project-1',number:12,title:'【Bug】 Login: fails!',description:'Safari only',
+      {id:'a',projectId:'project-1',number:12,title:'[Bug] Login: fails!',description:'Safari only',
        source:'local',status:'todo',priority:'urgent',assigneeUserId:'user-1'},
       {id:'b',projectId:'project-1',number:2,title:'Dashboard metrics',description:'graphs',
        source:'tapd',status:'backlog',priority:'low',externalRef:{externalId:'TAPD-77'}},
@@ -42,7 +42,7 @@ test('issue list helpers filter, format, parse repositories, and persist edits',
     ];
     const httpsCard=repoCardHTML({id:'external',provider:'https',webUrl:'https://gitlab.example.org/team/api'},false);
     const fill={name:''};const filled=fillRepositoryFromLink('ssh://git@gitlab.example.org:2222/team/api.git',fill);
-    const title=issueTitleMarkup('[Bug] 【前端】 broken <button>');
+    const title=issueTitleMarkup('[Bug] [Frontend] broken <button>');
     const keys=[issueKeyColumnWidth([{id:'x',projectId:'project-1',number:1}]),
       issueKeyColumnWidth([{source:'tapd',externalRef:{externalId:'1234567890'}}])];
     const stored={...state.data.issues[1],repositoryIds:['repo-1'],baseBranch:'main'};
@@ -53,7 +53,7 @@ test('issue list helpers filter, format, parse repositories, and persist edits',
     await saveIssueSOPS('issue-1',[{workflowId:'flow-1',order:1}]);
     return {queried,external,unassigned,parsed,httpsCard,fill,filled,title,keys,workBranch,
       status:[issueStatusLabel('in_review'),issueStatusIcon('blocked'),issuePriorityLabel('urgent')],
-      normalized:normalizeIssueTitleSearch(' Ｌｏｇｉｎ：Fails! '),edited,issues:state.data.issues};
+      normalized:normalizeIssueTitleSearch(' Ｌｏｇｉｎ: Fails! '),edited,issues:state.data.issues};
   })()`));
   assert.deepEqual(result.queried, ['a']);
   assert.deepEqual(result.external, ['b']);
@@ -82,7 +82,7 @@ test('issue list helpers filter, format, parse repositories, and persist edits',
   assert.match(result.title, /&lt;button&gt;/);
   assert.deepEqual(result.keys, ['76px','120px']);
   assert.equal(result.workBranch, '');
-  assert.deepEqual(result.status, ['评审中','alert','紧急']);
+  assert.deepEqual(result.status, ["In review",'alert',"Urgent"]);
   assert.equal(result.normalized, 'loginfails');
   assert.equal(result.edited.source, 'tapd');
   assert.equal(result.issues[0].sopBindings[0].workflowId, 'flow-1');
@@ -163,7 +163,7 @@ test('rerun-from-node dialog returns the selected node and human context', async
   app.router.get('/api/runs/rerun-1', { ...run, status: 'running' });
   app.evaluate(`state.data.runs=[${JSON.stringify(run)}]`);
   const promise = app.evaluate(`afRerunFromNode(state.data.runs[0],'fix')`);
-  assert.equal(app.document.querySelector('#confirmTitle').textContent, '从这里重跑');
+  assert.equal(app.document.querySelector('#confirmTitle').textContent, "Rerun from here");
   assert.match(app.document.querySelector('#confirmMessage').textContent, /Fix/);
   app.document.querySelector('#rerunFromNodeContext').value = 'retry failing unit test';
   app.document.querySelector('#confirmOkBtn').click();
@@ -181,7 +181,7 @@ test('rerun-from-node dialog returns the selected node and human context', async
   assert.equal(app.router.calls.filter(c => c.path.endsWith('/sops')).at(-1).body.bindings.length, 2);
   await app.evaluate(`moveIssueSOP('issue-1','second-flow',-1)`);
   await app.evaluate(`setIssueSOPOwner('issue-1','flow-1',7)`);
-  await app.evaluate(`setIssueSOPHandoff('issue-1','flow-1','frontend，backend')`);
+  await app.evaluate("setIssueSOPHandoff('issue-1','flow-1','frontend, backend')");
   await app.evaluate(`removeIssueSOP('issue-1','second-flow')`);
   app.evaluate(`window.afPrompt=async()=> 'focus failed test'`);
   await app.evaluate(`resumeRun('rerun-1',null)`);

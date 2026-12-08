@@ -1,4 +1,4 @@
-/* Harness UI 通用控件（上游 da2e476，MIT，见 harness-ui-LICENSE.txt）。
+/* Shared Harness UI controls (upstream da2e476, MIT, see harness-ui-LICENSE.txt).
  * Controls every view shares (tokens come from harness-ui.css): Selector panel,
  * checkbox / radio / switch, confirm dialog, date picker, upload zone and
  * tooltip. Loaded before the page stylesheets so views can override sizes;

@@ -79,7 +79,7 @@ test('runner mode: upstream artifact reaches the downstream node on the runner',
       artifactOutputs: [{ name: 'review', path: 'review.md', mediaType: 'text/markdown', required: true }],
     }),
   ], { sandboxProfileId });
-  const { id } = await startRun(wf, 'e2e 执行机器产物交接');
+  const { id } = await startRun(wf, 'e2e runner artifact handoff');
   const run = await waitRun(id, r => r.status === 'succeeded', { label: 'succeeded on runner' });
   assert.equal(run.executionContext?.executionMode, 'runner');
   assert.equal(run.executionContext?.executionRunnerId, runnerId);
@@ -95,7 +95,7 @@ test('runner mode: a failed node keeps the artifact it already wrote', async () 
       artifactOutputs: [{ name: 'diagnosis', path: 'diagnosis.md', mediaType: 'text/markdown', required: true }],
     }),
   ], { sandboxProfileId });
-  const { id } = await startRun(wf, 'e2e 执行机器失败产物');
+  const { id } = await startRun(wf, 'e2e runner failed artifact');
   const run = await waitRun(id, r => r.status === 'failed', { label: 'failed on runner' });
   const diagnosis = (run.artifacts || []).find(a => a.nodeId === 'diagnose' && a.name === 'diagnosis');
   assert.ok(diagnosis, 'failed node lost its artifact');
@@ -108,12 +108,12 @@ test('runner mode: a missing required artifact fails the node with a contract er
       artifactOutputs: [{ name: 'report', path: 'report.md', mediaType: 'text/markdown', required: true }],
     }),
   ], { sandboxProfileId });
-  const { id } = await startRun(wf, 'e2e 执行机器产物契约');
+  const { id } = await startRun(wf, 'e2e runner artifact contract');
   const run = await waitRun(id, r => r.status === 'failed', { label: 'contract failure' });
   assert.match(String(run.nodes?.forgetful?.error || ''), /artifact contract|report/);
 });
 
-// 执行机器上子 LOOP 用父流程的检出目录：改动双向可见，执行机器不推工作分支。
+// On a runner, child LOOP uses the parent's checkout directory: edits are visible in both directions, and the runner never pushes the work branch.
 test('runner mode: repository-bound child LOOP works in the parent checkout', { skip: repoSkip, timeout: 700_000 }, async () => {
   const { run, child } = await childSOPHandoffScenario({ label: 'runner-repo-sop', extra: { sandboxProfileId }, waitRun });
   assert.equal(run.executionContext?.executionMode, 'runner');

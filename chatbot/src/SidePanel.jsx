@@ -6,7 +6,7 @@ import { api, write, collectArtifacts } from "./api";
 import { ArtifactPreview, download } from "./RichContent";
 import { IconButton } from "./ui";
 import { loopRunStatusLabel } from "./runs.js";
-import { displayCopy, uiText } from "./display-copy.js";
+import { displayCopy } from "./display-copy.js";
 import {
   actionName,
   definitionTarget,
@@ -258,21 +258,21 @@ export function DraftCard({
               : ""}
             {declined
               ? draft.decision === "muted"
-                ? uiText("未采纳，本会话不再建议", "Dismissed; won’t suggest again in this chat")
+                ? "Dismissed; won’t suggest again in this chat"
                 : draft.decision === "expired"
-                  ? uiText("已超时", "Timed out")
+                  ? "Timed out"
                   : draft.decision === "rejected"
-                    ? uiText("AI 已拒绝", "Rejected by AI")
-                    : uiText("未采纳", "Declined")
+                    ? "Rejected by AI"
+                    : "Declined"
               : draft.saved
-              ? uiText("已执行", "Applied")
+              ? "Applied"
               : draft.resolved
-                ? uiText("已完成", "Completed")
+                ? "Completed"
                 : draft.inherited
-                  ? uiText("继承的历史记录", "Inherited from earlier")
+                  ? "Inherited from earlier"
                   : draft.proposal
-                    ? uiText("AI 助手的建议", "AI suggestion")
-                    : uiText("待确认", "Pending confirmation")}
+                    ? "AI suggestion"
+                    : "Pending confirmation"}
           </small>
         </span>
         {target ? <ExternalLink size={16} /> : <ChevronRight size={16} />}
@@ -281,20 +281,20 @@ export function DraftCard({
         {draft.proposal?.reason ? (
           <p className="proposal-reason">
             {draft.proposal.timing !== "start"
-              ? uiText("可选的后续工作", "Optional follow-up")
-              : uiText("建议整件事走 LOOP", "Suggested LOOP")}
-            {uiText("：", ": ")}{draft.proposal.reason}
+              ? "Optional follow-up"
+              : "Suggested LOOP"}
+            : {draft.proposal.reason}
           </p>
         ) : null}
         {remaining !== null ? (
           <p className="proposal-countdown" role="timer">
             {remaining > 0
-              ? uiText(`${formatCountdown(remaining)} 后未确认，AI 助手将直接执行`, `AI will run automatically in ${formatCountdown(remaining)} if not confirmed`)
-              : uiText("已超时，AI 助手即将直接执行", "Timed out; AI is executing automatically")}
+              ? `AI will run automatically in ${formatCountdown(remaining)} if not confirmed`
+              : "Timed out; AI is executing automatically"}
           </p>
         ) : null}
         {draft.review ? (
-          <p className="muted">{uiText(`帮我批准 · ${draft.review.model || "AI 审查"}：`, `Assisted approval · ${draft.review.model || "AI review"}: `)}{draft.review.rationale}</p>
+          <p className="muted">{`Assisted approval · ${draft.review.model || "AI review"}: `}{draft.review.rationale}</p>
         ) : null}
         <p>{summary.effect}</p>
         {summary.fields.length ? (
@@ -309,7 +309,7 @@ export function DraftCard({
         ) : null}
         {isImport ? (
           <fieldset className="operation-repositories">
-            <legend>关联代码仓库（必选）</legend>
+            <legend>Link code repositories (required)</legend>
             {repositories.map((repository) => (
               <label key={repository.id}>
                 <input
@@ -335,9 +335,9 @@ export function DraftCard({
             {!repositories.length ? (
               <p className="muted">
                 {loadingRepositories
-                  ? uiText("正在读取代码仓库…", "Loading repositories…")
+                  ? "Loading repositories…"
                   : repositoryError ||
-                    uiText("尚无可选仓库，请检查目标项目的仓库配置。", "No repositories available. Check repository settings for the target project.")}
+                    "No repositories available. Check repository settings for the target project."}
               </p>
             ) : null}
           </fieldset>
@@ -348,7 +348,7 @@ export function DraftCard({
           </p>
         ) : null}
         <details className="operation-parameters">
-          <summary>查看完整操作参数</summary>
+          <summary>View full operation parameters</summary>
           <pre className="artifact-source">
             {JSON.stringify(
               {
@@ -376,7 +376,7 @@ export function DraftCard({
       {error ? <p className="error">{error}</p> : null}
       {draft.decision === "expired" && !draft.inherited ? (
         <button type="button" className="quiet-button" disabled>
-          已超时，AI 助手直接执行
+          Timed out. The AI assistant will run it directly.
         </button>
       ) : null}
       {!draft.inherited && !target && onApply && !declined ? (
@@ -407,18 +407,18 @@ export function DraftCard({
           }}
         >
           {draft.resolved ? (
-            "已完成"
+            "done"
           ) : draft.saved ? (
             <>
               <Check size={14} />
-              已执行
+              Executed
             </>
           ) : busy ? (
-            "执行中…"
+            "Running…"
           ) : draft.proposal ? (
-            draft.tool === "issues_save" ? "建需求并走 LOOP" : "走 LOOP"
+            draft.tool === "issues_save" ? "Create requirement and run LOOP" : "Run LOOP"
           ) : (
-            uiText(`确认${summary.title}`, displayCopy(summary.title))
+            displayCopy(summary.title)
           )}
         </button>
       ) : null}
@@ -430,7 +430,7 @@ export function DraftCard({
             disabled={busy}
             onClick={() => decide("declined")}
           >
-            {draft.proposal.timing === "start" ? "让 AI 助手自己做" : "不需要"}
+            {draft.proposal.timing === "start" ? "Let the AI assistant do it" : "Not needed"}
           </button>
           <button
             type="button"
@@ -438,7 +438,7 @@ export function DraftCard({
             disabled={busy}
             onClick={() => decide("muted")}
           >
-            本会话不再建议
+            Not suggested again in this conversation
           </button>
         </div>
       ) : null}
@@ -460,8 +460,8 @@ export function DraftCard({
           }}
         >
           {context.issueId === savedIssue.id
-            ? uiText("已关联到当前会话", "Linked to this conversation")
-            : uiText("关联到当前会话", "Link to this conversation")}
+            ? "Linked to this conversation"
+            : "Link to this conversation"}
         </button>
       ) : null}
     </div>
@@ -528,11 +528,11 @@ export default function SidePanel({
   async function action(kind) {
     setError("");
     if (!projectId) {
-      setError(uiText("请先点右上角的项目名称选择或绑定项目。", "Select or bind a project from the top right first."));
+      setError("Select or bind a project from the top right first.");
       return;
     }
     if (!workflowId || !name.trim()) {
-      setError(uiText("请填写名称并选择流程模板。", "Enter a name and select a LOOP template."));
+      setError("Enter a name and select a LOOP template.");
       return;
     }
     setBusy(true);
@@ -556,7 +556,7 @@ export default function SidePanel({
           throw Error(
             response.error?.message ||
               response.result?.content?.[0]?.text ||
-              uiText("创建失败", "Creation failed"),
+              "Creation failed",
           );
         setWorkflowId(id);
       } else {
@@ -588,9 +588,9 @@ export default function SidePanel({
     }
   }
   return (
-    <aside className="side-panel" aria-label="产物与 LOOP">
+    <aside className="side-panel" aria-label="Artifacts and LOOP">
       <header className="panel-tabs">
-        <SlidingTabs aria-label="右侧面板">
+        <SlidingTabs aria-label="Right panel">
           <button
             role="tab"
             aria-selected={tab === "files"}
@@ -600,7 +600,7 @@ export default function SidePanel({
             }}
           >
             <Folder size={14} />
-            产物
+            Artifacts
             {artifacts.length ? (
               <span className="count">{artifacts.length}</span>
             ) : null}
@@ -617,7 +617,7 @@ export default function SidePanel({
             LOOP
           </button>
         </SlidingTabs>
-        <IconButton label="关闭侧边栏" onClick={onClose}>
+        <IconButton label="Close sidebar" onClick={onClose}>
           <X size={17} />
         </IconButton>
       </header>
@@ -625,7 +625,7 @@ export default function SidePanel({
         {selected ? (
           <>
             <button className="back-link" onClick={() => setSelected(null)}>
-              ← 所有产物
+              ← All artifacts
             </button>
             <ArtifactPreview
               artifact={selected}
@@ -643,19 +643,19 @@ export default function SidePanel({
         ) : tab === "files" ? (
           <>
             <div className="panel-heading">
-              <h2>会话产物</h2>
+              <h2>Conversation artifacts</h2>
               <small>
                 {chat.projects.find((p) => p.id === projectId)?.name ||
-                  "个人对话"}
+                  "Personal conversation"}
               </small>
             </div>
             {!artifacts.length ? (
               <div className="panel-empty">
                 <File size={28} />
-                <h3>产物会显示在这里</h3>
+                <h3>Artifacts show up here</h3>
                 <p>
-                  对话中的图片、文件、图表、代码和 LOOP
-                  草稿会自动汇集，点击即可查看。
+                  Images, files, diagrams, code, and LOOP drafts from this
+                  conversation are collected here. Click an item to view it.
                 </p>
               </div>
             ) : (
@@ -692,40 +692,40 @@ export default function SidePanel({
           <>
             <div className="panel-heading">
               <h2>LOOP</h2>
-              <IconButton label="刷新 LOOP 与运行" onClick={() => void load()}>
+              <IconButton label="Refresh LOOPs and runs" onClick={() => void load()}>
                 <RefreshCw size={16} />
               </IconButton>
             </div>
             <label className="field">
-              项目
+              Projects
               <div className="project-static">
                 <Folder size={14} />
                 {chat.projects.find((p) => p.id === projectId)?.name ||
-                  uiText("尚未绑定项目", "No project bound")}
+                  "No project bound"}
               </div>
             </label>
             <label className="field">
-              名称
+              Name
               <input
-                placeholder={uiText("新流程或这次要做的事", "New LOOP or task name")}
+                placeholder="New LOOP or task name"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
               />
             </label>
             <label className="field">
-              说明
+              Description
               <textarea
                 rows={3}
-                placeholder={uiText("派发时会成为需求说明", "Used as the requirement description when dispatched")}
+                placeholder="Used as the requirement description when dispatched"
                 value={detail}
                 onChange={(e) => setDetail(e.target.value)}
               />
             </label>
             <label className="field">
-              流程模板
+              Templates
               <HarnessSelect
                 value={workflowId}
-                ariaLabel="流程模板"
+                ariaLabel="Templates"
                 onChange={(e) => setWorkflowId(e.target.value)}
                 options={workflows.map((w) => ({ value: w.id, label: w.name, asTyped: true }))}
               />
@@ -738,19 +738,19 @@ export default function SidePanel({
                     id: "workflow-" + workflowId,
                     name:
                       workflows.find((w) => w.id === workflowId)?.name ||
-                      uiText("LOOP 定义", "LOOP definition"),
+                      "LOOP definition",
                     kind: "sop",
                     content: JSON.stringify(
                       workflows.find((w) => w.id === workflowId),
                       null,
                       2,
                     ),
-                    source: "项目 LOOP",
+                    source: "Project LOOP",
                   })
                 }
               >
                 <ChevronRight size={14} />
-                查看 LOOP 定义
+                View the LOOP definition
               </button>
             ) : null}
             <div className="button-row">
@@ -759,7 +759,7 @@ export default function SidePanel({
                 className="quiet-button"
                 onClick={() => action("clone")}
               >
-                创建 LOOP
+                Create LOOP
               </button>
               <button
                 disabled={busy}
@@ -767,7 +767,7 @@ export default function SidePanel({
                 onClick={() => action("dispatch")}
               >
                 <Play size={13} />
-                {busy ? "处理中…" : "派发 LOOP"}
+                {busy ? "Working…" : "Dispatch LOOP"}
               </button>
             </div>
             {error ? (
@@ -776,7 +776,7 @@ export default function SidePanel({
               </p>
             ) : null}
             <section className="panel-section">
-              <h3>聊天生成的操作草稿</h3>
+              <h3>Action drafts from chat</h3>
               {artifacts
                 .filter((a) => a.kind === "sop")
                 .map((a) => (
@@ -793,12 +793,12 @@ export default function SidePanel({
                 ))}
               {!artifacts.some((a) => a.kind === "sop") ? (
                 <p className="muted">
-                  在聊天中描述要创建或派发的 LOOP，草稿将在这里等待确认。
+                  Describe the LOOP to create or dispatch in chat. The draft waits here for confirmation.
                 </p>
               ) : null}
             </section>
             <section className="panel-section">
-              <h3>项目运行</h3>
+              <h3>Project runs</h3>
               {runs.map((run) => (
                 <button
                   className="run-row"
@@ -816,7 +816,7 @@ export default function SidePanel({
                 </button>
               ))}
               {!runs.length ? (
-                <p className="muted">这个项目暂时没有运行。</p>
+                <p className="muted">This project has no runs right now.</p>
               ) : null}
             </section>
             {openRun ? (
@@ -830,7 +830,7 @@ export default function SidePanel({
                         ?.name || id}
                       <small>{loopRunStatusLabel(node, { step: true })}</small>
                     </summary>
-                    <pre>{node.output || "暂无输出"}</pre>
+                    <pre>{node.output || "No output yet"}</pre>
                   </details>
                 ))}
                 {openRun.artifacts?.map((a) => (
@@ -842,7 +842,7 @@ export default function SidePanel({
                         ...a,
                         mimeType: a.mediaType,
                         kind: a.mediaType === "image/svg+xml" ? "svg" : "code",
-                        source: uiText("LOOP 运行产物", "LOOP run artifact"),
+                        source: "LOOP run artifact",
                         url: `/api/runs/${encodeURIComponent(openRun.id)}/artifacts/${encodeURIComponent(a.id)}`,
                       })
                     }

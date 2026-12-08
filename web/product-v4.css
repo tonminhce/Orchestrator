@@ -1,5 +1,5 @@
 /* AgentFlow Product UI v4 — operational, calm and intervention-first.
-   v4 令牌映射到主设计系统（styles.css），亮/暗双主题自动跟随。 */
+   v4 tokens map to the main design system (styles.css), automatically following light/dark dual themes. */
 :root,html[data-theme="light"]{
   --v4-canvas:var(--bg-soft);--v4-navy:var(--panel);--v4-cyan:var(--cyan);--v4-blue:var(--blue);
   --v4-lime:var(--green);--v4-warm:var(--amber);--v4-shadow:var(--shadow);
@@ -58,7 +58,7 @@ body.ai-assistant-resizing .ai-assistant {
   transition: none !important;
 }
 
-/* 执行机器与个人设置视图：隐藏二级菜单侧边栏，页面独占主体空间 */
+/* Runner and Personal settings views: hide secondary menu sidebar so the page uses full main width */
 body.no-sidebar .app-shell {
   grid-template-columns: var(--rail-w) minmax(0, 1fr) !important;
 }
@@ -69,7 +69,7 @@ body.no-sidebar .platform-sidebar {
   display: none !important;
 }
 
-/* --- Grasp 风格全局图标导航 --- */
+/* --- Grasp-style global icon navigation --- */
 .platform-rail {
   position: relative !important;
   width: var(--rail-w) !important;
@@ -99,7 +99,7 @@ body.no-sidebar .platform-sidebar {
   overflow: visible !important;
 }
 
-/* 导航区 */
+/* Navigation area */
 .rail-nav {
   display: flex;
   flex-direction: column;
@@ -122,7 +122,7 @@ body.no-sidebar .platform-sidebar {
   }
 }
 
-/* 小栏通用按钮样式 */
+/* Rail common button styles */
 .platform-rail .rail-btn {
   position: relative;
   width: 44px !important;
@@ -165,7 +165,7 @@ body.no-sidebar .platform-sidebar {
   cursor: default;
 }
 
-/* 选中背景留在原位，只有 Harness 图标内部播放动效。 */
+/* Active background stays in place; only the inner Harness icon animates. */
 .platform-rail .rail-btn.active {
   background: var(--rail-active) !important;
   color: var(--rail-ink) !important;
@@ -181,7 +181,7 @@ body.no-sidebar .platform-sidebar {
   fill: currentColor;
 }
 
-/* 现代浮动 Tooltip：支持所有带 data-tooltip 的小栏元素 */
+/* Modern floating Tooltip: supports all rail elements with data-tooltip */
 .platform-rail [data-tooltip] {
   position: relative;
 }
@@ -237,7 +237,7 @@ html[data-theme="dark"] .platform-rail [data-tooltip]::before {
   border-color: transparent rgba(17, 21, 27, 0.96) transparent transparent;
 }
 
-/* 待我确认 badge 徽标 */
+/* Needs review badge */
 .platform-rail .nav-badge {
   position: absolute;
   top: 4px;
@@ -265,7 +265,7 @@ html[data-theme="dark"] .platform-rail [data-tooltip]::before {
   border: 1px solid var(--panel);
 }
 
-/* 分割线 */
+/* Divider */
 .rail-divider {
   width: 26px;
   height: 1px;
@@ -274,7 +274,7 @@ html[data-theme="dark"] .platform-rail [data-tooltip]::before {
   flex-shrink: 0;
 }
 
-/* 底部功能区 */
+/* Bottom utility area */
 .rail-bottom {
   display: flex;
   flex-direction: column;
@@ -284,7 +284,7 @@ html[data-theme="dark"] .platform-rail [data-tooltip]::before {
   flex-shrink: 0;
 }
 
-/* 图标栏固定为图标，不提供展开成文字行的开关。 */
+/* Icon rail stays icon-only with no toggle to expand into text rows. */
 .platform-rail .rail-label {
   display: none;
 }
@@ -295,7 +295,7 @@ html[data-theme="dark"] .platform-rail [data-tooltip]::before {
   }
 }
 
-/* 底部用户头像与 Profile 弹窗整合（承接原本右上角的全部功能） */
+/* Bottom user avatar & Profile popover integration (handles all previous top-right actions) */
 .rail-profile-wrap {
   position: relative !important;
   width: 100% !important;
@@ -372,7 +372,7 @@ html[data-theme="dark"] .platform-rail [data-tooltip]::before {
   border-radius: 50% !important;
 }
 
-/* 浮动个人信息与设置卡片：向右展开，固定在左下角上方 */
+/* Floating profile & settings card: expands right, anchored above bottom-left */
 .rail-profile-wrap .user-profile-popover {
   position: fixed !important;
   left: calc(var(--rail-w) + var(--shell-inset-x) + 8px) !important;
@@ -406,7 +406,7 @@ html[data-theme="dark"] .platform-rail [data-tooltip]::before {
   pointer-events: auto !important;
 }
 
-/* 激活或展开 profile 时隐藏头像 tooltip 避免遮挡冲突 */
+/* Hide avatar tooltip when profile is active or expanded to avoid overlap conflicts */
 .rail-profile-wrap:hover [data-tooltip]::after,
 .rail-profile-wrap:hover [data-tooltip]::before,
 .rail-profile-wrap.is-open [data-tooltip]::after,
@@ -416,7 +416,7 @@ html[data-theme="dark"] .platform-rail [data-tooltip]::before {
   visibility: hidden !important;
 }
 
-/* 侧边栏底部的“配置与管理”和“设置”两个tab在所有模式下均彻底隐藏（图2的两个tab不再需要） */
+/* The two tabs at the bottom of the sidebar ("Config & Admin" and "Settings") are hidden in all modes */
 .platform-sidebar .sidebar-bottom {
   display: none !important;
 }
@@ -604,7 +604,7 @@ body.view-has-heading .topbar .command-trigger{margin-left:0 !important}
 .theme-toggle{width:38px;height:38px;flex-shrink:0}
 .ai-launch{height:38px;flex-shrink:0}
 
-/* ================= 全局页面与核心容器全宽自适应 (Widescreen Full-Width Adaptive) ================= */
+/* ================= Global pages & core containers full-width adaptive (Widescreen Full-Width Adaptive) ================= */
 .page-view.active {
   width: 100% !important;
   max-width: none !important;
@@ -614,7 +614,7 @@ body.view-has-heading .topbar .command-trigger{margin-left:0 !important}
   padding: 28px clamp(20px, 2.2vw, 36px) 54px;
 }
 
-/* 全局与所有业务视图的头部标题栏、工具栏、主网格、面板彻底消除 max-width 与 margin: 0 auto 居中限制 */
+/* Remove max-width and margin: 0 auto centering limits on headers, toolbars, main grids, and panels across all views */
 .page-heading,
 .dash-heading,
 .dash-grid,
@@ -672,7 +672,7 @@ body.view-has-heading .topbar .command-trigger{margin-left:0 !important}
 .page-heading{margin-bottom:20px}.page-heading h1{font-size:22px}
 .page-heading>div>p:last-child{max-width:min(960px, 75vw)}
 
-/* 接入指南全宽自适应与一致布局 */
+/* Access guide full-width adaptive and consistent layout */
 .access-tabs{margin:0 0 16px 0 !important;width:100% !important;box-sizing:border-box !important}
 .access-summary{width:100% !important;max-width:none !important;margin:0 0 16px 0 !important;box-sizing:border-box !important}
 .quick-wrap{width:100% !important;max-width:none !important;margin:0 !important;box-sizing:border-box !important}
@@ -685,7 +685,7 @@ body.view-has-heading .topbar .command-trigger{margin-left:0 !important}
 .quick-after{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(300px,1fr);gap:16px;width:100%;box-sizing:border-box}
 .access-grid{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(320px,0.9fr);gap:16px;width:100%;margin:0 !important;box-sizing:border-box}
 
-/* 个人设置全宽布局 */
+/* Personal settings full-width layout */
 .personal-settings{padding:0 !important}
 .personal-settings-card{width:100% !important;max-width:none !important;box-sizing:border-box !important;margin-top:16px !important}
 
@@ -855,9 +855,9 @@ html[data-theme="dark"] .canvas{background-color:var(--bg)}
 .sync-target-box[hidden]{display:none!important}
 
 /* === Agent Studio v2 (merged — do not rely on separate agent-studio.css) === */
-/* ================= 全局响应式布局体系 (Responsive Layout System) ================= */
+/* ================= Global Responsive Layout System ================= */
 
-/* --- 1. 中大屏 / 笔记本模式 (1280px 及以下) --- */
+/* --- 1. Medium-large screen / laptop mode (1280px and below) --- */
 @media (max-width: 1280px) {
   :root {
     --sidebar-w: 304px;
@@ -881,7 +881,7 @@ html[data-theme="dark"] .canvas{background-color:var(--bg)}
     gap: 10px;
   }
   .page-context span {
-    display: none !important; /* 隐藏长口号「／ Agent 原生研发协作平台」，节省近 200px */
+    display: none !important; /* Hide long tagline to save nearly 200px */
   }
   .command-trigger {
     flex-basis: 240px;
@@ -895,14 +895,14 @@ html[data-theme="dark"] .canvas{background-color:var(--bg)}
   }
 }
 
-/* --- 2. 紧凑桌面 / 分屏模式 (1140px 及以下) --- */
+/* --- 2. Compact desktop / split-screen mode (1140px and below) --- */
 @media (max-width: 1140px) {
   .topbar {
     padding: 0 14px;
     gap: 8px;
   }
   #manageRepositories {
-    display: none !important; /* 隐藏次级「代码仓库」按钮，保留全局项目切换下拉 */
+    display: none !important; /* Hide secondary "Repositories" button, keep global project switcher dropdown */
   }
   .project-global-switch {
     min-width: 110px;
@@ -911,7 +911,7 @@ html[data-theme="dark"] .canvas{background-color:var(--bg)}
     padding: 0 24px 0 8px;
   }
   .ai-launch b {
-    display: none !important; /* 隐藏文字，保留高质感 ✦ 图标按钮 */
+    display: none !important; /* Hide text, keep high-craft sparkle icon button */
   }
   .ai-launch {
     padding: 0;
@@ -968,7 +968,7 @@ html[data-theme="dark"] .canvas{background-color:var(--bg)}
   }
 }
 
-/* --- 3. 平板 / 窄窗口图标导轨模式 (960px 及以下) --- */
+/* --- 3. Tablet / narrow window icon rail mode (960px and below) --- */
 @media (max-width: 960px) {
   .platform-rail {
     display: none !important;
@@ -1408,7 +1408,7 @@ html[data-theme="dark"] .agent-studio-v2{box-shadow:0 18px 56px rgba(0,0,0,.42),
   flex:1 1 auto;min-height:0;display:block;align-items:stretch;overflow-y:auto;overscroll-behavior:contain;
   max-width:none !important;width:100%;margin:0;box-sizing:border-box;
 }
-/* 运行记录列表在宽屏下全宽展示，消除多余两侧留白 */
+/* Run list displays full-width on wide screens, eliminating excess side margins */
 #runsView .runs-heading,
 #runsView .run-panel{max-width:none !important;width:100% !important;margin-left:0 !important;margin-right:0 !important;box-sizing:border-box}
 #runsView .runs-layout>*{max-width:none !important;width:100% !important;margin-left:0 !important;margin-right:0 !important;box-sizing:border-box}
@@ -1416,8 +1416,8 @@ html[data-theme="dark"] .agent-studio-v2{box-shadow:0 18px 56px rgba(0,0,0,.42),
   flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;display:flex;flex-direction:column;align-items:stretch;position:relative;
   max-width:none !important;width:100%;box-sizing:border-box;
 }
-/* 返回按钮放在 topbar 行最左，与打开需求等按钮同一行同高 */
-/* 返回按钮与需求等操作按钮同高，排版呼吸感增强 */
+/* Back button sits at the far left of the topbar row, aligned at the same height as Open requirement and other buttons */
+/* Back button shares height with requirement action buttons for better breathing room */
 #runsView .run-detail-header{
   padding:20px 24px 18px !important;
   background:var(--v3-surface) !important;
@@ -1580,7 +1580,7 @@ html[data-theme="dark"] .agent-studio-v2{box-shadow:0 18px 56px rgba(0,0,0,.42),
   color:var(--v3-accent);
 }
 
-/* 执行详情选项卡栏 */
+/* Run detail tab bar */
 #runsView .run-section-label{
   display:flex;
   align-items:center;
@@ -1636,7 +1636,7 @@ html[data-theme="dark"] .agent-studio-v2{box-shadow:0 18px 56px rgba(0,0,0,.42),
   color:#7c3aed !important;
 }
 
-/* hidden 属性必须能真正隐藏区块：用 ID 特异性覆盖上面的 display:flex/block */
+/* hidden attribute must actually hide the block: override display:flex/block above using ID specificity */
 #runsView .runs-layout[hidden],#runsView .runs-detail-section[hidden]{display:none}
 #runsView .run-detail{
   width:100%;max-width:none;margin:0;
@@ -1657,7 +1657,7 @@ html[data-theme="dark"] .agent-studio-v2{box-shadow:0 18px 56px rgba(0,0,0,.42),
 }
 #runsView .run-detail .empty-properties{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center}
 
-/* 工作区、日志、轨迹、前端预览：大屏幕下弹性伸展填满剩余可视高度，杜绝底部留白 */
+/* Workspace, logs, trace, frontend preview: flex-grow to fill remaining viewport height on large screens, avoiding bottom whitespace */
 #runsView .run-pane[data-run-pane="workspace"]:not([hidden]),
 #runsView .run-pane[data-run-pane="logs"]:not([hidden]),
 #runsView .run-pane[data-run-pane="trace"]:not([hidden]),
@@ -1728,7 +1728,7 @@ html[data-theme="dark"] .agent-studio-v2{box-shadow:0 18px 56px rgba(0,0,0,.42),
   #runsView .worker-log-feed{height:280px;min-height:220px;max-height:280px}
 }
 
-/* 隐藏各页面标题区左上角的 eyebrow 小标题（排查/运行记录等），不影响模态框、向导、卡片内的 eyebrow */
+/* Hide eyebrow subheadings in top-left of page headers (Troubleshooting/Runs, etc.) without affecting eyebrows in modals, wizards, or cards */
 .page-heading .eyebrow{display:none !important}
 .run-trigger{display:inline-flex;align-items:center;margin-left:5px;padding:2px 7px;border-radius:999px;border:1px solid var(--line);background:var(--panel-2);color:var(--muted);font-size:9px;font-weight:700;line-height:1.2;white-space:nowrap;vertical-align:middle}
 .run-trigger.scheduled{border-color:color-mix(in srgb,var(--blue) 30%,transparent);background:var(--blue-soft);color:var(--blue)}
@@ -1851,9 +1851,9 @@ html[data-theme="dark"] .agent-studio-v2{box-shadow:0 18px 56px rgba(0,0,0,.42),
   top: calc(100% + 6px) !important;
   bottom: auto !important;
 }
-/* 角色向导里的模型/思考强度选择器：复用澄清同款外观，撑满字段。
-   菜单向上弹（与 AI 助手一致）：向导正文 .as-main 是 overflow:auto 的滚动容器，
-   向下弹会被弹窗底部/footer 边界裁剪（见反馈截图），向上弹则落在可视区内。 */
+/* Model/reasoning effort selector in Role wizard: reuses clarification styling and fills the field width.
+   Menu opens upward (matching AI assistant): wizard body .as-main is an overflow:auto scroll container;
+   opening downward gets clipped by the modal bottom/footer boundary, while opening upward stays within the viewport. */
 #agentModelPicker.clarify-model-field,
 #agentEffortPicker.clarify-model-field {
   width: 100% !important;
@@ -2486,7 +2486,7 @@ html[data-theme="dark"] #runnersView .runner-runtime-icon:is(.codex,.claude-code
 }
 @media(prefers-reduced-motion:reduce){#runnersView *,#runnersView *::after{transition:none !important}}
 
-/* 多仓库选择（复选框组）：高优先级覆盖主题的 label/input 表单样式 */
+/* Multi-repository selection (checkbox group): high-specificity override for theme label/input form styles */
 .repo-checks{display:flex;flex-direction:column;gap:2px;max-height:200px;overflow:auto;border:1px solid var(--line,#e5e7eb);border-radius:8px;padding:6px 8px;background:var(--panel-bg,#fff)}
 .repo-checks .repo-check,
 #issueForm .repo-checks .repo-check{display:flex!important;flex-direction:row!important;align-items:center;gap:8px;padding:4px 6px;margin:0;border:0;background:transparent;cursor:pointer;font-size:12px;line-height:1.4;color:var(--text,#1f2937);border-radius:6px}
@@ -2507,7 +2507,7 @@ html[data-theme="dark"] #runnersView .runner-runtime-icon:is(.codex,.claude-code
 .repository-branch-row>span{color:var(--muted);overflow-wrap:anywhere}
 
 
-/* ================= 流程全局设置面板 2.0 (Flow Settings Panel) ================= */
+/* ================= Flow Settings Panel 2.0 ================= */
 .flow-settings-panel {
   position: absolute;
   top: 88px;
@@ -2542,7 +2542,7 @@ html[data-theme="dark"] #runnersView .runner-runtime-icon:is(.codex,.claude-code
   }
 }
 
-/* 头部 Header */
+/* Header */
 .flow-settings-head {
   display: flex;
   align-items: center;
@@ -2621,7 +2621,7 @@ html[data-theme="dark"] #runnersView .runner-runtime-icon:is(.codex,.claude-code
   transform: scale(1.05);
 }
 
-/* 主体内容 Body */
+/* Body */
 .flow-settings-body {
   display: grid;
   border: 0;
@@ -2633,7 +2633,7 @@ html[data-theme="dark"] #runnersView .runner-runtime-icon:is(.codex,.claude-code
   background: var(--v3-surface);
 }
 
-/* 栏目区块 Section */
+/* Section */
 .flow-settings-section {
   display: flex;
   flex-direction: column;
@@ -2668,7 +2668,7 @@ html[data-theme="dark"] #runnersView .runner-runtime-icon:is(.codex,.claude-code
   color: var(--v3-ink-3);
 }
 
-/* 表单行与字段 Field */
+/* Form rows and fields */
 .flow-form-row.two-col {
   display: grid;
   grid-template-columns: 1.3fr 1fr;
@@ -2740,7 +2740,7 @@ html[data-theme="dark"] #runnersView .runner-runtime-icon:is(.codex,.claude-code
   border-color:color-mix(in srgb, var(--v3-accent) 45%, var(--v3-line));
 }
 
-/* 输入框与控件样式 */
+/* Inputs and controls */
 .flow-settings-panel .flow-input,
 .flow-settings-panel .flow-select {
   height: 38px !important;
@@ -2782,7 +2782,7 @@ html[data-theme="dark"] #runnersView .runner-runtime-icon:is(.codex,.claude-code
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--v3-accent) 18%, transparent) !important;
 }
 
-/* 提示卡片 Callout */
+/* Callout */
 .flow-settings-callout {
   display: flex;
   align-items: flex-start;
@@ -2810,7 +2810,7 @@ html[data-theme="dark"] #runnersView .runner-runtime-icon:is(.codex,.claude-code
   line-height: 1.45;
 }
 
-/* 底部操作区 Footer */
+/* Footer actions */
 .flow-settings-footer {
   display: flex;
   align-items: center;
@@ -2842,7 +2842,7 @@ html[data-theme="dark"] #runnersView .runner-runtime-icon:is(.codex,.claude-code
   border-radius: 8px;
 }
 
-/* 响应式断点 */
+/* Responsive breakpoints */
 @media (max-width: 1024px) {
   .flow-settings-body {
     grid-template-columns: 1fr;
@@ -2883,7 +2883,7 @@ html[data-theme="dark"] #runnersView .runner-runtime-icon:is(.codex,.claude-code
 .eyebrow{font-size:11px!important;letter-spacing:.04em!important}
 .credential-eyebrow{font-size:11px;letter-spacing:.04em}
 .asset-field-hint{margin:5px 2px 0;font-size:12px;color:var(--muted-2)}
-/* 运行记录标题旁的并发规则提示（悬停 / 键盘聚焦展开） */
+/* Concurrency rule tooltip next to Runs title (expands on hover / keyboard focus) */
 #runsView .runs-heading h1{display:inline-flex;align-items:center;gap:6px}
 .info-tip{position:relative;display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;cursor:help;outline:none}
 .info-tip>i{display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;border-radius:50%;border:1.5px solid var(--muted-2);color:var(--muted-2);font-size:10px;font-style:normal;font-weight:800;line-height:1;transition:color .15s,border-color .15s}
@@ -2896,9 +2896,9 @@ html[data-theme="dark"] #runnersView .runner-runtime-icon:is(.codex,.claude-code
 .info-tip:hover .info-tip-panel,.info-tip:focus .info-tip-panel,.info-tip:focus-within .info-tip-panel{opacity:1;visibility:visible;transform:none}
 
 /* ==========================================================================
-   角色定义页（#agentsView）与角色弹窗（#agentModal）：harness-ui 风格。
-   只在这两个作用域内生效：.as-* 与流程设计器属性面板共用，.scope-switch 与其他页共用，
-   全局令牌和共用类的原规则都不在这里改。
+   Roles page (#agentsView) & Role modal (#agentModal): harness-ui style.
+   Scoped strictly to these two selectors: .as-* is shared with Flow Designer inspector, .scope-switch with other pages;
+   global tokens and shared class rules are not modified here.
    ========================================================================== */
 #agentsView,#agentModal{
   --hu-accent:var(--hui-accent);--hu-accent-hover:var(--hui-accent-hover);--hu-accent-soft:var(--hui-accent-soft);--hu-accent-2:var(--hui-accent);
@@ -2910,7 +2910,7 @@ html[data-theme="dark"] #runnersView .runner-runtime-icon:is(.codex,.claude-code
 }
 #agentModal [hidden],#agentsView [hidden]{display:none!important}
 
-/* --- Tab：复刻 grasp StudioTabStrip --- */
+/* --- Tab: replicates grasp StudioTabStrip --- */
 #agentsView .agent-tabs,#agentModal .agent-tabs{
   position:relative;display:flex;align-items:stretch;gap:2px;min-width:max-content;
   margin:0;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;
@@ -2951,7 +2951,7 @@ html[data-theme="dark"] #runnersView .runner-runtime-icon:is(.codex,.claude-code
 }
 @media (prefers-reduced-motion:reduce){#agentsView .agent-tab-ind,#agentModal .agent-tab-ind{transition:none}}
 
-/* --- 通用控件：按钮 / 输入框 / 勾选 --- */
+/* --- Common controls: buttons / inputs / checkboxes --- */
 #agentsView .button,#agentModal .button{
   display:inline-flex;align-items:center;justify-content:center;gap:6px;height:32px;min-height:32px;padding:0 12px;
   border:1px solid var(--hu-border);border-radius:var(--hu-r);background:var(--hu-surface);color:var(--hu-text);
@@ -2993,7 +2993,7 @@ html[data-theme="dark"] #runnersView .runner-runtime-icon:is(.codex,.claude-code
 #agentModal .agent-link:hover{color:var(--hu-accent-hover);text-decoration:underline}
 #agentModal .agent-link:focus-visible{outline:0;box-shadow:0 0 0 3px var(--hu-accent-soft)}
 
-/* --- 角色定义页：标题、工具栏、搜索 --- */
+/* --- Roles page: title, toolbar, search --- */
 #agentsView .page-heading{align-items:flex-end;margin-bottom:16px}
 #agentsView .page-heading h1{margin:0 0 4px}
 #agentsView .agent-toolbar{
@@ -3010,7 +3010,7 @@ html[data-theme="dark"] #runnersView .runner-runtime-icon:is(.codex,.claude-code
 #agentsView .agent-search input{flex:1;min-width:0;height:100%;padding:0;border:0;outline:0;background:transparent;color:var(--hu-text);font-size:13px;box-shadow:none}
 #agentsView .agent-search:focus-within{border-color:var(--hu-accent);box-shadow:0 0 0 3px var(--hu-accent-soft)}
 
-/* --- 角色定义页：单行列表 --- */
+/* --- Roles page: single-line list --- */
 #agentsView .agent-list-table{display:block;width:100%;margin:4px 0 0}
 #agentsView .agent-row{
   display:grid;grid-template-columns:minmax(0,1fr) 180px 180px 200px 32px;align-items:center;gap:16px;
@@ -3067,7 +3067,7 @@ html[data-theme="dark"] #runnersView .runner-runtime-icon:is(.codex,.claude-code
   #agentsView .agent-search{width:180px}
 }
 
-/* --- 角色弹窗：外框、标题、导航、底栏 --- */
+/* --- Role modal: frame, title, nav, footer --- */
 #agentModal .modal-card.agent-studio-v2{
   width:min(max(72vw,880px),1320px,94vw);height:min(max(84vh,640px),1000px,92vh);border:1px solid var(--hu-border);border-radius:var(--hu-r-xl);
   background:var(--hu-surface);color:var(--hu-text);box-shadow:var(--hu-shadow);
@@ -3095,7 +3095,7 @@ html[data-theme="dark"] #runnersView .runner-runtime-icon:is(.codex,.claude-code
 #agentModal .as-footer{gap:8px;padding:12px 20px;border-top:1px solid var(--hu-border);background:var(--hu-surface)}
 #agentModal .as-footer #agentStepHint{margin-right:auto;color:var(--hu-faint);font-size:12px}
 
-/* --- 新建：起点、标识、确认 --- */
+/* --- Create: starting point, identifier, confirmation --- */
 #agentModal .agent-start-grid{grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px;margin:0}
 #agentModal .as-preset{gap:2px;padding:12px;border:1px solid var(--hu-border);border-radius:var(--hu-r-lg);background:var(--hu-surface);box-shadow:none;transform:none;outline:0;transition:border-color var(--hu-dur),background-color var(--hu-dur)}
 #agentModal .as-preset:hover{border-color:var(--hu-border-strong);background:var(--hu-hover);box-shadow:none;transform:none}
@@ -3116,7 +3116,7 @@ html[data-theme="dark"] #runnersView .runner-runtime-icon:is(.codex,.claude-code
 #agentModal .agent-review dd{flex:1;min-width:0;margin:0;color:var(--hu-text);overflow-wrap:anywhere}
 #agentModal .agent-review-tip{margin:12px 0 0;color:var(--hu-faint);font-size:12px}
 
-/* --- 弹窗内面板：只改视觉 --- */
+/* --- Modal inner panels: visual updates only --- */
 #agentModal .as-lead-line{margin:0 0 14px;color:var(--hu-muted);font-size:13px}
 #agentModal .as-field{gap:6px}
 #agentModal .as-field>span{color:var(--hu-text-2);font-size:13px;font-weight:500}
@@ -3158,7 +3158,7 @@ html[data-theme="dark"] #runnersView .runner-runtime-icon:is(.codex,.claude-code
 #agentModal .as-hook-section{border-top:1px solid var(--hu-border)}
 #agentModal .script-editor-launch-btn{border-radius:var(--hu-r)}
 
-/* --- 身份：名称行、运行方式、共享开关 --- */
+/* --- Identity: name row, execution mode, shared toggle --- */
 #agentModal .as-name-row{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:12px}
 #agentModal .agent-studio-v2[data-agent-mode="create"] .as-name-row{grid-template-columns:minmax(0,1fr)}
 #agentModal .as-mono{font:13px ui-monospace,SFMono-Regular,Menlo,monospace}
@@ -3183,8 +3183,8 @@ html[data-theme="dark"] #runnersView .runner-runtime-icon:is(.codex,.claude-code
 #agentModal .as-switch-row small{display:block;margin-top:2px;color:var(--hu-faint);font-size:12px}
 #agentModal .agent-tab-count[hidden]{display:none}
 
-/* --- 任务：prompt 编辑框与变量工具条 --- */
-/* 弹窗高度固定，任务页的输入框撑满正文剩余高度 */
+/* --- Task: prompt editor and variable toolbar --- */
+/* Modal height is fixed; the task page textarea fills remaining body height */
 #agentModal .as-pane.active[data-agent-pane="task"]{display:flex;flex-direction:column;height:100%}
 #agentModal #agentTaskBookPanel{display:flex;flex:1 1 auto;flex-direction:column;min-height:0}
 #agentModal .as-prompt-box{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;border:1px solid var(--hu-border-strong);border-radius:var(--hu-r-lg);background:var(--hu-surface);overflow:hidden;transition:border-color var(--hu-dur),box-shadow var(--hu-dur)}
@@ -3198,7 +3198,7 @@ html[data-theme="dark"] #runnersView .runner-runtime-icon:is(.codex,.claude-code
   #agentModal .agent-runtime-grid,#agentModal .as-name-row{grid-template-columns:1fr}
 }
 
-/* 运行记录列表：一体化面板（Harness UI 中性灰，颜色只表达真实状态）。详情态规则见上方 detail-open。 */
+/* Runs list: unified panel (Harness UI neutral gray; color only expresses real status). Detail rules see detail-open above. */
 #runsView{
   --rl-surface:var(--hui-surface);--rl-text:var(--hui-text);--rl-muted:var(--hui-muted);--rl-muted-2:var(--hui-tertiary);--rl-line:var(--hui-border);--rl-line-soft:var(--hui-border-soft);
   --rl-neutral-fill:var(--hui-canvas);--rl-focus:var(--hui-accent);
@@ -3309,7 +3309,7 @@ html[data-theme="dark"] #runnersView .runner-runtime-icon:is(.codex,.claude-code
   #runsView :is(.run-row,.run-glyph,.run-row-actions,.run-row-action,.run-icon-btn,.run-search,.run-select select,.run-hint-icon){transition:none !important}
 }
 
-/* 列表页：数据少或为空时主列表卡片与空状态填满视图剩余高度；内容超出一屏时视图自然撑高，仍由 main 滚动。 */
+/* List pages: when data is sparse or empty, main list card and empty state fill remaining view height; when content overflows, view expands naturally and main still scrolls. */
 :is(#issuesView,#approvalsView,#sopsView,#agentsView,#assetsView,#botsView,#runnersView,#guideView).page-view.active{display:flex;flex-direction:column}
 #approvalsView .approval-list:has(>.approval-empty){flex:1 1 auto}
 #approvalsView .approval-list>.approval-empty{flex:1 1 auto;display:flex;flex-direction:column;align-items:center;justify-content:center}
@@ -3335,7 +3335,7 @@ html[data-theme="dark"] #runnersView .runner-runtime-icon:is(.codex,.claude-code
 /* The profile card owns the theme switcher on desktop; the node stays because assistant.js inserts its button before it. */
 @media(min-width:1001px){.topbar #themeToggle{display:none!important}}
 
-/* 运行详情 & 产物中的知识库引用两层卡片 */
+/* Knowledge base reference two-layer cards in run details & artifacts */
 .run-kb-card,.run-kb-artifact-cites{margin-top:12px;padding:10px 12px;border:1px solid var(--hui-border,var(--line));border-radius:10px;background:var(--hui-soft,var(--bg-soft));font-size:12px;color:var(--hui-text,var(--text))}
 .run-kb-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .run-kb-head b{font-size:12px;font-weight:600;color:var(--hui-text,var(--text))}

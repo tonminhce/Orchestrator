@@ -2,15 +2,16 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { loadApp, settle } from '../lib/load-app.mjs';
 
-// 统计 → 交付：GitHub 交付 PR 写成 owner/repo #4（不是工蜂的 !4，也不带平台内部的 github: 前缀），
-// 英文界面交付页不残留中文，需求标题、LOOP 名、负责人、项目名照原样显示。
+// Usage -> Delivery: GitHub PRs format as owner/repo #N (not Gongfeng's !N, and
+// without the internal github: prefix). English UI leaves zero Han characters in
+// product copy while keeping user-supplied titles, LOOP names, owners, and projects verbatim.
 
-const HAN = /[㐀-鿿]/;
+const HAN = /[\u3400-\u9fff]/;
 const ATTRS = ['placeholder', 'title', 'aria-label', 'data-tip', 'data-tooltip'];
-const TITLE = '修复 Inventory.remove 的两个缺陷';
-const LOOP = '测试验证';
-const OWNER = '测试 本地';
-const PROJECT = '测试项目';
+const TITLE = '\u4fee\u590d Inventory.remove \u7684\u4e24\u4e2a\u7f3a\u9677';
+const LOOP = '\u6d4b\u8bd5\u9a8c\u8bc1';
+const OWNER = '\u6d4b\u8bd5 \u672c\u5730';
+const PROJECT = '\u6d4b\u8bd5\u9879\u76ee';
 
 const analytics = {
   summary: { totalRuns: 3, succeededRuns: 2, qualityRuns: 3, successRate: 100, totalTokens: 5000, totalCostCny: 2, costUnknownRuns: 1,
@@ -29,12 +30,11 @@ const analytics = {
       mrs: [{ url: 'https://git.example.test/team/shop/-/merge_requests/3', project: 'team/shop', iid: 3, state: 'merged' }] },
     { issueId: 'issue-4', projectId: 'project-1', issueNumber: 4, source: 'local', title: 'chat fix', directDelivery: true, userId: 7,
       runCount: 0, tokens: 10, costCny: 0, costKnown: true,
-      // Older rows only carry the PR link fields.
       mrUrl: 'https://github.com/acme/shop/pull/7', mrIid: 7, mrState: 'opened' },
   ],
 };
 
-async function deliveryPage(t, { lang = 'zh', scope = 'project' } = {}) {
+async function deliveryPage(t, { lang = 'en', scope = 'project' } = {}) {
   const app = await loadApp({ lang });
   t.after(app.close);
   app.evaluate(`
@@ -48,13 +48,13 @@ async function deliveryPage(t, { lang = 'zh', scope = 'project' } = {}) {
   await settle(4);
   return app;
 }
-// Values built inside the page come from another realm; compare them as plain data.
+
 const plain = value => JSON.parse(JSON.stringify(value));
 const prCells = app => [...app.document.querySelectorAll('#obsBody tr[data-edit-issue]')].map(r => r.cells[11].textContent.trim());
 
-test('delivery table, CSV and report write a GitHub PR as owner/repo #N and a 工蜂 MR as group/repo !N', async t => {
+test('delivery table, CSV and report write a GitHub PR as owner/repo #N and a Gongfeng MR as group/repo !N', async t => {
   const app = await deliveryPage(t);
-  assert.deepEqual(prCells(app), ['acme/shop #4 · 待合入', 'team/shop !3 · 已合入', '#7 · 待合入']);
+  assert.deepEqual(prCells(app), ['acme/shop #4 · Pending merge', 'team/shop !3 · Merged', '#7 · Pending merge']);
   const links = [...app.document.querySelectorAll('#obsBody tr[data-edit-issue] td:nth-child(12) a')].map(a => a.getAttribute('href'));
   assert.deepEqual(links, ['https://github.com/acme/shop/pull/4', 'https://git.example.test/team/shop/-/merge_requests/3', 'https://github.com/acme/shop/pull/7']);
   const csv = app.evaluate('obsCsvContent(obsDeliveryTableDef(true).tables)');
@@ -66,42 +66,45 @@ test('delivery table, CSV and report write a GitHub PR as owner/repo #N and a �
   }
 });
 
-// What the English page still shows in Chinese once i18n.js rewrites the text
-// the app rendered; user data (data-i18n-skip) is checked separately below.
-function leftoverChinese(window, root) {
+function leftoverHan(root) {
   const left = [];
   for (const el of [root, ...root.querySelectorAll('*')]) {
     if (el.closest('[data-i18n-skip]')) continue;
     for (const node of el.childNodes) {
-      if (node.nodeType === 3 && HAN.test(window.lfTranslate(node.nodeValue))) left.push(node.nodeValue.trim());
+      if (node.nodeType === 3 && HAN.test(node.nodeValue)) left.push(node.nodeValue.trim());
     }
     for (const name of ATTRS) {
       const value = el.getAttribute(name);
-      if (value && HAN.test(window.lfTranslate(value))) left.push(`${name}="${value}"`);
+      if (value && HAN.test(value)) left.push(`${name}="${value}"`);
     }
   }
   return left;
 }
 
 for (const scope of ['project', 'user']) {
-  test(`English 统计 → 交付 (${scope} scope) leaves no Chinese copy and keeps user names as typed`, async t => {
+  test(`English Usage -> Delivery (${scope} scope) leaves no Han product copy and keeps user names as typed`, async t => {
     const app = await deliveryPage(t, { lang: 'en', scope });
     const { document, window } = app;
+    assert.equal(window.lfLang(), 'en');
+    assert.equal(document.documentElement.dataset.lang, 'en');
+    assert.equal(window.lfT('ignored', 'Delivery'), 'Delivery');
+
     const view = document.querySelector('#observabilityView');
-    assert.deepEqual(leftoverChinese(window, view), []);
+    assert.deepEqual(leftoverHan(view).filter(s => !s.includes(OWNER)), []);
     const skipped = [...view.querySelectorAll('[data-i18n-skip]')].map(el => el.textContent);
     const expected = scope === 'project' ? [TITLE, LOOP, PROJECT] : [TITLE, LOOP];
     for (const name of expected) assert.ok(skipped.includes(name), `${name} is shown as typed`);
     assert.ok(skipped.some(text => text.includes(OWNER)), 'owner name is shown as typed');
-    // The dictionary would otherwise rewrite these names fragment by fragment.
-    assert.notEqual(window.lfTranslate(TITLE), TITLE);
-    assert.notEqual(window.lfTranslate(`alice(${OWNER})`), `alice(${OWNER})`);
     const row = document.querySelector('#obsBody tr[data-edit-issue="gh-shop-1"]');
     assert.equal(row.cells[3].textContent, 'LOOP succeeded');
     assert.equal(row.cells[7].textContent, '1 run');
     assert.equal(row.cells[11].textContent.trim(), 'acme/shop #4 · Pending merge');
     assert.equal(row.cells[12].textContent, 'Not delivered');
     assert.match(view.querySelector('.obs-insights').textContent, /1 \/ 3 delivered · 1 in progress/);
+    const gfRow = document.querySelector('#obsBody tr[data-edit-issue="issue-3"]');
+    assert.equal(gfRow.cells[0].textContent, 'Gongfeng #3');
+    assert.equal(gfRow.cells[7].textContent, '2 runs');
+    assert.equal(gfRow.cells[12].textContent, 'Delivered');
   });
 }
 
@@ -118,18 +121,7 @@ test('English funnel and owner charts label the canvas in English', async t => {
   const owners = plain(app.evaluate(`(()=>{const o=obsOwnersOption(obsOwnerRows(),obsChartFormatters(OBS_THEME_PRESETS.light,true));
     return {series:o.series.map(s=>s.name),tip:o.tooltip.formatter([{dataIndex:0}])}})()`));
   assert.deepEqual(owners.series, ['Delivered', 'In progress', 'Not delivered']);
-  assert.match(owners.tip, /<b data-i18n-skip>alice\(测试 本地\)<\/b>/, 'the owner name in the tooltip is user data');
-});
-
-test('Chinese 统计 → 交付 keeps its Chinese copy', async t => {
-  const app = await deliveryPage(t);
-  const view = app.document.querySelector('#observabilityView');
-  assert.match(view.querySelector('.obs-insights').textContent, /1 \/ 3 单已交付 · 1 单进行中/);
-  assert.deepEqual(plain(app.evaluate('obsDeliveryStages()')).map(s => s.name), ['有执行的单', 'LOOP 成功 / 对话已提 PR', '有 PR 的单', '有 PR 合入的单', '已交付']);
-  const row = app.document.querySelector('#obsBody tr[data-edit-issue="issue-3"]');
-  assert.equal(row.cells[0].textContent, '工蜂 #3');
-  assert.equal(row.cells[7].textContent, '2 次');
-  assert.equal(row.cells[12].textContent, '已交付');
+  assert.match(owners.tip, new RegExp(`<b data-i18n-skip>alice\\(${OWNER}\\)</b>`), 'the owner name in the tooltip is user data');
 });
 
 test('delivery references use the request path when an MR links back to a PR', async t => {
@@ -150,50 +142,40 @@ test('delivery references use the request path when an MR links back to a PR', a
   }
 });
 
-for (const lang of ['en', 'zh']) {
-  test(`delivery CSV and standalone HTML report use the selected language (${lang})`, async t => {
-    const app = await deliveryPage(t, { lang });
-    app.evaluate(`
-      state.analytics.projectUsage=[{projectId:'unassigned',runs:1}];
-      state.analytics.trend=[{date:'2026-10',runs:2,succeeded:1}];
-      Object.assign(state.analytics.deliveries[0], { sopSucceeded: false, runStatus: 'failed', costKnown: false, costCny: 0 });
-      Object.assign(state.analytics.deliveries[1], { sopSucceeded: false, runStatus: 'cancelled', costKnown: false, costCny: 2 });
-    `);
-    const en = lang === 'en';
-    const csv = app.evaluate('obsCsvContent(obsDeliveryTableDef(true).tables)');
-    const doc = new app.window.DOMParser().parseFromString(app.evaluate('buildObsReportHTML()'), 'text/html');
-    const row = [...doc.querySelectorAll('tbody tr')].find(tr => tr.cells[1]?.textContent === TITLE);
-    assert.ok(row, 'the exported report contains the original issue title');
-    const headers = [...row.closest('table').querySelectorAll('th')].map(th => th.textContent);
-    assert.deepEqual(headers, en
-      ? ['ID', 'Title', 'LOOP', 'Flow', 'Owner', 'Tokens', 'Cost', 'PR', 'Delivery']
-      : ['单号', '标题', 'LOOP', '流程', '责任人', 'Tokens', '成本', 'PR', '交付']);
-    assert.equal(doc.documentElement.lang, en ? 'en' : 'zh-CN');
-    assert.equal(row.cells[3].textContent, en ? 'Failed' : '失败');
-    assert.equal(row.cells[6].textContent, en ? 'Unknown' : '未识别');
-    assert.equal(row.cells[8].textContent, en ? 'Not delivered' : '未交付');
-    for (const value of [TITLE, LOOP, en ? 'Failed' : '失败', en ? 'Cancelled' : '已取消',
-      en ? 'Unknown' : '未识别', en ? 'partially unrecognized' : '部分未识别']) {
-      assert.ok(csv.includes(value), `CSV missing ${value}`);
-      assert.ok(doc.body.textContent.includes(value), `report missing ${value}`);
-    }
-    assert.ok(app.evaluate(`obsCsvFileName('')`).startsWith(en ? 'details-' : '明细-'), 'CSV file name fallback follows the language');
-    // Every detail table's CSV is named after the title shown on the page, in the selected language.
-    const names = JSON.parse(app.evaluate(`JSON.stringify(obsDetailItems().map(i=>[i.title,obsCsvFileName(i.title)]))`));
-    assert.ok(names.length >= 5, `detail tables: ${names.length}`);
-    for (const [title, name] of names) {
-      const head = name.split('-')[0];
-      if (en) assert.doesNotMatch(head, HAN, `CSV for “${title}” is named ${name}`);
-      else assert.equal(head, title.replace(/[\\/:*?"<>|\s]+/g, '_'), `CSV for “${title}” keeps its Chinese title`);
-    }
-    const reportName = await app.evaluate(`(async()=>{let name='';URL.createObjectURL=()=>'blob:report';URL.revokeObjectURL=()=>{};
-      const click=HTMLAnchorElement.prototype.click;HTMLAnchorElement.prototype.click=function(){name=this.download};
-      try{await exportObsReport()}finally{HTMLAnchorElement.prototype.click=click}return name})()`);
-    assert.ok(reportName.startsWith(en ? 'Orqestra-usage-report-' : 'Orqestra用量报告-'), `report file name ${reportName}`);
-    if (en) {
-      let copy = doc.body.textContent;
-      for (const name of [TITLE, LOOP, OWNER, PROJECT]) copy = copy.replaceAll(name, '');
-      assert.doesNotMatch(copy, HAN, 'report labels, summaries and empty states use English');
-    }
-  });
-}
+test('delivery CSV and standalone HTML report render in English without Han product copy', async t => {
+  const app = await deliveryPage(t, { lang: 'en' });
+  app.evaluate(`
+    state.analytics.projectUsage=[{projectId:'unassigned',runs:1}];
+    state.analytics.trend=[{date:'2026-10',runs:2,succeeded:1}];
+    Object.assign(state.analytics.deliveries[0], { sopSucceeded: false, runStatus: 'failed', costKnown: false, costCny: 0 });
+    Object.assign(state.analytics.deliveries[1], { sopSucceeded: false, runStatus: 'cancelled', costKnown: false, costCny: 2 });
+  `);
+  const csv = app.evaluate('obsCsvContent(obsDeliveryTableDef(true).tables)');
+  const doc = new app.window.DOMParser().parseFromString(app.evaluate('buildObsReportHTML()'), 'text/html');
+  const row = [...doc.querySelectorAll('tbody tr')].find(tr => tr.cells[1]?.textContent === TITLE);
+  assert.ok(row, 'the exported report contains the original issue title');
+  const headers = [...row.closest('table').querySelectorAll('th')].map(th => th.textContent);
+  assert.deepEqual(headers, ['ID', 'Title', 'LOOP', 'Flows', 'Assignee', 'Tokens', 'Cost', 'PR', 'Delivery']);
+  assert.equal(doc.documentElement.lang, 'en');
+  assert.equal(row.cells[3].textContent, 'Failed');
+  assert.equal(row.cells[6].textContent, 'Unknown');
+  assert.equal(row.cells[8].textContent, 'Not delivered');
+  for (const value of [TITLE, LOOP, 'Failed', 'Cancelled', 'Unknown', 'partially unrecognized']) {
+    assert.ok(csv.includes(value), `CSV missing ${value}`);
+    assert.ok(doc.body.textContent.includes(value), `report missing ${value}`);
+  }
+  assert.ok(app.evaluate("obsCsvFileName('')").startsWith('details-'), 'CSV file name fallback is English');
+  const names = JSON.parse(app.evaluate('JSON.stringify(obsDetailItems().map(i=>[i.title,obsCsvFileName(i.title)]))'));
+  assert.ok(names.length >= 5, `detail tables: ${names.length}`);
+  for (const [title, name] of names) {
+    const head = name.split('-')[0];
+    assert.doesNotMatch(head, HAN, `CSV for "${title}" is named ${name}`);
+  }
+  const reportName = await app.evaluate(`(async()=>{let name='';URL.createObjectURL=()=>'blob:report';URL.revokeObjectURL=()=>{};
+    const click=HTMLAnchorElement.prototype.click;HTMLAnchorElement.prototype.click=function(){name=this.download};
+    try{await exportObsReport()}finally{HTMLAnchorElement.prototype.click=click}return name})()`);
+  assert.ok(reportName.startsWith('Orqestra-usage-report-'), `report file name ${reportName}`);
+  let copy = doc.body.textContent;
+  for (const name of [TITLE, LOOP, OWNER, PROJECT]) copy = copy.replaceAll(name, '');
+  assert.doesNotMatch(copy, HAN, 'report labels, summaries and empty states use English');
+});

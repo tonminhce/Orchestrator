@@ -4,7 +4,7 @@ import { loadApp } from '../lib/load-app.mjs';
 
 // Same project, two LOOPs, each owning a role that is named exactly alike.
 // The role catalog and every role picker must say which LOOP a role belongs to,
-// otherwise users cannot tell 「开发实现」 from 「开发实现」.
+// otherwise users cannot tell "Implementation" from "Implementation".
 function catalog() {
   const projectId = 'project-1';
   const agent = (id, name) => ({
@@ -12,19 +12,19 @@ function catalog() {
     rules: [], skills: [], mcpServers: [], artifactOutputs: [], verification: [],
   });
   const agents = [
-    agent('atlas-dev-delivery', '开发实现'),
-    agent('atlas-design-delivery', '方案设计'),
-    agent('atlas-dev-fix', '开发实现'),
-    agent('atlas-design-fix', '方案设计'),
-    agent('atlas-verify', '测试验证'),
+    agent('atlas-dev-delivery', "Implementation"),
+    agent('atlas-design-delivery', "Design the approach"),
+    agent('atlas-dev-fix', "Implementation"),
+    agent('atlas-design-fix', "Design the approach"),
+    agent('atlas-verify', "Test"),
   ];
   const nodes = (prefix, ids) => ids.map((id, index) => ({
-    id: `${prefix}-node-${index + 1}`, type: 'agent', name: `步骤 ${index + 1}`, agentId: id,
+    id: `${prefix}-node-${index + 1}`, type: 'agent', name: `Step ${index + 1}`, agentId: id,
     position: { x: 120 + index * 220, y: 100 }, config: {},
   }));
   const workflows = [
-    { id: 'backend-delivery', projectId, name: '后端交付 LOOP', nodes: nodes('backend', ['atlas-dev-delivery', 'atlas-design-delivery']), edges: [] },
-    { id: 'issue-fix', projectId, name: 'Issue 修复 LOOP', nodes: nodes('issue', ['atlas-dev-fix', 'atlas-design-fix']), edges: [] },
+    { id: 'backend-delivery', projectId, name: 'Backend Delivery LOOP', nodes: nodes('backend', ['atlas-dev-delivery', 'atlas-design-delivery']), edges: [] },
+    { id: 'issue-fix', projectId, name: 'Issue Fix LOOP', nodes: nodes('issue', ['atlas-dev-fix', 'atlas-design-fix']), edges: [] },
   ];
   return { projectId, agents, workflows };
 }
@@ -45,19 +45,19 @@ test('role catalog names the owning LOOP for roles that share a name', async (t)
 
   const rowOf = (id) => app.document.querySelector(`#agentList .agent-row[data-agent-id="${id}"]`);
   // Colliding names carry their owning LOOP, so the two rows read differently.
-  assert.match(rowOf('atlas-dev-delivery').textContent, /后端交付 LOOP/);
-  assert.match(rowOf('atlas-dev-fix').textContent, /Issue 修复 LOOP/);
-  assert.match(rowOf('atlas-design-delivery').textContent, /后端交付 LOOP/);
-  assert.match(rowOf('atlas-design-fix').textContent, /Issue 修复 LOOP/);
-  assert.doesNotMatch(rowOf('atlas-dev-delivery').textContent, /Issue 修复 LOOP/);
+  assert.match(rowOf('atlas-dev-delivery').textContent, /Backend Delivery LOOP/);
+  assert.match(rowOf('atlas-dev-fix').textContent, /Issue Fix LOOP/);
+  assert.match(rowOf('atlas-design-delivery').textContent, /Backend Delivery LOOP/);
+  assert.match(rowOf('atlas-design-fix').textContent, /Issue Fix LOOP/);
+  assert.doesNotMatch(rowOf('atlas-dev-delivery').textContent, /Issue Fix LOOP/);
 
   const badges = (id) => [...rowOf(id).querySelectorAll('.agent-owner-tag')].map((el) => el.textContent.trim());
-  // The 引用 column already names the LOOP, so no duplicate badge is added.
+  // The references column already names the LOOP, so no duplicate badge is added.
   assert.deepEqual(badges('atlas-dev-delivery'), []);
   assert.deepEqual(badges('atlas-verify'), []);
   const usesText = (id) => rowOf(id).querySelector('.agent-row-uses').textContent.trim();
-  assert.match(usesText('atlas-dev-delivery'), /后端交付 LOOP/);
-  assert.match(usesText('atlas-dev-fix'), /Issue 修复 LOOP/);
+  assert.match(usesText('atlas-dev-delivery'), /Backend Delivery LOOP/);
+  assert.match(usesText('atlas-dev-fix'), /Issue Fix LOOP/);
 
   // A unique name needs no extra label; keep the row quiet.
   assert.equal(rowOf('atlas-verify').querySelector('.agent-owner-tag'), null);
@@ -70,19 +70,19 @@ test('role catalog reference column lists the LOOP behind the node count', async
   app.evaluate(`${seed}switchView('agents');renderAgents()`);
 
   const uses = (id) => app.document.querySelector(`#agentList .agent-row[data-agent-id="${id}"] .agent-row-uses`).textContent.trim();
-  assert.match(uses('atlas-dev-delivery'), /1 个节点/);
-  assert.match(uses('atlas-dev-delivery'), /后端交付 LOOP/);
-  assert.match(uses('atlas-dev-fix'), /Issue 修复 LOOP/);
-  assert.doesNotMatch(uses('atlas-dev-delivery'), /Issue 修复 LOOP/);
-  assert.equal(uses('atlas-verify'), '未使用');
+  assert.match(uses('atlas-dev-delivery'), /1 node/);
+  assert.match(uses('atlas-dev-delivery'), /Backend Delivery LOOP/);
+  assert.match(uses('atlas-dev-fix'), /Issue Fix LOOP/);
+  assert.doesNotMatch(uses('atlas-dev-delivery'), /Issue Fix LOOP/);
+  assert.equal(uses('atlas-verify'), "Unused");
 
   // Cross-realm arrays need JSON before deepEqual can compare them.
   const owners = JSON.parse(app.evaluate(`JSON.stringify([...agentReferenceWorkflows()].map(([id,list])=>[id,list.map(w=>w.name)]))`));
   assert.deepEqual(owners, [
-    ['atlas-dev-delivery', ['后端交付 LOOP']],
-    ['atlas-design-delivery', ['后端交付 LOOP']],
-    ['atlas-dev-fix', ['Issue 修复 LOOP']],
-    ['atlas-design-fix', ['Issue 修复 LOOP']],
+    ['atlas-dev-delivery', ['Backend Delivery LOOP']],
+    ['atlas-design-delivery', ['Backend Delivery LOOP']],
+    ['atlas-dev-fix', ['Issue Fix LOOP']],
+    ['atlas-design-fix', ['Issue Fix LOOP']],
   ]);
 });
 
@@ -96,10 +96,10 @@ test('node role picker labels roles with their LOOP instead of the bare name', a
   assert.ok(select, 'agent node drawer renders the role picker');
   const label = (id) => [...select.options].find((option) => option.value === id)?.textContent.trim();
 
-  assert.match(label('atlas-dev-delivery'), /开发实现/);
-  assert.match(label('atlas-dev-delivery'), /后端交付 LOOP/);
-  assert.match(label('atlas-dev-fix'), /开发实现/);
-  assert.match(label('atlas-dev-fix'), /Issue 修复 LOOP/);
+  assert.match(label('atlas-dev-delivery'), /Implementation/);
+  assert.match(label('atlas-dev-delivery'), /Backend Delivery LOOP/);
+  assert.match(label('atlas-dev-fix'), /Implementation/);
+  assert.match(label('atlas-dev-fix'), /Issue Fix LOOP/);
   assert.notEqual(label('atlas-dev-delivery'), label('atlas-dev-fix'));
   // The selected option is the one bound on the node.
   assert.equal(select.value, 'atlas-dev-delivery');
@@ -112,8 +112,8 @@ test('flow palette role list disambiguates same-named roles', async (t) => {
 
   const items = [...app.document.querySelectorAll('#flowPaletteRoles .fd-pal-item')];
   const byId = (id) => items.find((item) => item.dataset.agentId === id);
-  assert.match(byId('atlas-dev-fix').textContent, /Issue 修复 LOOP/);
-  assert.match(byId('atlas-dev-delivery').textContent, /后端交付 LOOP/);
+  assert.match(byId('atlas-dev-fix').textContent, /Issue Fix LOOP/);
+  assert.match(byId('atlas-dev-delivery').textContent, /Backend Delivery LOOP/);
   assert.doesNotMatch(byId('atlas-verify').textContent, /LOOP/);
 });
 
@@ -121,14 +121,14 @@ test('a role no LOOP references is labelled as unreferenced, not with a fake own
   const app = await loadApp();
   t.after(app.close);
   app.evaluate(`${seed}
-    state.data.agents.push({ id: 'atlas-dev-orphan', projectId: 'project-1', name: '开发实现',
+    state.data.agents.push({ id: 'atlas-dev-orphan', projectId: 'project-1', name: 'Implementation',
       description: 'orphan', prompt: '', rules: [], skills: [], mcpServers: [], artifactOutputs: [], verification: [] });
     state.workflow = state.data.workflows[0];
     state.selectedNode = state.workflow.nodes[0].id; renderProperties()`);
 
   const select = app.document.querySelector('#properties select[data-p="agentId"]');
   const label = (id) => [...select.options].find((option) => option.value === id)?.textContent.trim();
-  assert.match(label('atlas-dev-orphan'), /未被 LOOP 引用/);
+  assert.match(label('atlas-dev-orphan'), /Not used by any LOOP/);
   assert.notEqual(label('atlas-dev-orphan'), label('atlas-dev-delivery'));
 });
 

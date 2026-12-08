@@ -91,25 +91,25 @@ function defaultPayload(pathname, method) {
   if (pathname === '/api/knowledge/connector-types') return [
     {
       type: 'weknora',
-      name: 'WeKnora 知识库',
-      description: '通过只读 REST API 接入个人或团队 WeKnora 实例（支持列子库、混合检索与分块原文读取）',
+      name: 'WeKnora Knowledge Base',
+      description: 'Connect a personal or team WeKnora instance via read-only REST API (supports sub-source listing, hybrid retrieval, and chunk source reading)',
       supportsSubSources: true,
       defaultAuthType: 'api_key',
       fields: [
-        { key: 'endpoint', label: 'WeKnora 服务地址', kind: 'url', required: true },
+        { key: 'endpoint', label: 'WeKnora Endpoint', kind: 'url', required: true },
         { key: 'token', label: 'API Key', kind: 'secret', required: true, secret: true },
       ],
     },
     {
       type: 'mcp',
-      name: '通用知识 MCP（Streamable HTTP）',
-      description: '接入遵循 Streamable HTTP MCP 协议的任意只读知识库服务（含 LightCloud 等），仅放行 readOnlyHint 工具',
+      name: 'Generic Knowledge MCP (Streamable HTTP)',
+      description: 'Connect any read-only knowledge base service using Streamable HTTP MCP (including LightCloud, etc.); only readOnlyHint tools are allowed',
       supportsSubSources: true,
       defaultAuthType: 'bearer',
       fields: [
-        { key: 'endpoint', label: 'MCP 服务地址', kind: 'url', required: true },
-        { key: 'token', label: 'Bearer Token（可选）', kind: 'secret', required: false, secret: true },
-        { key: 'headers', label: '认证请求头（可选）', kind: 'kv', required: false, secret: true },
+        { key: 'endpoint', label: 'MCP Endpoint', kind: 'url', required: true },
+        { key: 'token', label: 'Bearer Token (optional)', kind: 'secret', required: false, secret: true },
+        { key: 'headers', label: 'Auth Headers (optional)', kind: 'kv', required: false, secret: true },
       ],
     },
   ];
@@ -197,7 +197,7 @@ class ObserverStub {
   takeRecords() { return []; }
 }
 
-export async function loadApp({ routes = [], hash = '', dispatchReady = true, origin = 'http://127.0.0.1', lang = 'zh' } = {}) {
+export async function loadApp({ routes = [], hash = '', dispatchReady = true, origin = 'http://127.0.0.1', lang = 'en' } = {}) {
   const html = await readFile(path.join(WEB_ROOT, 'index.html'), 'utf8');
   const dom = new JSDOM(html, {
     runScripts: 'outside-only',

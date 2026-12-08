@@ -16,7 +16,7 @@ describe("element context", () => {
     const doc = page(`
       <main id="app">
         <ul class="list"><li class="item">a</li><li class="item">b</li></ul>
-        <button data-testid="save" class="css-1x2y3z primary">保存</button>
+        <button data-testid="save" class="css-1x2y3z primary">Save</button>
         <section><p>one</p><p>two</p></section>
       </main>`);
     const second = doc.querySelectorAll("li")[1];
@@ -29,7 +29,7 @@ describe("element context", () => {
     }
     expect(elementSelector(save)).toBe('button[data-testid="save"]');
     expect(elementSelector(save)).not.toContain("css-1x2y3z");
-    expect(elementLabel(save)).toBe("button.primary 「保存」");
+    expect(elementLabel(save)).toBe("button.primary 「Save」");
   });
 
   test("finds the component a dev build exposes", () => {
@@ -53,7 +53,7 @@ describe("element context", () => {
   });
 
   test("describes the element for the Agent", () => {
-    const doc = page(`<button id="go" style="color: red">${"长".repeat(400)}</button>`);
+    const doc = page(`<button id="go" style="color: red">${"A".repeat(400)}</button>`);
     const info = describeElement(doc.getElementById("go"), "http://localhost:5173/x");
     expect(info).toMatchObject({ url: "http://localhost:5173/x", selector: "#go", tag: "button" });
     expect(info.text.length).toBeLessThanOrEqual(201);
@@ -73,15 +73,15 @@ describe("element picking in the native preview", () => {
     const frame = container.querySelector("iframe.agent-browser-frame");
     const doc = frame.contentDocument;
     doc.open();
-    doc.write(`<!doctype html><html><head></head><body><main><button class="primary">提交</button><a href="#x">link</a></main></body></html>`);
+    doc.write(`<!doctype html><html><head></head><body><main><button class="primary">Submit</button><a href="#x">link</a></main></body></html>`);
     doc.close();
     act(() => {
       fireEvent.load(frame);
     });
     // The button sits at the end of the address bar.
-    expect(screen.getByRole("button", { name: "标记元素" }).closest(".agent-browser-address")).not.toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "标记元素" }));
-    expect(screen.getByRole("button", { name: "标记元素" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "Select an element" }).closest(".agent-browser-address")).not.toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Select an element" }));
+    expect(screen.getByRole("button", { name: "Select an element" })).toHaveAttribute("aria-pressed", "true");
     expect(doc.querySelector("style[data-af-pick]")).not.toBeNull();
     const button = doc.querySelector("button");
     const pageClick = vi.fn();
@@ -96,27 +96,27 @@ describe("element picking in the native preview", () => {
     // The page never sees clicks made while picking.
     expect(pageClick).not.toHaveBeenCalled();
     expect(doc.querySelector("style[data-af-pick]")).toBeNull();
-    expect(screen.getByRole("dialog", { name: "选中的元素" })).toHaveTextContent("button.primary 「提交」");
-    fireEvent.click(screen.getByText("加入对话框"));
+    expect(screen.getByRole("dialog", { name: "Selected element" })).toHaveTextContent("button.primary 「Submit」");
+    fireEvent.click(screen.getByText("Add to the conversation"));
     expect(add).toHaveBeenCalledTimes(1);
     expect(add.mock.calls[0][0]).toMatchObject({
       type: "element",
-      name: "button.primary 「提交」",
-      element: { tag: "button", selector: "button.primary", text: "提交" },
+      name: "button.primary 「Submit」",
+      element: { tag: "button", selector: "button.primary", text: "Submit" },
     });
-    expect(screen.queryByRole("dialog", { name: "选中的元素" })).toBeNull();
+    expect(screen.queryByRole("dialog", { name: "Selected element" })).toBeNull();
 
     // Escape leaves picking mode.
-    fireEvent.click(screen.getByRole("button", { name: "标记元素" }));
+    fireEvent.click(screen.getByRole("button", { name: "Select an element" }));
     act(() => {
       doc.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
     });
-    expect(screen.getByRole("button", { name: "标记元素" })).toHaveAttribute("aria-pressed", "false");
+    expect(screen.getByRole("button", { name: "Select an element" })).toHaveAttribute("aria-pressed", "false");
   });
 
   test("offers picking only when the composer can take elements", () => {
     render(<AgentBrowser runId="run-8" request={{ id: "p2", url: "http://localhost:5173/" }} />);
-    expect(screen.queryByRole("button", { name: "标记元素" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Select an element" })).toBeNull();
   });
 });
 
@@ -153,7 +153,7 @@ describe("element picking on the Agent browser screencast", () => {
     // jsdom has no PointerEvent; without it pointer coordinates are dropped.
     if (!window.PointerEvent) vi.stubGlobal("PointerEvent", class extends MouseEvent {});
     const inspections = [];
-    const save = { label: "button#save 「保存」", rect: { x: 100, y: 50, width: 200, height: 40 }, viewport: { width: 1280, height: 800 } };
+    const save = { label: "button#save 「Save」", rect: { x: 100, y: 50, width: 200, height: 40 }, viewport: { width: 1280, height: 800 } };
     const fetchMock = vi.fn(async (_path, init) => {
       const body = JSON.parse(init.body);
       if (body.operation === "inspect") inspections.push(body);
@@ -174,8 +174,8 @@ describe("element picking on the Agent browser screencast", () => {
     stage.getBoundingClientRect = rect(0, 0, 640, 500);
     img.getBoundingClientRect = rect(0, 10, 640, 400);
 
-    expect(screen.getByRole("button", { name: "标记元素" }).closest(".agent-browser-address")).not.toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "标记元素" }));
+    expect(screen.getByRole("button", { name: "Select an element" }).closest(".agent-browser-address")).not.toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Select an element" }));
     const capture = screen.getByTestId("agent-browser-pick-capture");
     const before = socket.sent.length;
     fireEvent.pointerMove(capture, { clientX: 160, clientY: 110 });
@@ -185,32 +185,32 @@ describe("element picking on the Agent browser screencast", () => {
     expect(outline.style.left).toBe("50px");
     expect(outline.style.top).toBe("35px");
     expect(outline.style.width).toBe("100px");
-    expect(outline.querySelector(".agent-browser-pick-label")).toHaveTextContent("button#save 「保存」");
+    expect(outline.querySelector(".agent-browser-pick-label")).toHaveTextContent("button#save 「Save」");
     expect(outline.querySelector(".agent-browser-pick-size")).toHaveTextContent("100×20");
 
     fireEvent.click(capture, { clientX: 160, clientY: 110 });
-    await waitFor(() => expect(screen.getByRole("button", { name: /加入对话框/ })).toBeEnabled());
+    await waitFor(() => expect(screen.getByRole("button", { name: /Add to the conversation/ })).toBeEnabled());
     expect(inspections.at(-1)).toMatchObject({ detail: true });
     // Hovering and picking never reach the page as input.
     expect(socket.sent.slice(before).filter((m) => m.operation === "input")).toHaveLength(0);
-    fireEvent.click(screen.getByRole("button", { name: /加入对话框/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Add to the conversation/ }));
     expect(add).toHaveBeenCalledWith(
-      expect.objectContaining({ type: "element", name: "button#save 「保存」", element: expect.objectContaining({ selector: "#save" }) }),
+      expect.objectContaining({ type: "element", name: "button#save 「Save」", element: expect.objectContaining({ selector: "#save" }) }),
     );
-    expect(screen.queryByRole("dialog", { name: "选中的元素" })).toBeNull();
+    expect(screen.queryByRole("dialog", { name: "Selected element" })).toBeNull();
 
     // Escape leaves picking before the screencast forwards it to the page.
-    fireEvent.click(screen.getByRole("button", { name: "标记元素" }));
+    fireEvent.click(screen.getByRole("button", { name: "Select an element" }));
     const sent = socket.sent.length;
     fireEvent.keyDown(container.querySelector(".agent-browser-ime"), { key: "Escape", code: "Escape", keyCode: 27 });
-    expect(screen.getByRole("button", { name: "标记元素" })).toHaveAttribute("aria-pressed", "false");
+    expect(screen.getByRole("button", { name: "Select an element" })).toHaveAttribute("aria-pressed", "false");
     expect(socket.sent).toHaveLength(sent);
   });
 
   test("the runtime inspect script describes the element at a point", () => {
     const go = readFileSync(resolve(__dirname, "../../internal/runtime/browser_inspect.go"), "utf8");
     const script = go.match(/const inspectScript = `([\s\S]*?)`/)[1];
-    document.body.innerHTML = `<main id="app"><button class="primary" data-testid="save" data-agentflow-ref="e14">保存<i data-agentflow-ref="e15"></i></button></main>`;
+    document.body.innerHTML = `<main id="app"><button class="primary" data-testid="save" data-agentflow-ref="e14">Save<i data-agentflow-ref="e15"></i></button></main>`;
     const button = document.querySelector("button");
     button.getBoundingClientRect = rect(10, 20, 80, 30);
     button["__reactFiber$x"] = { type: "button", _debugSource: { fileName: "src/Save.tsx", lineNumber: 4 }, return: { type: function SaveButton() {} } };
@@ -222,21 +222,21 @@ describe("element picking on the Agent browser screencast", () => {
     try {
       const out = (0, eval)(script)(0.5, 0.25, true);
       expect(hits[0]).toEqual([innerWidth * 0.5, innerHeight * 0.25]);
-      expect(out.label).toBe("button.primary 「保存」");
+      expect(out.label).toBe("button.primary 「Save」");
       expect(out.rect).toEqual({ x: 10, y: 20, width: 80, height: 30 });
       // Same description as the native preview builds in the panel.
       const native = describeElement(button, location.href);
       expect(out.element).toMatchObject({
         selector: native.selector,
         tag: "button",
-        text: "保存",
+        text: "Save",
         component: "SaveButton",
         framework: "React",
         source: "src/Save.tsx:4",
       });
       expect(out.element.selector).toBe('button[data-testid="save"]');
       // The Agent's snapshot refs are dropped on both sides.
-      expect(out.element.html).toBe('<button class="primary" data-testid="save">保存<i></i></button>');
+      expect(out.element.html).toBe('<button class="primary" data-testid="save">Save<i></i></button>');
       expect(native.html).toBe(out.element.html);
       expect((0, eval)(script)(0.5, 0.25, false).element).toBeUndefined();
     } finally {

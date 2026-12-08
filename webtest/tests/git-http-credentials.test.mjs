@@ -8,7 +8,7 @@ test('Git HTTPS credentials are managed per host with write-only tokens and veri
   const endpoint = '/api/users/1/git-http-credentials';
   let creds = [
     { id: 'gh', name: 'GitHub', platform: 'github', host: 'github.com', username: 'x-access-token' },
-    { id: 'managed-internal', name: '内部托管凭据', platform: 'gitlab', host: 'git.internal.example', username: 'oauth2', managed: true },
+    { id: 'managed-internal', name: 'Internal managed credential', platform: 'gitlab', host: 'git.internal.example', username: 'oauth2', managed: true },
   ];
   app.router.get(endpoint, () => creds);
   app.router.put(endpoint, ({ body }) => {
@@ -37,7 +37,7 @@ test('Git HTTPS credentials are managed per host with write-only tokens and veri
   const dialog = app.document.querySelector('#gitHTTPCredentialDialog');
   const form = dialog.querySelector('form');
   assert.equal(form.elements.exposeToWorkspace, undefined, 'workspace credentials are always available');
-  assert.match(dialog.textContent, /Git 认证用户名（选填）/);
+  assert.match(dialog.textContent, /Git username \(optional\)/);
   assert.equal(dialog.querySelectorAll('.git-ssh-key-row').length, 2);
   assert.equal(dialog.querySelector('[data-http-cred-edit="managed-internal"]'), null, 'the managed credential is read-only');
   assert.equal(dialog.querySelector('[data-http-cred-delete="managed-internal"]'), null);
@@ -64,7 +64,7 @@ test('Git HTTPS credentials are managed per host with write-only tokens and veri
   });
   assert.equal(form.hidden, true);
   assert.equal(form.elements.token.value, '', 'saving clears the token input');
-  assert.doesNotMatch(dialog.querySelector('.git-ssh-key-list').textContent, /仅控制面/);
+  assert.doesNotMatch(dialog.querySelector('.git-ssh-key-list').textContent, /Control plane only/);
 
   dialog.querySelector('[data-http-cred-edit="gh"]').click();
   assert.equal(form.elements.token.value, '', 'editing never reads back the stored token');
@@ -175,5 +175,5 @@ test('generic HTTP credentials select the authorized endpoint and check a reposi
   assert.equal(dialog.open, true);
   assert.equal(repoCheck.hidden, true);
   assert.deepEqual(app.router.calls.find(call => call.path === `${endpoint}/plain-token/verify`).body, {repoUrl:remote});
-  assert.match(dialog.querySelector('.git-ssh-status').textContent, /仓库可读/);
+  assert.match(dialog.querySelector('.git-ssh-status').textContent, /Repository is readable/);
 });

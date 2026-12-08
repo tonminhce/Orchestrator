@@ -15,7 +15,7 @@ afterEach(() => vi.unstubAllGlobals());
 const skill = {
   type: "skill",
   id: "qa",
-  name: "测试流程",
+  name: "Test flow",
   projectId: "project-a",
 };
 function mockReferences(items = [skill]) {
@@ -42,10 +42,10 @@ function ConversationInput() {
         mention={mention}
         onMentionChange={setMention}
         onChange={setDraft}
-        textareaProps={{ "aria-label": "消息" }}
+        textareaProps={{ "aria-label": "Message" }}
       />
       <button onClick={() => editor.current.openReferences()}>
-        引用项目资产
+        Reference a project asset
       </button>
     </div>
   );
@@ -53,83 +53,83 @@ function ConversationInput() {
 test("conversation input uses @ search, keeps structured references and removes deleted mentions", async () => {
   const fetch = mockReferences();
   render(<ConversationInput />);
-  const input = screen.getByRole("textbox", { name: "消息" });
+  const input = screen.getByRole("textbox", { name: "Message" });
   fireEvent.change(input, {
-    target: { value: "请使用 @测试", selectionStart: 7 },
+    target: { value: "Please use @Test", selectionStart: 16 },
   });
   await waitFor(() =>
     expect(
-      screen.getByRole("option", { name: /测试流程/ }),
+      screen.getByRole("option", { name: /Test flow/ }),
     ).toBeInTheDocument(),
   );
-  fireEvent.click(screen.getByRole("option", { name: /测试流程/ }));
-  expect(input.value).toContain("@测试流程");
+  fireEvent.click(screen.getByRole("option", { name: /Test flow/ }));
+  expect(input.value).toContain("@Test flow");
   expect(
-    screen.getByRole("button", { name: "移除引用 测试流程" }),
+    screen.getByRole("button", { name: "Remove reference Test flow" }),
   ).toBeInTheDocument();
   const request = new URL(fetch.mock.calls[0][0], "http://localhost");
   expect(request.searchParams.get("projectId")).toBe("project-a");
   expect(request.searchParams.has("scope")).toBe(false);
-  fireEvent.change(input, { target: { value: "继续测试" } });
+  fireEvent.change(input, { target: { value: "Continue testing" } });
   expect(
-    screen.queryByRole("button", { name: "移除引用 测试流程" }),
+    screen.queryByRole("button", { name: "Remove reference Test flow" }),
   ).not.toBeInTheDocument();
 });
 
 test("manual references omit unsupported types from mixed search results", async () => {
-  mockReferences([skill, { type: "unknown", id: "unknown", name: "未知资产" }]);
+  mockReferences([skill, { type: "unknown", id: "unknown", name: "Unknown asset" }]);
   render(<ConversationInput />);
-  fireEvent.click(screen.getByRole("button", { name: "引用项目资产" }));
-  expect(screen.getByRole("option", { name: /技能/ })).toBeInTheDocument();
-  const input = screen.getByRole("textbox", { name: "消息" });
-  fireEvent.change(input, { target: { value: "@测试", selectionStart: 3 } });
+  fireEvent.click(screen.getByRole("button", { name: "Reference a project asset" }));
+  expect(screen.getByRole("option", { name: /Skills/ })).toBeInTheDocument();
+  const input = screen.getByRole("textbox", { name: "Message" });
+  fireEvent.change(input, { target: { value: "@Test", selectionStart: 5 } });
   await waitFor(() =>
     expect(
-      screen.getByRole("option", { name: /测试流程/ }),
+      screen.getByRole("option", { name: /Test flow/ }),
     ).toBeInTheDocument(),
   );
   expect(
-    screen.queryByRole("option", { name: /未知资产/ }),
+    screen.queryByRole("option", { name: /Unknown asset/ }),
   ).not.toBeInTheDocument();
-  fireEvent.click(screen.getByRole("option", { name: /测试流程/ }));
+  fireEvent.click(screen.getByRole("option", { name: /Test flow/ }));
   expect(
-    screen.getByRole("button", { name: "移除引用 测试流程" }),
+    screen.getByRole("button", { name: "Remove reference Test flow" }),
   ).toBeInTheDocument();
 });
 
 test("Escape closes the picker without bubbling into the surrounding modal", async () => {
   mockReferences();
   render(<ConversationInput />);
-  const input = screen.getByRole("textbox", { name: "消息" });
+  const input = screen.getByRole("textbox", { name: "Message" });
   let bubbled = 0;
   const onDocumentKeyDown = (event) => {
     if (event.key === "Escape") bubbled++;
   };
   document.addEventListener("keydown", onDocumentKeyDown);
   try {
-    fireEvent.change(input, { target: { value: "@测试", selectionStart: 3 } });
+    fireEvent.change(input, { target: { value: "@Test", selectionStart: 5 } });
     fireEvent.click(input);
     await waitFor(() =>
       expect(
-        screen.getByRole("option", { name: /测试流程/ }),
+        screen.getByRole("option", { name: /Test flow/ }),
       ).toBeInTheDocument(),
     );
     fireEvent.keyDown(input, { key: "Escape", bubbles: true });
     expect(
-      screen.queryByRole("option", { name: /测试流程/ }),
+      screen.queryByRole("option", { name: /Test flow/ }),
     ).not.toBeInTheDocument();
     expect(bubbled).toBe(0);
-    fireEvent.change(input, { target: { value: "@测", selectionStart: 2 } });
+    fireEvent.change(input, { target: { value: "@Te", selectionStart: 3 } });
     await waitFor(() =>
       expect(
-        screen.getByRole("option", { name: /测试流程/ }),
+        screen.getByRole("option", { name: /Test flow/ }),
       ).toBeInTheDocument(),
     );
-    const option = screen.getByRole("option", { name: /测试流程/ });
+    const option = screen.getByRole("option", { name: /Test flow/ });
     option.focus();
     fireEvent.keyDown(option, { key: "Escape", bubbles: true });
     expect(
-      screen.queryByRole("option", { name: /测试流程/ }),
+      screen.queryByRole("option", { name: /Test flow/ }),
     ).not.toBeInTheDocument();
     expect(bubbled).toBe(0);
   } finally {
@@ -140,25 +140,25 @@ test("Escape closes the picker without bubbling into the surrounding modal", asy
 test("Escape stays dismissed through selection events until the caret or draft changes", async () => {
   mockReferences();
   render(<ConversationInput />);
-  const input = screen.getByRole("textbox", { name: "消息" });
+  const input = screen.getByRole("textbox", { name: "Message" });
   act(() => input.focus());
   fireEvent.change(input, {
-    target: { value: "@测试", selectionStart: 3 },
+    target: { value: "@Test", selectionStart: 5 },
   });
-  await screen.findByRole("option", { name: /测试流程/ });
+  await screen.findByRole("option", { name: /Test flow/ });
   fireEvent.keyDown(input, { key: "Escape" });
   fireEvent.keyUp(input, { key: "Escape" });
   fireEvent.select(input);
   expect(input).toHaveAttribute("aria-expanded", "false");
   expect(input).toHaveFocus();
-  expect(input.value).toBe("@测试");
+  expect(input.value).toBe("@Test");
 
   // A deliberate caret movement or input must still reopen suggestions.
   input.setSelectionRange(2, 2);
   fireEvent.select(input);
   expect(input).toHaveAttribute("aria-expanded", "true");
-  await screen.findByRole("option", { name: /测试流程/ });
-  const search = screen.getByRole("textbox", { name: "搜索引用对象" });
+  await screen.findByRole("option", { name: /Test flow/ });
+  const search = screen.getByRole("textbox", { name: "Search assets" });
   act(() => search.focus());
   fireEvent.keyDown(search, { key: "Escape" });
   fireEvent.keyUp(input, { key: "Escape" });
@@ -175,7 +175,7 @@ test("Escape stays dismissed through selection events until the caret or draft c
   expect(input).toHaveAttribute("aria-expanded", "false");
 
   fireEvent.change(input, {
-    target: { value: "@测", selectionStart: 2 },
+    target: { value: "@Te", selectionStart: 3 },
   });
   expect(input).toHaveAttribute("aria-expanded", "true");
 });
@@ -188,49 +188,49 @@ test("native scheduled editor mounts the shared picker, restores assets and clea
   let editor;
   act(() => {
     editor = mountPromptEditor(host, {
-      value: { projectId: "project-a", text: "检查", references: [] },
+      value: { projectId: "project-a", text: "Check", references: [] },
       onChange: changes,
     });
   });
   try {
     const ui = within(host.shadowRoot);
-    fireEvent.click(ui.getByRole("button", { name: /引用项目资产/ }));
-    fireEvent.click(ui.getByRole("option", { name: /技能/ }));
+    fireEvent.click(ui.getByRole("button", { name: /Reference a project asset/ }));
+    fireEvent.click(ui.getByRole("option", { name: /Skills/ }));
     await waitFor(() =>
-      expect(ui.getByRole("option", { name: /测试流程/ })).toBeInTheDocument(),
+      expect(ui.getByRole("option", { name: /Test flow/ })).toBeInTheDocument(),
     );
-    fireEvent.click(ui.getByRole("option", { name: /测试流程/ }));
+    fireEvent.click(ui.getByRole("option", { name: /Test flow/ }));
     expect(changes.mock.lastCall[0].references).toEqual([skill]);
-    expect(editor.getValue().text).toContain("@测试流程");
+    expect(editor.getValue().text).toContain("@Test flow");
     expect(
-      ui.queryByRole("button", { name: "移除引用 测试流程" }),
+      ui.queryByRole("button", { name: "Remove reference Test flow" }),
     ).not.toBeInTheDocument();
-    fireEvent.change(ui.getByRole("textbox", { name: "提示词" }), {
-      target: { value: "检查", selectionStart: 2 },
+    fireEvent.change(ui.getByRole("textbox", { name: "Prompt" }), {
+      target: { value: "Check", selectionStart: 5 },
     });
     expect(editor.getValue().references).toEqual([]);
     act(() =>
       editor.setValue({
         projectId: "project-b",
-        text: "另一个任务",
+        text: "Another task",
         references: [skill],
       }),
     );
-    expect(ui.getByRole("textbox", { name: "提示词" }).value).toBe(
-      "另一个任务",
+    expect(ui.getByRole("textbox", { name: "Prompt" }).value).toBe(
+      "Another task",
     );
     expect(
-      ui.queryByRole("button", { name: "移除引用 测试流程" }),
+      ui.queryByRole("button", { name: "Remove reference Test flow" }),
     ).not.toBeInTheDocument();
     act(() =>
       editor.setValue({
         projectId: "project-b",
-        text: "新任务",
+        text: "New task",
         references: [],
       }),
     );
     expect(
-      ui.queryByRole("button", { name: "移除引用 测试流程" }),
+      ui.queryByRole("button", { name: "Remove reference Test flow" }),
     ).not.toBeInTheDocument();
   } finally {
     act(() => editor.destroy());
@@ -247,7 +247,7 @@ test("shared subscriptions display pinned references without allowing replacemen
     editor = mountPromptEditor(host, {
       value: {
         projectId: "project-a",
-        text: "固定共享提示词 @测试流程",
+        text: "Pinned shared prompt @Test flow",
         references: [skill],
         readOnly: true,
       },
@@ -256,11 +256,11 @@ test("shared subscriptions display pinned references without allowing replacemen
   });
   try {
     const ui = within(host.shadowRoot),
-      input = ui.getByRole("textbox", { name: "提示词" });
+      input = ui.getByRole("textbox", { name: "Prompt" });
     expect(input.readOnly).toBe(true);
-    expect(input.value).toContain("@测试流程");
+    expect(input.value).toContain("@Test flow");
     expect(
-      ui.queryByRole("button", { name: /引用项目资产|移除引用/ }),
+      ui.queryByRole("button", { name: /Reference a project asset|Remove reference/ }),
     ).not.toBeInTheDocument();
     fireEvent.click(input);
     expect(ui.queryByRole("dialog")).not.toBeInTheDocument();
@@ -275,8 +275,8 @@ test("shared subscriptions display pinned references without allowing replacemen
 test("scheduled picker exposes the same six categories as the homepage", async () => {
   const fetch = mockReferences([
     skill,
-    { type: "issue", id: "i1", name: "测试需求" },
-    { type: "repository", id: "r1", name: "测试仓库" },
+    { type: "issue", id: "i1", name: "Test requirement" },
+    { type: "repository", id: "r1", name: "Test repository" },
   ]);
   const host = document.createElement("div");
   document.body.append(host);
@@ -289,20 +289,20 @@ test("scheduled picker exposes the same six categories as the homepage", async (
   });
   try {
     const ui = within(host.shadowRoot);
-    fireEvent.click(ui.getByRole("button", { name: /引用项目资产/ }));
+    fireEvent.click(ui.getByRole("button", { name: /Reference a project asset/ }));
     expect(ui.getAllByRole("option")).toHaveLength(6);
-    fireEvent.change(ui.getByRole("textbox", { name: "提示词" }), {
-      target: { value: "@测试", selectionStart: 3 },
+    fireEvent.change(ui.getByRole("textbox", { name: "Prompt" }), {
+      target: { value: "@Test", selectionStart: 5 },
     });
     await waitFor(() =>
-      expect(ui.getByRole("option", { name: /测试流程/ })).toBeInTheDocument(),
+      expect(ui.getByRole("option", { name: /Test flow/ })).toBeInTheDocument(),
     );
     expect(ui.getAllByRole("option")).toHaveLength(3);
     const url = new URL(fetch.mock.calls.at(-1)[0], "http://localhost");
     expect(url.searchParams.get("projectId")).toBe("project-a");
     expect(url.searchParams.has("scope")).toBe(false);
     expect(
-      ui.queryByRole("button", { name: "返回所有引用类别" }),
+      ui.queryByRole("button", { name: "Back to all reference categories" }),
     ).not.toBeInTheDocument();
   } finally {
     act(() => editor.destroy());
@@ -322,13 +322,13 @@ test("Shadow DOM Escape contains picker events from the toolbar and options, the
   document.addEventListener("keydown", globalEscape);
   act(() => {
     editor = mountPromptEditor(host, {
-      value: { projectId: "project-a", text: "未保存的草稿", references: [] },
+      value: { projectId: "project-a", text: "Unsaved draft", references: [] },
       onChange: vi.fn(),
     });
   });
   try {
     const ui = within(host.shadowRoot),
-      button = ui.getByRole("button", { name: /引用项目资产/ });
+      button = ui.getByRole("button", { name: /Reference a project asset/ });
     fireEvent.click(button);
     button.focus();
     fireEvent.keyDown(button, { key: "Escape", bubbles: true, composed: true });
@@ -336,28 +336,28 @@ test("Shadow DOM Escape contains picker events from the toolbar and options, the
     expect(button).toHaveAttribute("aria-expanded", "false");
     expect(host.shadowRoot.activeElement).toBe(button);
     fireEvent.click(button);
-    const option = ui.getByRole("option", { name: /技能/ });
+    const option = ui.getByRole("option", { name: /Skills/ });
     option.focus();
     fireEvent.keyDown(option, { key: "Escape", bubbles: true, composed: true });
     expect(escaped).toBe(0);
     expect(host.shadowRoot.activeElement).toBe(button);
-    expect(editor.getValue().text).toBe("未保存的草稿");
+    expect(editor.getValue().text).toBe("Unsaved draft");
     fireEvent.keyDown(button, { key: "Escape", bubbles: true, composed: true });
     expect(escaped).toBe(1);
 
-    const input = ui.getByRole("textbox", { name: "提示词" });
+    const input = ui.getByRole("textbox", { name: "Prompt" });
     act(() => input.focus());
     fireEvent.change(input, {
-      target: { value: "未保存的草稿 @测试", selectionStart: 10 },
+      target: { value: "Unsaved draft @Test", selectionStart: 19 },
     });
-    await ui.findByRole("option", { name: /测试流程/ });
+    await ui.findByRole("option", { name: /Test flow/ });
     fireEvent.keyDown(input, { key: "Escape", bubbles: true, composed: true });
     fireEvent.keyUp(input, { key: "Escape", bubbles: true, composed: true });
     fireEvent.select(input);
     expect(escaped).toBe(1);
     expect(input).toHaveAttribute("aria-expanded", "false");
     expect(host.shadowRoot.activeElement).toBe(input);
-    expect(editor.getValue().text).toBe("未保存的草稿 @测试");
+    expect(editor.getValue().text).toBe("Unsaved draft @Test");
 
     fireEvent.click(button);
     expect(input).toHaveAttribute("aria-expanded", "true");
@@ -368,8 +368,8 @@ test("Shadow DOM Escape contains picker events from the toolbar and options, the
     expect(host.shadowRoot.activeElement).toBe(button);
 
     fireEvent.click(input);
-    await ui.findByRole("option", { name: /测试流程/ });
-    const search = ui.getByRole("textbox", { name: "搜索引用对象" });
+    await ui.findByRole("option", { name: /Test flow/ });
+    const search = ui.getByRole("textbox", { name: "Search assets" });
     act(() => search.focus());
     fireEvent.keyDown(search, { key: "Escape", bubbles: true, composed: true });
     expect(escaped).toBe(1);
@@ -390,12 +390,12 @@ test("scheduled editor keeps legacy references without rendering chips", () => {
   const host = document.createElement("div");
   document.body.append(host);
   let editor;
-  const legacy = { type: "issue", id: "old-issue", name: "旧需求" };
+  const legacy = { type: "issue", id: "old-issue", name: "Old requirement" };
   act(() => {
     editor = mountPromptEditor(host, {
       value: {
         projectId: "project-a",
-        text: "旧提示词",
+        text: "Old prompt",
         references: [legacy, skill],
       },
       onChange: vi.fn(),
@@ -403,12 +403,12 @@ test("scheduled editor keeps legacy references without rendering chips", () => {
   });
   try {
     const ui = within(host.shadowRoot);
-    expect(editor.getValue().text).toBe("旧提示词");
+    expect(editor.getValue().text).toBe("Old prompt");
     expect(
-      ui.queryByRole("button", { name: /移除引用/ }),
+      ui.queryByRole("button", { name: /Remove reference/ }),
     ).not.toBeInTheDocument();
     expect(editor.getValue().references).toEqual([legacy, skill]);
-    expect(editor.getValue().text).toBe("旧提示词");
+    expect(editor.getValue().text).toBe("Old prompt");
   } finally {
     act(() => editor.destroy());
     host.remove();
@@ -427,39 +427,39 @@ test("structured references deduplicate and stop at twelve while plain @ stays t
   const onError = vi.fn();
   act(() => {
     editor = mountPromptEditor(host, {
-      value: { projectId: "project-a", text: "草稿", references: refs },
+      value: { projectId: "project-a", text: "Draft", references: refs },
       onChange: vi.fn(),
       onError,
     });
   });
   try {
     const ui = within(host.shadowRoot),
-      input = ui.getByRole("textbox", { name: "提示词" });
+      input = ui.getByRole("textbox", { name: "Prompt" });
     fireEvent.change(input, {
-      target: { value: "@未选择", selectionStart: 4 },
+      target: { value: "@Unselected", selectionStart: 11 },
     });
     expect(editor.getValue().references).toHaveLength(12);
-    fireEvent.change(input, { target: { value: "@测试", selectionStart: 3 } });
+    fireEvent.change(input, { target: { value: "@Test", selectionStart: 5 } });
     await waitFor(() =>
-      expect(ui.getByRole("option", { name: /测试流程/ })).toBeInTheDocument(),
+      expect(ui.getByRole("option", { name: /Test flow/ })).toBeInTheDocument(),
     );
-    fireEvent.click(ui.getByRole("option", { name: /测试流程/ }));
+    fireEvent.click(ui.getByRole("option", { name: /Test flow/ }));
     expect(onError).toHaveBeenCalledWith(expect.stringContaining("12"));
     expect(editor.getValue().references).toHaveLength(12);
     act(() =>
       editor.setValue({
         projectId: "project-a",
-        text: "草稿",
+        text: "Draft",
         references: [skill],
         scope: "dedup",
       }),
     );
-    fireEvent.click(ui.getByRole("button", { name: /引用项目资产/ }));
-    fireEvent.click(ui.getByRole("option", { name: /技能/ }));
+    fireEvent.click(ui.getByRole("button", { name: /Reference a project asset/ }));
+    fireEvent.click(ui.getByRole("option", { name: /Skills/ }));
     await waitFor(() =>
-      expect(ui.getByRole("option", { name: /测试流程/ })).toBeInTheDocument(),
+      expect(ui.getByRole("option", { name: /Test flow/ })).toBeInTheDocument(),
     );
-    fireEvent.click(ui.getByRole("option", { name: /测试流程/ }));
+    fireEvent.click(ui.getByRole("option", { name: /Test flow/ }));
     expect(editor.getValue().references).toEqual([skill]);
   } finally {
     act(() => editor.destroy());

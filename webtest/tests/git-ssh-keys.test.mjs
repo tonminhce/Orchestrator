@@ -52,7 +52,7 @@ test('configured Git SSH credentials accept additional keys and support write-on
 
   dialog.querySelector('[data-ssh-key-edit="gitlab"]').click();
   assert.equal(form.elements.privateKey.value, '', 'editing never reads back the stored private key');
-  assert.match(form.elements.privateKey.placeholder, /留空保留/);
+  assert.match(form.elements.privateKey.placeholder, /Leave blank to keep/);
   assert.equal(form.elements.privateKey.required, false);
   assert.equal(form.elements.host.readOnly, true);
   form.elements.name.value = 'GitLab team';
@@ -108,7 +108,7 @@ test('repository forms only warn for the current user missing the selected SSH h
   await settle(6);
   assert.equal(hint.hidden, false, 'a key for a different host does not match');
   assert.equal(hint.classList.contains('git-ssh-missing'), true);
-  assert.match(hint.textContent, /尚未配置 git.example.org:2222 的 SSH 密钥/);
+  assert.match(hint.textContent, /No SSH key configured for git\.example\.org:2222/);
   assert.equal(drawer.querySelector('#repoDrawerSSHSettings'), null);
   assert.equal(hint.querySelector('button'), null);
 
@@ -139,7 +139,7 @@ test('repository forms only warn for the current user missing the selected SSH h
   legacy.elements.repoUrl.dispatchEvent(new app.window.Event('input', { bubbles: true }));
   await settle(6);
   assert.equal(legacyHint.hidden, false);
-  assert.match(legacyHint.textContent, /尚未配置 git.example.org:2222/);
+  assert.match(legacyHint.textContent, /No SSH key configured for git\.example\.org:2222/);
   assert.equal(legacyHint.querySelector('button'), null);
   legacy.elements.repoUrl.value = 'git@gitlab.example.org:team/app.git';
   legacy.elements.repoUrl.dispatchEvent(new app.window.Event('input', { bubbles: true }));
@@ -150,5 +150,5 @@ test('repository forms only warn for the current user missing the selected SSH h
   app.evaluate(`state.currentUser={id:2,isGuest:false};renderRepositoryCredentialHint();`);
   await settle(6);
   assert.equal(legacyHint.hidden, false, 'another user cannot borrow the first user’s host metadata');
-  assert.match(legacyHint.textContent, /尚未配置 gitlab.example.org:22/);
+  assert.match(legacyHint.textContent, /No SSH key configured for gitlab\.example\.org:22/);
 });

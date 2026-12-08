@@ -30,7 +30,7 @@ function host() {
     get innerHTML(){
       if(!dialog)return "";
       const d=dialog;
-      return `<div class="pw-backdrop" data-pw-backdrop>${d.head.replace(/ data-pw-step="[^"]*"( aria-busy="true")?>$/,` data-pw-step="${d.dataset.pwStep}"${d.attrs["aria-busy"]?' aria-busy="true"':""}>`)}${d.rail.outerHTML}<div class="pw-main">${d.close.html.replace(/ disabled>/,">").replace(/aria-label="关闭">/,`aria-label="关闭"${d.close.disabled?" disabled":""}>`)}<div class="pw-body">${d.body.innerHTML}</div>${d.footer.outerHTML}</div></div></div>`;
+      return `<div class="pw-backdrop" data-pw-backdrop>${d.head.replace(/ data-pw-step="[^"]*"( aria-busy="true")?>$/,` data-pw-step="${d.dataset.pwStep}"${d.attrs["aria-busy"]?' aria-busy="true"':""}>`)}${d.rail.outerHTML}<div class="pw-main">${d.close.html.replace(/ disabled>/,">").replace(/aria-label="Close">/,`aria-label="Close"${d.close.disabled?" disabled":""}>`)}<div class="pw-body">${d.body.innerHTML}</div>${d.footer.outerHTML}</div></div></div>`;
     },
     set innerHTML(html){
       mounts++;
@@ -49,9 +49,9 @@ const ctx = {
   URL,
   console, Event,
   state:{projectFilter:"agentflow",currentUser:{id:1},projectAdminDetailId:null,projectAdminTab:"basic",projectDraft:null,projectDraftFor:"",projectDraftBase:null,
-    data:{projects,repositories,issues:[],users,workflows:[{id:"generic-backend-delivery",name:"后端交付",generic:true},{id:"wf",name:"Backend"}],businessDomains:[],mcpServers:[{id:"tapd",marketId:"70"}]}},
+    data:{projects,repositories,issues:[],users,workflows:[{id:"generic-backend-delivery",name:"Backend delivery",generic:true},{id:"wf",name:"Backend"}],businessDomains:[],mcpServers:[{id:"tapd",marketId:"70"}]}},
   escapeHTML:s=>String(s??"").replace(/[&<>'"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","'":"&#39;",'"':"&quot;"}[c])),
-  lfT:zh=>zh, // boot.js fallback: the page always defines it
+  lfT: (_zh, en) => en ?? _zh, // boot.js fallback: the page always defines it
   safeColor:v=>/^#[0-9a-f]{3,8}$/i.test(String(v||""))?v:"#74829a",
   clone:v=>v==null?v:JSON.parse(JSON.stringify(v)),
   userById:id=>users.find(u=>u.id===Number(id)),
@@ -105,13 +105,13 @@ const actions=s=>[...s.matchAll(/data-pw-action="([\w-]+)"/g)].map(m=>m[1]);
 const sameList=(a,b,m)=>assert.deepEqual([...a],b,m);
 function assertFooterLayout(step){
   const f=footer(),left=f.split("pw-footer-spacer")[0];
-  assert.ok(!f.includes("稍后再说"),step+": no later button");
-  if(step==="basic"){sameList(actions(left),["cancel"]);sameList(actions(nav()),["next"]);assert.match(nav(),/创建并继续/);return}
+  assert.ok(!f.includes("Later"),step+": no later button");
+  if(step==="basic"){sameList(actions(left),["cancel"]);sameList(actions(nav()),["next"]);assert.match(nav(),/Create and continue/);return}
   sameList(actions(left),["skip"],step+": skip sits alone on the left");
-  assert.match(left,/跳过此步/);
+  assert.match(left,/Skip this step/);
   const expected=step==="repos"?["next"]:["back","next"];
   sameList(actions(nav()),expected,step+": back is next to the primary button");
-  assert.match(nav(),step==="tapd"?/完成/:/下一步/);
+  assert.match(nav(),step==="tapd"?/Done/:/Next/);
 }
 
 (async()=>{
@@ -120,22 +120,22 @@ function assertFooterLayout(step){
   assert.equal(W().step,"basic");
   const basic=html();
   assert.match(basic,/role="dialog" aria-modal="true"/);
-  assert.match(basic,/第 1 步，共 4 步/);
+  assert.match(basic,/Step 1 of 4/);
   assert.match(basic,/name="name"/);
   assert.match(basic,/name="workflowId"[^]*value="generic-backend-delivery" selected/);
-  for(const bad of ['name="id"','name="key"',"自定义","标识与 Key","data-pa-ident"])assert.ok(!basic.includes(bad),"step 1 has no "+bad);
+  for(const bad of ['name="id"','name="key"',"Custom","Project ID and key","data-pa-ident"])assert.ok(!basic.includes(bad),"step 1 has no "+bad);
   assert.ok(!basic.includes('name="ownerId"'),"signed-in users own the project without a picker");
   assert.equal((basic.match(/class="pw-step[ "]/g)||[]).length,5);
-  assert.ok(!/<span class="pw-step-mark">5</.test(basic),"the closing 完成 item is not numbered as a fifth step");
+  assert.ok(!/<span class="pw-step-mark">5</.test(basic),"the closing Done item is not numbered as a fifth step");
   assert.match(basic,/pw-step is-active" aria-current="step"><span class="pw-step-mark">1/);
-  assert.match(basic,/所有配置之后都能在项目设置里修改/);
+  assert.match(basic,/All settings can be changed later in project settings/);
   assertFooterLayout("basic");
 
   // Cancel with nothing typed closes without asking or requesting.
   await ctx.closeProjectWizard();
   assert.equal(W(),null);assert.equal(confirms.length,0);assert.equal(requests.length,0);
 
-  // Closing after typing asks first; "继续编辑" keeps the dialog.
+  // Closing after typing asks first; "Keep editing" keeps the dialog.
   ctx.openProjectWizard();
   mounts=0;ctx.renderProjectWizard();
   assert.equal(mounts,0,"re-rendering keeps the mounted dialog shell");
@@ -144,20 +144,20 @@ function assertFooterLayout(step){
   confirmAnswer=false;
   assert.equal(await ctx.closeProjectWizard(),false);
   assert.ok(W(),"still open");
-  assert.match(confirms[0],/新项目还没有创建/);
+  assert.match(confirms[0],/The new project is not created yet/);
   confirmAnswer=true;
 
   // Empty name stays on step 1 with an error and no request.
   W().draft.name="  ";
   await ctx.projectWizardNext();
   assert.equal(W().step,"basic");assert.equal(requests.length,0);
-  assert.match(html(),/role="alert">项目名称不能为空/);
+  assert.match(html(),/role="alert">Project name is required/);
 
   // Server errors keep step 1.
-  W().draft.name="Web Console";failNext="项目标识已存在";
+  W().draft.name="Web Console";failNext="Project key already exists";
   await ctx.projectWizardNext();
   assert.equal(W().step,"basic");assert.equal(requests.length,1);
-  assert.match(html(),/创建失败[^<]*项目标识已存在/);
+  assert.match(html(),/Could not create it[^<]*Project key already exists/);
   requests.length=0;
 
   // Create: id/key are generated from the name; one POST, then step 2.
@@ -171,8 +171,8 @@ function assertFooterLayout(step){
   assert.ok(!("businessDomainId" in requests[0].body));
   assert.equal(W().step,"repos");assert.equal(W().projectId,"web-console");
   assert.ok(projects.some(p=>p.id==="web-console"),"project list includes the new project");
-  assert.match(html(),/第 2 步，共 4 步/);
-  assert.match(html(),/项目「Web Console」已创建/);
+  assert.match(html(),/Step 2 of 4/);
+  assert.match(html(),/Project “Web Console” was created/);
   assert.match(html(),/pw-step is-done"><span class="pw-step-mark"><svg/);
   assertFooterLayout("repos");
 
@@ -181,7 +181,7 @@ function assertFooterLayout(step){
   W().repo.url="https://bitbucket.org";
   assert.equal(await ctx.projectWizardAddRepo(),false);
   assert.equal(requests.length,0);
-  assert.match(html(),/请输入有效的 Git HTTP\(S\) 链接或 Git SSH 地址/);
+  assert.match(html(),/Enter a valid Git HTTP\(S\) or Git SSH address/);
   Object.assign(W().repo,{url:"https://github.com/example/web-console",branch:"",integrate:"agentflow/integration"});
   assert.equal(await ctx.projectWizardAddRepo(),true);
   assert.equal(requests[0].url,"/api/repositories");assert.equal(requests[0].method,"POST");
@@ -194,7 +194,7 @@ function assertFooterLayout(step){
   assert.equal(requests[1].url,"/api/projects");assert.equal(requests[1].method,"PUT");
   assert.equal(requests[1].body.defaultRepositoryId,"r9");
   assert.equal(W().repo.url,"","inputs reset after adding");
-  assert.match(html(),/data-pw-repo="r9"[^]*is-def">默认/);
+  assert.match(html(),/data-pw-repo="r9"[^]*is-def">Default/);
   requests.length=0;
   W().repo.url="http://git.example.com/example/api-service.git";
   await ctx.projectWizardAddRepo();
@@ -203,11 +203,11 @@ function assertFooterLayout(step){
   assert.equal(requests[0].body.cloneUrl,"https://git.example.com/example/api-service.git");
   W().repo.url="https://git.example.com/example/api-service";
   assert.equal(await ctx.projectWizardAddRepo(),false,"duplicate repository");
-  assert.match(html(),/仓库 git\.example\.com\/example\/api-service 已经绑定到这个项目/);
+  assert.match(html(),/Repository git\.example\.com\/example\/api-service is already linked to this project/);
   // A GitHub duplicate names the repository as the user typed it, not the stored github: key.
   W().repo.url="https://github.com/example/web-console";
   assert.equal(await ctx.projectWizardAddRepo(),false,"duplicate GitHub repository");
-  assert.match(html(),/仓库 github\.com\/example\/web-console 已经绑定到这个项目/);
+  assert.match(html(),/Repository github\.com\/example\/web-console is already linked to this project/);
   assert.doesNotMatch(html(),/github:example/);
   W().repo.url="";
   requests.length=0;
@@ -215,12 +215,12 @@ function assertFooterLayout(step){
   assert.equal(requests.length,0);
   assert.equal(W().step,"members");assert.ok(W().done.repos);
   assertFooterLayout("members");
-  assert.match(html(),/第 3 步，共 4 步/);
+  assert.match(html(),/Step 3 of 4/);
 
   // Members: no change → no request; back to repos is allowed, never to step 1.
   await ctx.projectWizardNext();
   assert.equal(requests.length,0);assert.equal(W().step,"tapd");assert.ok(W().skipped.members);
-  assert.match(html(),/<i>已跳过<\/i>/);
+  assert.match(html(),/<i>Skipped<\/i>/);
   assertFooterLayout("tapd");
   await ctx.projectWizardBack();
   assert.equal(W().step,"members");
@@ -235,11 +235,11 @@ function assertFooterLayout(step){
   W().draft.members=[{userId:2,role:"member"},{userId:2,role:"member"}];
   await ctx.projectWizardNext();
   assert.equal(requests.length,0);assert.equal(W().step,"members");
-  assert.match(html(),/项目成员不能重复/);
+  assert.match(html(),/Project members can&#39;t be duplicated/);
   W().draft.members=[{userId:0,role:"member"}];
   await ctx.projectWizardNext();
   assert.equal(requests.length,0);
-  assert.match(html(),/请选择有效的项目成员/);
+  assert.match(html(),/Select valid project members/);
 
   // Skip with unsaved changes asks; declining stays.
   confirmAnswer=false;confirms.length=0;
@@ -250,7 +250,7 @@ function assertFooterLayout(step){
   // Closing mid-way with unsaved changes asks too.
   confirmAnswer=false;confirms.length=0;
   assert.equal(await ctx.closeProjectWizard(),false);
-  assert.match(confirms[0],/项目已创建并保留/);
+  assert.match(confirms[0],/The project was created and kept/);
   confirmAnswer=true;
 
   // A real change PUTs the members.
@@ -274,14 +274,14 @@ function assertFooterLayout(step){
   assert.equal(requests[0].body.tapdWorkspaceId,"20375341");
   assert.equal(W().step,"done");
   const done=html();
-  assert.match(done,/项目「Web Console」已创建/);
+  assert.match(done,/Project “Web Console” was created/);
   assert.match(done,/data-pw-summary="project">[^]*Web Console · <code>web-console<\/code> · <code>WC<\/code>/);
-  assert.match(done,/is-ok" data-pw-summary="repos">[^]*2 个，默认 web-console/);
-  assert.match(done,/is-ok" data-pw-summary="members">[^]*3 位（含 Owner）/);
+  assert.match(done,/is-ok" data-pw-summary="repos">[^]*2 linked, default: web-console/);
+  assert.match(done,/is-ok" data-pw-summary="members">[^]*3 people including the owner/);
   assert.match(done,/is-ok" data-pw-summary="tapd">[^]*20375341/);
-  assert.match(done,/开始第一条需求[^]*进入项目设置/);
+  assert.match(done,/Create your first requirement[^]*Open project settings/);
   sameList(actions(footer()),["close"]);
-  assert.ok(!done.includes("第 5 步"));
+  assert.ok(!done.includes("Step 5"));
   assert.equal(mounts,1,"errors, saves and step changes never remount the dialog (no replayed entrance animation)");
 
   // Start first requirement: closes, switches the workbench project and opens issues.
@@ -303,13 +303,13 @@ function assertFooterLayout(step){
   assert.equal(defaultRepo,"r11");
   requests.length=0;confirms.length=0;confirmAnswer=false;
   assert.equal(await ctx.projectWizardRemoveRepo("r11"),false);
-  assert.equal(confirms.length,1);assert.match(confirms[0],/当前的默认仓库/);
+  assert.equal(confirms.length,1);assert.match(confirms[0],/current default repository/);
   assert.equal(requests.length,0,"declining keeps the repository");
   confirmAnswer=true;notices.length=0;
   assert.equal(await ctx.projectWizardRemoveRepo("r11"),true);
   assert.deepEqual(requests.map(r=>r.method+" "+r.url),["DELETE /api/repositories?id=r11","PUT /api/projects"]);
   assert.equal(requests[1].body.defaultRepositoryId,"r12");
-  assert.match(notices[0],/已将「b」设为默认仓库/);
+  assert.match(notices[0],/set “b” as the default repository/);
   await ctx.projectWizardRemoveRepo("r12");
   assert.equal(ctx.projectWizardRepos().length,0);
   requests.length=0;confirms.length=0;
@@ -321,11 +321,11 @@ function assertFooterLayout(step){
   assert.equal(requests.length,0,"skipping never writes");
   assert.equal(W().step,"done");
   assert.ok(W().skipped.repos&&W().skipped.members&&W().skipped.tapd);
-  assert.match(html(),/is-warn" data-pw-summary="repos">[^]*未配置，可稍后在项目设置补充/);
-  assert.match(html(),/is-warn" data-pw-summary="members">[^]*仅 Owner/);
+  assert.match(html(),/is-warn" data-pw-summary="repos">[^]*You can add this in project settings/);
+  assert.match(html(),/is-warn" data-pw-summary="members">[^]*Owner only/);
   assert.match(html(),/is-warn" data-pw-summary="tapd">/);
 
-  // "进入项目设置" opens the tabbed editor for the new project.
+  // "Open project settings" opens the tabbed editor for the new project.
   await ctx.projectWizardOpenSettings();
   assert.equal(W(),null);
   assert.equal(ctx.state.projectAdminDetailId,"web-console-2");
@@ -337,8 +337,8 @@ function assertFooterLayout(step){
   let release;pending=new Promise(r=>{release=r});
   const creating=ctx.projectWizardNext();
   assert.equal(W().saving,true);
-  assert.match(footer(),/正在保存…/);
-  assert.match(html(),/class="pw-close" data-pw-action="close" aria-label="关闭" disabled/);
+  assert.match(footer(),/Saving…/);
+  assert.match(html(),/class="pw-close" data-pw-action="close" aria-label="Close" disabled/);
   assert.equal(await ctx.closeProjectWizard({force:true}),false,"cannot close while saving");
   release();pending=null;await creating;
   assert.equal(W().step,"repos");
@@ -379,17 +379,17 @@ function assertFooterLayout(step){
   ctx.resetProjectAdminDetail();
   ctx.state.currentUser={isGuest:true};
   ctx.openProjectWizard();
-  assert.match(html(),/项目 Owner[^]*name="ownerId"/);
+  assert.match(html(),/Project Owner[^]*name="ownerId"/);
   W().draft.name="Guest Project";requests.length=0;
   await ctx.projectWizardNext();
-  assert.equal(requests.length,0);assert.match(html(),/请选择项目 Owner/);
+  assert.equal(requests.length,0);assert.match(html(),/Select a project owner/);
   // Without a TAPD integration the wizard goes from members straight to the summary.
   await ctx.closeProjectWizard({force:true});
   ctx.state.currentUser={id:1};ctx.state.data.mcpServers=[];
   ctx.resetProjectAdminDetail();ctx.location.hash="#/projects";
   ctx.openProjectWizard();
   assert.doesNotMatch(html(),/TAPD/,"no TAPD step is listed");
-  assert.match(html(),/第 1 步，共 3 步/);
+  assert.match(html(),/Step 1 of 3/);
   W().draft.name="No Tracker";requests.length=0;
   await ctx.projectWizardNext();
   await ctx.projectWizardSkip();

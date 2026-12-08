@@ -45,27 +45,27 @@ test('creating a collaboration room uses the existing prompt and posts the room'
     id: 'room-1', name: call.body.name, projectId: call.body.projectId, members: [],
   }));
   app.router.get(/^\/api\/rooms\?/, [{
-    id: 'room-1', name: '需求值班群', projectId: 'project-1', members: [],
+    id: 'room-1', name: 'Requirements on-call', projectId: 'project-1', members: [],
   }]);
   app.router.get(/^\/api\/rooms\/room-1\/messages/, []);
   await loadRooms(app);
 
   app.document.querySelector('#newRoom').click();
   await settle(4);
-  assert.equal(app.document.querySelector('#confirmTitle').textContent, '新建协作群');
-  assert.equal(app.document.querySelector('#confirmMessage').textContent, '群名称会显示在当前项目的群列表里。');
-  assert.equal(app.document.querySelector('#confirmPromptLabel').textContent, '群名称');
-  assert.equal(app.document.querySelector('#confirmPromptInput').placeholder, '例如：需求值班群');
-  assert.equal(app.document.querySelector('#confirmOkBtn').textContent, '创建');
+  assert.equal(app.document.querySelector('#confirmTitle').textContent, "New room");
+  assert.equal(app.document.querySelector('#confirmMessage').textContent, "The room name appears in this project's room list.");
+  assert.equal(app.document.querySelector('#confirmPromptLabel').textContent, "Room name");
+  assert.equal(app.document.querySelector('#confirmPromptInput').placeholder, "e.g. Requirements on-call");
+  assert.equal(app.document.querySelector('#confirmOkBtn').textContent, "Create");
 
-  app.document.querySelector('#confirmPromptInput').value = '  需求值班群  ';
+  app.document.querySelector('#confirmPromptInput').value = '  Requirements on-call  ';
   app.document.querySelector('#confirmOkBtn').click();
   await settle(8);
 
   const created = app.router.calls.filter((call) => call.method === 'POST' && call.path === '/api/rooms');
   assert.equal(created.length, 1);
-  assert.deepEqual(created[0].body, { projectId: 'project-1', name: '需求值班群' });
-  assert.match(app.document.body.textContent, /已创建协作群/);
+  assert.deepEqual(created[0].body, { projectId: 'project-1', name: 'Requirements on-call' });
+  assert.match(app.document.body.textContent, /Room created/);
 });
 
 test('a group-mode run detail shows the existing collaboration copy', async (t) => {
@@ -93,13 +93,13 @@ test('a group-mode run detail shows the existing collaboration copy', async (t) 
   app.evaluate('renderRunDetail(state.activeRun)');
 
   const detail = app.document.querySelector('#runDetail').textContent;
-  assert.match(detail, /协作模式/);
-  assert.match(detail, /历史协作记录/);
-  assert.match(detail, /LOOP 主干已冷冻/);
-  assert.match(detail, /1 步可展开/);
-  assert.match(detail, /群内任务 1 个/);
-  assert.match(detail, /冷冻 LOOP v3/);
-  assert.doesNotMatch(app.evaluate(`document.querySelector('#runDetail .run-progress-cell span').textContent`), /执行进度/);
+  assert.match(detail, /Collaboration/);
+  assert.match(detail, /Past collaboration/);
+  assert.match(detail, /LOOP frozen/);
+  assert.match(detail, /1 expandable steps/);
+  assert.match(detail, /1 group tasks/);
+  assert.match(detail, /Frozen LOOP v3/);
+  assert.doesNotMatch(app.evaluate(`document.querySelector('#runDetail .run-progress-cell span').textContent`), /Execution progress/);
 });
 
 test('room messages from LOOPs, including ones saved as SOP, show the LOOP name', async (t) => {
@@ -109,9 +109,9 @@ test('room messages from LOOPs, including ones saved as SOP, show the LOOP name'
     return app.close();
   });
   await loadRooms(app);
-  for (const [author, name] of [['LOOP「后端交付」', '后端交付'], ['SOP「后端交付」', '后端交付'], ['Alice', 'Alice']]) {
+  for (const [author, name] of [['LOOP「Backend delivery」', 'Backend delivery'], ['SOP「Backend delivery」', 'Backend delivery'], ['Alice', 'Alice']]) {
     assert.equal(app.evaluate(`roomAuthorName(${JSON.stringify(author)})`), name, author);
     assert.equal(app.evaluate(`roomIsSOPAuthor(${JSON.stringify(author)})`), author !== 'Alice', author);
   }
-  assert.match(app.evaluate(`roomAvatar('SOP「后端交付」')`), /room-avatar sop/);
+  assert.match(app.evaluate(`roomAvatar('SOP「Backend delivery」')`), /room-avatar sop/);
 });

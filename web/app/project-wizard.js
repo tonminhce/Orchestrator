@@ -1,13 +1,12 @@
 // New-project wizard: a modal over the project list, laid out like the workbench quick-access wizard
 // (chatbot/src/QuickAccessWizard.jsx). Step 1 creates the project; later steps edit the saved project
 // and can be skipped. Progress lives only in memory.
-const pwText = (zh, en) => globalThis.lfT?.(zh, en) ?? zh;
 const PROJECT_WIZARD_STEPS=[
-  {id:'basic',title:'基本信息',desc:pwText('名称与默认 LOOP','Project name and default LOOP')},
-  {id:'repos',title:'代码仓库',desc:pwText('绑定 Git 仓库','Link a Git repository')},
-  {id:'members',title:'项目成员',desc:pwText('Owner 与协作成员','Owner and collaborators')},
-  {id:'tapd',title:'TAPD 集成',desc:pwText('可选，导入 TAPD 需求','Optional TAPD requirement import')},
-  {id:'done',title:'完成',desc:pwText('开始使用新项目','Start using the project')},
+  {id:'basic',title:"Basic info",desc:'Project name and default LOOP'},
+  {id:'repos',title:"Repos",desc:'Link a Git repository'},
+  {id:'members',title:"Project members",desc:'Owner and collaborators'},
+  {id:'tapd',title:"TAPD integration",desc:'Optional TAPD requirement import'},
+  {id:'done',title:"Done",desc:'Start using the project'},
 ];
 function projectWizardSteps(){return PROJECT_WIZARD_STEPS.filter(s=>s.id!=='tapd'||tapdIntegrationAvailable(projectWizardProject()))}
 const PW_ICON_PATHS={
@@ -44,7 +43,7 @@ function projectWizardDirty(){
 }
 function projectWizardConfirmDiscard(message){
   if(!projectWizardDirty())return Promise.resolve(true);
-  return afConfirm({title:'放弃未保存的修改？',message,danger:true,confirmText:'放弃修改',cancelText:'继续编辑'});
+  return afConfirm({title:"Discard unsaved changes?",message,danger:true,confirmText:"Discard changes",cancelText:"Keep editing"});
 }
 function projectWizardMark(step,done){
   const w=projectWizard;
@@ -60,7 +59,7 @@ function projectWizardEnter(step){
 }
 async function closeProjectWizard(opt={}){
   const w=projectWizard;if(!w||w.saving)return false;
-  if(!opt.force&&!(await projectWizardConfirmDiscard(w.step==='basic'?'新项目还没有创建，关闭后填写的内容会丢失。':'项目已创建并保留，但本步骤未保存的修改会丢失。')))return false;
+  if(!opt.force&&!(await projectWizardConfirmDiscard(w.step==='basic'?"The new project is not created yet; content entered will be lost after closing.":"The project was created and kept, but unsaved changes in this step will be lost.")))return false;
   if(projectWizard!==w)return false;
   projectWizard=null;
   $('#projectWizard')?.remove?.();
@@ -88,7 +87,7 @@ async function projectWizardCreate(){
   const payload=reserved=>buildProjectPayload(clone(d),{...generateProjectIdentity(d.name,reserved,w.seed),defaultRepositoryId:''});
   const value=payload(projects);
   const invalid=validateProjectPayload(value,{creating:true,projects,workflows:state.data.workflows||[]});
-  if(invalid)return projectWizardFail(invalid.field==='id'||invalid.field==='key'?'无法根据名称生成可用的项目标识，请换个名称重试':invalid.message,['name','workflowId','ownerId'].includes(invalid.field)?invalid.field:'');
+  if(invalid)return projectWizardFail(invalid.field==='id'||invalid.field==='key'?"Cannot generate a usable project identifier from this name; try another name":invalid.message,['name','workflowId','ownerId'].includes(invalid.field)?invalid.field:'');
   const stored=await projectWizardRequest(async()=>{
     try{return await persistProject(value,'POST')}
     catch(err){
@@ -96,22 +95,22 @@ async function projectWizardCreate(){
       const directory=await api('/api/projects?scope=all',{silent:true});
       return persistProject(payload([...projects,...directory,value]),'POST');
     }
-  },'创建失败，可修改项目名称后重试：');
+  },"Could not create it. Change the project name and try again: ");
   if(!stored||projectWizard!==w)return false;
   w.projectId=stored.id||value.id;
   if(!state.projectFilter){state.projectFilter=w.projectId;rememberActiveProject(w.projectId)}
   projectWizardMark('basic',true);
   renderAll();
-  toast(pwText(`项目已创建 · 标识 ${w.projectId} · Key ${stored.key||value.key}`,`Project created · ID ${w.projectId} · Key ${stored.key||value.key}`),'ok');
+  toast(`Project created · ID ${w.projectId} · Key ${stored.key||value.key}`,'ok');
   projectWizardEnter('repos');
   return true;
 }
 async function projectWizardAddRepo(){
   const w=projectWizard,project=projectWizardProject();if(!w||w.saving||!project)return false;
   const url=String(w.repo.url||'').trim(),info=parseGongfengRepoURL(url);
-  if(!info)return projectWizardFail(url?'请输入有效的 Git HTTP(S) 链接或 Git SSH 地址。':'请先粘贴 Git 仓库地址','repoUrl');
+  if(!info)return projectWizardFail(url?"Enter a valid Git HTTP(S) or Git SSH address.":"Paste a Git repository address first",'repoUrl');
   const transportOnly=['ssh','http','https'].includes(info.provider);
-  if(projectWizardRepos().some(r=>transportOnly?r.cloneUrl===info.cloneUrl:r.gongfengProjectId===info.project))return projectWizardFail(pwText(`仓库 ${repoDisplayPath(info,info.project)} 已经绑定到这个项目`,`Repository ${repoDisplayPath(info,info.project)} is already linked to this project`),'repoUrl');
+  if(projectWizardRepos().some(r=>transportOnly?r.cloneUrl===info.cloneUrl:r.gongfengProjectId===info.project))return projectWizardFail(`Repository ${repoDisplayPath(info,info.project)} is already linked to this project`,'repoUrl');
   const payload={projectId:project.id,provider:info.provider||'gongfeng',name:info.name,gongfengProjectId:transportOnly?'':info.project,webUrl:info.webUrl,cloneUrl:info.cloneUrl,defaultBranch:String(w.repo.branch||'').trim()||'main',integrateBranch:String(w.repo.integrate||'').trim(),localPath:'',repoUrl:url};
   const makeDefault=projectNeedsDefaultRepository(project);
   let defaultError='';
@@ -119,22 +118,22 @@ async function projectWizardAddRepo(){
     const saved=await api('/api/repositories',{method:'POST',body:JSON.stringify(payload)});
     const list=state.data.repositories||(state.data.repositories=[]),ri=list.findIndex(r=>r.id===saved.id);
     if(ri>=0)list[ri]=saved;else list.push(saved);
-    if(makeDefault){try{await saveProjectDefaultRepository(project,saved.id)}catch(err){defaultError='仓库已保存，设为默认失败：'+err.message}}
+    if(makeDefault){try{await saveProjectDefaultRepository(project,saved.id)}catch(err){defaultError="Repository saved, but setting it as the default failed: "+err.message}}
     return saved;
   });
   if(!repo||projectWizard!==w)return false;
   w.repo=blankProjectWizardRepo();w.focus='repoUrl';
   renderAll();renderProjectWizard();
-  toast(defaultError||(makeDefault?'仓库已保存，并设为默认仓库':'仓库已保存'),defaultError?'err':'ok');
+  toast(defaultError||(makeDefault?"Repository saved and set as the default repository":"Repository saved"),defaultError?'err':'ok');
   return true;
 }
 async function projectWizardRemoveRepo(repoId){
   const w=projectWizard,project=projectWizardProject(),repo=projectWizardRepos().find(r=>r.id===repoId);
   if(!w||w.saving||!project||!repo)return false;
   const name=repo.name||repo.gongfengProjectId||repo.id,isDefault=project.defaultRepositoryId===repo.id;
-  const confirmed=await afConfirm({title:pwText('移除仓库','Remove repository'),message:pwText(`确定移除仓库「${name}」吗？${isDefault?'\n\n这是当前的默认仓库，移除后会把剩余的第一个仓库设为默认。':''}`,`Remove repository “${name}”?${isDefault?'\n\nThis is the current default repository. Removing it sets the first remaining repository as default.':''}`),danger:true,confirmText:pwText('移除','Remove'),cancelText:pwText('取消','Cancel')});
+  const confirmed=await afConfirm({title:'Remove repository',message:`Remove repository “${name}”?${isDefault?'\n\nThis is the current default repository. Removing it sets the first remaining repository as default.':''}`,danger:true,confirmText:'Remove',cancelText:'Cancel'});
   if(!confirmed||projectWizard!==w)return false;
-  let notice=pwText(`已移除仓库「${name}」`,`Removed repository “${name}”`),tone='ok';
+  let notice=`Removed repository “${name}”`,tone='ok';
   const ok=await projectWizardRequest(async()=>{
     await api('/api/repositories?id='+encodeURIComponent(repo.id),{method:'DELETE'});
     state.data.repositories=(state.data.repositories||[]).filter(r=>r.id!==repo.id);
@@ -142,8 +141,8 @@ async function projectWizardRemoveRepo(repoId){
       project.defaultRepositoryId='';
       const next=projectWizardRepos()[0];
       if(next){
-        try{await saveProjectDefaultRepository(project,next.id);notice+=pwText(`，已将「${next.name||next.gongfengProjectId||next.id}」设为默认仓库`,`, and set “${next.name||next.gongfengProjectId||next.id}” as the default repository`)}
-        catch(err){notice+=pwText('，设置新的默认仓库失败：',', failed to set the new default repository: ')+err.message;tone='err'}
+        try{await saveProjectDefaultRepository(project,next.id);notice+=`, and set “${next.name||next.gongfengProjectId||next.id}” as the default repository`}
+        catch(err){notice+=', failed to set the new default repository: '+err.message;tone='err'}
       }
     }
     return true;
@@ -157,7 +156,7 @@ async function projectWizardRemoveRepo(repoId){
 // the step replace the list with one that predates an approved join request.
 async function projectWizardSaveProject(){
   const w=projectWizard,saved=projectWizardProject();
-  if(!saved)return projectWizardFail('项目不存在或无权访问');
+  if(!saved)return projectWizardFail("The project doesn't exist or you can't open it");
   const d=w.draft,fields=w.step==='members'?{ownerId:d.ownerId,members:d.members,membersVersion:d.membersVersion}:{tapdWorkspaceId:d.tapdWorkspaceId,tapdIterationId:d.tapdIterationId};
   const value=buildProjectPayload(clone(saved),fields);
   const invalid=validateProjectPayload(value,{creating:false,projects:state.data.projects||[],workflows:state.data.workflows||[],saved});
@@ -179,7 +178,7 @@ async function reloadProjectWizardMembers(token){
   const fresh=projectWizardProject();
   if(projectWizard!==w||w.step!=='members'||w.saving||!fresh||fresh.membersVersion===token)return;
   w.draft=projectDraftFrom(fresh);w.base=clone(w.draft);
-  w.error='项目成员已经变化，这里已载入最新名单，请确认后重新保存。';
+  w.error="Project members changed; the latest list is loaded here. Confirm and save again.";
   renderProjectWizard();
 }
 async function projectWizardNext(){
@@ -204,14 +203,14 @@ async function projectWizardNext(){
 }
 async function projectWizardSkip(){
   const w=projectWizard;if(!w||w.saving||!['repos','members','tapd'].includes(w.step))return;
-  if(!(await projectWizardConfirmDiscard('跳过会放弃本步骤未保存的修改。'))||projectWizard!==w)return;
+  if(!(await projectWizardConfirmDiscard("Skipping discards unsaved changes in this step."))||projectWizard!==w)return;
   const step=w.step;
   projectWizardMark(step,step==='repos'&&projectWizardRepos().length>0);
   projectWizardEnter(projectWizardSteps()[projectWizardStepIndex(step)+1].id);
 }
 async function projectWizardBack(){
   const w=projectWizard;if(!w||w.saving||!['members','tapd'].includes(w.step))return;
-  if(!(await projectWizardConfirmDiscard('返回上一步会放弃本步骤未保存的修改。'))||projectWizard!==w)return;
+  if(!(await projectWizardConfirmDiscard("Going back discards unsaved changes in this step."))||projectWizard!==w)return;
   projectWizardEnter(projectWizardSteps()[projectWizardStepIndex(w.step)-1].id);
 }
 async function projectWizardStartIssues(){
@@ -247,83 +246,83 @@ function projectWizardRailHTML(w){
   const cur=projectWizardStepIndex(w.step);
   const steps=projectWizardSteps().map((s,i)=>{
     const active=i===cur,done=!active&&!!w.done[s.id],skipped=!active&&!done&&!!w.skipped[s.id];
-    return `<li class="pw-step${active?' is-active':''}${done?' is-done':''}${skipped?' is-skipped':''}"${active?' aria-current="step"':''}><span class="pw-step-mark">${done?pwIcon('check',13,2.6):s.id==='done'?pwIcon('flag',13,2.2):i+1}</span><div class="pw-step-copy"><div class="pw-step-title">${s.title}</div><div class="pw-step-desc">${skipped?pwText('<i>已跳过</i> · 可在项目设置补充','<i>Skipped</i> · Available in project settings'):s.desc}</div></div></li>`;
+    return `<li class="pw-step${active?' is-active':''}${done?' is-done':''}${skipped?' is-skipped':''}"${active?' aria-current="step"':''}><span class="pw-step-mark">${done?pwIcon('check',13,2.6):s.id==='done'?pwIcon('flag',13,2.2):i+1}</span><div class="pw-step-copy"><div class="pw-step-title">${s.title}</div><div class="pw-step-desc">${skipped?'<i>Skipped</i> · Available in project settings':s.desc}</div></div></li>`;
   }).join('');
-  return `<aside class="pw-rail"><div class="pw-rail-head"><div class="pw-brand">${pwIcon('folder',20,1.9)}</div><h2 id="projectWizardLabel">新建项目</h2><p>只需名称即可创建，再按步骤绑定仓库、邀请成员。</p></div><ol class="pw-steps">${steps}</ol><p class="pw-rail-foot">所有配置之后都能在项目设置里修改。</p></aside>`;
+  return `<aside class="pw-rail"><div class="pw-rail-head"><div class="pw-brand">${pwIcon('folder',20,1.9)}</div><h2 id="projectWizardLabel">New project</h2><p>Create with just a name, then link repositories and invite members step by step.</p></div><ol class="pw-steps">${steps}</ol><p class="pw-rail-foot">All settings can be changed later in project settings.</p></aside>`;
 }
 function projectWizardHeadHTML(w,title,lede){
   const step=projectWizardStepIndex(w.step)+1,total=projectWizardSteps().length-1;
-  return `<div class="pw-kicker">${pwText(`第 ${step} 步，共 ${total} 步`,`Step ${step} of ${total}`)}</div><h3 class="pw-title" id="projectWizardTitle" tabindex="-1">${title}</h3><p class="pw-lede">${lede}</p>${w.error?`<p class="pw-note is-err" role="alert">${escapeHTML(w.error)}</p>`:''}`;
+  return `<div class="pw-kicker">${`Step ${step} of ${total}`}</div><h3 class="pw-title" id="projectWizardTitle" tabindex="-1">${title}</h3><p class="pw-lede">${lede}</p>${w.error?`<p class="pw-note is-err" role="alert">${escapeHTML(w.error)}</p>`:''}`;
 }
-function projectWizardNamePill(name){const filled=!!String(name||'').trim();return pwPill(filled?'已填写':'必填',filled?'ok':'need',' data-pw-name-pill')}
+function projectWizardNamePill(name){const filled=!!String(name||'').trim();return pwPill(filled?"Filled in":"Required",filled?'ok':'need',' data-pw-name-pill')}
 function projectWizardBasicHTML(w){
   const d=w.draft,color=String(safeColor(d.color)).toLowerCase();
-  const swatches=`<div class="pw-swatches" role="group" aria-label="品牌色">${PROJECT_SWATCHES.map(c=>`<button type="button" class="pw-sw${c===color?' is-on':''}" data-pw-color="${c}" style="background:${c};color:${c}" aria-label="品牌色 ${c}" aria-pressed="${c===color}"></button>`).join('')}</div>`;
-  const identity=pwCard('项目身份','项目在工作台、需求和通知里的显示方式',projectWizardNamePill(d.name),
-    pwField('项目名称',`<input class="pw-input" id="pwName" name="name" value="${escapeHTML(d.name||'')}" maxlength="80" placeholder="例如 Web Console" autocomplete="off">`,{for:'pwName',required:true})
-    +pwField('品牌色',swatches)
-    +pwField('项目说明',`<textarea class="pw-input" id="pwDescription" name="description" rows="3" placeholder="${pwText('可选，这个项目负责什么？Agent 会把它作为上下文。','Optional context about what this project covers.')}">${escapeHTML(d.description||'')}</textarea>`,{for:'pwDescription'}));
-  const owner=Number(state.currentUser?.id)?'':pwField('项目 Owner',userCombobox('ownerId',d.ownerId,'请选择项目 Owner'),{required:true,hint:'项目的默认责任人，创建后可在项目成员中调整。'});
-  const defaults=pwCard('默认设置','新建需求时自动带上的流程',pwPill('已预选','ok'),
-    `${pwField('默认 LOOP',pwSelect(projectDefaultSOPField(d)),{required:true})}${owner}`);
-  return projectWizardHeadHTML(w,'基本信息','只需填写项目名称即可创建，其余都有默认值。')+`<div class="pw-pane">${identity}${defaults}</div>`;
+  const swatches=`<div class="pw-swatches" role="group" aria-label="Brand color">${PROJECT_SWATCHES.map(c=>`<button type="button" class="pw-sw${c===color?' is-on':''}" data-pw-color="${c}" style="background:${c};color:${c}" aria-label="Brand color ${c}" aria-pressed="${c===color}"></button>`).join('')}</div>`;
+  const identity=pwCard("Project identity","How the project appears in the workbench, issues and notifications",projectWizardNamePill(d.name),
+    pwField("Project name",`<input class="pw-input" id="pwName" name="name" value="${escapeHTML(d.name||'')}" maxlength="80" placeholder="e.g. Web Console" autocomplete="off">`,{for:'pwName',required:true})
+    +pwField("Brand color",swatches)
+    +pwField("Description",`<textarea class="pw-input" id="pwDescription" name="description" rows="3" placeholder="Optional context about what this project covers.">${escapeHTML(d.description||'')}</textarea>`,{for:'pwDescription'}));
+  const owner=Number(state.currentUser?.id)?'':pwField('Project Owner',userCombobox('ownerId',d.ownerId,"Select a project owner"),{required:true,hint:"The project's default owner; adjustable in project members after creation."});
+  const defaults=pwCard("Defaults","The flow automatically attached when creating issues",pwPill("Preselected",'ok'),
+    `${pwField("Default LOOP",pwSelect(projectDefaultSOPField(d)),{required:true})}${owner}`);
+  return projectWizardHeadHTML(w,"Basic info","Only the project name is required to create; everything else has defaults.")+`<div class="pw-pane">${identity}${defaults}</div>`;
 }
 function projectWizardRepoHint(url){
   const raw=String(url||'').trim(),info=raw?parseGongfengRepoURL(raw):null;
-  if(!raw)return pwText('例如 https://github.com/owner/repo 或 git clone http://git.example.org/team/repo.git','For example, https://github.com/owner/repo or git clone http://git.example.org/team/repo.git');
-  if(info?.provider==='ssh')return pwText(`识别为 Git SSH · <b>${escapeHTML(info.name)}</b>。请平台管理员在「平台管理 → Git 主机信任」登记主机公钥，并在个人配置中添加 Git SSH 密钥。`,`Detected Git SSH · <b>${escapeHTML(info.name)}</b>. Register the host key under Platform Admin → Git Host Trust and add a Git SSH key in Personal Settings.`);
-  return info?pwText(`识别为 <b>${escapeHTML(info.name)}</b> · ${escapeHTML(repoDisplayPath(info,info.project))}`,`Detected <b>${escapeHTML(info.name)}</b> · ${escapeHTML(repoDisplayPath(info,info.project))}`):'请输入 Git HTTP(S) 链接或 Git SSH 地址';
+  if(!raw)return 'For example, https://github.com/owner/repo or git clone http://git.example.org/team/repo.git';
+  if(info?.provider==='ssh')return `Detected Git SSH · <b>${escapeHTML(info.name)}</b>. Register the host key under Platform Admin → Git Host Trust and add a Git SSH key in Personal Settings.`;
+  return info?`Detected <b>${escapeHTML(info.name)}</b> · ${escapeHTML(repoDisplayPath(info,info.project))}`:"Enter a Git HTTP(S) URL or Git SSH address";
 }
 function projectWizardReposHTML(w){
   const project=projectWizardProject()||{},repos=projectWizardRepos();
-  const list=repos.map(r=>{const path=r.cloneUrl||r.gongfengProjectId||'',name=r.name||path||r.id,shown=repoDisplayPath(parseGongfengRepoURL(globalThis.OrqestraGitRepositoryReference(r)),path);return `<div class="pw-repo" data-pw-repo="${escapeHTML(r.id)}"><span class="pw-repo-ic">${pwIcon('repo',14,1.9)}</span><b title="${escapeHTML(name)}">${escapeHTML(name)}</b><code title="${escapeHTML(shown)}">${escapeHTML(shown)}</code><small>${escapeHTML(r.defaultBranch||'main')}</small>${r.integrateBranch?`<small title="${escapeHTML(pwText('集成分支','Integration branch'))}">${escapeHTML(r.integrateBranch)}</small>`:''}${r.id===project.defaultRepositoryId?`<small class="is-def">${escapeHTML(pwText('默认','Default'))}</small>`:''}<button type="button" class="pw-repo-rm" data-pw-repo-remove="${escapeHTML(r.id)}" title="${escapeHTML(pwText('移除','Remove'))}" aria-label="${escapeHTML(pwText(`移除仓库 ${name}`,`Remove repository ${name}`))}">${pwIcon('x',14)}</button></div>`}).join('');
+  const list=repos.map(r=>{const path=r.cloneUrl||r.gongfengProjectId||'',name=r.name||path||r.id,shown=repoDisplayPath(parseGongfengRepoURL(globalThis.OrqestraGitRepositoryReference(r)),path);return `<div class="pw-repo" data-pw-repo="${escapeHTML(r.id)}"><span class="pw-repo-ic">${pwIcon('repo',14,1.9)}</span><b title="${escapeHTML(name)}">${escapeHTML(name)}</b><code title="${escapeHTML(shown)}">${escapeHTML(shown)}</code><small>${escapeHTML(r.defaultBranch||'main')}</small>${r.integrateBranch?`<small title="Integration branch">${escapeHTML(r.integrateBranch)}</small>`:''}${r.id===project.defaultRepositoryId?`<small class="is-def">Default</small>`:''}<button type="button" class="pw-repo-rm" data-pw-repo-remove="${escapeHTML(r.id)}" title="Remove" aria-label="${escapeHTML(`Remove repository ${name}`)}">${pwIcon('x',14)}</button></div>`}).join('');
   const body=(list?`<div class="pw-repo-list">${list}</div>`:'')
     +'<div data-github-repositories></div>'
-    +pwField('Git 仓库地址',`<input class="pw-input pw-mono" id="pwRepoUrl" name="repoUrl" value="${escapeHTML(w.repo.url)}" placeholder="https://github.com/owner/repo" spellcheck="false" autocomplete="off">`,{for:'pwRepoUrl',hint:projectWizardRepoHint(w.repo.url),hintAttrs:' data-pw-repo-hint'})
-    +`<div class="pw-row2">${pwField('主分支',`<input class="pw-input pw-mono" id="pwRepoBranch" name="repoBranch" value="${escapeHTML(w.repo.branch)}" placeholder="main" spellcheck="false">`,{for:'pwRepoBranch'})}${pwField('集成分支',`<input class="pw-input pw-mono" id="pwRepoIntegrate" name="repoIntegrate" value="${escapeHTML(w.repo.integrate)}" placeholder="可选" spellcheck="false">`,{for:'pwRepoIntegrate'})}</div>`
-    +`<div><button type="button" class="pw-btn pw-btn-outline pw-btn-sm" data-pw-action="add-repo"${w.saving?' disabled':''}>＋ 添加仓库</button></div>`;
+    +pwField('Git repository URL',`<input class="pw-input pw-mono" id="pwRepoUrl" name="repoUrl" value="${escapeHTML(w.repo.url)}" placeholder="https://github.com/owner/repo" spellcheck="false" autocomplete="off">`,{for:'pwRepoUrl',hint:projectWizardRepoHint(w.repo.url),hintAttrs:' data-pw-repo-hint'})
+    +`<div class="pw-row2">${pwField("Default branch",`<input class="pw-input pw-mono" id="pwRepoBranch" name="repoBranch" value="${escapeHTML(w.repo.branch)}" placeholder="main" spellcheck="false">`,{for:'pwRepoBranch'})}${pwField("Integration branch",`<input class="pw-input pw-mono" id="pwRepoIntegrate" name="repoIntegrate" value="${escapeHTML(w.repo.integrate)}" placeholder="Optional" spellcheck="false">`,{for:'pwRepoIntegrate'})}</div>`
+    +`<div><button type="button" class="pw-btn pw-btn-outline pw-btn-sm" data-pw-action="add-repo"${w.saving?' disabled':''}>+ Add repository</button></div>`;
   const projectName=escapeHTML(project.name||'');
-  return projectWizardHeadHTML(w,'代码仓库',pwText('Agent 执行 LOOP 时会克隆这些仓库并在工作分支上提交。第一个仓库会自动设为默认。','Agents clone these repositories and commit to work branches when a LOOP runs. The first repository becomes the default.'))
-    +`<div class="pw-pane"><p class="pw-note is-ok">✓ ${pwText(`项目「${projectName}」已创建。仓库添加后立即生效，也可以先跳过。`,`Project “${projectName}” was created. You can add repositories now or skip this step.`)}</p>${pwCard(pwText('绑定代码仓库','Link a repository'),pwText('粘贴仓库地址，自动识别名称','Paste the Git URL to detect the repository name'),pwPill(repos.length?pwText(`已绑定 ${repos.length} 个`,`Linked: ${repos.length}`):pwText('未绑定','No repositories linked'),repos.length?'ok':''),body)}</div>`;
+  return projectWizardHeadHTML(w,"Repos",'Agents clone these repositories and commit to work branches when a LOOP runs. The first repository becomes the default.')
+    +`<div class="pw-pane"><p class="pw-note is-ok">✓ ${`Project “${projectName}” was created. You can add repositories now or skip this step.`}</p>${pwCard('Link a repository','Paste the Git URL to detect the repository name',pwPill(repos.length?`Linked: ${repos.length}`:'No repositories linked',repos.length?'ok':''),body)}</div>`;
 }
-function projectWizardPeoplePill(d){const count=projectPeopleIds(d).length;return pwPill(pwText(`${count} 位`,`People: ${count}`),count>1?'ok':'',' data-pw-people-pill')}
+function projectWizardPeoplePill(d){const count=projectPeopleIds(d).length;return pwPill(`People: ${count}`,count>1?'ok':'',' data-pw-people-pill')}
 function projectWizardMembersHTML(w){
   const d=w.draft,owner=userById(d.ownerId);
-  const rows=(d.members||[]).map((m,i)=>`<div class="member-row pw-member" data-pw-member="${i}"><span class="member-avatar">${userAvatarHTML(userById(m.userId),48)}</span><span class="pw-member-kind">成员</span>${userCombobox(`member-${i}`,m.userId,'请选择项目成员')}<button type="button" class="pw-member-rm" data-pw-member-remove="${i}" title="移除成员" aria-label="移除成员">${pwIcon('x',14)}</button></div>`).join('');
-  const body=`<div class="member-row pw-member is-owner"><span class="member-avatar owner">${userAvatarHTML(owner,48)}</span><span class="pw-member-kind is-owner">Owner</span>${userCombobox('ownerId',d.ownerId,'请选择项目 Owner')}<span></span></div>${rows}<div><button type="button" class="pw-btn pw-btn-outline pw-btn-sm" data-pw-action="add-member"${w.saving?' disabled':''}>＋ 添加成员</button></div>`;
-  return projectWizardHeadHTML(w,'项目成员',pwText('Owner 是项目的默认责任人；成员无需设置角色，可查看和推进项目内所有需求。','The owner is responsible for the project by default. Members can view and advance all project requirements.'))
-    +`<div class="pw-pane">${pwCard(pwText('负责人与成员','Owner and members'),pwText('保存后成员即可在工作台切换到该项目','Members can open this project after you save.'),projectWizardPeoplePill(d),body)}</div>`;
+  const rows=(d.members||[]).map((m,i)=>`<div class="member-row pw-member" data-pw-member="${i}"><span class="member-avatar">${userAvatarHTML(userById(m.userId),48)}</span><span class="pw-member-kind">Member</span>${userCombobox(`member-${i}`,m.userId,"Select project members")}<button type="button" class="pw-member-rm" data-pw-member-remove="${i}" title="Remove member" aria-label="Remove member">${pwIcon('x',14)}</button></div>`).join('');
+  const body=`<div class="member-row pw-member is-owner"><span class="member-avatar owner">${userAvatarHTML(owner,48)}</span><span class="pw-member-kind is-owner">Owner</span>${userCombobox('ownerId',d.ownerId,"Select a project owner")}<span></span></div>${rows}<div><button type="button" class="pw-btn pw-btn-outline pw-btn-sm" data-pw-action="add-member"${w.saving?' disabled':''}>+ Add member</button></div>`;
+  return projectWizardHeadHTML(w,"Project members",'The owner is responsible for the project by default. Members can view and advance all project requirements.')
+    +`<div class="pw-pane">${pwCard('Owner and members','Members can open this project after you save.',projectWizardPeoplePill(d),body)}</div>`;
 }
 function projectWizardTapdHTML(w){
   const d=w.draft,filled=!!String(d.tapdWorkspaceId||'').trim();
-  const body=`<div class="pw-row2">${pwField('Workspace ID',`<input class="pw-input pw-mono" id="pwTapdWorkspace" name="tapdWorkspaceId" value="${escapeHTML(d.tapdWorkspaceId||'')}" placeholder="例如 20375341" spellcheck="false" autocomplete="off">`,{for:'pwTapdWorkspace'})}${pwField('Iteration ID',`<input class="pw-input pw-mono" id="pwTapdIteration" name="tapdIterationId" value="${escapeHTML(d.tapdIterationId||'')}" placeholder="留空导入全部" spellcheck="false" autocomplete="off">`,{for:'pwTapdIteration'})}</div>`;
-  return projectWizardHeadHTML(w,'TAPD 集成','可选。配置后可在需求页从 TAPD 导入需求，澄清结论会回写到 TAPD 单。')
-    +`<div class="pw-pane">${pwCard('TAPD 需求池','Workspace ID 是 TAPD 项目 URL 中 /tapd_fe/ 后的数字',pwPill(filled?'已填写':'未配置',filled?'ok':''),body)}</div>`;
+  const body=`<div class="pw-row2">${pwField('Workspace ID',`<input class="pw-input pw-mono" id="pwTapdWorkspace" name="tapdWorkspaceId" value="${escapeHTML(d.tapdWorkspaceId||'')}" placeholder="e.g. 20375341" spellcheck="false" autocomplete="off">`,{for:'pwTapdWorkspace'})}${pwField('Iteration ID',`<input class="pw-input pw-mono" id="pwTapdIteration" name="tapdIterationId" value="${escapeHTML(d.tapdIterationId||'')}" placeholder="Leave blank to import all" spellcheck="false" autocomplete="off">`,{for:'pwTapdIteration'})}</div>`;
+  return projectWizardHeadHTML(w,"TAPD integration",'Optional. Once configured, you can import requirements from TAPD on the Requirements page, and clarification outcomes will be written back to TAPD.')
+    +`<div class="pw-pane">${pwCard("TAPD backlog","The workspace ID is the number after /tapd_fe/ in the TAPD project URL",pwPill(filled?"Filled in":"Not configured",filled?'ok':''),body)}</div>`;
 }
 function projectWizardSummary(project,repos){
   const p=project||{},def=repos.find(r=>r.id===p.defaultRepositoryId),others=(p.members||[]).filter(m=>Number(m.userId)&&Number(m.userId)!==Number(p.ownerId)).length;
   const sop=projectWorkflowName(p.workflowId)||p.workflowId||'';
   return [
-    {key:'project',ok:true,label:'项目',value:`${escapeHTML(p.name||'')} · <code>${escapeHTML(p.id||'')}</code> · <code>${escapeHTML(p.key||'')}</code>`},
-    {key:'sop',ok:!!sop,label:'默认 LOOP',value:sop?escapeHTML(sop):'未配置'},
-    {key:'repos',ok:repos.length>0,label:'代码仓库',value:repos.length?pwText(`${repos.length} 个，默认 ${escapeHTML(def?.name||def?.gongfengProjectId||'未设置')}`,`${repos.length} linked, default: ${escapeHTML(def?.name||def?.gongfengProjectId||'unset')}`):pwText('未配置，可稍后在项目设置补充','You can add this in project settings.')},
-    {key:'members',ok:others>0,label:'项目成员',value:others?pwText(`${others+1} 位（含 Owner）`,`${others+1} people including the owner`):pwText('仅 Owner，可稍后邀请成员','Owner only. You can invite members later.')},
-    {key:'tapd',ok:!!p.tapdWorkspaceId,label:'TAPD',value:p.tapdWorkspaceId?`Workspace <code>${escapeHTML(p.tapdWorkspaceId)}</code>${p.tapdIterationId?` · Iteration <code>${escapeHTML(p.tapdIterationId)}</code>`:''}`:'未配置，可稍后在项目设置补充'},
+    {key:'project',ok:true,label:"Projects",value:`${escapeHTML(p.name||'')} · <code>${escapeHTML(p.id||'')}</code> · <code>${escapeHTML(p.key||'')}</code>`},
+    {key:'sop',ok:!!sop,label:"Default LOOP",value:sop?escapeHTML(sop):"Not configured"},
+    {key:'repos',ok:repos.length>0,label:"Repos",value:repos.length?`${repos.length} linked, default: ${escapeHTML(def?.name||def?.gongfengProjectId||'unset')}`:'You can add this in project settings.'},
+    {key:'members',ok:others>0,label:"Project members",value:others?`${others+1} people including the owner`:'Owner only. You can invite members later.'},
+    {key:'tapd',ok:!!p.tapdWorkspaceId,label:'TAPD',value:p.tapdWorkspaceId?`Workspace <code>${escapeHTML(p.tapdWorkspaceId)}</code>${p.tapdIterationId?` · Iteration <code>${escapeHTML(p.tapdIterationId)}</code>`:''}`:"Not configured; you can add it later in project settings"},
   ].filter(i=>i.key!=='tapd'||tapdIntegrationAvailable(p));
 }
 function projectWizardDoneHTML(){
   const project=projectWizardProject()||{},items=projectWizardSummary(project,projectWizardRepos());
   const list=items.map(i=>`<li class="${i.ok?'is-ok':'is-warn'}" data-pw-summary="${i.key}">${pwIcon(i.ok?'check':'warn',13,i.ok?2.6:2.2)}<span><b>${i.label}</b> · ${i.value}</span></li>`).join('');
-  return `<div class="pw-success-mark">${pwIcon('check',24,2.4)}</div><h3 class="pw-title" id="projectWizardTitle" tabindex="-1">${pwText(`项目「${escapeHTML(project.name||'')}」已创建`,`Project “${escapeHTML(project.name||'')}” was created`)}</h3><p class="pw-lede">${pwText('默认 LOOP 已就绪，现在就可以开始第一条需求。跳过的配置随时可以在项目设置里补充。','The default LOOP is ready. Create your first requirement now. You can complete skipped steps in project settings.')}</p>
-    <section class="pw-summary"><div class="pw-summary-title">${pwText('已生效配置','Current configuration')}</div><ul class="pw-status-list">${list}</ul></section>
-    <div class="pw-actions"><button type="button" class="pw-action is-primary" data-pw-action="start"><span class="pw-action-icon">${pwIcon('play',16)}</span><span><strong>${pwText('开始第一条需求','Create your first requirement')}</strong><small>${pwText('切换到该项目，去需求列表新建或导入需求','Open the project to create or import a requirement')}</small></span>${pwIcon('next',14,2.2)}</button><button type="button" class="pw-action" data-pw-action="settings"><span class="pw-action-icon">${pwIcon('gear',16,1.9)}</span><span><strong>${pwText('进入项目设置','Open project settings')}</strong><small>${pwText('修改基本信息，补充仓库、成员和 TAPD','Edit project details, repositories, members, or TAPD settings')}</small></span>${pwIcon('next',14,2.2)}</button></div>`;
+  return `<div class="pw-success-mark">${pwIcon('check',24,2.4)}</div><h3 class="pw-title" id="projectWizardTitle" tabindex="-1">${`Project “${escapeHTML(project.name||'')}” was created`}</h3><p class="pw-lede">The default LOOP is ready. Create your first requirement now. You can complete skipped steps in project settings.</p>
+    <section class="pw-summary"><div class="pw-summary-title">Current configuration</div><ul class="pw-status-list">${list}</ul></section>
+    <div class="pw-actions"><button type="button" class="pw-action is-primary" data-pw-action="start"><span class="pw-action-icon">${pwIcon('play',16)}</span><span><strong>Create your first requirement</strong><small>Open the project to create or import a requirement</small></span>${pwIcon('next',14,2.2)}</button><button type="button" class="pw-action" data-pw-action="settings"><span class="pw-action-icon">${pwIcon('gear',16,1.9)}</span><span><strong>Open project settings</strong><small>Edit project details, repositories, members, or TAPD settings</small></span>${pwIcon('next',14,2.2)}</button></div>`;
 }
 function projectWizardFooterHTML(w){
   const dis=w.saving?' disabled':'';
-  if(w.step==='done')return `<footer class="pw-footer"><div class="pw-footer-spacer"></div><button type="button" class="pw-btn pw-btn-outline" data-pw-action="close">关闭</button></footer>`;
-  const left=w.step==='basic'?`<button type="button" class="pw-btn pw-btn-link" data-pw-action="cancel"${dis}>取消</button>`:`<button type="button" class="pw-btn pw-btn-link" data-pw-action="skip"${dis}>跳过此步</button>`;
-  const back=w.step==='members'||w.step==='tapd'?`<button type="button" class="pw-btn pw-btn-outline" data-pw-action="back"${dis}>${pwIcon('back',14,2.2)}上一步</button>`:'';
-  const label=w.saving?'正在保存…':w.step==='basic'?'创建并继续':w.step==='tapd'?'完成':'下一步';
+  if(w.step==='done')return `<footer class="pw-footer"><div class="pw-footer-spacer"></div><button type="button" class="pw-btn pw-btn-outline" data-pw-action="close">Close</button></footer>`;
+  const left=w.step==='basic'?`<button type="button" class="pw-btn pw-btn-link" data-pw-action="cancel"${dis}>Cancel</button>`:`<button type="button" class="pw-btn pw-btn-link" data-pw-action="skip"${dis}>Skip this step</button>`;
+  const back=w.step==='members'||w.step==='tapd'?`<button type="button" class="pw-btn pw-btn-outline" data-pw-action="back"${dis}>${pwIcon('back',14,2.2)}Back</button>`:'';
+  const label=w.saving?"Saving…":w.step==='basic'?"Create and continue":w.step==='tapd'?"Done":"Next";
   return `<footer class="pw-footer">${left}<div class="pw-footer-spacer"></div><div class="pw-footer-nav">${back}<button type="button" class="pw-btn pw-btn-primary" data-pw-action="next"${dis}>${label}${w.saving?'':pwIcon('next',14,2.2)}</button></div></footer>`;
 }
 function projectWizardBodyHTML(w){
@@ -335,7 +334,7 @@ function projectWizardBodyHTML(w){
 }
 function projectWizardHTML(){
   const w=projectWizard;if(!w)return '';
-  return `<div class="pw-backdrop" data-pw-backdrop><div class="pw-dialog" role="dialog" aria-modal="true" aria-labelledby="projectWizardLabel" data-pw-step="${w.step}"${w.saving?' aria-busy="true"':''}>${projectWizardRailHTML(w)}<div class="pw-main"><button type="button" class="pw-close" data-pw-action="close" aria-label="关闭"${w.saving?' disabled':''}>${pwIcon('x',16)}</button><div class="pw-body">${projectWizardBodyHTML(w)}</div>${projectWizardFooterHTML(w)}</div></div></div>`;
+  return `<div class="pw-backdrop" data-pw-backdrop><div class="pw-dialog" role="dialog" aria-modal="true" aria-labelledby="projectWizardLabel" data-pw-step="${w.step}"${w.saving?' aria-busy="true"':''}>${projectWizardRailHTML(w)}<div class="pw-main"><button type="button" class="pw-close" data-pw-action="close" aria-label="Close"${w.saving?' disabled':''}>${pwIcon('x',16)}</button><div class="pw-body">${projectWizardBodyHTML(w)}</div>${projectWizardFooterHTML(w)}</div></div></div>`;
 }
 function projectWizardHost(){
   let host=$('#projectWizard');

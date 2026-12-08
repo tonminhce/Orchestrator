@@ -18,7 +18,7 @@ func TestFlowDesignerCopiesSOPName(t *testing.T) {
 		t.Fatal("copy control must sit with the LOOP name in the flow designer")
 	}
 	button := html[strings.LastIndex(html[:copy], "<button") : strings.Index(html[copy:], "</button>")+copy]
-	for _, want := range []string{`data-icon="copy"`, `aria-label="复制 LOOP 名称"`, `data-tip="复制 LOOP 名称"`, `hidden`, `width="14"`} {
+	for _, want := range []string{`data-icon="copy"`, `aria-label="Copy LOOP name"`, `data-tip="Copy LOOP name"`, `hidden`, `width="14"`} {
 		if !strings.Contains(button, want) {
 			t.Errorf("copy button missing %s", want)
 		}
@@ -26,7 +26,7 @@ func TestFlowDesignerCopiesSOPName(t *testing.T) {
 	if strings.Contains(button, "title=") {
 		t.Fatal("header copy control must not add a native title beside data-tip")
 	}
-	if strings.Contains(button, "复制 LOOP") && strings.Contains(button, `class="lbl"`) {
+	if strings.Contains(button, "Copy LOOP") && strings.Contains(button, `class="lbl"`) {
 		t.Error("copy control should be an icon, not a labeled button")
 	}
 
@@ -43,13 +43,13 @@ func TestFlowDesignerCopiesSOPName(t *testing.T) {
 		t.Fatal(err)
 	}
 	src := string(palette)
-	if !strings.Contains(src, "#sandboxChip,#copyWorkflowName") || !strings.Contains(src, "copyText(name,'LOOP 名称已复制')") {
+	if !strings.Contains(src, "#sandboxChip,#copyWorkflowName") || !strings.Contains(src, `copyText(name,"LOOP name copied")`) {
 		t.Fatal("copying the LOOP name must not open the switcher")
 	}
 	if !strings.Contains(src, `class="fd-pop-copy"`) || !strings.Contains(src, "data-copy-sop-name") || !strings.Contains(src, "e.target.closest('[data-copy-sop-name]')") {
 		t.Fatal("each LOOP row needs its own copy control")
 	}
-	if strings.Contains(src, `data-tip="复制 LOOP 名称"`) {
+	if strings.Contains(src, `data-tip="Copy LOOP name"`) {
 		t.Fatal("row copy control already uses title and must not add a second tip")
 	}
 	row := src[strings.Index(src, "e.target.closest('[data-copy-sop-name]')"):]

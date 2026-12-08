@@ -4,7 +4,7 @@ const assert = require('assert/strict');
 const source = fs.readFileSync(process.argv[2], 'utf8');
 const model = fs.readFileSync(require('path').join(require('path').dirname(process.argv[2]), 'issue-model.js'), 'utf8');
 const helpers = model.slice(model.indexOf('function issueDeletePath('), model.indexOf('function issueDeletionContextHTML('));
-const issue = (id, extra = {}) => ({id, title: `需求 ${id}`, deletionAllowed: true, ...extra});
+const issue = (id, extra = {}) => ({id, title: `Requirement ${id}`, deletionAllowed: true, ...extra});
 const ids = items => Array.from(items, i => typeof i === 'string' ? i : i.id);
 const escapeHTML = value => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
@@ -20,7 +20,7 @@ function setup(items, options = {}) {
     issueSelectionMode:false, issueSelection:new Set(), issueBulkDeleting:false, issueView:'table'};
   const c = {state, Set, escapeHTML, $:s => s === '#issueBulkActions' ? host : s === '#startIssueSelection' ? (buttons[s] ||= {}) : root,
     issueCanDelete:i => i?.deletionAllowed === true && i.clarification?.status !== 'analyzing',
-    issueDeletionBlock:i => i.deletionBlock || {reason:'暂时无法确认删除条件，请刷新后重试'},
+    issueDeletionBlock:i => i.deletionBlock || {reason:"Deletion rules could not be confirmed. Refresh and try again."},
     issueDeletionContextHTML:() => '', bindIssueDeletionContext:() => {},
     filteredIssues:() => state.data.issues.filter(i => !state.projectFilter || i.projectId === state.projectFilter),
     toast:(...args) => notices.push(args),
@@ -43,7 +43,7 @@ const deletes = f => f.calls.filter(call => call[1] === 'DELETE');
   assert.equal(f.state.issueSelectionMode,false);
   assert.equal(f.host.hidden,true, 'batch controls are hidden during normal browsing');
   assert.equal(f.c.issueSelectionCheckbox(issue('a')),'');
-  assert.equal(f.c.issueSelectAllCheckbox('全选'),'');
+  assert.equal(f.c.issueSelectAllCheckbox("Select all"),'');
   await f.c.deleteSelectedIssues();
   assert.equal(f.calls.length,0, 'normal browsing cannot submit a batch');
   f.buttons['#startIssueSelection'].onclick();
@@ -104,9 +104,9 @@ const deletes = f => f.calls.filter(call => call[1] === 'DELETE');
   await f.c.deleteSelectedIssues();
   assert.deepEqual(deletes(f),[['/api/issues/a%2F1?force=true','DELETE'],['/api/issues/b','DELETE']]);
   assert.equal(f.calls.filter(c => c[0] === 'confirm').length,1);
-  assert.match(f.calls[0][1].message,/后续同步可能重新导入/);
-  assert.match(f.calls[0][1].message,/其中 1 条.*工作区将一并清理/);
-  assert.equal(f.calls[0][1].confirmText,'确认强制删除 2 条需求');
+  assert.match(f.calls[0][1].message,/a later sync may import it again/);
+  assert.match(f.calls[0][1].message,/1 already have runs.*workspaces will be removed as well/);
+  assert.equal(f.calls[0][1].confirmText,'Force delete 2');
   assert.equal(f.calls.filter(c => c[0] === 'refresh').length,1);
   assert.equal(f.calls.filter(c => c[0] === 'close').length,1);
   assert.equal(f.state.issueDetailData,null);
@@ -158,7 +158,7 @@ const deletes = f => f.calls.filter(call => call[1] === 'DELETE');
   f.state.projectFilter = 'other';resolveConfirm(true);await pending;
   assert.equal(deletes(f).length,0);
   assert.equal(f.state.issueBulkDeleting,false);
-  assert.match(f.notices[0][0],/筛选条件已变化/);
+  assert.match(f.notices[0][0],/filters changed/);
 
   f = setup([issue('protected',{deletionAllowed:false})]);select(f,'protected');
   await f.c.deleteSelectedIssues();

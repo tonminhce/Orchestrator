@@ -18,28 +18,28 @@ test('evolution overview, diagnosis, SOP policies, asset versions and rollback',
   track(`agent ${agentId}`, () => del(`/api/agents/${agentId}`));
   const baseAgent = {
     id: agentId,
-    name: 'E2E 进化角色',
+    name: 'E2E Evolution Role',
     projectId: P,
     description: 'e2e evolution',
     executorId: cfg.executor,
-    prompt: '版本一：请输出简洁结论。',
+    prompt: 'Version 1: output a concise conclusion.',
   };
   const v1 = await put('/api/agents', baseAgent);
   // Edit prompt once so immutable asset_versions records baseline v1 + manual v2.
-  await put('/api/agents', { ...v1, prompt: '版本二：先看目录摘要再定位问题。' });
+  await put('/api/agents', { ...v1, prompt: 'Version 2: read the directory summary before locating the issue.' });
 
   const wfId = uid('evo-sop');
   track(`workflow ${wfId}`, () => del(`/api/workflows/${wfId}`));
   await put('/api/workflows', {
     id: wfId,
-    name: 'E2E 进化 SOP',
+    name: 'E2E Evolution SOP',
     projectId: P,
     description: 'e2e evolution workflow',
     status: 'draft',
     revision: 0,
     sandboxProfileId: cfg.sandbox,
     nodes: [
-      { id: 'work', name: '处理', type: 'agent', agentId, executorId: cfg.executor, maxAttempts: 1, maxReworks: 0, position: { x: 0, y: 0 } },
+      { id: 'work', name: 'Process', type: 'agent', agentId, executorId: cfg.executor, maxAttempts: 1, maxReworks: 0, position: { x: 0, y: 0 } },
     ],
     edges: [],
   });

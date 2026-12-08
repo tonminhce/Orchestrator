@@ -265,7 +265,7 @@ describe("code block reference parsing and syntax highlighting", () => {
       "go",
     );
     expect(
-      screen.getByRole("button", { name: "复制代码" }),
+      screen.getByRole("button", { name: "Copy code" }),
     ).toBeInTheDocument();
 
     const code = container.querySelector("pre code");
@@ -365,19 +365,19 @@ describe("code block reference parsing and syntax highlighting", () => {
       name: "strings.py",
       kind: "code",
       language: "python",
-      source: "代码引用 · textkit/strings.py:4-18",
+      source: "Code reference · textkit/strings.py:4-18",
     });
     expect(artifacts[0]).toMatchObject({
       name: "stream.go",
       kind: "code",
       language: "go",
-      source: "代码引用 · Orqestra/internal/httpapi/stream.go:968-1005",
+      source: "Code reference · Orqestra/internal/httpapi/stream.go:968-1005",
     });
     expect(artifacts[1]).toMatchObject({
       name: "index.html",
       kind: "code",
       language: "html",
-      source: "代码引用 · web/index.html:1-5",
+      source: "Code reference · web/index.html:1-5",
     });
   });
 });

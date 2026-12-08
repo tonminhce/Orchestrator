@@ -27,7 +27,7 @@ for(const variant of [
     await expect(options).toHaveCount(6);
     const skill=options.and(frame.locator('[data-mention-type="skill"]'));
     await expect(skill).toHaveCount(1);
-    await expect(skill.locator('strong')).toHaveText(variant.lang==='en'?'Skills':'技能');
+    await expect(skill.locator('strong')).toHaveText(variant.lang==='en'?'Skills':"Skills");
     await page.screenshot({path:info.outputPath(`references-${variant.name}.png`)});
     const loading=page.waitForResponse(r=>{const u=new URL(r.url());return u.pathname==='/api/assistant/references'&&u.searchParams.get('type')==='sop'&&!u.searchParams.get('q')});
     await options.and(frame.locator('[data-mention-type="sop"]')).click();

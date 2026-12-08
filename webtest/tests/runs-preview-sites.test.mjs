@@ -58,7 +58,7 @@ test('the preview toolbar switches gateway sites and restores the saved site bac
   app.evaluate("window.afPrompt=async options=>{window.lastPreviewPrompt=options;return 'https://admin-api.example';}");
   backend().click();
   await settle();
-  assert.equal(app.evaluate('window.lastPreviewPrompt.title'), '站点后端 · Admin');
+  assert.equal(app.evaluate('window.lastPreviewPrompt.title'), 'Site backend · Admin');
   assert.equal(backend().title, 'https://admin-api.example');
   assert.equal(frame().getAttribute('src'), siteURL('3'));
   const writes = app.router.calls.filter(call => call.method === 'PUT' && call.path.startsWith(api));

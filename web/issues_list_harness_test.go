@@ -46,7 +46,7 @@ func TestIssueHeadingMenuKeepsLegacyControls(t *testing.T) {
 	}
 
 	if strings.Contains(menu, `id="newScheduleJob"`) {
-		t.Fatal("LOOP trigger configuration lives in 定时任务 › LOOP 触发, not the issue list menu")
+		t.Fatal("LOOP trigger configuration lives in Scheduled tasks > LOOP triggers, not the issue list menu")
 	}
 	if got := strings.Count(page, `id="importTAPDIssue"`); got != 1 {
 		t.Fatalf("the TAPD import must exist once, as the hidden legacy menu item; got %d", got)
@@ -59,10 +59,10 @@ func TestIssueHeadingMenuKeepsLegacyControls(t *testing.T) {
 		}
 	}
 	if got := strings.Count(outside, `class="button primary"`); got != 1 {
-		t.Fatalf("only 新建需求 may be a solid primary button in the heading, got %d", got)
+		t.Fatalf("only New requirement may be a solid primary button in the heading, got %d", got)
 	}
 	if !strings.Contains(outside, `id="newIssue" class="button primary"`) {
-		t.Fatal("新建需求 must be the solid primary heading button")
+		t.Fatal("New requirement must be the solid primary heading button")
 	}
 }
 
@@ -141,7 +141,7 @@ func TestIssueSourceFilterOffersPlatformOption(t *testing.T) {
 	}
 	sel := page[start:]
 	sel = sel[:strings.Index(sel, "</select>")]
-	for _, want := range []string{`value=""`, `value="github">GitHub`, `value="local">平台新建`} {
+	for _, want := range []string{`value=""`, `value="github">GitHub`, `value="local">Platform`} {
 		if !strings.Contains(sel, want) {
 			t.Fatalf("#sourceFilter is missing %s: %s", want, sel)
 		}
@@ -154,13 +154,13 @@ func TestIssueTableShowsSourceColumn(t *testing.T) {
 		t.Fatal(err)
 	}
 	code := string(js)
-	head := `<span>编号</span><span>标题</span><span>来源</span><span>责任人</span>`
+	head := `<span>ID</span><span>Title</span><span>Source</span><span>Assignee</span>`
 	if !strings.Contains(code, head) {
-		t.Fatal("issue table head must list 来源 between 标题 and 责任人")
+		t.Fatal("issue table head must list Source between Title and Assignee")
 	}
 	row := `<div class="issue-title-cell">${issueTitleMarkup(i.title)}</div><div class="issue-source-cell">${issueSourceMarkup(i)}</div><div class="issue-assignee-cell"`
 	if !strings.Contains(code, row) {
-		t.Fatal("issue row must render the 来源 cell between 标题 and 责任人")
+		t.Fatal("issue row must render the Source cell between Title and Assignee")
 	}
 }
 

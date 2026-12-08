@@ -4,22 +4,22 @@ import HarnessIcon from "./HarnessIcon";
 import { uiText } from "./display-copy.js";
 
 const installPath = "/api/assistant/cli-install";
-const installNoticeSuffix = " 已安装，请重新发送。";
+const installNoticeSuffix = " Installed. Send the message again.";
 const installNoticeSuffixEn = " installed. Send your message again.";
 const statusMessages = {
-  checking: ["正在检查安装状态…", "Checking installation status…"],
-  submitting: ["正在提交安装…", "Starting installation…"],
-  recovering: ["正在确认安装状态…", "Confirming installation status…"],
+  checking: ["Checking the install status…", "Checking installation status…"],
+  submitting: ["Submitting the install…", "Starting installation…"],
+  recovering: ["Confirming the install status…", "Confirming installation status…"],
 };
 
 // Keep the sentence in sync with assistantCLIMissingError. The engine id in
 // the parentheses is what the install request sends; it is not a package name.
 const missingCLI =
-  /^(.+)（([a-z0-9-]+)）没有安装在当前服务器上。安装后即可在对话里使用。/;
+  /^(.+) \(([a-z0-9-]+)\) is not installed on this server\. Install it to use it in this conversation\./;
 
 export function cliInstallHint(text) {
   const value = String(text || "").trim();
-  const match = missingCLI.exec(value) || /^(.+) \(([a-z0-9-]+)\) is not installed on this server\. Install it to use it in this conversation\./.exec(value);
+  const match = missingCLI.exec(value);
   if (!match) return null;
   return { label: match[1], engine: match[2] };
 }
@@ -68,8 +68,8 @@ export function cliFailureSettles(text, engine, sameEngine) {
   if (missing) return missing.engine === engine;
   return (
     sameEngine &&
-    (value === "AI 助手生成失败，请稍后重试" ||
-      value === "AI 助手生成失败，具体原因见诊断信息")
+    (value === "The AI assistant failed to generate a reply. Try again later." ||
+      value === "The AI assistant failed to generate a reply. See diagnostics for the reason.")
   );
 }
 
@@ -89,7 +89,7 @@ async function requestCLIInstall(engine, signal, start = false) {
   if (result?.installed === true) return { status: "installed" };
   if (["missing", "installing", "installed", "failed"].includes(result?.status))
     return result;
-  throw new Error(uiText("无法读取安装状态", "Could not read the installation status."));
+  throw new Error(uiText("Couldn't read the install status", "Could not read the installation status."));
 }
 
 function installRequestRejected(error) {
@@ -132,7 +132,7 @@ async function followCLIInstall(engine, start, signal, update) {
       if (!pending || rejected || connectionErrors >= 3) {
         update({
           status: "unavailable",
-          error: rejected ? error.message : uiText("暂时无法查询安装状态。", "The installation status is temporarily unavailable."),
+          error: rejected ? error.message : uiText("The install status is temporarily unavailable.", "The installation status is temporarily unavailable."),
         });
         return;
       }
@@ -152,7 +152,7 @@ async function followCLIInstall(engine, start, signal, update) {
     } else {
       rememberInstall(engine, false);
       update(result.status === "missing" && pending
-        ? { status: "failed", error: submitError || uiText("服务器未找到安装任务，请重试。", "The server could not find the installation job. Try again.") }
+        ? { status: "failed", error: submitError || uiText("The server didn't find the install task. Try again.", "The server could not find the installation job. Try again.") }
         : result);
       return;
     }
@@ -212,20 +212,20 @@ function CLIInstallControl({ engine, label, onResult }) {
       ) : null}
       {failed || unavailable ? (
         <small className="cli-install-error" role="alert">
-          {view.error || uiText("安装失败。", "Installation failed.")}
+          {view.error || uiText("Installation failed.", "Installation failed.")}
         </small>
       ) : null}
       {status === "missing" || failed || unavailable ? (
         <button type="button" onClick={() => follow(!unavailable)}>
           <HarnessIcon name={unavailable ? "refresh" : "download"} size={13} />
           {unavailable
-            ? uiText("重新检查", "Check again")
-            : failed ? uiText("重试安装", "Retry installation") : uiText(`安装 ${label}`, `Install ${label}`)}
+            ? uiText("Check again", "Check again")
+            : failed ? uiText("Retry install", "Retry installation") : uiText(`Install ${label}`, `Install ${label}`)}
         </button>
       ) : null}
       {status === "installing" ? (
-        view.syncing ? <small role="status">{uiText("正在重新同步安装状态…", "Refreshing installation status…")}</small>
-          : <small>{uiText("安装在服务器上继续，关闭页面也不会中断。", "Installation continues on the server after you close this page.")}</small>
+        view.syncing ? <small role="status">{uiText("Re-syncing the install status…", "Refreshing installation status…")}</small>
+          : <small>{uiText("The install continues on the server; closing the page won't interrupt it.", "Installation continues on the server after you close this page.")}</small>
       ) : null}
     </div>
   );
@@ -233,16 +233,16 @@ function CLIInstallControl({ engine, label, onResult }) {
 
 function phaseDescription(phase, label) {
   switch (phase) {
-    case "waiting": return [0, uiText("正在等待安装…", "Waiting to install…")];
-    case "preparing": return [0, uiText("正在准备安装…", "Preparing to install…")];
-    case "downloading": return [1, uiText("正在下载安装脚本…", "Downloading the installation script…")];
-    case "verifying": return [2, uiText(`正在验证 ${label}…`, `Verifying ${label}…`)];
-    default: return [1, uiText(`正在下载和安装 ${label}…`, `Downloading and installing ${label}…`)];
+    case "waiting": return [0, uiText("Waiting for the install…", "Waiting to install…")];
+    case "preparing": return [0, uiText("Preparing the install…", "Preparing to install…")];
+    case "downloading": return [1, uiText("Downloading the install script…", "Downloading the installation script…")];
+    case "verifying": return [2, uiText(`Verifying ${label}…`, `Verifying ${label}…`)];
+    default: return [1, uiText(`Downloading and installing ${label}…`, `Downloading and installing ${label}…`)];
   }
 }
 
 function CLIInstallProgress({ label, view }) {
-  const installStages = uiText(["准备", "下载与安装", "验证"], ["Preparation", "Download and installation", "Verification"]);
+  const installStages = uiText(["Prepare", "Download and install", "Verify"], ["Preparation", "Download and installation", "Verification"]);
   const failed = view.status === "failed";
   const [step, description] = phaseDescription(view.phase, label);
   const [now, setNow] = useState(() => new Date().toISOString());
@@ -257,14 +257,14 @@ function CLIInstallProgress({ label, view }) {
   const downloaded = view.downloadedBytes || 0;
   const size = total
     ? `${formatFileSize(downloaded)} / ${formatFileSize(total)}`
-    : downloaded ? uiText(`已下载 ${formatFileSize(downloaded)}`, `Downloaded ${formatFileSize(downloaded)}`) : "";
+    : downloaded ? uiText(`Downloaded ${formatFileSize(downloaded)}`, `Downloaded ${formatFileSize(downloaded)}`) : "";
   return (
     <div className="cli-install-progress">
       <div className="cli-install-progress-heading">
-        <strong role="status">{failed ? uiText(`${installStages[step]}失败`, `${installStages[step]} failed`) : description}</strong>
-        {duration ? <small>{uiText(`已用时 ${duration}`, `Elapsed time: ${duration}`)}</small> : null}
+        <strong role="status">{failed ? uiText(`${installStages[step]} failed`, `${installStages[step]} failed`) : description}</strong>
+        {duration ? <small>{uiText(`Elapsed time: ${duration}`, `Elapsed time: ${duration}`)}</small> : null}
       </div>
-      <ol className="cli-install-stages" aria-label={uiText("安装阶段", "Installation stages")}>
+      <ol className="cli-install-stages" aria-label={uiText("Installation stages", "Installation stages")}>
         {installStages.map((name, index) => (
           <li key={name} data-state={index < step ? "done" : index === step ? (failed ? "failed" : "active") : "pending"}
             aria-current={index === step ? "step" : undefined}>
@@ -279,7 +279,7 @@ function CLIInstallProgress({ label, view }) {
         <>
           {size ? <small className="cli-install-size">{size}</small> : null}
           <div className="cli-install-meter" role="progressbar"
-            aria-label={total ? uiText("安装脚本下载进度", "Installation script download progress") : description}
+            aria-label={total ? uiText("Installation script download progress", "Installation script download progress") : description}
             aria-valuemin={total ? 0 : undefined}
             aria-valuemax={total || undefined}
             aria-valuenow={total ? downloaded : undefined}

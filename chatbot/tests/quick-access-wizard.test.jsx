@@ -7,17 +7,17 @@ import { describe, expect, test, vi } from "vitest";
 
 const { project, user, apiMock, writeMock, mockState } = vi.hoisted(() => {
   const project = {
-    id: "p1", key: "P1", name: "项目一", ownerId: 1, members: [1],
+    id: "p1", key: "P1", name: "Project 1", ownerId: 1, members: [1],
     workflowId: "generic-backend-delivery",
   };
   const user = {
-    id: 1, loginName: "tester", chineseName: "测试",
+    id: 1, loginName: "tester", chineseName: "Testing",
     gitHubCredentialConfigured: true, codeBuddyApiKeyConfigured: true,
   };
   const apiMock = vi.fn(async (path) => {
   if (path === "/api/users")
     return [mockState.unconfigured ? {
-      id: 1, loginName: "tester", chineseName: "测试",
+      id: 1, loginName: "tester", chineseName: "Testing",
       gitHubCredentialConfigured: false, codeBuddyApiKeyConfigured: false,
       ...mockState.savedCredentials,
     } : { ...user, gitHttpCredentialsConfigured: Boolean(mockState.httpCredentials.length) }];
@@ -30,9 +30,9 @@ const { project, user, apiMock, writeMock, mockState } = vi.hoisted(() => {
     return [
       {
         id: "generic-backend-delivery",
-        name: "通用后端交付 LOOP",
+        name: "Generic backend delivery LOOP",
         generic: true,
-        nodes: [{ id: "build", name: "实现", type: "agent" }],
+        nodes: [{ id: "build", name: "Implement", type: "agent" }],
       },
     ];
   if (path === "/api/agents") return [];
@@ -45,10 +45,10 @@ const { project, user, apiMock, writeMock, mockState } = vi.hoisted(() => {
     if (path === "/api/projects") return { ...project, ...body };
     if (path.includes("/clone")) {
       if (mockState.failClone) throw new Error("clone unavailable");
-      return { id: "generic-backend-delivery-p1", name: "后端交付 LOOP" };
+      return { id: "generic-backend-delivery-p1", name: "Backend delivery LOOP" };
     }
     if (path.includes("/publish") && !mockState.emptyCatalog)
-      return { id: "generic-backend-delivery-p1", name: "后端交付 LOOP", status: "published" };
+      return { id: "generic-backend-delivery-p1", name: "Backend delivery LOOP", status: "published" };
     if (path.includes("/publish")) {
       const id = path.split("/").at(-2);
       return { ...writeMock.mock.calls.find(([url, row]) => url === "/api/workflows" && row.id === id)?.[1], status: "published" };
@@ -73,7 +73,7 @@ import QuickAccessWizard, {
 
 describe("QuickAccessWizard", () => {
   test("names the shared models an administrator allowed", () => {
-    expect(sharedModelNames(["glm-5.1", "deepseek-v4.1-flash"])).toBe("glm-5.1、Deepseek-V4.1-Flash");
+    expect(sharedModelNames(["glm-5.1", "deepseek-v4.1-flash"])).toBe("glm-5.1, Deepseek-V4.1-Flash");
     expect(sharedModelNames([], "deepseek-v4.1-flash")).toBe("Deepseek-V4.1-Flash");
     expect(sharedModelNames(undefined)).toBe("");
   });
@@ -121,17 +121,17 @@ describe("QuickAccessWizard", () => {
       <>
         <HarnessSelect
           value=""
-          options={[{ value: "one", label: "选项一" }, { value: "two", label: "选项二" }]}
+          options={[{ value: "one", label: "Option 1" }, { value: "two", label: "Option 2" }]}
           onChange={changed}
-          ariaLabel="测试选择"
+          ariaLabel="Test select"
           searchable
           allowCustom
         />
-        <HarnessSwitch checked={false} onChange={changed} label="测试开关" />
+        <HarnessSwitch checked={false} onChange={changed} label="Test switch" />
       </>,
     );
-    await userAction.click(screen.getByLabelText("测试选择"));
-    await userAction.click(screen.getByText("选项二"));
+    await userAction.click(screen.getByLabelText("Test select"));
+    await userAction.click(screen.getByText("Option 2"));
     await userAction.click(screen.getByRole("switch"));
     expect(changed).toHaveBeenCalled();
   });
@@ -154,16 +154,16 @@ describe("QuickAccessWizard", () => {
     expect(await screen.findByRole("dialog")).toBeInTheDocument();
     await waitFor(() => expect(apiMock).toHaveBeenCalledWith("/api/projects"));
 
-    await userAction.click(screen.getByRole("button", { name: "下一步" }));
-    await screen.findByText("项目与仓库", { selector: "h3" });
-    await userAction.click(screen.getByRole("button", { name: "下一步" }));
-    await screen.findByText("默认角色与 LOOP", { selector: "h3" });
-    await userAction.click(screen.getByRole("button", { name: "完成接入" }));
+    await userAction.click(screen.getByRole("button", { name: "Next" }));
+    await screen.findByText("Projects & repositories", { selector: "h3" });
+    await userAction.click(screen.getByRole("button", { name: "Next" }));
+    await screen.findByText("Default roles and LOOP", { selector: "h3" });
+    await userAction.click(screen.getByRole("button", { name: "Finish setup" }));
 
-    expect(await screen.findByText("快速接入已完成")).toBeInTheDocument();
-    const roles = screen.getByText("默认角色与流程").closest("section");
-    expect(within(roles).getAllByText("默认角色")).toHaveLength(7);
-    expect(within(roles).getByText("交付汇总")).toBeInTheDocument();
+    expect(await screen.findByText("Quick setup complete")).toBeInTheDocument();
+    const roles = screen.getByText("Default roles and workflow").closest("section");
+    expect(within(roles).getAllByText("Default role")).toHaveLength(7);
+    expect(within(roles).getByText("Summarize the delivery")).toBeInTheDocument();
     expect(completed).toHaveBeenCalledWith("p1");
   });
 
@@ -233,33 +233,33 @@ describe("QuickAccessWizard", () => {
       render(<QuickAccessWizard open user={{ ...user, gitSshKeyConfigured: true }} projects={[project]} projectId="p1" sponsoredModel="m1" onClose={vi.fn()} onCompleted={vi.fn()} onOpenView={vi.fn()} />);
       await screen.findByRole("dialog");
       await waitFor(() => expect(apiMock).toHaveBeenCalledWith("/api/users/1/git-ssh-keys"));
-      await userAction.click(screen.getByRole("button", { name: "下一步" }));
-      await screen.findByText("项目与仓库", { selector: "h3" });
+      await userAction.click(screen.getByRole("button", { name: "Next" }));
+      await screen.findByText("Projects & repositories", { selector: "h3" });
       const address = screen.getByPlaceholderText(/https:\/\/github.com\/owner\/repo/);
       await userAction.type(address, "git@gitlab.example.org:team/repo.git");
-      expect(screen.queryByText(/尚未配置 .* 的 SSH 密钥/)).toBeNull();
-      expect(screen.queryByRole("button", { name: "配置此仓库的 SSH 密钥" })).toBeNull();
+      expect(screen.queryByText(/No SSH key is configured for/)).toBeNull();
+      expect(screen.queryByRole("button", { name: "Configure SSH key for this repository" })).toBeNull();
       await userAction.clear(address);
       await userAction.type(address, "ssh://git@gitlab.example.org:2222/team/repo.git");
-      expect(screen.getByRole("alert")).toHaveTextContent("尚未配置 gitlab.example.org:2222 的 SSH 密钥");
+      expect(screen.getByRole("alert")).toHaveTextContent("No SSH key is configured for gitlab.example.org:2222");
       expect(screen.getByRole("alert").querySelector("button")).toBeNull();
       mockState.sshKeys = [...mockState.sshKeys, { id: "port", name: "Other SSH port", host: "gitlab.example.org:2222" }];
       window.dispatchEvent(new MessageEvent("message", { origin: location.origin, source: window.parent, data: { type: "agentflow-credentials-changed" } }));
-      await waitFor(() => expect(screen.queryByText(/尚未配置 .* 的 SSH 密钥/)).toBeNull());
+      await waitFor(() => expect(screen.queryByText(/No SSH key is configured for/)).toBeNull());
       expect(address).toHaveValue("ssh://git@gitlab.example.org:2222/team/repo.git");
       await userAction.clear(address);
       await userAction.type(address, "git@gitea.example.org:team/repo.git");
-      expect(screen.getByRole("alert")).toHaveTextContent("尚未配置 gitea.example.org:22 的 SSH 密钥");
+      expect(screen.getByRole("alert")).toHaveTextContent("No SSH key is configured for gitea.example.org:22");
       await userAction.clear(address);
       await userAction.type(address, "https://github.com/team/repo");
-      expect(screen.queryByText(/尚未配置 .* 的 SSH 密钥/)).toBeNull();
+      expect(screen.queryByText(/No SSH key is configured for/)).toBeNull();
       await userAction.clear(address);
       await userAction.type(address, "git@gitea.example.org:team/repo.git");
-      expect(screen.getByRole("alert")).toHaveTextContent("可稍后");
-      await userAction.click(screen.getByRole("button", { name: "下一步" }));
-      await screen.findByText("默认角色与 LOOP", { selector: "h3" });
-      await userAction.click(screen.getByRole("button", { name: "完成接入" }));
-      expect(await screen.findByText("快速接入已完成")).toBeInTheDocument();
+      expect(screen.getByRole("alert")).toHaveTextContent("or later in Personal settings");
+      await userAction.click(screen.getByRole("button", { name: "Next" }));
+      await screen.findByText("Default roles and LOOP", { selector: "h3" });
+      await userAction.click(screen.getByRole("button", { name: "Finish setup" }));
+      expect(await screen.findByText("Quick setup complete")).toBeInTheDocument();
       expect(writeMock).toHaveBeenCalledWith("/api/repositories", expect.objectContaining({ provider: "ssh", cloneUrl: "git@gitea.example.org:team/repo.git" }));
     } finally {
       mockState.sshKeys = null;
@@ -274,11 +274,11 @@ describe("QuickAccessWizard", () => {
     try {
       render(<QuickAccessWizard open user={user} projects={[project]} projectId="p1" sponsoredModel="m1" />);
       await waitFor(() => expect(apiMock).toHaveBeenCalledWith("/api/git-http-hosts"));
-      await userAction.click(screen.getByRole("button", { name: "下一步" }));
+      await userAction.click(screen.getByRole("button", { name: "Next" }));
       const address = await screen.findByPlaceholderText(/https:\/\/github.com\/owner\/repo/);
       await userAction.type(address, `${host}/team/repo.git`);
-      await userAction.click(screen.getByRole("button", { name: "下一步" }));
-      expect(await screen.findByText(/Git HTTP 已配置/)).toBeVisible();
+      await userAction.click(screen.getByRole("button", { name: "Next" }));
+      expect(await screen.findByText(/Git HTTP Configured/)).toBeVisible();
 
       mockState.httpAuthorizations = [];
       await act(async () => {
@@ -288,7 +288,7 @@ describe("QuickAccessWizard", () => {
           data: { type: "agentflow-credentials-changed" },
         }));
       });
-      expect(await screen.findByText(/Git HTTP 未配置/)).toBeVisible();
+      expect(await screen.findByText(/Git HTTP Not configured/)).toBeVisible();
     } finally {
       mockState.httpCredentials = [];
       mockState.httpAuthorizations = [];
@@ -314,15 +314,15 @@ describe("QuickAccessWizard", () => {
           onClose={onClose}
         />,
       );
-      expect(screen.getByRole("heading", { name: "凭据与授权", level: 3 })).toBeVisible();
-      expect(screen.getByText("第 1 步，共 3 步")).toBeVisible();
-      expect(screen.getByText("配置任意一项即可继续。下一步选择项目和仓库。")).toBeVisible();
-      const next = screen.getByRole("button", { name: "下一步" });
+      expect(screen.getByRole("heading", { name: "Credentials and access", level: 3 })).toBeVisible();
+      expect(screen.getByText("Step 1 of 3")).toBeVisible();
+      expect(screen.getByText("Configure at least one option below, then choose a project and repository.")).toBeVisible();
+      const next = screen.getByRole("button", { name: "Next" });
       await waitFor(() => expect(next).toBeEnabled());
       await userAction.click(next);
-      expect(screen.getByRole("alert")).toHaveTextContent("请先添加一个 Git 凭据或执行器。");
+      expect(screen.getByRole("alert")).toHaveTextContent("Add a Git credential or configure an executor to continue.");
 
-      await userAction.click(screen.getByRole("button", { name: "执行器配置", exact: true }));
+      await userAction.click(screen.getByRole("button", { name: "Configure executors", exact: true }));
       expect(post).toHaveBeenCalledWith(
         { type: "agentflow-chat-open-view", view: "settings", credential: "executors", returnToQuickAccess: true },
         location.origin,
@@ -334,16 +334,16 @@ describe("QuickAccessWizard", () => {
         window.dispatchEvent(new MessageEvent("message", { data, origin: location.origin, source: window }));
         window.dispatchEvent(new MessageEvent("message", { data, origin: "https://other.example.org", source: parent }));
       });
-      expect(screen.getByText("尚未配置执行器")).toBeVisible();
+      expect(screen.getByText("No executor configured")).toBeVisible();
 
       await act(async () => {
         window.dispatchEvent(new MessageEvent("message", { data, origin: location.origin, source: parent }));
         window.dispatchEvent(new MessageEvent("message", { data: { type: "agentflow-chat-resume-quick-access" }, origin: location.origin, source: parent }));
       });
-      expect(screen.getByRole("heading", { name: "凭据与授权", level: 3 })).toHaveFocus();
-      expect(screen.getByText(/可以继续选择项目和仓库/)).toBeVisible();
+      expect(screen.getByRole("heading", { name: "Credentials and access", level: 3 })).toHaveFocus();
+      expect(screen.getByText(/Continue to choose a project and repository/)).toBeVisible();
       await userAction.click(next);
-      expect(await screen.findByRole("heading", { name: "项目与仓库", level: 3 })).toBeInTheDocument();
+      expect(await screen.findByRole("heading", { name: "Projects & repositories", level: 3 })).toBeInTheDocument();
       expect(onClose).not.toHaveBeenCalled();
     } finally {
       parentWindow.mockRestore();
@@ -359,16 +359,16 @@ describe("QuickAccessWizard", () => {
     const actions = userEvent.setup();
     try {
       render(<QuickAccessWizard open user={{ id: 1, loginName: "tester" }} projects={[project]} projectId="p1" />);
-      await actions.click(screen.getByText("使用访问令牌（高级）"));
-      await actions.type(screen.getByLabelText("GitHub 个人访问令牌"), "token-value");
-      mockState.gitVerification = { valid: false, error: "测试校验拒绝" };
-      const next = screen.getByRole("button", { name: "下一步" });
+      await actions.click(screen.getByText("Use an access token (advanced)"));
+      await actions.type(screen.getByLabelText("GitHub personal access token"), "token-value");
+      mockState.gitVerification = { valid: false, error: "Test verification rejected" };
+      const next = screen.getByRole("button", { name: "Next" });
       await actions.click(next);
-      expect(await screen.findByText("测试校验拒绝")).toBeVisible();
+      expect(await screen.findByText("Test verification rejected")).toBeVisible();
       expect(writeMock.mock.calls.some(([path]) => path === "/api/users/1/git-http-credentials")).toBe(false);
       mockState.gitVerification = { valid: true };
       await actions.click(next);
-      expect(await screen.findByRole("heading", { name: "项目与仓库", level: 3 })).toBeVisible();
+      expect(await screen.findByRole("heading", { name: "Projects & repositories", level: 3 })).toBeVisible();
       expect(writeMock).toHaveBeenCalledWith(
         "/api/users/1/git-http-credentials", expect.objectContaining({ host: "github.com", token: "token-value" }), "PUT",
       );
@@ -384,7 +384,7 @@ describe("QuickAccessWizard", () => {
     render(
       <QuickAccessWizard
         open
-        user={{ id: 1, loginName: "tester", chineseName: "测试" }}
+        user={{ id: 1, loginName: "tester", chineseName: "Testing" }}
         projects={[project]}
         projectId="p1"
         sponsoredModel="m1"
@@ -394,10 +394,10 @@ describe("QuickAccessWizard", () => {
       />,
     );
     await screen.findByRole("dialog");
-    expect(screen.getByText(/平台共享模型可用，可直接继续/)).toBeVisible();
-    expect(screen.getByText("可使用平台共享模型")).toBeVisible();
-    await userAction.click(screen.getByRole("button", { name: "下一步" }));
-    expect(await screen.findByText("项目与仓库", { selector: "h3" })).toBeInTheDocument();
+    expect(screen.getByText(/You can continue with a shared model/)).toBeVisible();
+    expect(screen.getByText("A shared model is available")).toBeVisible();
+    await userAction.click(screen.getByRole("button", { name: "Next" }));
+    expect(await screen.findByText("Projects & repositories", { selector: "h3" })).toBeInTheDocument();
     mockState.unconfigured = false;
   });
 
@@ -416,23 +416,23 @@ describe("QuickAccessWizard", () => {
       />,
     );
     await screen.findByRole("dialog");
-    await userAction.click(screen.getByRole("button", { name: "下一步" }));
-    await screen.findByText("项目与仓库", { selector: "h3" });
-    await userAction.click(screen.getByRole("tab", { name: /新建项目/ }));
-    const name = screen.getByPlaceholderText("例如：智能网关");
+    await userAction.click(screen.getByRole("button", { name: "Next" }));
+    await screen.findByText("Projects & repositories", { selector: "h3" });
+    await userAction.click(screen.getByRole("tab", { name: /New project|Create a project/ }));
+    const name = screen.getByPlaceholderText("Example: API Gateway");
     await userAction.clear(name);
-    await userAction.type(name, "新项目");
+    await userAction.type(name, "New project");
     await userAction.type(
       screen.getByPlaceholderText("https://github.com/owner/repo"),
       "https://github.com/team/repo",
     );
-    expect(screen.getByText(/已识别仓库/)).toBeInTheDocument();
-    await userAction.click(screen.getByRole("button", { name: "下一步" }));
-    await screen.findByText("默认角色与 LOOP", { selector: "h3" });
-    await userAction.click(screen.getByRole("tab", { name: /默认角色/ }));
-    expect(screen.getByText("需求定型")).toBeInTheDocument();
-    await userAction.click(screen.getByRole("button", { name: "完成接入" }));
-    expect(await screen.findByText("快速接入已完成")).toBeInTheDocument();
+    expect(screen.getByText(/Recognized repository/)).toBeInTheDocument();
+    await userAction.click(screen.getByRole("button", { name: "Next" }));
+    await screen.findByText("Default roles and LOOP", { selector: "h3" });
+    await userAction.click(screen.getByRole("tab", { name: /Default roles/ }));
+    expect(screen.getByText("Shape the requirement")).toBeInTheDocument();
+    await userAction.click(screen.getByRole("button", { name: "Finish setup" }));
+    expect(await screen.findByText("Quick setup complete")).toBeInTheDocument();
     expect(writeMock).toHaveBeenCalledWith(
       "/api/sandboxes",
       expect.objectContaining({ driver: "native" }),
@@ -456,7 +456,7 @@ describe("QuickAccessWizard", () => {
 
 describe("QuickAccessWizard repository permission (#122)", () => {
   const welcome = {
-    id: "welcome", key: "WELCOME", name: "LoopForge 体验项目", ownerId: 99,
+    id: "welcome", key: "WELCOME", name: "Orqestra Demo Project", ownerId: 99,
     members: [{ userId: 1, role: "member" }], workflowId: "generic-backend-delivery",
   };
   const member = { ...user, isPlatformAdmin: false };
@@ -475,34 +475,34 @@ describe("QuickAccessWizard repository permission (#122)", () => {
     );
   const openProjectStep = async (userAction) => {
     await screen.findByRole("dialog");
-    await userAction.click(screen.getByRole("button", { name: "下一步" }));
-    await screen.findByText("项目与仓库", { selector: "h3" });
+    await userAction.click(screen.getByRole("button", { name: "Next" }));
+    await screen.findByText("Projects & repositories", { selector: "h3" });
   };
 
   test("explains on the project step that a member cannot bind the shared project", async () => {
     apiMock.mockImplementation(async (path) => {
       if (path === "/api/projects") return [welcome];
       if (path === "/api/users") return [member];
-      if (path === "/api/workflows") return [{ id: "generic-backend-delivery", name: "通用后端交付 LOOP", generic: true, nodes: [] }];
+      if (path === "/api/workflows") return [{ id: "generic-backend-delivery", name: "Generic backend delivery LOOP", generic: true, nodes: [] }];
       return [];
     });
     writeMock.mockClear();
     const userAction = userEvent.setup();
     renderWizard();
     await openProjectStep(userAction);
-    expect(screen.getByRole("note")).toHaveTextContent("只有它的 Owner 或平台管理员可以绑定仓库");
+    expect(screen.getByRole("note")).toHaveTextContent("Only project owners and platform administrators can link repositories to");
     const input = screen.getByPlaceholderText("https://github.com/owner/repo");
     await userAction.type(input, "https://github.com/team/repo");
-    await userAction.click(screen.getByRole("button", { name: "下一步" }));
+    await userAction.click(screen.getByRole("button", { name: "Next" }));
     // Blocked here, not on the last step, and nothing was written.
-    expect(await screen.findByText(/不能为它绑定仓库/)).toBeInTheDocument();
-    expect(screen.queryByText("默认角色与 LOOP", { selector: "h3" })).toBeNull();
+    expect(await screen.findByText(/Only project owners and platform administrators can link a repository/)).toBeInTheDocument();
+    expect(screen.queryByText("Default roles and LOOP", { selector: "h3" })).toBeNull();
     expect(writeMock).not.toHaveBeenCalledWith("/api/repositories", expect.anything());
     expect(writeMock).not.toHaveBeenCalledWith("/api/repositories", expect.anything(), expect.anything());
 
     // "Create my own project" keeps the typed repository.
-    await userAction.click(screen.getByRole("button", { name: "新建自己的项目并绑定" }));
-    expect(screen.getByRole("tab", { name: /新建项目/ })).toHaveAttribute("aria-selected", "true");
+    await userAction.click(screen.getByRole("button", { name: "Create a project to link a repository" }));
+    expect(screen.getByRole("tab", { name: /New project|Create a project/ })).toHaveAttribute("aria-selected", "true");
     expect(screen.getByPlaceholderText("https://github.com/owner/repo")).toHaveValue("https://github.com/team/repo");
     expect(screen.queryByRole("note")).toBeNull();
     apiMock.mockReset();
@@ -513,19 +513,19 @@ describe("QuickAccessWizard repository permission (#122)", () => {
       if (path === "/api/projects") return [welcome];
       if (path === "/api/users") return [member];
       if (path === "/api/repositories") return [{id: "previous-repo", projectId: welcome.id, name: "previous"}];
-      if (path === "/api/workflows") return [{id:"generic-backend-delivery", name:"通用后端交付 LOOP", generic:true, nodes:[]}];
+      if (path === "/api/workflows") return [{id:"generic-backend-delivery", name:"Generic backend delivery LOOP", generic:true, nodes:[]}];
       return [];
     });
     writeMock.mockClear();
     const action = userEvent.setup();
     renderWizard();
     await openProjectStep(action);
-    await action.click(screen.getByRole("tab", {name:/新建项目/}));
-    await action.type(screen.getByPlaceholderText("例如：智能网关"), "new-workspace");
-    await action.click(screen.getByRole("switch", {name:"添加或绑定代码仓库"}));
-    await action.click(screen.getByRole("button", {name:"下一步"}));
-    await action.click(screen.getByRole("button", {name:"完成接入"}));
-    expect(await screen.findByText("快速接入已完成")).toBeInTheDocument();
+    await action.click(screen.getByRole("tab", {name:/New project|Create a project/}));
+    await action.type(screen.getByPlaceholderText("Example: API Gateway"), "new-workspace");
+    await action.click(screen.getByRole("switch", {name:"Add or link a repository"}));
+    await action.click(screen.getByRole("button", {name:"Next"}));
+    await action.click(screen.getByRole("button", {name:"Finish setup"}));
+    expect(await screen.findByText("Quick setup complete")).toBeInTheDocument();
     expect(writeMock).toHaveBeenCalledWith("/api/projects", expect.objectContaining({id:"new-workspace", defaultRepositoryId:""}), "PUT");
     apiMock.mockReset();
   });
@@ -534,7 +534,7 @@ describe("QuickAccessWizard repository permission (#122)", () => {
     apiMock.mockImplementation(async (path) => {
       if (path === "/api/projects") return [welcome];
       if (path === "/api/users") return [member];
-      if (path === "/api/workflows") return [{ id: "generic-backend-delivery", name: "通用后端交付 LOOP", generic: true, nodes: [] }];
+      if (path === "/api/workflows") return [{ id: "generic-backend-delivery", name: "Generic backend delivery LOOP", generic: true, nodes: [] }];
       return [];
     });
     writeMock.mockClear();
@@ -542,14 +542,14 @@ describe("QuickAccessWizard repository permission (#122)", () => {
     renderWizard();
     await openProjectStep(userAction);
     await userAction.type(screen.getByPlaceholderText("https://github.com/owner/repo"), "https://github.com/team/repo");
-    await userAction.click(screen.getByRole("button", { name: "跳过绑定，继续体验" }));
-    await userAction.click(screen.getByRole("button", { name: "下一步" }));
-    await screen.findByText("默认角色与 LOOP", { selector: "h3" });
-    expect(screen.getByText("项目与仓库", { selector: "dt" }).parentElement)
-      .toHaveTextContent("使用已有项目「LoopForge 体验项目」");
-    expect(screen.queryByText(/绑定 repo/)).toBeNull();
-    await userAction.click(screen.getByRole("button", { name: "完成接入" }));
-    expect(await screen.findByText("快速接入已完成")).toBeInTheDocument();
+    await userAction.click(screen.getByRole("button", { name: "Continue without linking a repository" }));
+    await userAction.click(screen.getByRole("button", { name: "Next" }));
+    await screen.findByText("Default roles and LOOP", { selector: "h3" });
+    expect(screen.getByText("Projects & repositories", { selector: "dt" }).parentElement)
+      .toHaveTextContent("Existing project: Orqestra Demo Project");
+    expect(screen.queryByText(/Link repo/)).toBeNull();
+    await userAction.click(screen.getByRole("button", { name: "Finish setup" }));
+    expect(await screen.findByText("Quick setup complete")).toBeInTheDocument();
     expect(writeMock.mock.calls.some(([path]) => path === "/api/repositories")).toBe(false);
     apiMock.mockReset();
   });
@@ -562,7 +562,7 @@ describe("QuickAccessWizard demo project name in English (#1851)", () => {
     window.eval(readFileSync(path.resolve(process.cwd(), "../web/i18n-en.js"), "utf8"));
     window.eval(readFileSync(path.resolve(process.cwd(), "../web/i18n.js"), "utf8"));
     const welcome = {
-      id: "welcome", key: "WELCOME", name: "LoopForge 体验项目", ownerId: 99,
+      id: "welcome", key: "WELCOME", name: "Orqestra Demo Project", ownerId: 99,
       members: [{ userId: 1, role: "member" }], workflowId: "generic-backend-delivery",
     };
     const member = { ...user, isPlatformAdmin: false };
@@ -587,13 +587,13 @@ describe("QuickAccessWizard demo project name in English (#1851)", () => {
         />,
       );
       await screen.findByRole("dialog");
-      await userAction.click(screen.getByRole("button", { name: /下一步|Next/ }));
-      await screen.findByText(/项目与仓库|Projects & repositories/, { selector: "h3" });
+      await userAction.click(screen.getByRole("button", { name: "Next" }));
+      await screen.findByText("Projects & repositories", { selector: "h3" });
       // The preselected welcome project shows its English display name.
-      await waitFor(() => expect(screen.getByText("Orqestra Demo Project")).toBeInTheDocument());
+      await waitFor(() => expect(screen.getAllByText("Orqestra Demo Project").length).toBeGreaterThan(0));
       // Any leftover raw demo name must be in a data-i18n-skip span (a name
       // shown as typed), never in a DOM-pass-translatable position.
-      for (const node of screen.queryAllByText("LoopForge 体验项目")) {
+      for (const node of screen.queryAllByText("Orqestra Demo Project")) {
         expect(node.closest("[data-i18n-skip]")).not.toBeNull();
       }
     } finally {

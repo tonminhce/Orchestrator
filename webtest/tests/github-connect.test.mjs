@@ -22,7 +22,7 @@ test('GitHub connection displays a PIN, honors slow polling, and stores the conn
   assert.equal(app.router.calls.filter(call => call.path === '/api/auth/github/poll').length, 0);
   assert.equal(app.window.githubTimers.at(-1).delay, 5000);
   await app.window.githubTimers.at(-1).callback();
-  assert.match(host.textContent, /已连接 GitHub · my-github-account/);
+  assert.match(host.textContent, /GitHub connected · my-github-account/);
   assert.equal(app.evaluate('userById(1).gitHubCredentialConfigured'), true);
   assert.equal(host.querySelector('[data-github-start]').disabled, false);
   const call = app.router.calls.find(call => call.path === '/api/auth/github/poll');
@@ -51,7 +51,7 @@ async function openDeviceCode(t, { secure, execResult = true }) {
   await app.evaluate('hydrateGitHubConnections(document)');
   host.querySelector('[data-github-start]').click();
   await settle(5);
-  const copy = [...host.querySelectorAll('button')].find((button) => button.textContent === '复制授权码');
+  const copy = [...host.querySelectorAll('button')].find((button) => button.textContent === "Copy the authorization code");
   const link = host.querySelector('a[href="https://github.com/login/device"]');
   link.addEventListener('click', (event) => event.preventDefault());
   return { app, host, copy, link, clipboardWrites, execCalls };
@@ -61,17 +61,17 @@ test('GitHub device code copies over plain HTTP where the Clipboard API is unava
   const { app, host, copy, link, clipboardWrites, execCalls } = await openDeviceCode(t, { secure: false });
   copy.click();
   await settle(3);
-  assert.equal(copy.textContent, '已复制');
+  assert.equal(copy.textContent, "Copied");
   assert.deepEqual(execCalls, [{ command: 'copy', value: 'ABCD-EFGH', selected: 'ABCD-EFGH', inStatus: true }]);
   assert.deepEqual(clipboardWrites, []);
   assert.equal(host.querySelector('textarea'), null);
   assert.equal(app.document.activeElement, copy);
-  copy.textContent = '复制授权码';
+  copy.textContent = "Copy the authorization code";
   link.click();
   await settle(3);
   assert.equal(execCalls.length, 2);
   assert.equal(execCalls[1].value, 'ABCD-EFGH');
-  assert.equal(copy.textContent, '已复制');
+  assert.equal(copy.textContent, "Copied");
 });
 
 test('GitHub device code is selected for manual copy when the browser refuses to copy', async (t) => {
@@ -79,7 +79,7 @@ test('GitHub device code is selected for manual copy when the browser refuses to
   copy.click();
   await settle(3);
   assert.equal(execCalls.length, 1);
-  assert.match(copy.textContent, /已选中/);
+  assert.match(copy.textContent, /Selected/);
   assert.equal(app.window.getSelection().toString(), 'ABCD-EFGH');
 });
 
@@ -87,7 +87,7 @@ test('GitHub device code uses the Clipboard API in secure contexts', async (t) =
   const { copy, clipboardWrites, execCalls } = await openDeviceCode(t, { secure: true });
   copy.click();
   await settle(3);
-  assert.equal(copy.textContent, '已复制');
+  assert.equal(copy.textContent, "Copied");
   assert.deepEqual(clipboardWrites, ['ABCD-EFGH']);
   assert.deepEqual(execCalls, []);
 });
@@ -106,7 +106,7 @@ test('GitHub repository picker loads pages, filters names, and fills the actual 
   const host = app.document.querySelector('#github-picker-test');
   host.querySelector('[data-github-load]').click();
   await settle(5);
-  assert.match(host.textContent, /team\/private · 私有/);
+  assert.match(host.textContent, /team\/private\s+· Private/);
   host.querySelector('[data-github-more]').click();
   await settle(5);
   const search = host.querySelector('[data-github-search]');
@@ -132,7 +132,7 @@ test('GitHub setup keeps deployment configuration out of personal authorization'
   const host = app.document.querySelector('#github-error-test');
   await app.evaluate('hydrateGitHubConnections(document)');
   await settle(5);
-  assert.doesNotMatch(host.textContent, /管理员|Client ID|configured-client/);
+  assert.doesNotMatch(host.textContent, /Admin|Client ID|configured-client/);
   assert.equal(host.querySelector('[data-github-client]'), null);
   assert.equal(host.querySelector('[data-github-start]').disabled, false);
   assert.equal(host.querySelector('[data-github-start]').hidden, false);
@@ -148,7 +148,7 @@ test('GitHub settings has a single row and separates authorization from manual s
   assert.equal(app.document.querySelector('#personalSettingsContent > .personal-settings-card'),null);
   const wizard=app.document.querySelector('#credentialWizard');
   assert.equal(wizard.querySelector('input[name="secret"]'),null);
-  assert.match(wizard.textContent,/已停用/);
+  assert.match(wizard.textContent,/disabled/);
   assert.equal(wizard.querySelector('[data-github-start]').hidden,true);
   wizard.querySelector('[data-github-method="manual"]').click();
   assert.ok(wizard.querySelector('input[name="secret"]'));

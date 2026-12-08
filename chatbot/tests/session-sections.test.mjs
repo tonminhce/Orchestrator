@@ -90,8 +90,8 @@ describe("splitSidebarSections", () => {
   });
 
   test("search matches the project name, not only the title", () => {
-    const dp = session("dp-task", { title: "修复登录", projectId: "dp" });
-    const own = session("own", { title: "侧栏改造" });
+    const dp = session("dp-task", { title: "Fix login", projectId: "dp" });
+    const own = session("own", { title: "Sidebar redesign" });
 
     expect(
       split([dp, own], { query: "payments" }).groups.map((g) => g.projectId),
@@ -140,7 +140,7 @@ describe("splitSidebarSections with LOOP run conversations", () => {
     expect(ids(sections)).toEqual(["open"]);
   });
 
-  test("a pinned run conversation is listed once, under 置顶", () => {
+  test("a pinned run conversation is listed once, under Pinned", () => {
     const sections = split([run("pinned")], { hideIdleRuns: true, pinned: ["pinned"] });
 
     expect(sections.pinnedSessions.map((s) => s.id)).toEqual(["pinned"]);
@@ -153,15 +153,15 @@ describe("splitSidebarSections with LOOP run conversations", () => {
 
   test("a search still finds a hidden run, by its title or its LOOP", () => {
     const hidden = run("r1", {
-      title: "通用后端交付 LOOP（Orqestra）",
-      displayTitle: "#7 修复登录失败",
-      sopName: "通用后端交付",
+      title: "Generic backend delivery LOOP (Orqestra)",
+      displayTitle: "#7 Fix login failure",
+      sopName: "Generic backend delivery",
     });
     const all = [hidden, session("other")];
 
     expect(ids(split(all, { hideIdleRuns: true }))).toEqual(["other"]);
-    expect(ids(split(all, { hideIdleRuns: true, query: "登录失败" }))).toEqual(["r1"]);
-    expect(ids(split(all, { hideIdleRuns: true, query: "后端交付" }))).toEqual(["r1"]);
+    expect(ids(split(all, { hideIdleRuns: true, query: "login failure" }))).toEqual(["r1"]);
+    expect(ids(split(all, { hideIdleRuns: true, query: "backend delivery" }))).toEqual(["r1"]);
   });
 });
 
@@ -175,17 +175,17 @@ describe("previewSessions", () => {
   });
 });
 
-describe("仅我参与的对话 filter", () => {
+describe("Only conversations I joined filter", () => {
   const idsOf = (sections) =>
     sections.groups.flatMap((group) => group.sessions.map((s) => s.id)).sort();
   const shared = (id, participants) => session(id, { shared: true, participants });
 
   test("keeps the conversations whose participants list the reader", () => {
     const mine = shared("mine", [
-      { id: 1, name: "我" },
-      { id: 2, name: "同事" },
+      { id: 1, name: "Me" },
+      { id: 2, name: "Colleague" },
     ]);
-    const theirs = shared("theirs", [{ id: 2, name: "同事" }]);
+    const theirs = shared("theirs", [{ id: 2, name: "Colleague" }]);
 
     expect(idsOf(split([mine, theirs], { mineOnly: true, currentUserId: 1 }))).toEqual(["mine"]);
     expect(idsOf(split([mine, theirs], { mineOnly: true, currentUserId: 2 }))).toEqual([
@@ -212,8 +212,8 @@ describe("sidebar 2-way split (personal / scheduled)", () => {
   test("personal bucket excludes scheduled sessions while scheduled bucket isolates them", () => {
     const items = [
       session("normal-1", { source: "chat" }),
-      session("sched-1", { source: "scheduled", taskId: "job-1", title: "定时 · 巡检" }),
-      session("legacy-sched", { title: "定时 · 旧巡检" }),
+      session("sched-1", { source: "scheduled", taskId: "job-1", title: "Scheduled · Inspection" }),
+      session("legacy-sched", { title: "Scheduled · Legacy inspection" }),
     ];
 
     const personal = split(items, { bucket: "personal" });
@@ -229,12 +229,12 @@ describe("sidebar 2-way split (personal / scheduled)", () => {
   test("groups scheduled sessions by taskId and elevates running tasks", () => {
     const groups = groupScheduledSessionsByTask(
       [
-        session("s1", { source: "scheduled", taskId: "job-1", title: "定时 · 巡检", updatedAt: minutes(10) }),
-        session("s2", { source: "scheduled", taskId: "job-1", title: "定时 · 巡检", updatedAt: minutes(2) }),
+        session("s1", { source: "scheduled", taskId: "job-1", title: "Scheduled · Inspection", updatedAt: minutes(10) }),
+        session("s2", { source: "scheduled", taskId: "job-1", title: "Scheduled · Inspection", updatedAt: minutes(2) }),
         session("s3", {
           source: "scheduled",
           taskId: "job-2",
-          title: "定时 · 日报",
+          title: "Scheduled · Daily report",
           generationStatus: "running",
           updatedAt: minutes(5),
         }),
@@ -242,14 +242,14 @@ describe("sidebar 2-way split (personal / scheduled)", () => {
       projects,
       {
         jobs: [
-          { id: "job-1", name: "工作日 PR 巡检", projectId: "agentflow", sessionMode: "" },
-          { id: "job-2", name: "构建日报", projectId: "agentflow", sessionMode: "fixed" },
+          { id: "job-1", name: "Weekday PR inspection", projectId: "agentflow", sessionMode: "" },
+          { id: "job-2", name: "Build daily report", projectId: "agentflow", sessionMode: "fixed" },
         ],
       },
     );
 
     expect(groups.map((g) => g.taskId)).toEqual(["job-2", "job-1"]);
-    expect(groups[0].title).toBe("构建日报");
+    expect(groups[0].title).toBe("Build daily report");
     expect(groups[0].fixedSession).toBe(true);
     expect(groups[0].running).toBe(true);
     expect(groups[1].sessions.map((s) => s.id)).toEqual(["s2", "s1"]);

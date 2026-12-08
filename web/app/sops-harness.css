@@ -1,8 +1,8 @@
-/* 流程模板列表页（项目 / 共享 / 通用模板）· Harness UI 设计语言
- * （MIT，见 harness-ui-LICENSE.txt）。Loaded after issues-list.css, whose
+/* LOOP template list page (Project / Shared / Generic templates) - Harness UI design language
+ * (MIT, see harness-ui-LICENSE.txt). Loaded after issues-list.css, whose
  * --hui-* token block (including the dark variant) also covers #sopsView.
  * Every rule stays inside #sopsView. Colour is reserved for the health dots,
- * failure counts and the single 新建 LOOP primary button.
+ * failure counts and the single New LOOP primary button.
  * Fonts are set with font-family/font-size/font-weight: an `inherit` inside the
  * `font` shorthand invalidates the whole declaration.
  */
@@ -62,7 +62,7 @@
   width: auto !important;
 }
 
-/* ---------- Scope switch (项目 / 共享 / 通用) ---------- */
+/* ---------- Scope switch (Project / Shared / Generic) ---------- */
 #sopsView .scope-switch {
   --sliding-surface: var(--hui-surface);
   --sliding-text: var(--hui-text);

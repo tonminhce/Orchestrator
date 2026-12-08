@@ -53,8 +53,8 @@ test('the rate limit is reported in English for sign-in and sign-up', async () =
 });
 
 test('other server messages are still shown as returned', async () => {
-  const window = await loginPage({ status: 409, error: '该用户名已被使用' });
-  assert.equal(await submit(window, { register: true }), '该用户名已被使用');
+  const window = await loginPage({ status: 409, error: 'That username is already taken' });
+  assert.equal(await submit(window, { register: true }), 'That username is already taken');
   window.close();
 });
 
@@ -100,13 +100,13 @@ test('switching the language keeps the sign-up form and the typed user name', as
   dom.window.close();
 });
 
-// Issue #11: a 停用 account is told why it cannot sign in, both when the
+// Issue #11: a disabled account is told why it cannot sign in, both when the
 // password is refused and when the workbench sends its ended session here.
 test('a disabled account is told so in English', async () => {
-  let window = await loginPage({ status: 403, error: '账号已停用，请联系平台管理员', code: 'account_disabled' });
+  let window = await loginPage({ status: 403, error: "Account disabled; contact a platform administrator", code: 'account_disabled' });
   assert.equal(await submit(window), 'This account has been disabled. Contact a platform administrator.');
   window.close();
-  window = await loginPage({ lang: 'en', status: 403, error: '账号已停用，请联系平台管理员', code: 'account_disabled' });
+  window = await loginPage({ lang: 'en', status: 403, error: "Account disabled; contact a platform administrator", code: 'account_disabled' });
   assert.equal(await submit(window), 'This account has been disabled. Contact a platform administrator.');
   window.close();
   window = await loginPage({ status: 200, search: '?reason=disabled' });
@@ -115,7 +115,7 @@ test('a disabled account is told so in English', async () => {
   window.close();
 });
 
-// An SSO sign-in of a 停用 account comes back through /api/auth/exchange; the
+// An SSO sign-in of a disabled account comes back through /api/auth/exchange; the
 // workbench keeps the reason from that answer instead of asking again.
 test('an SSO sign-in of a disabled account keeps the reason from the exchange', async (t) => {
   const app = await loadApp({ origin: 'http://127.0.0.1/?code=sso-code', routes: [

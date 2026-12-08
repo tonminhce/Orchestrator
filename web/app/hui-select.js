@@ -149,12 +149,12 @@
     const searchBar = el('label', 'hui-select-search');
     const search = el('input');
     search.type = 'search';
-    search.placeholder = lfT('搜索…', 'Search…');
-    search.setAttribute('aria-label', lfT('搜索选项', 'Search options'));
+    search.placeholder = 'Search…';
+    search.setAttribute('aria-label', 'Search options');
     searchBar.appendChild(icon('search'));
     searchBar.appendChild(search);
     const list = el('div', 'hui-select-options');
-    const empty = el('div', 'hui-select-empty', '没有匹配的选项');
+    const empty = el('div', 'hui-select-empty', "No matching options");
     empty.hidden = true;
     panel.appendChild(searchBar);
     panel.appendChild(list);

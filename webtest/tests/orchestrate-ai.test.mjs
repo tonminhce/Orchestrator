@@ -84,7 +84,7 @@ test('the panel embeds the designer chat and builds the streamed draft on an emp
   assert.equal(posted.at(-1).ok, false, 'a second turn waits for the running build');
 
   const body = { id: workflowId, name: 'Streamed', nodes: [{ id: 'one', name: 'Only step', type: 'approval' }, { id: 'two', name: 'Ship', type: 'approval' }], edges: [{ source: 'one', target: 'two', when: 'success' }] };
-  await send({ type: 'agentflow-sop-designer-draft', buffer: JSON.stringify({ message: '好', drafts: [{ tool: 'workflows_save', body: { name: 'Streamed', nodes: [body.nodes[0]] } }] }) });
+  await send({ type: 'agentflow-sop-designer-draft', buffer: JSON.stringify({ message: 'OK', drafts: [{ tool: 'workflows_save', body: { name: 'Streamed', nodes: [body.nodes[0]] } }] }) });
   await send({ type: 'agentflow-sop-designer-reply', draft: { body } });
   assert.equal(app.evaluate('state.workflow.name'), 'Streamed');
   assert.deepEqual(plain(app.evaluate('state.workflow.nodes.map(n=>n.id)')), ['one', 'two']);
@@ -117,11 +117,11 @@ test('an edit keeps the canvas, applies the expanded draft, and a failed turn re
   const edited = app.evaluate('structuredClone(state.workflow)');
   await send({ type: 'agentflow-sop-designer-begin', requestId: 'e2' });
   await send({ type: 'agentflow-sop-designer-draft', buffer: `{"drafts":[{"tool":"workflows_save","body":{"operations":[{"op":"add_node","node":{"id":"tmp","name":"Temp"}}` });
-  await send({ type: 'agentflow-sop-designer-end', error: '模型超时' });
+  await send({ type: 'agentflow-sop-designer-end', error: 'Model timed out' });
   assert.deepEqual(plain(app.evaluate('state.workflow.nodes.map(n=>n.id)')), plain(edited.nodes.map((n) => n.id)));
-  assert.equal(app.document.querySelector('#aiBuildStatus').textContent, '模型超时');
+  assert.equal(app.document.querySelector('#aiBuildStatus').textContent, 'Model timed out');
 
-  // 新对话 in the panel header tells the chat to start over.
+  // New chat in the panel header tells the chat to start over.
   app.document.querySelector('#aiOrchestratorReset').click();
   assert.equal(posted.at(-1).type, 'agentflow-sop-designer-new');
 });
@@ -164,7 +164,7 @@ test('orchestration refreshes project roles and restores the canvas for an unava
   assert.equal(app.evaluate('state.workflow.name'), workflowName);
   assert.equal(app.evaluate('state.workflow.nodes.length'), 0);
   assert.equal(app.evaluate('state.workflowDirty'), false);
-  assert.match(app.document.querySelector('#aiBuildStatus').textContent, /Review（private）/);
+  assert.match(app.document.querySelector('#aiBuildStatus').textContent, /Review \(private\)/);
 });
 
 test('AI orchestrator never falls back to removed local sandbox and preserves autoSelectSandbox', async (t) => {

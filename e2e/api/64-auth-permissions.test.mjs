@@ -110,7 +110,7 @@ test('user B as a non-member: project data and admin surfaces are refused', { sk
 test('user B as viewer reads the project space but cannot speak or manage', { skip: tokenBSkip }, async () => {
   userB ||= await tokenOwner(cfg.tokenB);
   const restore = await withProjectMember(userB.id, 'viewer');
-  const space = list(await get(`/api/spaces?projectId=${P}`))[0] || await post('/api/spaces', { projectId: P, title: 'E2E 自动化会话' });
+  const space = list(await get(`/api/spaces?projectId=${P}`))[0] || await post('/api/spaces', { projectId: P, title: 'E2E Automated Space' });
   assert.equal((await B('GET', `/api/spaces/${space.id}`, undefined, 200)).id, space.id);
   assert.ok(Array.isArray(list(await B('GET', `/api/spaces?projectId=${P}`, undefined, 200))));
   await B('POST', `/api/spaces/${space.id}/messages`, { body: 'viewer says hi' }, 403);

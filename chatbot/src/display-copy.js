@@ -18,5 +18,5 @@ export function displayCopy(text) {
 }
 
 export function displayProjectName(id, name) {
-  return id === "welcome" && (name === "LoopForge 体验项目" || name === "Orqestra Demo Project") ? displayCopy(name) : name;
+  return id === "welcome" && (name === "Orqestra Demo Project" || name === "Orqestra Demo Project") ? displayCopy(name) : name;
 }

@@ -1,21 +1,21 @@
 import { uiText } from "./display-copy.js";
 
-// CLIs that AI 对话 can run on. The list comes from GET /api/assistant/models
+// CLIs that AI Chat can run on. The list comes from GET /api/assistant/models
 // (`engines`); models without `engine` run on CodeBuddy.
 export const defaultEngine = "codebuddy";
 
 // Main Bot can run on any configured agent CLI.
 export const EXECUTORS = [
-  { id: "codebuddy", icon: "sparkles", label: "CodeBuddy", detail: "可使用平台启用的共享模型，或配置自己的 CodeBuddy API Key。" },
-  { id: "codex", icon: "terminal", label: "Codex", detail: "使用 Codex CLI 与个人 Codex API Key。" },
-  { id: "claude-code", icon: "brain", label: "Claude Code", detail: "使用 Claude Code CLI 与个人 Claude Code API Key。" },
-  { id: "opencode", icon: "terminal", label: "OpenCode", detail: "使用 OpenCode 与个人 API Key。" },
-  { id: "cursor", icon: "terminal", label: "Cursor", detail: "使用 Cursor CLI 与个人 API Key。" },
-  { id: "agy", icon: "sparkles", label: "Antigravity", detail: "使用 Antigravity 与个人 API Key。" },
-  { id: "kimi", icon: "sparkles", label: "Kimi Code", detail: "使用 Kimi Code 与个人 API Key。" },
-  { id: "pi", icon: "terminal", label: "Pi", detail: "使用 Pi 与个人 API Key。" },
-  { id: "dsh", icon: "terminal", label: "DeepSeek Harness", detail: "使用 DeepSeek Harness 与个人 API Key。" },
-  { id: "zcode", icon: "terminal", label: "ZCode", detail: "使用 ZCode 与个人 API Key。" },
+  { id: "codebuddy", icon: "sparkles", label: "CodeBuddy", detail: "Runs on the shared models the platform enables, or configure your own CodeBuddy API key." },
+  { id: "codex", icon: "terminal", label: "Codex", detail: "Uses the Codex CLI with your personal Codex API key." },
+  { id: "claude-code", icon: "brain", label: "Claude Code", detail: "Uses the Claude Code CLI with your personal Claude Code API key." },
+  { id: "opencode", icon: "terminal", label: "OpenCode", detail: "Uses OpenCode with your personal API key." },
+  { id: "cursor", icon: "terminal", label: "Cursor", detail: "Uses the Cursor CLI with your personal API key." },
+  { id: "agy", icon: "sparkles", label: "Antigravity", detail: "Uses Antigravity with your personal API key." },
+  { id: "kimi", icon: "sparkles", label: "Kimi Code", detail: "Uses Kimi Code with your personal API key." },
+  { id: "pi", icon: "terminal", label: "Pi", detail: "Uses Pi with your personal API key." },
+  { id: "dsh", icon: "terminal", label: "DeepSeek Harness", detail: "Uses DeepSeek Harness with your personal API key." },
+  { id: "zcode", icon: "terminal", label: "ZCode", detail: "Uses ZCode with your personal API key." },
 ];
 
 // Bundled logo per CLI; an unknown CLI falls back to its model's brand.
@@ -59,10 +59,10 @@ export const engineModels = (models, engine) =>
   (models || []).filter((m) => modelEngine(m) === engine && concreteModel(m, engine));
 
 // Mirrors assistantEngineMissingKey in internal/httpapi/assistant_engines.go;
-// credentialHint turns it into a "去配置" button.
+// credentialHint turns it into a "Configure" button.
 export function engineMissingKeyMessage(engine) {
-  if (engine.id === defaultEngine) return uiText("请先在个人配置中配置自己的 CodeBuddy API Key", "Configure your CodeBuddy API Key in Personal settings first");
-  return uiText(`请先在个人配置中配置 ${engine.name} API Key 后再使用 ${engine.name} 模型`, `Configure your ${engine.name} API Key in Personal settings before using ${engine.name} models`);
+  if (engine.id === defaultEngine) return uiText("Set your own CodeBuddy API key in Personal settings first", "Configure your CodeBuddy API Key in Personal settings first");
+  return uiText(`Configure your ${engine.name} API Key in Personal settings before using ${engine.name} models`, `Configure your ${engine.name} API Key in Personal settings before using ${engine.name} models`);
 }
 
 const executorLabels = new Map(EXECUTORS.map(({ id, label }) => [id, label]));
@@ -100,7 +100,7 @@ export function conversationEngine(messages, models = [], legacyExecutor = "") {
 }
 
 export function engineDetail(engine, models) {
-  if (!engine.configured) return uiText(`未配置 ${engine.name} API Key，选择后去个人配置填写`, `No ${engine.name} API Key configured — select to set it in Personal settings`);
+  if (!engine.configured) return uiText(`No ${engine.name} API Key configured — select to set it in Personal settings`, `No ${engine.name} API Key configured — select to set it in Personal settings`);
   const count = engineModels(models, engine.id).length;
-  return count ? uiText(`${count} 个可用模型`, `${count} available ${count === 1 ? "model" : "models"}`) : uiText("暂无可用模型", "No available models");
+  return count ? uiText(`${count} available ${count === 1 ? "model" : "models"}`, `${count} available ${count === 1 ? "model" : "models"}`) : uiText("No models available", "No available models");
 }

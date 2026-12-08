@@ -38,10 +38,10 @@ async function removeRun(page,id){
   // Terminal workspace cleanup may overlap the delete request; wait for
   // the real deletion to succeed rather than failing on that short race.
   await expect.poll(async()=>{
-    const removed=await page.request.delete(`/api/runs/${id}`);
+    const removed=await page.request.delete(`/api/runs/${id}`,{headers:{'Accept-Language':'en-US'}});
     if(removed.ok())return true;
     const detail=await removed.text();
-    if(removed.status()===400&&/no such file|directory not empty|工作区正在使用或保存/.test(detail))return false;
+    if(removed.status()===400&&/no such file|directory not empty|workspace is in use|The request could not be accepted/i.test(detail))return false;
     throw new Error(`Run cleanup failed: HTTP ${removed.status()} ${detail}`);
   },{timeout:10_000}).toBe(true);
 }

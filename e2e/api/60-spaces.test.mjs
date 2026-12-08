@@ -9,13 +9,13 @@ import { api, get, post, put, del, list, track, cleanup, ensureProject, tokenOwn
 import { cfg } from '../lib/env.mjs';
 
 const P = cfg.projectId;
-const MAIN = 'E2E 自动化会话';
-const REQ = 'E2E 自动化需求会话';
+const MAIN = 'E2E Automated Space';
+const REQ = 'E2E Automated Requirement Space';
 const patch = (path, body, opts) => api('PATCH', path, body, opts);
 
 async function fixedSpace(title) {
   const found = list(await get(`/api/spaces?projectId=${P}`)).find(s => s.title === title);
-  return found ? get(`/api/spaces/${found.id}`) : post('/api/spaces', { projectId: P, title, summary: 'e2e 自动化用例复用的会话（勿删）' });
+  return found ? get(`/api/spaces/${found.id}`) : post('/api/spaces', { projectId: P, title, summary: 'Reusable space for e2e automated tests (do not delete)' });
 }
 
 let space;
@@ -72,16 +72,16 @@ test('messages: validation, main timeline and threads stay separate', async () =
   await api('POST', `${base}/messages`, { body: 'hi', attachments: [{ id: 'att-missing' }] }, { expect: 400 });
   await api('GET', `${base}/messages?threadId=thr-missing`, undefined, { expect: 404 });
 
-  const main = await post(`${base}/messages`, { body: `e2e 主线消息 ${cfg.runTag}` });
+  const main = await post(`${base}/messages`, { body: `e2e main message ${cfg.runTag}` });
   assert.ok(main.message?.id);
   assert.equal(main.reply, undefined, 'a message not addressed to AI gets no reply');
 
   await api('POST', `${base}/threads`, { title: '' }, { expect: 400 });
   await api('POST', `${base}/threads`, { title: 'x'.repeat(81) }, { expect: 400 });
   await api('POST', `${base}/threads`, { title: 'run', runId: 'run-not-from-this-space' }, { expect: 400 });
-  const thread = await post(`${base}/threads`, { title: `e2e 子线程 ${cfg.runTag}` });
+  const thread = await post(`${base}/threads`, { title: `e2e thread ${cfg.runTag}` });
   assert.ok(thread.id);
-  const inThread = await post(`${base}/messages`, { body: `e2e 子线程消息 ${cfg.runTag}`, threadId: thread.id });
+  const inThread = await post(`${base}/messages`, { body: `e2e thread message ${cfg.runTag}`, threadId: thread.id });
   assert.equal(inThread.message.threadId, thread.id);
 
   const timeline = list(await get(`${base}/messages`));
@@ -95,7 +95,7 @@ test('messages: validation, main timeline and threads stay separate', async () =
   // A thread opened from a main-line message is idempotent and titled from it.
   const fromMsg = await post(`${base}/threads`, { messageId: main.message.id });
   assert.equal(fromMsg.messageId, main.message.id);
-  assert.match(fromMsg.title, /e2e 主线消息/);
+  assert.match(fromMsg.title, /e2e main message/);
   assert.equal((await post(`${base}/threads`, { messageId: main.message.id })).id, fromMsg.id);
   await api('POST', `${base}/threads`, { messageId: inThread.message.id }, { expect: 400 });
 });
@@ -108,7 +108,7 @@ test('requirement: one per space, linked issue, and reopening by issue returns t
     await api('POST', base, { title: 'x'.repeat(201) }, { expect: 400 });
     await api('POST', base, { title: 't', description: 'x'.repeat(8001) }, { expect: 400 });
     await api('POST', base, { title: 't', priority: 'p0' }, { expect: 400 });
-    const view = await post(base, { title: `E2E 会话需求 ${cfg.runTag}`, description: '由 e2e 会话创建', priority: 'high' });
+    const view = await post(base, { title: `E2E Space Requirement ${cfg.runTag}`, description: 'Created from e2e space', priority: 'high' });
     assert.ok(view.requirement?.id && view.requirement.number > 0);
     assert.equal(view.requirement.priority, 'high');
     const timeline = list(await get(`/api/spaces/${req.id}/messages`));
@@ -133,7 +133,7 @@ test('artifacts: validation, versioning, revisions and sandboxed raw views', asy
   await api('POST', base, { kind: 'doc', title: 't', url: 'javascript:alert(1)' }, { expect: 400 });
   await api('POST', base, { kind: 'doc', title: 't', url: 'file:///etc/passwd' }, { expect: 400 });
 
-  const v1 = await api('POST', base, { kind: 'doc', title: `E2E 文档 ${cfg.runTag}`, format: 'markdown', body: '# v1\n<script>alert(1)</script>', summary: 's' }, { expect: 201 });
+  const v1 = await api('POST', base, { kind: 'doc', title: `E2E Document ${cfg.runTag}`, format: 'markdown', body: '# v1\n<script>alert(1)</script>', summary: 's' }, { expect: 201 });
   track(`artifact ${v1.id}`, () => del(`${base}/${v1.id}`));
   assert.equal(v1.version, 1);
   const listed = list(await get(base)).find(a => a.id === v1.id);
@@ -162,7 +162,7 @@ test('artifacts: validation, versioning, revisions and sandboxed raw views', asy
   assert.equal(text.headers.get('x-content-type-options'), 'nosniff');
   assert.match(text.headers.get('content-security-policy') || '', /default-src 'none'/);
 
-  const html = await api('POST', base, { kind: 'prototype', title: `E2E 原型 ${cfg.runTag}`, format: 'html', body: '<h1>proto</h1>' }, { expect: 201 });
+  const html = await api('POST', base, { kind: 'prototype', title: `E2E Prototype ${cfg.runTag}`, format: 'html', body: '<h1>proto</h1>' }, { expect: 201 });
   track(`artifact ${html.id}`, () => del(`${base}/${html.id}`));
   const page = await api('GET', `${base}/${html.id}/raw`, undefined, { raw: true });
   assert.match(page.headers.get('content-type'), /text\/html/);

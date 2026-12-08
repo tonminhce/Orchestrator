@@ -8,7 +8,7 @@ import { WEB_ROOT } from '../lib/load-app.mjs';
 // SlidingTabs enhances every type-tab row with .sliding-tabs[data-sliding-tabs],
 // and the enhanced rule forces display:flex. Apply the shipped stylesheet to
 // enhanced markup and check computed styles, so a later rule can never make the
-// hidden 能力资产 group visible again.
+// hidden capability-asset group visible again.
 test('hidden asset type-tab groups stay hidden after SlidingTabs enhancement', async () => {
   const css = await readFile(path.join(WEB_ROOT, 'app/assets-harness.css'), 'utf8');
   const tabs = (group, hidden) => `<div class="asset-type-tabs sliding-tabs" data-sliding-tabs data-asset-type-group="${group}"${hidden ? ' hidden' : ''}><button class="active">A</button><button>B</button></div>`;

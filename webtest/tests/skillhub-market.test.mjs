@@ -4,8 +4,8 @@ import { loadApp, settle, chooseOption } from '../lib/load-app.mjs';
 
 const sampleCategories = {
   items: [
-    { key: 'dev', name: '研发工具' },
-    { key: 'ops', name: '运维诊断' },
+    { key: 'dev', name: 'Developer Tools' },
+    { key: 'ops', name: 'Ops & Diagnostics' },
   ],
 };
 
@@ -59,13 +59,13 @@ const sampleDetail = {
     downloads: 12500,
     stars: 340,
     labels: { requires_api_key: true },
-    subCategories: [{ key: 'lint', name: '静态检查' }, '安全'],
+    subCategories: [{ key: 'lint', name: 'Static Analysis' }, "Security"],
   },
   owner: { displayName: 'Tencent Dev' },
   latestVersion: { version: '1.2.0', createdAt: 1730000000, changelog: 'Initial release' },
   securityReports: {
-    TencentSec: { status: 'passed', statusText: '安全通过', safe: true, reportUrl: 'https://sec.example.test/r1' },
-    ScannerB: { status: 'high_risk', statusText: '高危告警', safe: false, reportUrl: 'javascript:alert(1)' },
+    TencentSec: { status: 'passed', statusText: 'Security passed', safe: true, reportUrl: 'https://sec.example.test/r1' },
+    ScannerB: { status: 'high_risk', statusText: 'High risk alert', safe: false, reportUrl: 'javascript:alert(1)' },
   },
 };
 
@@ -82,7 +82,7 @@ const sampleVersions = {
       createdAt: 1720000000000,
       changelog: 'Initial version',
       securityReports: {
-        TencentSec: { status: 'passed', statusText: '安全通过', safe: true },
+        TencentSec: { status: 'passed', statusText: 'Security passed', safe: true },
       },
     },
   ],
@@ -91,17 +91,17 @@ const sampleVersions = {
 const sampleEvaluation = {
   available: true,
   updatedAt: 1730000000,
-  userSummary: '整体质量优秀',
+  userSummary: 'Overall quality is excellent',
   dimensions: {
     trust: {
-      userReason: '安全可靠',
+      userReason: 'Safe and reliable',
       items: {
-        scan: { score: 4.5, userReason: '扫描无漏洞' },
-        domestic: { score: 5, userReason: '国内直连' },
+        scan: { score: 4.5, userReason: 'No vulnerabilities found' },
+        domestic: { score: 5, userReason: 'Direct domestic access' },
       },
     },
     reliability: {
-      userReason: '稳定',
+      userReason: 'Stable',
       items: {
         stability: { score: 3.5 },
         func: { score: null },
@@ -179,13 +179,13 @@ test('SkillHub market helpers, list, drawer, and install/update modal workflows'
   assert.match(helpers.dateMs, /^2024-/);
   assert.equal(helpers.badUrl, '');
   assert.equal(helpers.goodUrl, 'https://example.com/a');
-  assert.match(helpers.idEmpty, /请填写/);
-  assert.match(helpers.idBad, /只能包含/);
-  assert.match(helpers.idDup, /已被/);
+  assert.match(helpers.idEmpty, /Fill in/);
+  assert.match(helpers.idBad, /may contain only/);
+  assert.match(helpers.idDup, /is already used/);
   assert.equal(helpers.idOk, '');
   assert.ok(helpers.pages.includes('…'));
   assert.equal(helpers.warnings.length, 3);
-  assert.match(helpers.warnings[0], /^huge\.bin 超过平台单文件 10MB/);
+  assert.match(helpers.warnings[0], /^huge\.bin exceeds the 10 MB/);
 
   // Configure installed skills in project-1: git-helper (older v1.0.0 -> update) and log-analyzer (v1.0.0 -> installed)
   app.evaluate(`
@@ -202,8 +202,8 @@ test('SkillHub market helpers, list, drawer, and install/update modal workflows'
 
   const grid = app.document.querySelector('#skillhubGrid');
   assert.match(grid.textContent, /Code Review Pro/);
-  assert.match(grid.textContent, /有新版本 v2.0.0/);
-  assert.match(grid.textContent, /已安装 v1.0.0/);
+  assert.match(grid.textContent, /Update available v2\.0\.0/);
+  assert.match(grid.textContent, /Installed v1\.0\.0/);
 
   // Pager click
   const page2 = app.document.querySelector('[data-skillhub-page="2"]');
@@ -252,12 +252,12 @@ test('SkillHub market helpers, list, drawer, and install/update modal workflows'
 
   drawer.querySelector('[data-skillhub-file="big.bin"]')?.click();
   await settle(4);
-  assert.match(drawer.textContent, /超过 1MB/);
-  assert.doesNotMatch(drawer.textContent, /安装会失败/);
+  assert.match(drawer.textContent, /larger than 1 MB/);
+  assert.doesNotMatch(drawer.textContent, /will fail to install/);
 
   drawer.querySelector('[data-skillhub-tab="quality"]').click();
   await settle(4);
-  assert.match(drawer.textContent, /TRACE 质量评测/);
+  assert.match(drawer.textContent, /TRACE evaluation/);
   drawer.querySelector('.skillhub-tl-toggle')?.click();
 
   drawer.querySelector('[data-skillhub-tab="versions"]').click();

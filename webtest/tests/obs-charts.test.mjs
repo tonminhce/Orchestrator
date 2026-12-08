@@ -18,7 +18,7 @@ test('stacked charts announce each category and its actual series value', async 
     ];
     return options.map(option => {
       const el = document.body.appendChild(document.createElement('div'));
-      const chart = echarts.init(el, null, {renderer: 'svg', width: 420, height: 240, locale: 'ZH'});
+      const chart = echarts.init(el, null, {renderer: 'svg', width: 420, height: 240, locale: 'EN'});
       chart.setOption(option);
       const label = el.getAttribute('aria-label');
       chart.dispose();
@@ -26,13 +26,13 @@ test('stacked charts announce each category and its actual series value', async 
       return label;
     });
   })()`);
-  for (const [label, category] of [[labels[0], '12月'], [labels[1], 'Alice']]) {
+  for (const [label, category] of [[labels[0], 'Dec'], [labels[1], 'Alice']]) {
     assert.doesNotMatch(label, /NaN/);
-    const values = Array.from(label.matchAll(new RegExp(category + '的数据是(\\d+)[；。]', 'g')), match => Number(match[1]));
+    const values = Array.from(label.matchAll(new RegExp('the data for ' + category + ' is (\\d+)\\.', 'g')), match => Number(match[1]));
     assert.deepEqual(values, [7, 2, 0]);
   }
-  assert.match(labels[2], /12月的数据是46\.7；/);
-  assert.match(labels[2], /12月的数据是13\.3；/);
+  assert.match(labels[2], /the data for Dec is 46\.7\./);
+  assert.match(labels[2], /the data for Dec is 13\.3\./);
 });
 
 test('observability chart options expose meaningful series, labels, tooltips, and statistics', async (t) => {
@@ -49,7 +49,7 @@ test('observability chart options expose meaningful series, labels, tooltips, an
     const trend=OBS_TREND_MODES.map(mode=>obsTrendOption(points,mode,'2026-10',prev,opts));
     const breakdown=obsBreakdownOption([{name:'GPT',tokens:75,costUsd:3,costCny:21},{name:'GLM',tokens:25,costUsd:1,costCny:7}],'cost',opts);
     const heat=obsHeatOption([{weekday:1,hour:9,runs:2,tokens:90},{weekday:1,hour:9,runs:1,tokens:10},{weekday:9,hour:30,runs:8}], 'runs', opts);
-    const funnel=obsFunnelOption([{name:'需求',value:10},{name:'运行',value:8},{name:'交付',value:3}],{...opts,active:2});
+    const funnel=obsFunnelOption([{name:'Requirements',value:10},{name:'Runs',value:8},{name:'Delivered',value:3}],{...opts,active:2});
     const owners=obsOwnersOption([{name:'Alice',delivered:3,active:2,undelivered:1,durationLabel:'2h',tokens:400}],opts);
     return {
       trendSeries:trend.map(x=>x.series.length),
@@ -69,7 +69,7 @@ test('observability chart options expose meaningful series, labels, tooltips, an
     };
   })()`);
   assert.equal(JSON.stringify(result.trendSeries), JSON.stringify([2, 4, 2, 2, 2, 2]));
-  assert.match(result.trendTip, /240 tok|成功率/);
+  assert.match(result.trendTip, /240 tok|Success rate/);
   assert.equal(JSON.stringify(result.costSeries), JSON.stringify([[3.5,5.6],[7,17.5]]));
   assert.match(result.costTip, /¥17\.50/);
   assert.equal(result.costAxis, '¥17.50');
@@ -77,7 +77,7 @@ test('observability chart options expose meaningful series, labels, tooltips, an
   assert.match(result.breakdownTip, /¥21\.00/);
   assert.match(result.breakdownTip, /75\.0%/);
   assert.equal(result.heatCells, 168);
-  assert.match(result.heatTip, /周二 09:00|100 tok/);
+  assert.match(result.heatTip, /Tue 09:00|100 tok/);
   assert.equal(JSON.stringify(result.peak), JSON.stringify({ weekday: 3, hour: 8, value: 90 }));
   assert.equal(JSON.stringify(result.funnelValues), JSON.stringify([10,8,3]));
   assert.equal(result.funnelLabel, '3');

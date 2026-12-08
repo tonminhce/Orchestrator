@@ -1,5 +1,5 @@
-/* 待我确认页 · Harness UI 设计语言（MIT，见 harness-ui-LICENSE.txt）。
- * 令牌、按钮与状态徽标来自 app/harness-ui.css。Every rule stays inside #approvalsView,
+/* Needs review page - Harness UI design language (MIT, see harness-ui-LICENSE.txt).
+ * Tokens, buttons, and status badges come from app/harness-ui.css. Every rule stays inside #approvalsView,
  * so the shared decision / paused panels keep their look in the issue drawer
  * and run detail.
  */

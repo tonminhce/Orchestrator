@@ -29,7 +29,7 @@ test('observability period, scope, query, user, and filtering helpers preserve t
     ],runTraces:[]};
     state.obsTrendGrain='month';state.obsPeriodKey='2026-10';
     state.currentUser={id:1,isGuest:false};
-    state.data.users=[{id:1,loginName:'alice',chineseName:'艾丽丝'},{id:2,loginName:'bob'}];
+    state.data.users=[{id:1,loginName:'alice',chineseName:'Alice Chen'},{id:2,loginName:'bob'}];
     state.data.projects[0].members=[{userId:2}];state.data.projects[0].ownerId=1;
     state.obsScope='user';state.obsUserFilter='1';state.obsOriginFilter='internal';state.obsSourceFilter='tapd';
     const list=state.analytics.trend.slice(2);
@@ -47,18 +47,18 @@ test('observability period, scope, query, user, and filtering helpers preserve t
       source:obsSourceLabel('gongfeng'),category:obsCategoryLabel('requirement-development')
     };
   })()`);
-  assert.equal(result.month, '2026年10月');
+  assert.equal(result.month, 'Oct 2026');
   assert.match(result.week, /10\/12–10\/18/);
   assert.equal(result.day, '10/30');
   assert.equal(result.nextMonth, '2027-01');
   assert.equal(result.nextWeek, '2026-W43');
   assert.equal(result.nextDay, '2026-11-01');
   assert.match(result.query, /scope=overview|userId=1|origin=internal|issueSource=tapd|grain=month/);
-  assert.match(result.names.join(','), /alice\(艾丽丝\)|bob/);
+  assert.match(result.names.join(','), /alice\(Alice Chen\)|bob/);
   assert.equal(result.metric[0], 75);
   assert.equal(result.metric[1], '75%');
   assert.equal(result.pct, 30);
-  assert.match(result.source + result.category, /工蜂|需求开发/);
+  assert.match(result.source + result.category, /Gongfeng|requirement-development/);
 });
 
 test('period-scoped analytics and external source dialog expose trace metrics and send source payloads', async (t) => {
@@ -92,7 +92,7 @@ test('period-scoped analytics and external source dialog expose trace metrics an
   assert.equal(scoped.cost, 3);
   assert.equal(scoped.demo.toolSuccessRate, 500 / 7);
   assert.match(app.evaluate(`obsTrendChart(state.analytics.trend,'tokens')`), /obs-trend-svg|300/);
-  assert.match(app.evaluate(`obsPeriodPicker()`), /type="month"|上一段|下一段/);
+  assert.match(app.evaluate(`obsPeriodPicker()`), /type="month"|Previous period|Next period/);
   assert.equal(app.evaluate(`obsCacheStats(obsScopedView()).rate`), 100 / 3);
   assert.equal(app.evaluate(`obsRunMatchesUser({executionContext:{responsibleUserId:1}},1)`), true);
   app.evaluate(`
@@ -110,7 +110,7 @@ test('period-scoped analytics and external source dialog expose trace metrics an
   await app.evaluate(`openObsSources()`);
   await settle(3);
   const dialog = app.document.querySelector('.obs-source-dialog');
-  assert.match(dialog.textContent, /Review CI|af_x|外部数据源/);
+  assert.match(dialog.textContent, /Review CI|af_x|External data sources/);
   dialog.querySelector('[data-add]').click();
   const row = dialog.querySelector('[data-mapping]');
   row.querySelector('input').value = 'github:alice';
@@ -131,8 +131,8 @@ test('period-scoped analytics and external source dialog expose trace metrics an
   const confirmRow = dialog.querySelector('.obs-source-confirm');
   assert.ok(confirmRow, 'revoke asks for a second confirmation');
   assert.match(confirmRow.textContent, /Review CI/);
-  assert.match(confirmRow.textContent, /无法上报/);
-  assert.equal(app.document.activeElement, dialog.querySelector('[data-revoke-keep]'), 'focus starts on 保留, not the destructive button');
+  assert.match(confirmRow.textContent, /stops external workflows using this token from reporting/);
+  assert.equal(app.document.activeElement, dialog.querySelector('[data-revoke-keep]'), 'focus starts on Keep, not the destructive button');
   assert.equal(deletes().length, 0, 'nothing is revoked before confirming');
   dialog.querySelector('[data-revoke-keep]').click();
   assert.equal(dialog.querySelector('.obs-source-confirm'), null);

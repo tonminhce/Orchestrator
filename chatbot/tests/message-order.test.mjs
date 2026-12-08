@@ -3,7 +3,7 @@ import { test } from "vitest";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
-// "让 AI 分析" sends a question about a run alert. The reply streamed below
+// "Ask AI to analyze" sends a question about a run alert. The reply streamed below
 // the alert and then jumped above it on completion, so the alert looked
 // unanswered and people asked again. The browser check is
 // e2e/ui/02-interactions.spec.mjs; this keeps the order visible in CI.

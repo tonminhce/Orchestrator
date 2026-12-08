@@ -14,7 +14,7 @@ const ctx = {
         { id: 'codex', name: 'Codex', configured: true },
       ],
       models: [
-        { id: 'default', name: 'CLI 默认模型', engine: 'codebuddy' },
+        { id: 'default', name: "CLI default model", engine: 'codebuddy' },
         { id: 'glm-5.3-flash', name: 'GLM 5.3 Flash', engine: 'codebuddy' },
         { id: 'claude-code:claude-haiku-4-5', name: 'Claude Haiku 4.5', engine: 'claude-code' },
         { id: 'codex:gpt-4.1-mini', name: 'GPT-4.1 Mini', engine: 'codex' },
@@ -41,14 +41,14 @@ const html = mb.assistantPrefsFormHTML({
   proactiveRoles: true,
   proactiveSops: false,
   approvalReviewModel: 'claude-code:claude-haiku-4-5',
-  instructions: '先给结论 <b>&',
+  instructions: 'Brief <b>&',
 });
 assert.match(html, /role="switch" name="proactiveRoles" checked/);
 assert.match(html, /role="switch" name="proactiveSops" >/);
 assert.match(html, /id="assistantPrefsReviewMode"/);
-assert.match(html, /<option value="follow" >跟随当前对话 CLI 和模型<\/option>/);
-assert.match(html, /<option value="cli" selected>自定义 CLI 和模型<\/option>/);
-assert.match(html, /<option value="api" >自定义 API 和模型<\/option>/);
+assert.match(html, /<option value="follow" >Follow the current conversation CLI and model<\/option>/);
+assert.match(html, /<option value="cli" selected>Custom CLI and model<\/option>/);
+assert.match(html, /<option value="api" >Custom API and model<\/option>/);
 assert.match(html, /id="assistantPrefsReviewModel" name="approvalReviewModel" value="claude-code:claude-haiku-4-5"/);
 assert.match(html, /id="assistantPrefsReviewCliBtn"[^>]*data-active-cli="claude-code"/);
 assert.match(html, /\/images\/credentials\/claude\.svg/);
@@ -62,18 +62,18 @@ assert.doesNotMatch(html, /CodeBuddy/, 'unconfigured CodeBuddy must not render i
 assert.doesNotMatch(html, /glm-5\.3-flash/, 'unconfigured CodeBuddy models must not render in CLI picker');
 assert.match(html, /id="assistantPrefsReviewApiBox" class="asst-review-sub" hidden/);
 assert.match(html, /maxlength="4000"/);
-assert.match(html, />先给结论 &lt;b&gt;&amp;<\/textarea>/, 'rules must be escaped inside the textarea');
-assert.match(html, /9 \/ 4000/);
+assert.match(html, />Brief &lt;b&gt;&amp;<\/textarea>/, 'rules must be escaped inside the textarea');
+assert.match(html, /10 \/ 4000/);
 assert.match(html, /id="assistantPrefsSave" disabled/);
-assert.match(html, /<option value="queue" selected>排队<\/option>/, 'queue remains the default');
-assert.match(mb.assistantPrefsFormHTML({ steerOnSend: true }), /<option value="steer" selected>立即发送<\/option>/);
+assert.match(html, /<option value="queue" selected>Queue<\/option>/, 'queue remains the default');
+assert.match(mb.assistantPrefsFormHTML({ steerOnSend: true }), /<option value="steer" selected>Send now<\/option>/);
 
-assert.match(html, /<option value="" selected>由 Agent 选择<\/option>/, 'the agent picks the sandbox by default');
-assert.match(mb.assistantPrefsFormHTML({ workspaceDriver: 'native' }), /<option value="native" selected>系统轻量隔离<\/option>/);
+assert.match(html, /<option value="" selected>Let the agent choose<\/option>/, 'the agent picks the sandbox by default');
+assert.match(mb.assistantPrefsFormHTML({ workspaceDriver: 'native' }), /<option value="native" selected>Lightweight system isolation<\/option>/);
 
 // 2. Follow mode hides both sub-panels.
 const followHtml = mb.assistantPrefsFormHTML({ approvalReviewMode: 'follow', instructions: '' });
-assert.match(followHtml, /<option value="follow" selected>跟随当前对话 CLI 和模型<\/option>/);
+assert.match(followHtml, /<option value="follow" selected>Follow the current conversation CLI and model<\/option>/);
 assert.match(followHtml, /id="assistantPrefsReviewCliBox" class="asst-review-sub" hidden/);
 assert.match(followHtml, /id="assistantPrefsReviewApiBox" class="asst-review-sub" hidden/);
 
@@ -88,19 +88,19 @@ const apiHtml = mb.assistantPrefsFormHTML({
   },
   instructions: '',
 });
-assert.match(apiHtml, /<option value="api" selected>自定义 API 和模型<\/option>/);
+assert.match(apiHtml, /<option value="api" selected>Custom API and model<\/option>/);
 assert.match(apiHtml, /id="assistantPrefsReviewApiBox" class="asst-review-sub">/);
 assert.match(apiHtml, /value="gemini" selected>Google Gemini/);
 assert.match(apiHtml, /name="approvalReviewApiModel"[^>]*value="gemini-2\.5-flash"/);
-assert.match(apiHtml, /placeholder="已配置，留空保持不变"/);
+assert.match(apiHtml, /placeholder="Configured; leave blank to keep it"/);
 assert.match(apiHtml, /id="assistantPrefsApiKeyClearBtn"/);
-assert.match(apiHtml, /id="assistantPrefsApiProbeBtn"[^>]*>获取可用模型<\/button>/);
+assert.match(apiHtml, /id="assistantPrefsApiProbeBtn"[^>]*>Fetch available models<\/button>/);
 
 const probeHtml = mb.assistantReviewApiProbeListHTML([
   { id: 'gemini-2.5-flash', name: 'Gemini 2.5 Flash' },
   { id: 'gpt-4.1-mini', name: 'gpt-4.1-mini' },
 ], 'gemini-2.5-flash');
-assert.match(probeHtml, /共 2 个可用模型/);
+assert.match(probeHtml, /2 available models/);
 assert.match(probeHtml, /data-api-model="gemini-2\.5-flash"/);
 assert.match(probeHtml, /class="asst-probe-option is-selected" data-api-model="gemini-2\.5-flash"/);
 assert.match(probeHtml, /data-api-model="gpt-4\.1-mini"/);
@@ -118,14 +118,14 @@ const form = {
   approvalReviewApiModel: { value: '' },
   approvalReviewApiKey: { value: '' },
   approvalReviewApiKeyClear: { value: '0' },
-  instructions: { value: '  先给结论  ' },
+  instructions: { value: '  Conclusion first  ' },
 };
 mb.assistantPrefsUI.saved = {
   proactiveRoles: true,
   proactiveSops: false,
   approvalReviewMode: 'cli',
   approvalReviewModel: 'claude-code:claude-haiku-4-5',
-  instructions: '先给结论',
+  instructions: 'Conclusion first',
 };
 assert.equal(mb.assistantPrefsDirty(form), false, 'surrounding whitespace is not a change');
 form.messageDuringGeneration.value = 'steer';
@@ -144,7 +144,7 @@ form.approvalReviewModel.value = 'claude-code:claude-haiku-4-5';
 form.approvalReviewMode.value = 'follow';
 assert.equal(mb.assistantPrefsDirty(form), true);
 form.approvalReviewMode.value = 'cli';
-form.instructions.value = '先给结论，再给细节';
+form.instructions.value = 'Conclusion first, details later';
 assert.equal(mb.assistantPrefsDirty(form), true);
 
 // 5. Validation in custom API mode (including cross-origin Base URL key reuse guard).
@@ -155,9 +155,9 @@ const savedApi = { approvalReviewApi: { protocol: 'chat', baseUrl: 'https://gate
 assert.equal(mb.validateAssistantPrefsDraft({ approvalReviewMode: 'api', approvalReviewApi: { protocol: 'chat', model: 'gpt-4.1-mini', baseUrl: 'https://gateway.example.com/v1', apiKey: '' } }, savedApi), null);
 assert.equal(mb.validateAssistantPrefsDraft({ approvalReviewMode: 'api', approvalReviewApi: { protocol: 'responses', model: 'gpt-5.4-mini', baseUrl: 'https://gateway.example.com/v2', apiKey: '' } }, savedApi), null, 'same-origin path/protocol change can reuse saved key');
 const crossOriginErr = mb.validateAssistantPrefsDraft({ approvalReviewMode: 'api', approvalReviewApi: { protocol: 'chat', model: 'gpt-4.1-mini', baseUrl: 'https://other.example.com/v1', apiKey: '' } }, savedApi);
-assert.ok(crossOriginErr && crossOriginErr.message.includes('跨源变更'), 'cross-origin Base URL change must require new API key');
+assert.ok(crossOriginErr && crossOriginErr.message.includes('origin changed'), 'cross-origin Base URL change must require new API key');
 const officialOriginChangeErr = mb.validateAssistantPrefsDraft({ approvalReviewMode: 'api', approvalReviewApi: { protocol: 'messages', model: 'claude-haiku-4-5', baseUrl: '', apiKey: '' } }, { approvalReviewApi: { protocol: 'chat', baseUrl: '', apiKeyConfigured: true } });
-assert.ok(officialOriginChangeErr && officialOriginChangeErr.message.includes('跨源变更'), 'switching official endpoint across providers must require new API key');
+assert.ok(officialOriginChangeErr && officialOriginChangeErr.message.includes('origin changed'), 'switching official endpoint across providers must require new API key');
 
 ctx.state.currentUser = { id: 0, isGuest: true };
 assert.equal(mb.assistantPrefsSignedIn(), false);

@@ -12,8 +12,8 @@ import GenerationDiagnostics from "../src/GenerationDiagnostics.jsx";
 const failure = {
   code: "RATE_LIMITED",
   phase: "provider",
-  message: "模型服务请求过于频繁（429）",
-  suggestion: "请稍后再试，或检查模型服务的限流配置。",
+  message: "Model service rate limit exceeded (429)",
+  suggestion: "Try again later or check the model service rate limit settings.",
 };
 const report = {
   version: 1,
@@ -64,19 +64,19 @@ describe("generation diagnostics", () => {
     );
     expect(screen.getByText(failure.message)).toBeInTheDocument();
     expect(read).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("button", { name: "查看详情" }));
+    fireEvent.click(screen.getByRole("button", { name: "View details" }));
     expect(await screen.findByText("request-example")).toBeInTheDocument();
-    const details = screen.getByText("最近一次模型服务错误").closest(".diagnostic-details");
+    const details = screen.getByText("Latest model provider error").closest(".diagnostic-details");
     expect(details.firstElementChild).toHaveTextContent("HTTP 429");
     expect(details.firstElementChild).toHaveTextContent("rate limit reached");
     expect(screen.getByText("trace-example")).toBeInTheDocument();
-    expect(screen.getByText("退出码 7")).toBeInTheDocument();
-    expect(screen.getByText("调用 1 · codebuddy v2.185.0")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "下载诊断" })).toHaveAttribute(
+    expect(screen.getByText("Exit code 7")).toBeInTheDocument();
+    expect(screen.getByText("Attempt 1 · codebuddy v2.185.0")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Download diagnostics" })).toHaveAttribute(
       "href",
       "/api/assistant/sessions/session-one/generations/turn-one/diagnostics?download=1",
     );
-    expect(screen.getByRole("button", { name: "查看详情" })).toHaveAttribute(
+    expect(screen.getByRole("button", { name: "View details" })).toHaveAttribute(
       "aria-expanded",
       "true",
     );
@@ -85,11 +85,11 @@ describe("generation diagnostics", () => {
     const props = {sessionId: "session-one", generationId: "turn-one", failure};
     const {rerender} = render(<GenerationDiagnostics {...props} />);
     expect(screen.queryByText("rate limit reached")).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", {name: "查看详情"}));
+    fireEvent.click(screen.getByRole("button", {name: "View details"}));
     expect(await screen.findByText("rate limit reached")).toBeInTheDocument();
     rerender(<GenerationDiagnostics {...props} readOnly />);
     expect(screen.queryByText("rate limit reached")).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", {name: "查看详情"})).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", {name: "View details"})).not.toBeInTheDocument();
   });
   test("copies the report belonging to this failure even after a retry", async () => {
     const writeText = vi.fn(async () => {});
@@ -104,9 +104,9 @@ describe("generation diagnostics", () => {
         failure={failure}
       />,
     );
-    fireEvent.click(screen.getByRole("button", { name: "复制诊断" }));
+    fireEvent.click(screen.getByRole("button", { name: "Copy diagnostics" }));
     expect(await screen.findByRole("status")).toHaveTextContent(
-      "已复制诊断信息",
+      "Diagnostics copied",
     );
     expect(read).toHaveBeenCalledWith(
       "/api/assistant/sessions/session-one/generations/turn-one/diagnostics",
@@ -123,11 +123,11 @@ describe("generation diagnostics", () => {
       />,
     );
     expect(
-      screen.queryByText(/没有.*进展|已运行|90 秒/),
+      screen.queryByText(/No progress|Elapsed|90s/),
     ).not.toBeInTheDocument();
     expect(read).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("button", { name: "诊断信息" }));
-    fireEvent.click(await screen.findByRole("button", { name: "刷新诊断" }));
+    fireEvent.click(screen.getByRole("button", { name: "Diagnostics" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Refresh diagnostics" }));
     await waitFor(() => expect(read).toHaveBeenCalledTimes(2));
   });
   test("shows retrieval errors and ignores a late response from another turn", async () => {
@@ -144,7 +144,7 @@ describe("generation diagnostics", () => {
         failure={failure}
       />,
     );
-    fireEvent.click(screen.getByRole("button", { name: "查看详情" }));
+    fireEvent.click(screen.getByRole("button", { name: "View details" }));
     rerender(
       <GenerationDiagnostics
         sessionId="session-two"
@@ -156,12 +156,12 @@ describe("generation diagnostics", () => {
     await waitFor(() =>
       expect(screen.queryByText("request-example")).not.toBeInTheDocument(),
     );
-    read.mockRejectedValueOnce(new Error("该轮次没有可用的诊断记录"));
-    fireEvent.click(screen.getByRole("button", { name: "查看详情" }));
+    read.mockRejectedValueOnce(new Error("No diagnostic records are available for this turn"));
+    fireEvent.click(screen.getByRole("button", { name: "View details" }));
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "该轮次没有可用的诊断记录",
+      "No diagnostic records are available for this turn",
     );
-    expect(screen.getByRole("link", { name: "下载诊断" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Download diagnostics" })).toHaveAttribute(
       "href",
       expect.stringContaining("session-two/generations/turn-two"),
     );
@@ -179,16 +179,16 @@ describe("generation diagnostics", () => {
       },
       termination: {
         code: "CHECKPOINT_LOST",
-        message: "超过 45 秒未收到运行实例心跳，生成已中断",
+        message: "No heartbeat received from runtime instance for over 45s; generation interrupted",
       },
       assessment: {
         outcome: "termination_recorded",
-        summary: "超过 45 秒未收到运行实例心跳，生成已中断",
+        summary: "No heartbeat received from runtime instance for over 45s; generation interrupted",
         evidence: [
-          "工具 tapd__stories_list（gateway/1，来源：gateway）有开始记录，未收到结束记录",
+          "Tool tapd__stories_list (gateway/1, source: gateway) has a start record without an end record",
         ],
-        unknowns: ["只确认平台未继续保存执行状态"],
-        nextSteps: ["按 environment.instanceId 查询服务端日志"],
+        unknowns: ["Only confirmed that the platform stopped persisting execution state"],
+        nextSteps: ["Query server logs by environment.instanceId"],
       },
       tools: [
         {
@@ -214,11 +214,11 @@ describe("generation diagnostics", () => {
         failure={failure}
       />,
     );
-    fireEvent.click(screen.getByRole("button", { name: "查看详情" }));
+    fireEvent.click(screen.getByRole("button", { name: "View details" }));
     expect(await screen.findByText("api-prod-1")).toBeInTheDocument();
     expect(screen.getByText("CHECKPOINT_LOST")).toBeInTheDocument();
     expect(screen.getByText("tapd__stories_list")).toBeInTheDocument();
-    expect(screen.getByText(/执行时间线 · 1 条记录/)).toBeInTheDocument();
+    expect(screen.getByText(/Activity timeline \(1 events\)/)).toBeInTheDocument();
   });
   test("read-only viewers see the failure without detail actions", () => {
     const { container, rerender } = render(
@@ -230,8 +230,8 @@ describe("generation diagnostics", () => {
       />,
     );
     expect(screen.getByText(failure.message)).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "查看详情" })).toBeNull();
-    expect(screen.queryByRole("link", { name: "下载诊断" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "View details" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Download diagnostics" })).toBeNull();
     rerender(
       <GenerationDiagnostics
         sessionId="session-one"

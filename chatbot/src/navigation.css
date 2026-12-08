@@ -268,7 +268,7 @@
   margin: 4px 0 10px;
 }
 
-/* Two-column sidebar switcher: 个人 / 定时任务. */
+/* Two-column sidebar switcher: Personal / Scheduled. */
 .chat-shell .sidebar-bucket-tabs {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -877,7 +877,7 @@
   }
 }
 
-/* 置顶 lives above the project tree as a compact card. */
+/* Pinned sits above the project tree as a compact card. */
 .chat-shell .sidebar-pinned {
   margin: 0 0 12px;
   padding: 2px 0 4px;

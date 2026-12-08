@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {loadApp,settle} from '../lib/load-app.mjs';
 
-const definition=(version=1)=>({id:'shared-inspect',version,sourceProjectId:'other',sourceProjectName:'基础团队',sourceJobId:'source',name:'需求停滞巡检',description:'跨项目复用巡检规则',prompt:version===1?'检查 {{params.days}} 天未更新的需求':'检查 {{params.team}} 超过 {{params.days}} 天未更新的需求',model:'glm-5.3-flash-ioa',intervalSec:3600,changeNote:version===1?'首次发布':'新增业务名称',parameters:[{name:'days',label:'停滞天数',type:'integer',required:true,default:'3'},...(version===1?[]:[{name:'team',label:'业务名称',type:'string',required:true,default:'pay'}])]});
+const definition=(version=1)=>({id:'shared-inspect',version,sourceProjectId:'other',sourceProjectName:'Platform Team',sourceJobId:'source',name:'Stale requirement inspection',description:'Cross-project reusable inspection rule',prompt:version===1?'Check requirements not updated for {{params.days}} days':'Check {{params.team}} requirements not updated for more than {{params.days}} days',model:'glm-5.3-flash-ioa',intervalSec:3600,changeNote:version===1?'Initial release':'Added business team name',parameters:[{name:'days',label:'Stale days',type:'integer',required:true,default:'3'},...(version===1?[]:[{name:'team',label:'Business team',type:'string',required:true,default:'pay'}])]});
 
 test('subscribes to an explicit version, previews parameters and upgrades without copying prompt or local settings',async t=>{
  const app=await loadApp();t.after(app.close);
@@ -13,31 +13,31 @@ test('subscribes to an explicit version, previews parameters and upgrades withou
  app.router.post('/api/schedule-jobs',call=>{const job={...call.body,id:'subscription-1'};jobs.push(job);return job});
  app.router.put('/api/schedule-jobs',call=>{jobs=[call.body];return call.body});
  await app.evaluate("selectAIScheduleTab('market')");
- assert.match(app.document.querySelector('#sharedScheduleLibrary').textContent,/基础团队|需求停滞巡检/);
+ assert.match(app.document.querySelector('#sharedScheduleLibrary').textContent,/Platform Team|Stale requirement inspection/);
  app.document.querySelector('[data-subscribe-shared]').click();await settle(5);
  const form=app.document.querySelector('#scheduleJobForm');
  assert.equal(form.elements.sharedTaskId.value,v1.id);assert.equal(form.elements.sharedTaskVersion.value,'1');
  assert.equal(form.elements.assistantPrompt.required,false);assert.equal(form.querySelector('[data-schedule-prompt]').hidden,true);
  assert.equal(form.querySelector('[data-shared-param=days]').value,'3');
  form.querySelector('[data-shared-param=days]').value='7';form.querySelector('[data-shared-param=days]').dispatchEvent(new app.window.Event('input'));
- assert.match(app.document.querySelector('#sharedScheduleBinding pre').textContent,/7 天/);
+ assert.match(app.document.querySelector('#sharedScheduleBinding pre').textContent,/7 days/);
  form.elements.intervalSec.value='900';form.elements.assistantModel.value='local-model';
  form.dispatchEvent(new app.window.Event('submit',{bubbles:true,cancelable:true}));await settle(5);
  const saved=app.router.calls.find(c=>c.path==='/api/schedule-jobs'&&c.method==='POST');
  assert.equal(saved.body.assistantPrompt,'');assert.equal(saved.body.sharedTaskVersion,1);assert.deepEqual(saved.body.parameterValues,{days:'7'});
  assert.equal(saved.body.intervalSec,900);assert.equal(saved.body.assistantModel,'local-model');
  assert.equal(app.document.querySelector('#scheduleModal').classList.contains('open'),false);
- assert.match(app.document.querySelector('#sharedScheduleLibrary').textContent,/本项目已订阅 1 个|继续添加/);
+ assert.match(app.document.querySelector('#sharedScheduleLibrary').textContent,/1 subscribed in this project|Add another/);
  // Catalog refresh announces new releases but does not mutate the saved version.
  app.router.get('/api/shared-schedule-tasks',[v2]);await app.evaluate('refreshAISchedules()');
- assert.match(app.document.querySelector('#aiScheduleJobList').textContent,/有新版 v2/);
+ assert.match(app.document.querySelector('#aiScheduleJobList').textContent,/New version v2/);
  assert.equal(form.elements.sharedTaskVersion.value,'1');
  await app.evaluate("openScheduleJobModal('assistant',state.data.scheduleJobs.find(j=>j.id==='subscription-1'))");
  await app.evaluate("openSharedScheduleVersions('shared-inspect',true)");
- assert.match(app.document.querySelector('#sharedScheduleVersionEditor').textContent,/当前 v1|新增业务名称/);
+ assert.match(app.document.querySelector('#sharedScheduleVersionEditor').textContent,/Current v1|Added business team name/);
  assert.equal(app.document.querySelectorAll('.modal.open').length,1);
  assert.equal(app.document.querySelector('#sharedScheduleVersionModal').classList.contains('open'),false);
- assert.equal(form.querySelector('[type=submit]').textContent,'保存并升级到 v2');
+ assert.equal(form.querySelector('[type=submit]').textContent,'Save and upgrade to v2');
  assert.equal(form.elements.sharedTaskVersion.value,'2');assert.equal(form.querySelector('[data-shared-param=days]').value,'7');
  assert.equal(form.querySelector('[data-shared-param=team]').value,'pay');
  assert.equal(form.elements.intervalSec.value,'900');assert.equal(form.elements.assistantModel.value,'local-model');
@@ -53,16 +53,16 @@ test('subscribes to an explicit version, previews parameters and upgrades withou
 
 test('publishes only task definitions with version concurrency and editable parameter schema',async t=>{
  const app=await loadApp();t.after(app.close);
- const source={id:'source-job',projectId:'project-1',name:'巡检',skipDispatch:true,assistantPrompt:'检查需求',ownerUserId:99,notifications:[{botId:'private-bot'}],lastAssistantMessage:'private execution'};
+ const source={id:'source-job',projectId:'project-1',name:'Inspection',skipDispatch:true,assistantPrompt:'Check requirements',ownerUserId:99,notifications:[{botId:'private-bot'}],lastAssistantMessage:'private execution'};
  app.evaluate(`state.data.scheduleJobs=${JSON.stringify([source])};renderScheduleJobs()`);
  app.router.get('/api/shared-schedule-tasks',[]);
  app.router.post('/api/schedule-jobs/source-job/publish',call=>({...definition(),sourceProjectId:'project-1',sourceJobId:'source-job',...call.body,version:1}));
  app.document.querySelector('[data-publish-schedule]').click();await settle(4);
  const form=app.document.querySelector('#sharedSchedulePublishForm');
- form.elements.prompt.value='检查 {{params.days}} 天未更新的需求';
+ form.elements.prompt.value='Check requirements not updated for {{params.days}} days';
  app.document.querySelector('#sharedScheduleAddParameter').click();
  const row=form.querySelector('.shared-schedule-parameter-row');
- row.querySelector('[data-param-field=name]').value='days';row.querySelector('[data-param-field=label]').value='停滞天数';
+ row.querySelector('[data-param-field=name]').value='days';row.querySelector('[data-param-field=label]').value='Stale days';
  row.querySelector('[data-param-field=type]').value='integer';row.querySelector('[data-param-field=required]').checked=true;row.querySelector('[data-param-field=default]').value='3';
  form.dispatchEvent(new app.window.Event('submit',{bubbles:true,cancelable:true}));await settle(5);
  const call=app.router.calls.find(c=>c.path.endsWith('/publish')&&c.method==='POST');
@@ -72,9 +72,9 @@ test('publishes only task definitions with version concurrency and editable para
  app.router.get('/api/shared-schedule-tasks',[{...definition(),sourceProjectId:'project-1',sourceJobId:'source-job'}]);
  await app.evaluate("openSharedSchedulePublish('source-job')");assert.equal(form.elements.baseVersion.value,'1');
  assert.match(form.querySelector('[type=submit]').textContent,/v2/);
- app.router.post('/api/schedule-jobs/source-job/publish',{status:409,body:{error:'已有新版本，请刷新'}});
+ app.router.post('/api/schedule-jobs/source-job/publish',{status:409,body:{error:'A newer version already exists; please refresh'}});
  form.dispatchEvent(new app.window.Event('submit',{bubbles:true,cancelable:true}));await settle(4);
- assert.match(app.document.querySelector('#sharedSchedulePublishError').textContent,/已有新版本/);
+ assert.match(app.document.querySelector('#sharedSchedulePublishError').textContent,/A newer version already exists/);
  assert.equal(form.querySelector('[type=submit]').disabled,false);
 });
 
@@ -84,7 +84,7 @@ test('missing version prevents destructive saves and stale version dialogs canno
  app.router.get('/api/shared-schedule-tasks/missing/versions',{status:404,body:{error:'missing version'}});
  await app.evaluate(`openScheduleJobModal('assistant',${JSON.stringify(job)})`);
  const form=app.document.querySelector('#scheduleJobForm');assert.equal(form.querySelector('[type=submit]').disabled,true);
- assert.match(app.document.querySelector('#sharedScheduleBinding').textContent,/读取订阅失败/);
+ assert.match(app.document.querySelector('#sharedScheduleBinding').textContent,/Failed to load the subscription/);
  const v1=definition(),v2=definition(2);
  app.evaluate(`rememberSharedScheduleVersions(${JSON.stringify([v1])})`);
  await app.evaluate(`openScheduleJobModal('assistant',${JSON.stringify({...job,sharedTaskId:v1.id})})`);
@@ -97,7 +97,7 @@ test('missing version prevents destructive saves and stale version dialogs canno
 
 test('shared market is inline, searchable, and supports multiple project-local subscriptions',async t=>{
  const app=await loadApp();t.after(app.close);
- const v1=definition(),other={...definition(),id:'shared-report',name:'每日交付报告',description:'汇总完成情况',sourceProjectName:'交付团队'};
+ const v1=definition(),other={...definition(),id:'shared-report',name:'Daily delivery report',description:'Summarize completion status',sourceProjectName:'Delivery Team'};
  app.router.get('/api/shared-schedule-tasks',[v1,other]);
  app.evaluate(`state.data.scheduleJobs=[{id:'other-project',projectId:'elsewhere',skipDispatch:true,sharedTaskId:'shared-inspect'},{id:'local-a',projectId:'project-1',skipDispatch:true,sharedTaskId:'shared-inspect'},{id:'local-b',projectId:'project-1',skipDispatch:true,sharedTaskId:'shared-inspect'}]`);
  app.document.querySelector('#aiScheduleMarketTab').click();await settle(5);
@@ -107,14 +107,14 @@ test('shared market is inline, searchable, and supports multiple project-local s
  assert.equal(app.document.querySelector('#aiScheduleMarketTab').getAttribute('aria-selected'),'true');
  assert.equal(app.document.querySelector('#sharedScheduleMarketCount').textContent,'2');
  assert.equal(app.document.querySelector('#sharedScheduleLibrary').querySelectorAll('.mcp-market-card').length,2);
- assert.match(app.document.querySelector('#sharedScheduleLibrary').textContent,/本项目已订阅 2 个/);
+ assert.match(app.document.querySelector('#sharedScheduleLibrary').textContent,/2 subscribed in this project/);
  assert.equal(app.document.querySelector('[data-subscribe-shared="shared-inspect"]').disabled,false);
- const search=app.document.querySelector('#sharedScheduleSearch');search.value='交付团队';search.dispatchEvent(new app.window.Event('input'));
+ const search=app.document.querySelector('#sharedScheduleSearch');search.value='Delivery Team';search.dispatchEvent(new app.window.Event('input'));
  assert.equal(app.document.querySelectorAll('#sharedScheduleLibrary .mcp-market-card').length,1);
- assert.match(app.document.querySelector('#sharedScheduleLibrary').textContent,/每日交付报告/);
- search.value='<nothing>';search.dispatchEvent(new app.window.Event('input'));assert.match(app.document.querySelector('#sharedScheduleLibrary').textContent,/没有匹配/);
+ assert.match(app.document.querySelector('#sharedScheduleLibrary').textContent,/Daily delivery report/);
+ search.value='<nothing>';search.dispatchEvent(new app.window.Event('input'));assert.match(app.document.querySelector('#sharedScheduleLibrary').textContent,/No shared tasks match/);
  search.value='';search.dispatchEvent(new app.window.Event('input'));
- app.evaluate("state.projectFilter='elsewhere';renderScheduleJobs()");assert.match(app.document.querySelector('#sharedScheduleLibrary').textContent,/本项目已订阅 1 个/);
+ app.evaluate("state.projectFilter='elsewhere';renderScheduleJobs()");assert.match(app.document.querySelector('#sharedScheduleLibrary').textContent,/1 subscribed in this project/);
  app.evaluate("state.projectFilter='';renderScheduleJobs()");assert.equal(app.document.querySelector('[data-subscribe-shared]').disabled,true);
  app.document.querySelector('#aiScheduleProjectTab').click();await settle();assert.equal(app.document.querySelector('#aiScheduleMarketPanel').hidden,true);
  assert.equal(app.document.querySelector('#sharedScheduleSearchField').hidden,true);
@@ -128,13 +128,13 @@ test('market reports loading failures and retry fetches current definitions',asy
  assert.equal(app.document.querySelector('#sharedScheduleLibrary').getAttribute('aria-busy'),'false');
  app.router.get('/api/shared-schedule-tasks',[definition()]);app.document.querySelector('[data-retry-shared]').click();await settle(4);
  assert.equal(app.document.querySelector('#sharedScheduleMarketStatus').textContent,'');
- assert.match(app.document.querySelector('#sharedScheduleLibrary').textContent,/需求停滞巡检/);
+ assert.match(app.document.querySelector('#sharedScheduleLibrary').textContent,/Stale requirement inspection/);
 });
 
 
 test('highlighted update opens one editor and version changes preserve parameter drafts and local config',async t=>{
  const app=await loadApp();t.after(app.close);
- const v1=definition(),v2=definition(2),job={id:'upgrade-me',name:'本项目巡检',projectId:'project-1',skipDispatch:true,sharedTaskId:v1.id,sharedTaskVersion:1,parameterValues:{days:'7'},intervalSec:900,assistantModel:'local-model',enabled:true};
+ const v1=definition(),v2=definition(2),job={id:'upgrade-me',name:'Project inspection',projectId:'project-1',skipDispatch:true,sharedTaskId:v1.id,sharedTaskVersion:1,parameterValues:{days:'7'},intervalSec:900,assistantModel:'local-model',enabled:true};
  app.router.get('/api/schedule-jobs',[job]);app.router.get('/api/shared-schedule-tasks',[v2]);app.router.get('/api/shared-schedule-tasks/shared-inspect/versions',[v2,v1]);
  await app.evaluate('refreshAISchedules()');
  const update=app.document.querySelector('[data-shared-versions]');assert.equal(update.classList.contains('hui-btn-soft'),true);
@@ -150,7 +150,7 @@ test('highlighted update opens one editor and version changes preserve parameter
  // Catalog details still use a single read-only dialog without opening an editor.
  await app.evaluate("openSharedScheduleVersions('shared-inspect',false)");assert.equal(app.document.querySelectorAll('.modal.open').length,1);
  assert.equal(app.document.querySelector('#scheduleModal').classList.contains('open'),false);
- assert.match(app.document.querySelector('#sharedScheduleVersions').textContent,/新增业务名称/);
+ assert.match(app.document.querySelector('#sharedScheduleVersions').textContent,/Added business team name/);
 });
 
 test('inline version errors can retry without losing edits or opening another dialog',async t=>{
@@ -168,14 +168,14 @@ test('inline version errors can retry without losing edits or opening another di
 
 test('publish modal displays auto-shared assets checklist and requires confirmation before publishing',async t=>{
  const app=await loadApp();t.after(app.close);
- const source={id:'job-auto',projectId:'project-1',name:'巡检',skipDispatch:true,assistantPrompt:'检查',references:[{type:'agent',id:'role-1',name:'私有角色'}]};
+ const source={id:'job-auto',projectId:'project-1',name:'Inspection',skipDispatch:true,assistantPrompt:'Check',references:[{type:'agent',id:'role-1',name:'Private role'}]};
  app.evaluate(`state.data.scheduleJobs=${JSON.stringify([source])};renderScheduleJobs()`);
  app.router.get('/api/shared-schedule-tasks',[]);
  app.router.get('/api/schedule-jobs/job-auto/publish-preview',{
   canPublish:true,
   autoShared:[
-   {type:'agent',id:'role-1',name:'私有角色',via:'直接引用'},
-   {type:'rule',id:'rule-1',name:'内部规范',via:'来自角色「私有角色」'},
+   {type:'agent',id:'role-1',name:'Private role',via:'Direct reference'},
+   {type:'rule',id:'rule-1',name:'Internal standard',via:'From role "Private role"'},
   ],
   alreadyShared:[],
   blockers:[],
@@ -185,8 +185,8 @@ test('publish modal displays auto-shared assets checklist and requires confirmat
  const form=app.document.querySelector('#sharedSchedulePublishForm');
  const preflight=app.document.querySelector('#sharedSchedulePublishPreflight');
  assert.equal(preflight.hidden,false);
- assert.match(preflight.textContent,/私有角色/);
- assert.match(preflight.textContent,/内部规范/);
+ assert.match(preflight.textContent,/Private role/);
+ assert.match(preflight.textContent,/Internal standard/);
  const submit=form.querySelector('[type=submit]');
  assert.equal(submit.disabled,true,'submit stays disabled until auto-share is confirmed');
  form.dispatchEvent(new app.window.Event('submit',{bubbles:true,cancelable:true}));await settle(3);
@@ -200,21 +200,21 @@ test('publish modal displays auto-shared assets checklist and requires confirmat
 
 test('publish modal surfaces unshareable blockers upfront and disables publishing',async t=>{
  const app=await loadApp();t.after(app.close);
- const source={id:'job-blocked',projectId:'project-1',name:'巡检',skipDispatch:true,assistantPrompt:'检查',references:[{type:'sop',id:'wf-1',name:'私有流程'}]};
+ const source={id:'job-blocked',projectId:'project-1',name:'Inspection',skipDispatch:true,assistantPrompt:'Check',references:[{type:'sop',id:'wf-1',name:'Private LOOP'}]};
  app.evaluate(`state.data.scheduleJobs=${JSON.stringify([source])};renderScheduleJobs()`);
  app.router.get('/api/shared-schedule-tasks',[]);
  app.router.get('/api/schedule-jobs/job-blocked/publish-preview',{
   canPublish:false,
-  autoShared:[{type:'sop',id:'wf-1',name:'私有流程',via:'直接引用'}],
+  autoShared:[{type:'sop',id:'wf-1',name:'Private LOOP',via:'Direct reference'}],
   alreadyShared:[],
-  blockers:[{type:'sandbox',id:'sb-1',name:'私有沙箱',message:'LOOP「私有流程」绑定的沙箱「私有沙箱」尚未共享'}],
+  blockers:[{type:'sandbox',id:'sb-1',name:'Private sandbox',message:'Sandbox "Private sandbox" bound to LOOP "Private LOOP" is not shared yet'}],
  });
  await app.evaluate("openSharedSchedulePublish('job-blocked')");await settle(4);
  const form=app.document.querySelector('#sharedSchedulePublishForm');
  const preflight=app.document.querySelector('#sharedSchedulePublishPreflight');
  assert.equal(preflight.hidden,false);
  assert.ok(preflight.classList.contains('is-danger'));
- assert.match(preflight.textContent,/私有沙箱/);
+ assert.match(preflight.textContent,/Private sandbox/);
  assert.equal(form.querySelector('[type=submit]').disabled,true);
  assert.equal(app.document.querySelector('#sharedScheduleConfirmAutoShare'),null);
 });

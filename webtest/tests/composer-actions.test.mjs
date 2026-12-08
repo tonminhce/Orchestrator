@@ -56,7 +56,7 @@ test('repository controls stay in sync and Escape closes the popover before the 
   app.evaluate(`state.reqDelivery='sop';renderReqDelivery()`);
   assert.equal($('[data-req-delivery="sop"]').disabled, true, 'LOOP delivery needs a runnable LOOP');
   assert.equal($('[data-req-delivery="none"]').getAttribute('aria-checked'), 'true');
-  assert.equal($('#reqDeliverySOPHint').textContent, '当前项目还没有可运行的 LOOP');
+  assert.equal($('#reqDeliverySOPHint').textContent, "This project has no runnable LOOP yet");
   assert.equal(app.evaluate(`selectedReqWorkflowId()`), '');
   app.evaluate(`setReqDelivery('sop')`);
   assert.equal(app.evaluate(`reqUsesSOP()`), false);
@@ -71,14 +71,14 @@ test('pushing an existing issue to TAPD from the detail page updates it and repo
   const $ = (s) => app.document.querySelector(s);
   app.evaluate(`pushIssueToTAPDFromDetail('missing')`);
   await settle(2);
-  assert.match($('#toastContainer').textContent, /未找到工作项/);
+  assert.match($('#toastContainer').textContent, /Work item not found/);
   await app.evaluate(`pushIssueToTAPDFromDetail('issue-1')`);
-  assert.match($('#toastContainer').textContent, /未配置 TAPD/);
+  assert.match($('#toastContainer').textContent, /TAPD is not configured/);
   app.evaluate(`Object.assign(state.data.projects[0],{tapdWorkspaceId:'ws',tapdIterationId:'it'});state.data.syncConfig={tapdMcpUrl:'https://tapd.example/mcp'}`);
   assert.equal(app.evaluate(`issueCanPushTAPD(state.data.issues[0])`), true);
   app.router.post('/api/sync/create', (call) => ({ status: 200, body: { ...app.evaluate(`state.data.issues[0]`), id: call.body.issueId, externalRef: { externalId: 'T-42' } } }));
   await app.evaluate(`pushIssueToTAPDFromDetail('issue-1')`);
-  assert.match($('#toastContainer').textContent, /已在 TAPD 创建需求 T-42/);
+  assert.match($('#toastContainer').textContent, /Created requirement T-42 in TAPD/);
   app.router.post('/api/sync/create', { error: 'tapd down' }, 502);
   await app.evaluate(`pushIssueToTAPDFromDetail('issue-1')`);
   assert.match($('#toastContainer').textContent, /tapd down/);

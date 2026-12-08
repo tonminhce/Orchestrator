@@ -15,57 +15,57 @@
   const KB_VENDORS = [
     {
       key: 'obsidian',
-      name: 'Obsidian 知识库',
-      badge: '本地插件 API',
-      desc: '通过 Local REST API 插件只读检索 Obsidian Vault 顶层目录、笔记全文与标签元数据',
+      name: "Obsidian Knowledge Base",
+      badge: "Local Plugin API",
+      desc: "Read-only search of Obsidian Vault folders, full-text notes and tags via Local REST API plugin",
       type: 'obsidian',
       defaultEndpoint: 'https://127.0.0.1:27124',
       defaultHeaders: {},
       defaultExtra: { tlsInsecureSkipVerify: 'true' },
       defaultAllowedTools: [],
-      guide: '在 Obsidian 安装并启用社区插件 Local REST API，复制 API Key 填入下方密钥框；HTTPS 默认端口 27124（本地自签证书自动信任），Docker 部署请在插件设置中绑定 0.0.0.0。',
+      guide: "Install and enable the Local REST API community plugin in Obsidian, then paste its API Key into the key field below. HTTPS uses port 27124 by default (the local self-signed certificate is trusted automatically); for Docker, bind 0.0.0.0 in the plugin settings.",
       brandTone: 'obsidian',
       iconHTML: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 19 7 17 20 12 22 6 18 5 8 12 2"/><polyline points="12 2 11 12 17 20"/><polyline points="5 8 11 12 19 7"/></svg>',
     },
     {
       key: 'notion',
-      name: 'Notion 知识库',
+      name: "Notion Knowledge Base",
       badge: 'Integration Token',
-      desc: '通过 Notion Internal Integration Token 只读检索已授权页面、数据库与结构化块正文',
+      desc: "Read-only search of authorized Notion pages, databases and block content via Internal Integration Token",
       type: 'notion',
       defaultEndpoint: 'https://api.notion.com',
       defaultHeaders: {},
       defaultExtra: {},
       defaultAllowedTools: [],
-      guide: '前往 notion.so/profile/integrations 创建只读 Internal Integration 并复制 ntn_... 密钥；然后在目标页面右上角 ••• → Connections 关联该集成。',
+      guide: "Create a read-only Internal Integration at notion.so/profile/integrations and copy its ntn_... secret, then connect the integration from ••• → Connections at the top right of the target page.",
       brandTone: 'notion',
       iconHTML: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M9 16V8l6 8V8"/></svg>',
     },
     {
       key: 'feishu',
-      name: '飞书知识库 / 云文档',
-      badge: '自建应用免签',
-      desc: '通过飞书企业自建应用（App ID + App Secret）自动续期读取已授权知识空间与新版云文档',
+      name: "Feishu Wiki / Docs",
+      badge: "Self-built App Auto-Token",
+      desc: "Read-only access to authorized Feishu Wiki spaces and Docx via self-built app with auto-renewed token",
       type: 'feishu',
       defaultEndpoint: 'https://open.feishu.cn',
       defaultHeaders: {},
       defaultExtra: {},
       defaultAllowedTools: [],
-      guide: '在飞书开放平台创建企业自建应用、开启机器人能力并开通 wiki:wiki:readonly 与 docx:document:readonly 权限，发布后将机器人添加为目标知识空间的可阅读成员。',
+      guide: "Create a custom app on the Feishu Open Platform, enable its bot and grant wiki:wiki:readonly and docx:document:readonly; after publishing, add the bot to the target wiki space as a reader.",
       brandTone: 'feishu',
       iconHTML: '<svg viewBox="0 0 48 48" width="22" height="22" aria-hidden="true"><g fill-rule="evenodd" clip-rule="evenodd"><path fill="#00d6b9" d="M41.0716 5.99409L3.31071 16.5187L12.3856 25.8126L20.7998 25.9594L30.4827 16.5187C30.2266 15.9943 30.0985 15.5552 30.0985 15.2013C30.0985 14.4074 30.4104 13.7786 30.8947 13.333C31.7241 12.57 32.7222 12.4558 33.8889 12.9905L41.0716 5.99409Z"/><path fill="#1456f0" d="M42.1021 6.72842L31.5775 44.4893L22.2836 35.4144L22.1367 27.0002L31.5115 17.4816C32.0195 17.8454 32.5743 18.0105 33.1759 17.9769C34.0784 17.9264 34.6614 17.3813 34.9349 17.0602C35.2083 16.7392 35.5293 16.2051 35.5025 15.4113C35.4847 14.8821 35.3109 14.3941 34.9812 13.9472L42.1021 6.72842Z"/></g></svg>',
     },
     {
       key: 'weknora',
-      name: 'WeKnora 知识库',
-      badge: '原生 REST API',
-      desc: '通过只读 REST API 接入个人或团队 WeKnora 实例，支持列子库、混合检索与分块原文读取',
+      name: "WeKnora Knowledge Base",
+      badge: "Native REST API",
+      desc: "Connect personal or team WeKnora instances via read-only REST API for knowledge base listing, hybrid search and chunk reading",
       type: 'weknora',
       defaultEndpoint: 'https://weknora.example.com',
       defaultHeaders: {},
       defaultExtra: {},
       defaultAllowedTools: [],
-      guide: '登录 WeKnora 控制台在「设置 → API Key」生成只读或检索密钥，填写服务基础地址（例如 http://host:8080）与 API Key，使用 X-API-Key 请求头鉴权。',
+      guide: "Log in to the WeKnora console, generate a read-only or retrieval key under Settings -> API Key, and enter the base URL (e.g. http://host:8080) and API Key authenticated via X-API-Key.",
       brandTone: 'weknora',
       iconHTML: '<svg viewBox="0 0 36 36" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M18.6 7.5c2.5 2.7 4 6.2 4.1 9.9-2.8.5-5.6.5-8.1-.1 2.2-2.6 3.5-6 4-9.8Z"/><path fill="currentColor" d="M10.5 19.3c4.6 1.2 10.6.5 17.1-2.5-1.4 3-3.1 4.8-5.1 5.6-3.9.4-8.2-.7-12-3.1Z"/><path fill="#e5b13a" d="M4 23.8c6.7-2.2 13.8-1 22.8 1.5-7.8-.2-15.4-1.3-22.8-1.5Z"/><path fill="currentColor" d="M6.8 25.3c5.6.2 12.6 1.7 19.1 1.4-6.3 2.4-13.2.8-19.1-1.4Z"/></svg>',
     },
@@ -132,52 +132,52 @@
     return [
       {
         type: 'obsidian',
-        name: 'Obsidian 本地知识库',
-        description: '通过 Local REST API 插件只读检索 Obsidian Vault 目录、笔记全文与标签元数据',
+        name: "Obsidian Local Vault",
+        description: "Read-only search of Obsidian Vault folders, full-text notes and tags via Local REST API plugin",
         supportsSubSources: true,
         defaultAuthType: 'bearer',
         fields: [
           {
             key: 'endpoint',
-            label: 'Local REST API 地址',
+            label: "Local REST API URL",
             kind: 'url',
             placeholder: 'https://127.0.0.1:27124',
             required: true,
-            help: 'Local REST API 地址（HTTPS 默认 27124，HTTP 默认 27123；Docker 部署需在插件设置绑定 0.0.0.0）',
+            help: "Local REST API URL (HTTPS defaults to 27124, HTTP to 27123; for Docker, bind 0.0.0.0 in the plugin settings)",
           },
           {
             key: 'token',
             label: 'API Key',
             kind: 'secret',
-            placeholder: '填写 Local REST API Key（编辑留空则保留原密钥）',
+            placeholder: "Enter the Local REST API Key (leave blank when editing to keep the saved key)",
             required: true,
             secret: true,
-            help: '在 Obsidian「设置 → Local REST API → Copy API Key」获取',
+            help: "Get it in Obsidian under Settings → Local REST API → Copy API Key",
           },
           {
             key: 'tlsInsecureSkipVerify',
-            label: '信任本地自签名证书（true/false）',
+            label: "Trust local self-signed TLS (true/false)",
             kind: 'text',
             placeholder: 'true',
             required: false,
-            help: '默认 true（仅对本地/内网地址生效），用于直连插件默认的 27124 自签名 HTTPS 端口',
+            help: "Defaults to true (local/intranet addresses only), for the plugin's default self-signed HTTPS port 27124",
           },
         ],
       },
       {
         type: 'notion',
-        name: 'Notion 知识库',
-        description: '通过 Notion Internal Integration Token 只读检索已授权的页面、数据库与结构化块正文',
+        name: "Notion Knowledge Base",
+        description: "Read-only search of authorized Notion pages, databases and block content via Internal Integration Token",
         supportsSubSources: true,
         defaultAuthType: 'bearer',
         fields: [
           {
             key: 'endpoint',
-            label: 'Notion API 地址（可选）',
+            label: "Notion API URL (Optional)",
             kind: 'url',
             placeholder: 'https://api.notion.com',
             required: false,
-            help: '默认 https://api.notion.com，留空自动使用官方地址',
+            help: "Defaults to https://api.notion.com; leave blank for the official endpoint",
           },
           {
             key: 'token',
@@ -186,50 +186,50 @@
             placeholder: 'ntn_...',
             required: true,
             secret: true,
-            help: '填入 Notion Internal Integration Secret，并在目标页面右上角 ••• → Connections 添加该集成',
+            help: "Enter the Notion Internal Integration Secret, and add the integration from ••• → Connections at the top right of the target page",
           },
         ],
       },
       {
         type: 'siyuan',
-        name: '思源笔记（SiYuan）',
-        description: '通过思源内置内核 API（:6806）只读检索本地或局域网笔记本、块全文与 Markdown 原文',
+        name: "SiYuan Note",
+        description: "Read-only search of local or LAN SiYuan notebooks, blocks and Markdown via kernel API (:6806)",
         supportsSubSources: true,
         defaultAuthType: 'api_key',
         fields: [
           {
             key: 'endpoint',
-            label: '思源服务地址',
+            label: "SiYuan Service URL",
             kind: 'url',
             placeholder: 'http://127.0.0.1:6806',
             required: true,
-            help: '思源笔记服务地址；Docker 部署请开启思源「设置 → 关于 → 网络伺服」',
+            help: "SiYuan server URL; for Docker, turn on Settings → About → Network serving in SiYuan",
           },
           {
             key: 'token',
             label: 'API Token',
             kind: 'secret',
-            placeholder: '填写思源 API Token（编辑留空则保留原密钥）',
+            placeholder: "Enter the SiYuan API Token (leave blank when editing to keep the saved key)",
             required: true,
             secret: true,
-            help: '在思源笔记「设置 → 关于 → API token」复制，使用 Authorization: Token 鉴权',
+            help: "Copy it in SiYuan under Settings → About → API token; sent as Authorization: Token",
           },
         ],
       },
       {
         type: 'feishu',
-        name: '飞书知识库 / 云文档',
-        description: '通过飞书企业自建应用（App ID + App Secret）自动续期读取已授权知识空间与新版云文档',
+        name: "Feishu Wiki / Docs",
+        description: "Read-only access to authorized Feishu Wiki spaces and Docx via self-built app with auto-renewed token",
         supportsSubSources: true,
         defaultAuthType: 'headers',
         fields: [
           {
             key: 'endpoint',
-            label: '飞书开放平台地址（可选）',
+            label: "Feishu Open API URL (Optional)",
             kind: 'url',
             placeholder: 'https://open.feishu.cn',
             required: false,
-            help: '默认 https://open.feishu.cn（国际版 Lark 请填 https://open.larksuite.com）',
+            help: "Defaults to https://open.feishu.cn (use https://open.larksuite.com for Lark)",
           },
           {
             key: 'appId',
@@ -237,85 +237,85 @@
             kind: 'text',
             placeholder: 'cli_a58291...',
             required: true,
-            help: '飞书开放平台企业自建应用的 App ID',
+            help: "App ID of the custom app on the Feishu Open Platform",
           },
           {
             key: 'token',
             label: 'App Secret',
             kind: 'secret',
-            placeholder: '填写自建应用 App Secret（加密存储，自动换取并续期访问令牌）',
+            placeholder: "Enter the custom app's App Secret (stored encrypted; access tokens are fetched and renewed automatically)",
             required: true,
             secret: true,
-            help: '开启应用机器人能力并开通 wiki:wiki:readonly、docx:document:readonly 后，将机器人添加为目标知识空间成员',
+            help: "Enable the app's bot and grant wiki:wiki:readonly and docx:document:readonly, then add the bot as a member of the target wiki space",
           },
         ],
       },
       {
         type: 'weknora',
-        name: 'WeKnora 知识库',
-        description: '通过只读 REST API 接入个人或团队 WeKnora 实例（支持列子库、混合检索与分块原文读取）',
+        name: "WeKnora Knowledge Base",
+        description: "Connect a personal or team WeKnora instance through its read-only REST API (lists knowledge bases, hybrid search and chunk reading)",
         supportsSubSources: true,
         defaultAuthType: 'api_key',
         fields: [
           {
             key: 'endpoint',
-            label: 'WeKnora 服务地址',
+            label: "WeKnora URL",
             kind: 'url',
             placeholder: 'https://weknora.example.com',
             required: true,
-            help: '填写 WeKnora 基础地址（例如 http://host:8080，不能带查询参数）',
+            help: "Enter the WeKnora base URL (for example http://host:8080, no query string)",
           },
           {
             key: 'token',
             label: 'API Key',
             kind: 'secret',
-            placeholder: '填写 WeKnora API Key（编辑留空则保留原密钥）',
+            placeholder: "Enter the WeKnora API Key (leave blank when editing to keep the saved key)",
             required: true,
             secret: true,
-            help: '使用 X-API-Key 请求头鉴权，保存后 AES-GCM 加密存储',
+            help: "Sent in the X-API-Key header and stored with AES-GCM encryption",
           },
         ],
       },
       {
         type: 'mcp',
-        name: '通用知识 MCP（Streamable HTTP）',
-        description: '接入遵循 Streamable HTTP MCP 协议的只读知识库服务（免授权 / 静态 Token / 本地桥接）',
+        name: "Generic knowledge MCP (Streamable HTTP)",
+        description: "Connect a read-only knowledge service that speaks Streamable HTTP MCP (no auth, static token or local bridge)",
         supportsSubSources: true,
         defaultAuthType: 'bearer',
         fields: [
           {
             key: 'endpoint',
-            label: 'MCP 服务地址',
+            label: "MCP server URL",
             kind: 'url',
             placeholder: 'https://kb-mcp.example.com/mcp',
             required: true,
-            help: '填写 http(s):// Streamable HTTP MCP Endpoint（不能内嵌账号密码）',
+            help: "Enter the http(s):// Streamable HTTP MCP endpoint (no embedded username or password)",
           },
           {
             key: 'token',
-            label: 'Bearer Token（可选）',
+            label: "Bearer Token (optional)",
             kind: 'secret',
-            placeholder: 'Bearer Token（留空则不发送或使用自定义请求头）',
+            placeholder: "Bearer Token (leave blank to send none or use custom headers)",
             required: false,
             secret: true,
-            help: '将自动放入 Authorization: Bearer 头，保存后 AES-GCM 加密存储',
+            help: "Sent as an Authorization: Bearer header and stored with AES-GCM encryption",
           },
           {
             key: 'headers',
-            label: '认证请求头（可选）',
+            label: "Auth headers (optional)",
             kind: 'kv',
             placeholder: 'X-API-Key: your-key',
             required: false,
             secret: true,
-            help: typeof lfT === 'function' ? lfT('每行填写一个 Header: Value（例如 Authorization: <TOKEN> 或 X-Lark-MCP-TAT: xxx），保存后加密存储', 'One Header: Value per line (e.g. Authorization: <TOKEN> or X-Lark-MCP-TAT: xxx). Encrypted on save.') : '每行填写一个 Header: Value（例如 Authorization: <TOKEN> 或 X-Lark-MCP-TAT: xxx），保存后加密存储',
+            help: 'One Header: Value per line (e.g. Authorization: <TOKEN> or X-Lark-MCP-TAT: xxx). Encrypted on save.',
           },
           {
             key: 'allowedTools',
-            label: '允许工具白名单（可选）',
+            label: "Tool allowlist (optional)",
             kind: 'text',
-            placeholder: '例如：fetch-doc, search-doc 或 manage.search_file, get_content',
+            placeholder: "For example: fetch-doc, search-doc or manage.search_file, get_content",
             required: false,
-            help: '逗号或换行分隔；留空按默认只读策略放行，配置后仅放行列表内的工具（推荐用于飞书远程端点与腾讯文档）',
+            help: "Comma- or newline-separated. Leave blank to use the default read-only policy; once set, only the listed tools are allowed (recommended for Feishu remote endpoints and Tencent Docs)",
           },
         ],
       },
@@ -436,7 +436,7 @@
     drawer.innerHTML = `
       <div class="kb-drawer-head">
         <h3 id="kbConnDrawerTitleHeading">${kbEsc(title)}</h3>
-        <button type="button" class="kb-btn" id="kbConnDrawerCloseBtn" data-kb-drawer-close>关闭</button>
+        <button type="button" class="kb-btn" id="kbConnDrawerCloseBtn" data-kb-drawer-close>Close</button>
       </div>
       <div class="kb-drawer-body">${bodyHTML}</div>
       ${footHTML ? `<div class="kb-drawer-foot">${footHTML}</div>` : ''}
@@ -497,7 +497,7 @@
     const fields = Array.isArray(meta?.fields) ? meta.fields : [];
     const visibleFields = fields.filter(f => String(f?.kind || 'text') !== 'oauth');
     if (!visibleFields.length) {
-      return '<p class="kb-muted">该连接器类型无需额外字段。</p>';
+      return '<p class="kb-muted">This connector type requires no extra fields.</p>';
     }
     return visibleFields.map(field => {
       const key = String(field.key || '');
@@ -507,7 +507,7 @@
       const val = hydrateFieldValue(field, formConn);
       let placeholder = field.placeholder || '';
       if (isSecret && formConn?.id && formConn?.secretConfigured) {
-        placeholder = '已配置密钥，留空则保持不变';
+        placeholder = "Key configured; leave blank to keep it";
       }
       const requiredMark = field.required && !(isSecret && formConn?.id && formConn?.secretConfigured)
         ? ' <span class="kb-req">*</span>'
@@ -518,7 +518,7 @@
       const vendorKey = String(formConn?.config?.extra?.vendorKey || '').trim().toLowerCase();
       const vendorRec = (key === 'allowedTools' && vendorKey) ? vendorMetaFor(vendorKey)?.defaultAllowedTools : null;
       const fillBtn = Array.isArray(vendorRec) && vendorRec.length
-        ? ` <button type="button" class="kb-btn xs" data-kb-fill-tools="${kbEsc(vendorRec.join(', '))}">填入推荐白名单</button>`
+        ? ` <button type="button" class="kb-btn xs" data-kb-fill-tools="${kbEsc(vendorRec.join(', '))}">Use recommended allowlist</button>`
         : '';
       return `
         <div class="kb-field" data-kb-field-wrap="${kbEsc(key)}">
@@ -533,18 +533,18 @@
   function renderCheckBannerHTML(res) {
     if (!res) return '';
     if (res.ok === false) {
-      return `<div class="kb-check-banner err"><strong>连接失败</strong>：${kbEsc(res.error || '未知错误')}</div>`;
+      return `<div class="kb-check-banner err"><strong>Connection failed</strong>: ${kbEsc(res.error || "Unknown error")}</div>`;
     }
     const latency = Number(res.latencyMs) || 0;
     const tools = Array.isArray(res.tools) ? res.tools : [];
     const sources = Array.isArray(res.sources) ? res.sources : [];
     const toolsHTML = tools.length
-      ? `<div class="kb-chip-row"><span class="kb-muted">只读工具：</span>${tools.map(t => `<code class="kb-chip">${kbEsc(t)}</code>`).join('')}</div>`
+      ? `<div class="kb-chip-row"><span class="kb-muted">Read-only tools:</span>${tools.map(t => `<code class="kb-chip">${kbEsc(t)}</code>`).join('')}</div>`
       : '';
-    const srcNote = sources.length ? lfT(` · 发现 ${sources.length} 个子知识库`, ` · ${kbPlural(sources.length, 'sub-source', 'sub-sources')} found`) : '';
+    const srcNote = sources.length ? ` · ${kbPlural(sources.length, 'sub-source', 'sub-sources')} found` : '';
     return `
       <div class="kb-check-banner ok">
-        <div><strong>探测通过 · 连接正常</strong> · ${latency} ms${srcNote}</div>
+        <div><strong>Probe passed · Connected</strong> · ${latency} ms${srcNote}</div>
         ${toolsHTML}
       </div>
     `;
@@ -553,16 +553,16 @@
   function renderSourcesListHTML(sources) {
     if (!Array.isArray(sources)) return '';
     if (!sources.length) {
-      return '<div class="kb-sources-box"><span class="kb-muted">当前连接器未返回可细分列表（默认按全局范围只读检索）。</span></div>';
+      return '<div class="kb-sources-box"><span class="kb-muted">No sub-sources returned by this connector (searches the full scope read-only by default).</span></div>';
     }
     return `
       <div class="kb-sources-box">
-        <div class="kb-sources-head"><strong>可用子知识库</strong><span>${lfT(`共 ${sources.length} 项`, `${sources.length} total`)}</span></div>
+        <div class="kb-sources-head"><strong>Available sub-sources</strong><span>${`${sources.length} total`}</span></div>
         <div class="kb-sources-grid">
           ${sources.map(src => `
             <div class="kb-source-pill">
               <div class="kb-source-title" data-i18n-data>${kbEsc(src.name || src.id)}</div>
-              <div class="kb-source-sub"><code>${kbEsc(src.id)}</code>${src.docCount != null ? ` · ${lfT(`${Number(src.docCount)} 篇文档`, kbPlural(Number(src.docCount), 'doc', 'docs'))}` : ''}</div>
+              <div class="kb-source-sub"><code>${kbEsc(src.id)}</code>${src.docCount != null ? ` · ${kbPlural(Number(src.docCount), 'doc', 'docs')}` : ''}</div>
             </div>
           `).join('')}
         </div>
@@ -723,7 +723,7 @@
     const typeOptions = types.map(t => `<option value="${kbEsc(t.type)}" ${t.type === initialType ? 'selected' : ''}>${kbEsc(t.name)} (${kbEsc(t.type)})</option>`).join('');
 
     const guideHTML = vendorMeta?.guide
-      ? `<div class="kb-vendor-guide"><strong>${lfT(`${kbEsc(vendorMeta.name)}接入指引（${kbEsc(vendorMeta.badge)}）`, `Setup guide: ${kbEsc(vendorMeta.name)} (${kbEsc(vendorMeta.badge)})`)}</strong><span>${kbEsc(vendorMeta.guide)}</span></div>`
+      ? `<div class="kb-vendor-guide"><strong>${`Setup guide: ${kbEsc(vendorMeta.name)} (${kbEsc(vendorMeta.badge)})`}</strong><span>${kbEsc(vendorMeta.guide)}</span></div>`
       : '';
     // A new draft's default name is product copy. Input values are not rewritten
     // by the DOM pass, and an existing connector keeps the name that was saved.
@@ -734,41 +734,41 @@
     const bodyHTML = `
       ${guideHTML}
       <div class="kb-field">
-        <label for="kbConnType">连接器类型</label>
+        <label for="kbConnType">Connector type</label>
         <select id="kbConnType" class="kb-input" ${activeEditingConn ? 'disabled' : ''}>${typeOptions}</select>
         <small id="kbConnTypeDesc">${kbEsc(initialMeta?.description || '')}</small>
       </div>
       <div class="kb-field">
-        <label for="kbConnName">连接器名称 <span class="kb-req">*</span></label>
-        <input id="kbConnName" class="kb-input" type="text" value="${kbEsc(connectorName)}" placeholder="例如：Obsidian 个人笔记 / 飞书知识库" autocomplete="off">
+        <label for="kbConnName">Connector name <span class="kb-req">*</span></label>
+        <input id="kbConnName" class="kb-input" type="text" value="${kbEsc(connectorName)}" placeholder="e.g. Obsidian personal notes / Feishu knowledge base" autocomplete="off">
       </div>
       <div id="kbDynamicFields" class="kb-dynamic-fields">${renderDynamicFieldsHTML(initialMeta, formTargetConn)}</div>
       <div class="kb-drawer-row">
         <label class="kb-check-inline">
           <input id="kbConnEnabled" type="checkbox" ${formTargetConn ? (formTargetConn.enabled !== false ? 'checked' : '') : 'checked'}>
-          <span>启用此连接器（供 AI 对话和 SOP 选用）</span>
+          <span>Enable this connector (available in AI chat and LOOPs)</span>
         </label>
         <div class="kb-field kb-timeout-field">
-          <label for="kbConnTimeout">请求超时（秒）</label>
-          <input id="kbConnTimeout" class="kb-input" type="number" min="0" max="300" placeholder="默认 60" value="${formTargetConn?.config?.timeoutSec ? kbEsc(formTargetConn.config.timeoutSec) : ''}">
+          <label for="kbConnTimeout">Request timeout (seconds)</label>
+          <input id="kbConnTimeout" class="kb-input" type="number" min="0" max="300" placeholder="Default 60" value="${formTargetConn?.config?.timeoutSec ? kbEsc(formTargetConn.config.timeoutSec) : ''}">
         </div>
       </div>
       ${activeEditingConn?.secretConfigured ? `
         <label class="kb-check-inline">
           <input id="kbConnClearSecret" type="checkbox">
-          <span>清除已保存的密钥（勾选后将移除原加密凭据）</span>
+          <span>Clear saved secret (checking this removes the stored encrypted credential)</span>
         </label>
       ` : ''}
       <div id="kbConnDrawerFeedback" role="status" aria-live="polite"></div>
     `;
     const footHTML = `
-      <button type="button" class="kb-btn" id="kbConnDrawerCheckBtn">测试连接</button>
+      <button type="button" class="kb-btn" id="kbConnDrawerCheckBtn">Test connection</button>
       <span class="kb-drawer-spacer"></span>
-      <button type="button" class="kb-btn" data-kb-drawer-close>取消</button>
-      <button type="button" class="kb-btn primary" id="kbConnDrawerSaveBtn">保存</button>
+      <button type="button" class="kb-btn" data-kb-drawer-close>Cancel</button>
+      <button type="button" class="kb-btn primary" id="kbConnDrawerSaveBtn">Save</button>
     `;
 
-    openKBDrawer(activeEditingConn ? '编辑连接器' : (vendorMeta ? `接入 ${vendorMeta.name}` : '添加连接器'), bodyHTML, footHTML);
+    openKBDrawer(activeEditingConn ? "Edit connector" : (vendorMeta ? `Connect ${vendorMeta.name}` : "Add connector"), bodyHTML, footHTML);
 
     const drawer = document.getElementById('kbConnDrawer');
     if (!drawer) return;
@@ -810,7 +810,7 @@
     if (checkBtn) {
       checkBtn.addEventListener('click', async () => {
         checkBtn.disabled = true;
-        if (feedbackEl) feedbackEl.innerHTML = '<div class="kb-muted">正在探测连接器…</div>';
+        if (feedbackEl) feedbackEl.innerHTML = '<div class="kb-muted">Probing connector…</div>';
         try {
           const payload = collectDrawerPayload(drawer, activeEditingConn, vendorMeta?.key || '');
           const path = activeEditingConn
@@ -839,7 +839,7 @@
       saveBtn.addEventListener('click', async () => {
         const payload = collectDrawerPayload(drawer, activeEditingConn, vendorMeta?.key || '');
         if (!payload.name) {
-          if (feedbackEl) feedbackEl.innerHTML = renderCheckBannerHTML({ ok: false, error: '请填写连接器名称' });
+          if (feedbackEl) feedbackEl.innerHTML = renderCheckBannerHTML({ ok: false, error: "Enter a connector name" });
           drawer.querySelector('#kbConnName')?.focus();
           return;
         }
@@ -856,7 +856,7 @@
           });
           if (isStaleDrawer()) return;
           closeKBDrawer();
-          kbToast(activeEditingConn ? '连接器已更新' : '连接器已添加');
+          kbToast(activeEditingConn ? "Connector updated" : "Connector added");
           await loadKnowledgeView();
         } catch (err) {
           if (!isStaleDrawer() && feedbackEl) feedbackEl.innerHTML = renderCheckBannerHTML({ ok: false, error: err.message });
@@ -868,14 +868,14 @@
   }
 
   function renderConnectorAuthBadgeHTML(conn) {
-    return `<span class="hui-badge" data-size="sm" data-tone="${conn.secretConfigured ? 'info' : 'neutral'}">${conn.secretConfigured ? '密钥已加密保存' : '免鉴权 / 无密钥'}</span>`;
+    return `<span class="hui-badge" data-size="sm" data-tone="${conn.secretConfigured ? 'info' : 'neutral'}">${conn.secretConfigured ? "Secret stored encrypted" : "No auth / no key"}</span>`;
   }
 
   function renderConnectorExtraHTML(conn, meta) {
     const items = [];
     const allowedTools = Array.isArray(conn.config?.allowedTools) ? conn.config.allowedTools.filter(Boolean) : [];
     if (allowedTools.length) {
-      items.push(`<span class="kb-extra-item"><span>工具白名单：</span><code>${kbEsc(allowedTools.join(', '))}</code></span>`);
+      items.push(`<span class="kb-extra-item"><span>Tool allowlist:</span><code>${kbEsc(allowedTools.join(', '))}</code></span>`);
     }
     const extra = conn.config?.extra;
     if (extra && typeof extra === 'object') {
@@ -885,7 +885,7 @@
         .filter(([k, v]) => String(v || '').trim() && !HIDDEN_EXTRA_KEYS.has(k))
         .forEach(([k, v]) => {
           const label = fieldsByKey[k]?.label || k;
-          items.push(`<span class="kb-extra-item"><span>${kbEsc(label)}：</span><code>${kbEsc(v)}</code></span>`);
+          items.push(`<span class="kb-extra-item"><span>${kbEsc(label)}:</span><code>${kbEsc(v)}</code></span>`);
         });
     }
     if (!items.length) return '';
@@ -918,26 +918,26 @@
               <h3 data-i18n-data>${kbEsc(conn.name)}</h3>
               <div class="kb-card-badges">
                 <span class="hui-badge" data-size="sm" data-tone="neutral">${kbEsc(meta?.name || conn.type)}</span>
-                <span class="hui-badge" data-size="sm" data-tone="${conn.enabled ? 'success' : 'neutral'}">${conn.enabled ? '已启用' : '已停用'}</span>
+                <span class="hui-badge" data-size="sm" data-tone="${conn.enabled ? 'success' : 'neutral'}">${conn.enabled ? "Enabled" : "Disabled"}</span>
                 ${renderConnectorAuthBadgeHTML(conn)}
-                ${kbState.usage ? `<button type="button" class="hui-badge kb-usage-badge-btn" data-size="sm" data-tone="neutral" data-kb-conn-calls="${kbEsc(conn.id)}" title="查看该连接器的调用明细">${lfT(`调用 ${callCount} 次`, kbPlural(callCount, 'call', 'calls'))}</button>` : ''}
+                ${kbState.usage ? `<button type="button" class="hui-badge kb-usage-badge-btn" data-size="sm" data-tone="neutral" data-kb-conn-calls="${kbEsc(conn.id)}" title="View call details for this connector">${kbPlural(callCount, 'call', 'calls')}</button>` : ''}
               </div>
             </div>
           </div>
           <div class="kb-row-actions">
-            <button type="button" class="kb-btn xs" data-kb-check="${kbEsc(conn.id)}">测试连接</button>
-            ${supportsSources ? `<button type="button" class="kb-btn xs" data-kb-sources="${kbEsc(conn.id)}">查看子库</button>` : ''}
-            <button type="button" class="kb-btn xs" data-kb-toggle="${kbEsc(conn.id)}">${conn.enabled ? '停用' : '启用'}</button>
-            <button type="button" class="kb-btn xs" data-kb-edit="${kbEsc(conn.id)}">编辑</button>
+            <button type="button" class="kb-btn xs" data-kb-check="${kbEsc(conn.id)}">Test connection</button>
+            ${supportsSources ? `<button type="button" class="kb-btn xs" data-kb-sources="${kbEsc(conn.id)}">Sub-sources</button>` : ''}
+            <button type="button" class="kb-btn xs" data-kb-toggle="${kbEsc(conn.id)}">${conn.enabled ? "Disable" : "Enabled"}</button>
+            <button type="button" class="kb-btn xs" data-kb-edit="${kbEsc(conn.id)}">Edit</button>
             ${confirmingDelete
-              ? `<button type="button" class="kb-btn xs danger-outline" data-kb-confirm-delete="${kbEsc(conn.id)}">确认删除</button><button type="button" class="kb-btn xs" data-kb-cancel-delete>取消</button>`
-              : `<button type="button" class="kb-btn xs danger-outline" data-kb-delete="${kbEsc(conn.id)}">删除</button>`}
+              ? `<button type="button" class="kb-btn xs danger-outline" data-kb-confirm-delete="${kbEsc(conn.id)}">Confirm delete</button><button type="button" class="kb-btn xs" data-kb-cancel-delete>Cancel</button>`
+              : `<button type="button" class="kb-btn xs danger-outline" data-kb-delete="${kbEsc(conn.id)}">Delete</button>`}
           </div>
         </div>
         <div class="kb-card-meta">
-          <div class="kb-endpoint-line"><span>服务地址：</span><code>${kbEsc(conn.endpoint)}</code></div>
+          <div class="kb-endpoint-line"><span>Endpoint:</span><code>${kbEsc(conn.endpoint)}</code></div>
           <span class="kb-muted">ID: <code>${kbEsc(conn.id)}</code></span>
-          ${conn.config?.timeoutSec ? `<span class="kb-muted">${lfT('超时', 'Timeout')}: ${Number(conn.config.timeoutSec)}s</span>` : ''}
+          ${conn.config?.timeoutSec ? `<span class="kb-muted">${'Timeout'}: ${Number(conn.config.timeoutSec)}s</span>` : ''}
         </div>
         ${renderConnectorExtraHTML(conn, meta)}
         ${checkRes ? renderCheckBannerHTML(checkRes) : ''}
@@ -952,17 +952,17 @@
       const isConfigured = Boolean(conn);
       const stateClass = isConfigured ? 'is-authorized' : 'is-unauthorized';
       const statusBadgeHTML = isConfigured
-        ? `<span class="hui-badge" data-size="sm" data-tone="success">已接入</span>`
-        : `<span class="hui-badge" data-size="sm" data-tone="muted">未配置</span>`;
+        ? `<span class="hui-badge" data-size="sm" data-tone="success">Connected</span>`
+        : `<span class="hui-badge" data-size="sm" data-tone="muted">Not configured</span>`;
 
       const actionsHTML = isConfigured
         ? `
-          <button type="button" class="kb-btn xs" data-kb-check="${kbEsc(conn.id)}">测试连接</button>
-          <button type="button" class="kb-btn xs" data-kb-sources="${kbEsc(conn.id)}">查看子库</button>
-          <button type="button" class="kb-btn xs" data-kb-edit="${kbEsc(conn.id)}">编辑配置</button>
+          <button type="button" class="kb-btn xs" data-kb-check="${kbEsc(conn.id)}">Test connection</button>
+          <button type="button" class="kb-btn xs" data-kb-sources="${kbEsc(conn.id)}">Sub-sources</button>
+          <button type="button" class="kb-btn xs" data-kb-edit="${kbEsc(conn.id)}">Edit config</button>
         `
         : `
-          <button type="button" class="kb-btn xs soft" data-kb-vendor-setup="${kbEsc(v.key)}">快速配置</button>
+          <button type="button" class="kb-btn xs soft" data-kb-vendor-setup="${kbEsc(v.key)}">Quick setup</button>
         `;
 
       return `
@@ -977,7 +977,7 @@
           </div>
           <p class="kb-vendor-desc">${kbEsc(v.desc)}</p>
           <div class="kb-vendor-foot">
-            <div class="kb-vendor-meta">${isConfigured ? `${lfT('已绑定连接器：', 'Connector: ')}<span data-i18n-data>${kbEsc(conn.name)}</span>` : `<span class="kb-vendor-hint">原生直连</span>`}</div>
+            <div class="kb-vendor-meta">${isConfigured ? `${'Connector: '}<span data-i18n-data>${kbEsc(conn.name)}</span>` : `<span class="kb-vendor-hint">Native direct</span>`}</div>
             <div class="kb-vendor-actions">
               ${actionsHTML}
             </div>
@@ -987,11 +987,11 @@
     }).join('');
 
     return `
-      <section class="kb-vendor-section" aria-label="常用知识库模板">
+      <section class="kb-vendor-section" aria-label="Popular knowledge base templates">
         <div class="kb-section-head">
           <div>
-            <h2>常用知识库 · 快速接入</h2>
-            <p class="kb-muted">统一原生只读连接器，免 OAuth 回调并自动管理鉴权、子库范围隔离与出处引用；思源笔记、通用知识 MCP 等可从「添加连接器」继续接入。</p>
+            <h2>Popular knowledge bases · Quick connect</h2>
+            <p class="kb-muted">Unified native read-only connectors with zero OAuth callbacks, automatic auth management, sub-source isolation, and source citations. SiYuan Note and generic knowledge MCPs can be added via "Add connector".</p>
           </div>
         </div>
         <div class="kb-vendor-grid">
@@ -1004,16 +1004,16 @@
   function renderEmptyStateHTML() {
     const types = kbState.connectorTypes.length ? kbState.connectorTypes : defaultConnectorTypes();
     return `
-      <section class="kb-panel kb-empty-panel" aria-label="可用连接器类型">
+      <section class="kb-panel kb-empty-panel" aria-label="Available connector types">
         <div class="kb-panel-head kb-empty-head">
           <div class="kb-empty-head-main">
             <span class="kb-empty-icon" aria-hidden="true"><svg class="agent-icon harness-icon" data-icon="connector" width="18" height="18" aria-hidden="true" focusable="false"></svg></span>
             <div>
-              <h2>还没有接入个人知识库连接器</h2>
-              <p class="kb-muted">可从上方常用知识库模板快速配置，或选择一个连接器类型接入你的自有知识库；配置仅对你本人可见，可在 AI 对话、SOP 节点与手动运行中引用。</p>
+              <h2>No personal knowledge base connectors yet</h2>
+              <p class="kb-muted">Configure quickly from the templates above, or choose a connector type to connect your own knowledge base. Settings are private to you and can be referenced in AI chat, LOOP nodes, and manual runs.</p>
             </div>
           </div>
-          <span class="kb-panel-meta">${lfT(`支持 ${types.length} 种类型`, `${types.length} connector types`)}</span>
+          <span class="kb-panel-meta">${`${types.length} connector types`}</span>
         </div>
         <div class="kb-type-grid">
           ${types.map(t => `
@@ -1028,7 +1028,7 @@
                   <p class="kb-muted">${kbEsc(t.description || '')}</p>
                 </div>
               </div>
-              <button type="button" class="kb-btn xs" data-kb-add-type="${kbEsc(t.type)}">接入此类型</button>
+              <button type="button" class="kb-btn xs" data-kb-add-type="${kbEsc(t.type)}">Connect this type</button>
             </div>
           `).join('')}
         </div>
@@ -1039,11 +1039,11 @@
   function formatUsageCallerKindLabel(kind) {
     switch (String(kind || '').toLowerCase()) {
       case 'sop': return 'SOP';
-      case 'space': return lfT('协作空间', 'Workspace');
-      case 'clarify': return lfT('需求澄清', 'Requirement clarification');
-      case 'scheduled': return lfT('定时任务', 'Scheduled task');
-      case 'report': return lfT('分析报告', 'Analysis report');
-      default: return lfT('个人对话', 'Personal chat');
+      case 'space': return 'Workspace';
+      case 'clarify': return 'Requirement clarification';
+      case 'scheduled': return 'Scheduled task';
+      case 'report': return 'Analysis report';
+      default: return 'Personal chat';
     }
   }
 
@@ -1060,7 +1060,7 @@
     const kind = String(c.kind || 'chat').toLowerCase();
     const kindLabel = formatUsageCallerKindLabel(kind);
     if (kind === 'sop') {
-      const label = c.workflowName || c.workflowId || lfT('SOP 运行', 'SOP run');
+      const label = c.workflowName || c.workflowId || 'SOP run';
       const subParts = [];
       if (c.agentName || c.agentId) subParts.push(c.agentName || c.agentId);
       if (c.nodeName || c.nodeId) subParts.push(c.nodeName || c.nodeId);
@@ -1083,8 +1083,8 @@
 
   // The caller badge already names the kind, and built-in LOOPs often give the
   // role and the node the same name, so drop parts that would only repeat
-  // ("开发实现 · 开发实现", or the server's "个人对话" next to the 个人对话 badge).
-  const CALLER_KIND_ZH = { space: '协作空间', clarify: '需求澄清', scheduled: '定时任务', report: '分析报告', chat: '个人对话' };
+  // (e.g. identical role and node names, or a repeated caller kind label).
+  const CALLER_KIND_ZH = { space: "Workspace", clarify: "Requirement clarification", scheduled: "Scheduled task", report: "Analysis report", chat: "Personal conversation" };
   function callerSubLabel(subLabel, kind) {
     const kindNames = [formatUsageCallerKindLabel(kind), kind === 'sop' ? '' : (CALLER_KIND_ZH[kind] || CALLER_KIND_ZH.chat)];
     const parts = [];
@@ -1095,12 +1095,12 @@
     return parts.join(' · ');
   }
 
-  // Top callers come from the server, which falls back to the Chinese kind name
-  // (or "SOP 运行") when a caller has no title; show the localized name instead.
+  // Top callers come from the server, which falls back to the default kind name
+  // (or "SOP run") when a caller has no title; show the localized name instead.
   function callerPillLabel(label, kind) {
     const text = String(label || '').trim();
     if (!text || (kind !== 'sop' && text === (CALLER_KIND_ZH[kind] || CALLER_KIND_ZH.chat))) return formatUsageCallerKindLabel(kind);
-    if (kind === 'sop' && text === 'SOP 运行') return lfT('SOP 运行', 'SOP run');
+    if (kind === 'sop' && text === "SOP run") return 'SOP run';
     return text;
   }
 
@@ -1199,20 +1199,20 @@
 
   function renderUsageDocsTabHTML(docs) {
     if (!docs.length) {
-      return '<p class="kb-muted">暂无文档级调用记录。</p>';
+      return '<p class="kb-muted">No document-level call records yet.</p>';
     }
     return `
       <div class="kb-usage-table-wrap">
         <table class="kb-usage-table">
           <thead>
             <tr>
-              <th>文档</th>
-              <th>所属连接器</th>
-              <th>主要调用方</th>
-              <th class="is-num">检索命中</th>
-              <th class="is-num">正文读取</th>
-              <th class="is-num">已引用</th>
-              <th class="is-num">总调用</th>
+              <th>Document</th>
+              <th>Connector</th>
+              <th>Top callers</th>
+              <th class="is-num">Search hits</th>
+              <th class="is-num">Document reads</th>
+              <th class="is-num">Cited</th>
+              <th class="is-num">Total calls</th>
             </tr>
           </thead>
           <tbody>
@@ -1223,7 +1223,7 @@
               return `
                 <tr class="kb-usage-doc-row" data-kb-usage-doc="${kbEsc(doc.documentId)}" data-kb-usage-doc-conn="${kbEsc(doc.connectorId)}" data-kb-usage-doc-label="${kbEsc(docLabel)}">
                   <td>
-                    <button type="button" class="kb-usage-doc-link" data-kb-filter-doc="${kbEsc(doc.documentId)}" data-kb-filter-conn="${kbEsc(doc.connectorId)}" data-kb-filter-label="${kbEsc(docLabel)}" title="查看该文档的调用明细">
+                    <button type="button" class="kb-usage-doc-link" data-kb-filter-doc="${kbEsc(doc.documentId)}" data-kb-filter-conn="${kbEsc(doc.connectorId)}" data-kb-filter-label="${kbEsc(docLabel)}" title="View call details for this document">
                       <span class="kb-usage-doc-title" data-i18n-data>${kbEsc(docLabel)}</span>
                     </button>
                     ${subLabel ? `<div class="kb-muted kb-usage-doc-sub" data-i18n-data>${kbEsc(subLabel)}</div>` : ''}
@@ -1255,38 +1255,38 @@
 
     const filterBarHTML = `
       <div class="kb-usage-filters" data-kb-usage-filters>
-        <select class="kb-input kb-usage-select" data-kb-usage-filter="connectorId" aria-label="按连接器筛选">
-          <option value="">全部连接器</option>
+        <select class="kb-input kb-usage-select" data-kb-usage-filter="connectorId" aria-label="Filter by connector">
+          <option value="">All connectors</option>
           ${connOptions}
         </select>
-        <select class="kb-input kb-usage-select" data-kb-usage-filter="callerKind" aria-label="按调用方类型筛选">
-          <option value=""${f.callerKind === '' ? ' selected' : ''}>全部调用方</option>
-          <option value="sop"${f.callerKind === 'sop' ? ' selected' : ''}>SOP 流程</option>
-          <option value="role"${f.callerKind === 'role' ? ' selected' : ''}>角色 / Agent</option>
-          <option value="chat"${f.callerKind === 'chat' ? ' selected' : ''}>对话 / 助手</option>
+        <select class="kb-input kb-usage-select" data-kb-usage-filter="callerKind" aria-label="Filter by caller type">
+          <option value=""${f.callerKind === '' ? ' selected' : ''}>All callers</option>
+          <option value="sop"${f.callerKind === 'sop' ? ' selected' : ''}>LOOP / SOP</option>
+          <option value="role"${f.callerKind === 'role' ? ' selected' : ''}>Role / Agent</option>
+          <option value="chat"${f.callerKind === 'chat' ? ' selected' : ''}>Chat / Assistant</option>
         </select>
-        <input type="search" class="kb-input kb-usage-search" data-kb-usage-filter="query" value="${kbEsc(f.query)}" placeholder="搜索文档、调用方或检索词…" aria-label="搜索调用明细">
-        ${f.documentId ? `<span class="kb-usage-doc-chip"><span>${lfT('文档：', 'Document: ')}<span data-i18n-data>${kbEsc(f.documentLabel || f.documentId)}</span></span><button type="button" class="kb-usage-chip-close" data-kb-clear-doc-filter aria-label="清除文档筛选">×</button></span>` : ''}
-        ${hasFilter ? '<button type="button" class="kb-btn xs" data-kb-clear-usage-filters>重置筛选</button>' : ''}
+        <input type="search" class="kb-input kb-usage-search" data-kb-usage-filter="query" value="${kbEsc(f.query)}" placeholder="Search documents, callers, or queries…" aria-label="Search call details">
+        ${f.documentId ? `<span class="kb-usage-doc-chip"><span>${'Document: '}<span data-i18n-data>${kbEsc(f.documentLabel || f.documentId)}</span></span><button type="button" class="kb-usage-chip-close" data-kb-clear-doc-filter aria-label="Clear document filter">×</button></span>` : ''}
+        ${hasFilter ? '<button type="button" class="kb-btn xs" data-kb-clear-usage-filters>Reset filters</button>' : ''}
       </div>
     `;
 
     let bodyHTML = '';
     if (kbState.usageEventsLoading && !items.length) {
-      bodyHTML = '<p class="kb-muted">正在加载调用明细…</p>';
+      bodyHTML = '<p class="kb-muted">Loading call details…</p>';
     } else if (!items.length) {
-      bodyHTML = '<p class="kb-muted">暂无匹配的调用明细记录。</p>';
+      bodyHTML = '<p class="kb-muted">No matching call detail records.</p>';
     } else {
       bodyHTML = `
         <div class="kb-usage-table-wrap">
           <table class="kb-usage-table kb-usage-events-table" data-kb-usage-events-table>
             <thead>
               <tr>
-                <th>时间</th>
-                <th>调用方</th>
-                <th>文档</th>
-                <th>动作与引用</th>
-                <th>检索词</th>
+                <th>Time</th>
+                <th>Caller</th>
+                <th>Document</th>
+                <th>Action &amp; citation</th>
+                <th>Query</th>
               </tr>
             </thead>
             <tbody>
@@ -1296,7 +1296,7 @@
                 const docSub = [connLabel, ev.sourceName || ev.sourceId].filter(Boolean).join(' · ');
                 const callerInfo = usageCallerDisplay(ev.caller);
                 const jumpAttr = callerJumpAttrs(ev.caller);
-                const actionLabel = ev.action === 'read' ? '正文读取' : '检索命中';
+                const actionLabel = ev.action === 'read' ? "Document reads" : "Search hits";
                 const callerLabelHTML = jumpAttr
                   ? `<button type="button" class="kb-usage-caller-jump" ${jumpAttr} data-i18n-data><span class="kb-usage-caller-main">${kbEsc(callerInfo.label)}</span>${callerInfo.subLabel ? `<span class="kb-muted kb-usage-doc-sub">${kbEsc(callerInfo.subLabel)}</span>` : ''}</button>`
                   : `<div data-i18n-data><div class="kb-usage-caller-main">${kbEsc(callerInfo.label)}</div>${callerInfo.subLabel ? `<div class="kb-muted kb-usage-doc-sub">${kbEsc(callerInfo.subLabel)}</div>` : ''}</div>`;
@@ -1316,7 +1316,7 @@
                     <td>
                       <div class="kb-usage-action-badges">
                         <span class="hui-badge" data-size="sm" data-tone="neutral">${kbEsc(actionLabel)}</span>
-                        ${ev.cited ? '<span class="hui-badge" data-size="sm" data-tone="success">已引用</span>' : ''}
+                        ${ev.cited ? '<span class="hui-badge" data-size="sm" data-tone="success">Cited</span>' : ''}
                       </div>
                     </td>
                     <td class="kb-usage-query">${ev.query ? `<code>${kbEsc(ev.query)}</code>` : '<span class="kb-muted">—</span>'}</td>
@@ -1327,8 +1327,8 @@
           </table>
         </div>
         <div class="kb-usage-events-foot">
-          <span class="kb-muted">${lfT(`已显示 ${items.length} / 共 ${Number(events.total || items.length)} 条（单用户保留最近 30 天内最多 2000 条）`, `Showing ${items.length} of ${Number(events.total || items.length)} (up to 2,000 records from the last 30 days are kept per user)`)}</span>
-          ${events.hasMore ? `<button type="button" class="kb-btn xs" data-kb-usage-load-more${kbState.usageEventsLoading ? ' disabled' : ''}>${kbState.usageEventsLoading ? '加载中…' : '加载更多'}</button>` : ''}
+          <span class="kb-muted">${`Showing ${items.length} of ${Number(events.total || items.length)} (up to 2,000 records from the last 30 days are kept per user)`}</span>
+          ${events.hasMore ? `<button type="button" class="kb-btn xs" data-kb-usage-load-more${kbState.usageEventsLoading ? ' disabled' : ''}>${kbState.usageEventsLoading ? "Loading…" : "Load more"}</button>` : ''}
         </div>
       `;
     }
@@ -1350,18 +1350,18 @@
     const contentHTML = activeTab === 'events' ? renderUsageEventsTabHTML() : renderUsageDocsTabHTML(docs);
 
     return `
-      <section class="kb-panel kb-usage-section" data-kb-usage-section aria-label="知识库与文档调用统计">
+      <section class="kb-panel kb-usage-section" data-kb-usage-section aria-label="Knowledge base and document call stats">
         <div class="kb-panel-head kb-usage-head">
           <div>
-            <h2>知识库与文档调用统计</h2>
-            <p class="kb-muted">${lfT(`累计调用 ${totalCalls} 次 · 文档命中/读取 ${totalDocCalls} 次 · 已引用 ${totalCited} 次`, `${kbPlural(totalCalls, 'call', 'calls')} in total · ${kbPlural(totalDocCalls, 'document hit/read', 'document hits/reads')} · cited ${kbPlural(totalCited, 'time', 'times')}`)}</p>
+            <h2>Knowledge base &amp; document call stats</h2>
+            <p class="kb-muted">${`${kbPlural(totalCalls, 'call', 'calls')} in total · ${kbPlural(totalDocCalls, 'document hit/read', 'document hits/reads')} · cited ${kbPlural(totalCited, 'time', 'times')}`}</p>
           </div>
           <div class="kb-usage-head-actions">
-            <div class="kb-usage-tabs" role="tablist" aria-label="统计视图">
-              <button type="button" role="tab" class="kb-usage-tab${activeTab === 'docs' ? ' is-active' : ''}" aria-selected="${activeTab === 'docs'}" data-kb-usage-tab="docs">按文档聚合</button>
-              <button type="button" role="tab" class="kb-usage-tab${activeTab === 'events' ? ' is-active' : ''}" aria-selected="${activeTab === 'events'}" data-kb-usage-tab="events">调用明细</button>
+            <div class="kb-usage-tabs" role="tablist" aria-label="Stats view">
+              <button type="button" role="tab" class="kb-usage-tab${activeTab === 'docs' ? ' is-active' : ''}" aria-selected="${activeTab === 'docs'}" data-kb-usage-tab="docs">By document</button>
+              <button type="button" role="tab" class="kb-usage-tab${activeTab === 'events' ? ' is-active' : ''}" aria-selected="${activeTab === 'events'}" data-kb-usage-tab="events">Call details</button>
             </div>
-            <button type="button" class="kb-btn xs" data-kb-reset-usage>清空统计</button>
+            <button type="button" class="kb-btn xs" data-kb-reset-usage>Clear stats</button>
           </div>
         </div>
         <div class="kb-usage-body">${contentHTML}</div>
@@ -1398,7 +1398,7 @@
       kbState.usageEventsLoaded = true;
     } catch (err) {
       if (reqSeq !== usageEventsReqSeq) return;
-      kbToast(err.message || '加载调用明细失败', true);
+      kbToast(err.message || "Failed to load call history", true);
     } finally {
       if (reqSeq === usageEventsReqSeq) {
         kbState.usageEventsLoading = false;
@@ -1415,28 +1415,28 @@
       <div class="kb-notice">
         <div class="kb-notice-item">
           <span class="kb-notice-icon" aria-hidden="true"><svg class="agent-icon harness-icon" data-icon="lock" width="15" height="15" aria-hidden="true" focusable="false"></svg></span>
-          <span>${lfT('<strong>个人隔离</strong>：连接器与凭据仅归属当前账号，其他成员无法查看或调用。', '<strong>Private to you</strong>: connectors and credentials belong to your account only; other members cannot view or use them.')}</span>
+          <span>${'<strong>Private to you</strong>: connectors and credentials belong to your account only; other members cannot view or use them.'}</span>
         </div>
         <div class="kb-notice-item">
           <span class="kb-notice-icon" aria-hidden="true"><svg class="agent-icon harness-icon" data-icon="gate" width="15" height="15" aria-hidden="true" focusable="false"></svg></span>
-          <span>${lfT('<strong>只读安全代理</strong>：密钥 AES-GCM 加密托管，沙箱通过无状态代理检索并标注出处，支持按工具白名单精准放行只读工具。', '<strong>Read-only secure proxy</strong>: keys are stored with AES-GCM encryption; the sandbox searches through a stateless proxy that labels every source, and a tool allowlist can admit only the read-only tools you choose.')}</span>
+          <span>${'<strong>Read-only secure proxy</strong>: keys are stored with AES-GCM encryption; the sandbox searches through a stateless proxy that labels every source, and a tool allowlist can admit only the read-only tools you choose.'}</span>
         </div>
       </div>
     `;
 
     let body = '';
     if (kbState.loading && !kbState.connectors.length) {
-      body = '<div class="kb-panel kb-state-panel"><p class="kb-muted">正在加载个人知识库连接器…</p></div>';
+      body = '<div class="kb-panel kb-state-panel"><p class="kb-muted">Loading personal knowledge base connectors…</p></div>';
     } else if (kbState.error && !kbState.connectors.length) {
       body = `<div class="kb-panel kb-state-panel"><div class="kb-check-banner err">${kbEsc(kbState.error)}</div></div>`;
     } else if (!kbState.connectors.length) {
       body = renderVendorGalleryHTML() + renderEmptyStateHTML() + renderUsageSummaryHTML();
     } else {
       const configuredSection = `
-        <section class="kb-connectors-section" aria-label="已接入连接器">
+        <section class="kb-connectors-section" aria-label="Connected connectors">
           <div class="kb-section-head">
             <div class="kb-section-title-row">
-              <h2>已接入连接器</h2>
+              <h2>Connected connectors</h2>
               <span class="kb-section-count">${kbState.connectors.length}</span>
             </div>
           </div>
@@ -1502,7 +1502,7 @@
             }),
           });
           kbState.connectors = kbState.connectors.map(c => (c.id === conn.id ? updated : c));
-          kbToast(updated.enabled ? '已启用连接器' : '已停用连接器');
+          kbToast(updated.enabled ? "Connector enabled" : "Connector disabled");
           renderKnowledgeView();
         } catch (err) {
           kbToast(err.message, true);
@@ -1522,7 +1522,7 @@
           });
           kbState.checksByConn[id] = res;
           if (Array.isArray(res?.sources)) kbState.sourcesByConn[id] = res.sources;
-          kbToast(res.ok ? lfT(`连接正常（${res.latencyMs || 0} ms）`, `Connection OK (${res.latencyMs || 0} ms)`) : (res.error || '连接失败'), !res.ok);
+          kbToast(res.ok ? `Connection OK (${res.latencyMs || 0} ms)` : (res.error || "Connection failed"), !res.ok);
           renderKnowledgeView();
         } catch (err) {
           kbState.checksByConn[id] = { ok: false, error: err.message };
@@ -1566,7 +1566,7 @@
           delete kbState.checksByConn[id];
           delete kbState.sourcesByConn[id];
           kbState.confirmDeleteId = '';
-          kbToast('连接器已删除');
+          kbToast("Connector deleted");
           await loadKnowledgeView();
         } catch (err) {
           kbToast(err.message, true);
@@ -1583,7 +1583,7 @@
           kbState.usageEvents = { items: [], total: 0, hasMore: false };
           kbState.usageEventsLoaded = false;
           kbState.usageFilters = { connectorId: '', documentId: '', documentLabel: '', callerKind: '', query: '' };
-          kbToast('调用统计已清空');
+          kbToast("Usage counts reset");
           renderKnowledgeView();
         } catch (err) {
           kbToast(err.message, true);
@@ -1698,7 +1698,7 @@
       kbState.usage = usage && typeof usage === 'object' ? usage : null;
       kbState.usageEventsLoaded = false;
     } catch (err) {
-      kbState.error = err.message || '加载个人知识库连接器失败';
+      kbState.error = err.message || "Failed to load personal knowledge connectors";
       kbToast(kbState.error, true);
     } finally {
       kbState.loading = false;

@@ -17,7 +17,7 @@ before(async () => {
 after(cleanup);
 
 test('notification bots: create, update, secret stays write-only, delete', async () => {
-  const name = `E2E 机器人 ${cfg.runTag}`;
+  const name = `E2E Bot ${cfg.runTag}`;
   const botId = uid('wecom-bot');
   await api('POST', '/api/notification-bots', { projectId: P, name: '', botId, secret: 's' }, { expect: 400 });
   await api('POST', '/api/notification-bots', { projectId: P, name, botId: '', secret: 's' }, { expect: 400 });
@@ -40,8 +40,8 @@ test('notification bots: create, update, secret stays write-only, delete', async
   assert.ok(list(bots.data).some(b => b.id === bot.id));
   assert.ok(!bots.text.includes(secret), 'listing must not leak the secret');
 
-  const renamed = await put(`/api/notification-bots/${bot.id}`, { name: `${name} 改`, botId, enabled: false });
-  assert.equal(renamed.name, `${name} 改`);
+  const renamed = await put(`/api/notification-bots/${bot.id}`, { name: `${name} Updated`, botId, enabled: false });
+  assert.equal(renamed.name, `${name} Updated`);
   assert.equal(renamed.secretConfigured, true, 'an update without a secret keeps the stored one');
   await api('PUT', `/api/notification-bots/${bot.id}`, { name, botId: `${botId}-x`, enabled: false }, { expect: 400 });
   await api('PUT', `/api/notification-bots/${bot.id}`, { name, botId, enabled: false, targetId: 'chat-x', secret: 'new' }, { expect: 400 });
@@ -62,7 +62,7 @@ test('notification bots: create, update, secret stays write-only, delete', async
 test('notification preview renders a binding and deliveries are listed', async () => {
   const preview = await post('/api/notification-preview', {
     projectId: P, sourceType: 'workflow',
-    binding: { botId: 'bot-preview', events: ['succeeded'], scope: 'run', template: '{{project}}：{{workflow}} {{status}}' },
+    binding: { botId: 'bot-preview', events: ['succeeded'], scope: 'run', template: '{{project}}: {{workflow}} {{status}}' },
   });
   assert.ok(JSON.stringify(preview).length > 2, 'preview returned nothing');
   await api('POST', '/api/notification-preview', { projectId: 'e2e-missing-project', binding: {} }, { expect: 404 });
@@ -73,7 +73,7 @@ test('notification preview renders a binding and deliveries are listed', async (
 
 const execution = (id, extra = {}) => ({
   id, type: 'workflow_execution', externalExecutionId: `${id}-exec`,
-  workflow: { id: 'e2e-ext-wf', name: 'E2E 外部工作流' }, status: 'succeeded',
+  workflow: { id: 'e2e-ext-wf', name: 'E2E External Workflow' }, status: 'succeeded',
   startedAt: new Date(Date.now() - 60_000).toISOString(), finishedAt: new Date().toISOString(),
   usage: [{ provider: 'e2e', model: 'e2e-model', inputTokens: 100, outputTokens: 20, cacheReadTokens: 10, cacheWriteTokens: 0, reasoningTokens: 5, costUsd: 0.01, costStatus: 'reported' }],
   ...extra,
@@ -88,7 +88,7 @@ test('insight sources: scoped ingest token, validation, idempotency and revocati
   await api('POST', base, { projectId: P, name: 'x', userMappings: { ext: 987654321 } }, { expect: 400 });
   await api('POST', base, { projectId: 'e2e-missing-project', name: 'x' }, { expect: 404 });
 
-  const created = await api('POST', base, { projectId: P, name: `E2E 数据源 ${cfg.runTag}`, userMappings: { 'ext-owner': me.id }, expiresInDays: 1 }, { expect: 201, raw: true });
+  const created = await api('POST', base, { projectId: P, name: `E2E Data Source ${cfg.runTag}`, userMappings: { 'ext-owner': me.id }, expiresInDays: 1 }, { expect: 201, raw: true });
   const { source, token } = created.data;
   track(`insight source ${source.id}`, () => del(`${base}/${source.id}`));
   assert.match(token, /^afi_/);
@@ -124,7 +124,7 @@ test('insight sources: scoped ingest token, validation, idempotency and revocati
 
 test('business domains: validation, optimistic upsert and report filters', async () => {
   const id = 'e2e-auto-domain';
-  const name = 'E2E 自动化业务域';
+  const name = 'E2E Automated Business Domain';
   const domains = await get('/api/business-domains');
   assert.ok(Array.isArray(domains.items) && 'canAdmin' in domains);
   for (const bad of [{ id: 'all', name }, { id: 'unclassified', name }, { id: 'bad id!', name }, { id, name: '' }, { id, name: 'x'.repeat(101) }]) {
@@ -139,7 +139,7 @@ test('business domains: validation, optimistic upsert and report filters', async
   if (!domains.canAdmin) return;
 
   // Domains have no delete endpoint: one fixed domain is reused across runs.
-  const saved = await put('/api/business-domains', { id, name, description: 'e2e 自动化复用（勿删）', active: true, managerIds: [], viewerIds: [] });
+  const saved = await put('/api/business-domains', { id, name, description: 'Reusable for e2e automation (do not delete)', active: true, managerIds: [], viewerIds: [] });
   assert.equal(saved.id, id);
   assert.equal(saved.active, true);
   await api('PUT', '/api/business-domains?createOnly=true', { id, name, active: true }, { expect: 409 });
@@ -156,7 +156,7 @@ test('project business-domain assignment: compare-and-set and history (platform 
   if (!(await get('/api/business-domains')).canAdmin) return t.skip('token owner is not a platform admin');
   const id = 'e2e-auto-domain';
   const original = (await get(`/api/projects/${P}`)).businessDomainId || '';
-  const restore = () => put(`/api/projects/${P}/business-domain`, { businessDomainId: original, expectedDomainId: id, reason: 'e2e 恢复' }, { expect: [200, 409] });
+  const restore = () => put(`/api/projects/${P}/business-domain`, { businessDomainId: original, expectedDomainId: id, reason: 'e2e restore' }, { expect: [200, 409] });
   if (original !== id) {
     await api('PUT', `/api/projects/${P}/business-domain`, { businessDomainId: id, expectedDomainId: `${original}-stale`, reason: 'e2e' }, { expect: 409 });
     await api('PUT', `/api/projects/${P}/business-domain`, { businessDomainId: id, expectedDomainId: original, reason: 'x'.repeat(501) }, { expect: 400 });

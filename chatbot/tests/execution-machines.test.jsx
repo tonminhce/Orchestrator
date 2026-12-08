@@ -66,12 +66,12 @@ describe("personal execution machine selection", () => {
     );
     expect(bindMock).toHaveBeenCalledTimes(1);
     await act(async () => {
-      save.reject(Error("没有权限"));
+      save.reject(Error("Permission denied"));
       await saving;
     });
     expect(result.current.defaultRunnerId).toBe("mac");
     expect(result.current.machineSaving).toBe(false);
-    expect(error).toHaveBeenLastCalledWith("没有权限");
+    expect(error).toHaveBeenLastCalledWith("Permission denied");
   });
 
   test("a late refresh cannot overwrite a saved selection", async () => {
@@ -199,11 +199,11 @@ describe("personal execution machine selection", () => {
   });
 
   test("a failed initial load stays unknown and can be retried", async () => {
-    apiMock.mockRejectedValueOnce(Error("网络中断"));
+    apiMock.mockRejectedValueOnce(Error("Network disconnected"));
     const { result } = renderHook(() =>
       useExecutionMachines(1, false, false, vi.fn(), bindMock),
     );
-    await waitFor(() => expect(result.current.machineError).toBe("网络中断"));
+    await waitFor(() => expect(result.current.machineError).toBe("Network disconnected"));
     expect(result.current.machinesReady).toBe(false);
     await act(() => result.current.refreshMachines());
     expect(result.current.machinesReady).toBe(true);

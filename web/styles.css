@@ -1,7 +1,7 @@
-/* AgentFlow 设计系统 v2 —— 基础层
-   统一令牌 + 亮/暗双主题。platform/observability/sops/sync/artifacts 均引用本层变量。
-   - 暗色（默认）：深邃靛蓝底 + 霓虹强调
-   - 亮色：雾白底 + 品牌蓝强调，对比度满足 WCAG AA */
+/* AgentFlow Design System v2 — Base Layer
+   Unified tokens + light/dark dual themes. platform/observability/sops/sync/artifacts all reference variables from this layer.
+   - Dark (default): deep indigo background + neon accents
+   - Light: mist white background + brand blue accents, contrast meets WCAG AA */
 @font-face {
   font-family: "Instrument Serif";
   font-style: italic;
@@ -43,29 +43,29 @@
 }
 
 :root{
-  /* —— 品牌与语义色 —— */
+  /* — Brand & semantic colors — */
   --blue:#7da9ff; --blue-soft:rgba(125,169,255,.15); --blue-dim:#526ce8;
   --green:#4ade9a; --amber:#f0c066; --red:#ee7d8d; --purple:#9d8cf2; --cyan:#38bdf8;
-  /* —— 暗色基底（Lunar Obsidian） —— */
+  /* — Dark base (Lunar Obsidian) — */
   --bg:#0b0e11; --bg-soft:#0e1217; --panel:#11151b; --panel-2:#181e27; --panel-3:#202733;
   --line:rgba(240,243,251,.10); --line-strong:rgba(240,243,251,.18);
   --text:#f0f3fb; --text-strong:#ffffff; --muted:#aebbd2; --muted-2:#7e8ba3;
   --hover:rgba(125,169,255,.10);
   --shadow:0 8px 30px rgba(0,0,0,.55); --shadow-sm:0 2px 12px rgba(0,0,0,.42);
   --glow-blue:0 0 0 3px rgba(125,169,255,.22);
-  /* —— 几何令牌 —— */
+  /* — Geometry tokens — */
   --radius:12px; --radius-sm:6px; --radius-xs:4px; --radius-pill:999px;
   --sp-1:4px; --sp-2:8px; --sp-3:12px; --sp-4:16px; --sp-5:20px; --sp-6:24px; --sp-7:32px;
-  /* —— 字体 —— */
+  /* — Typography — */
   --mono:ui-monospace,"Geist Mono",SFMono-Regular,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;
   --fs-xs:10px; --fs-sm:11px; --fs-base:12.5px; --fs-md:13.5px; --fs-lg:16px; --fs-xl:22px; --fs-2xl:28px;
-  /* —— 动效 —— */
+  /* — Motion — */
   --ease:.18s cubic-bezier(.16,1,.3,1); --ease-spring:.32s cubic-bezier(.34,1.5,.64,1);
   --accent-gradient:#7da9ff;
   --accent-gradient-soft:linear-gradient(100deg,rgba(125,169,255,.16),rgba(179,154,242,.12));
 }
 
-/* —— 亮色主题（Warm Architectural Paper） —— */
+/* — Light theme (Warm Architectural Paper) — */
 [data-theme="light"]{
   --bg:#f6f6f4; --bg-soft:#efefe9; --panel:#fdfdfc; --panel-2:#f2f2ed; --panel-3:#e6e6e0;
   --line:rgba(20,20,30,.09); --line-strong:rgba(20,20,30,.17);
@@ -96,7 +96,7 @@ code,.mono{font-family:var(--mono)}
 ::-webkit-scrollbar-track{background:transparent}
 :focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 
-/* ---------- 按钮 ---------- */
+/* ---------- Buttons ---------- */
 .button{
   display:inline-flex;align-items:center;justify-content:center;gap:6px;
   border:1px solid transparent;border-radius:var(--radius-sm);padding:8px 14px;
@@ -123,7 +123,7 @@ code,.mono{font-family:var(--mono)}
 .button.small{padding:5px 10px;font-size:var(--fs-sm);border-radius:var(--radius-xs)}
 .button:disabled,button:disabled{cursor:not-allowed;opacity:.45;transform:none!important;box-shadow:none!important}
 
-/* ---------- 表单 ---------- */
+/* ---------- Forms ---------- */
 .select,.input,.textarea,.form-panel input,.form-panel textarea,.form-panel select{
   width:100%;border:1px solid var(--line-strong);border-radius:var(--radius-sm);padding:8px 10px;
   background:var(--bg-soft);color:var(--text);outline:none;transition:border-color var(--ease),box-shadow var(--ease);
@@ -138,7 +138,7 @@ code,.mono{font-family:var(--mono)}
 input[type="color"]{background:var(--bg-soft);border:1px solid var(--line-strong);border-radius:var(--radius-sm);height:36px;padding:3px}
 input::placeholder,textarea::placeholder{color:var(--muted-2)}
 
-/* ---------- 通用卡片（更立体、悬停微抬升） ---------- */
+/* ---------- Generic cards (more depth, subtle hover lift) ---------- */
 .sh-card{
   background:linear-gradient(180deg,var(--panel) 0%,var(--bg-soft) 100%);
   border:1px solid var(--line);border-radius:var(--radius);
@@ -154,7 +154,7 @@ input::placeholder,textarea::placeholder{color:var(--muted-2)}
 .sh-card-icon.amber{background:rgba(251,191,36,.15);color:var(--amber)}
 .sh-card-icon.purple{background:rgba(139,92,246,.15);color:var(--purple)}
 
-/* ---------- 页面通用 ---------- */
+/* ---------- Common page layout ---------- */
 .view{display:none}
 .view.active{display:block}
 .page-view.active{min-height:100%;padding:var(--sp-5) var(--sp-6) 64px}
@@ -169,7 +169,7 @@ input::placeholder,textarea::placeholder{color:var(--muted-2)}
 .strong{font-weight:650}
 .ellipsis{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
-/* ---------- 统计卡（左色条 + 悬停抬升） ---------- */
+/* ---------- Stat cards (left color bar + hover lift) ---------- */
 .stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:var(--sp-3);margin-bottom:var(--sp-5)}
 .stat-card{
   position:relative;overflow:hidden;padding:14px 16px 14px 20px;
@@ -184,7 +184,7 @@ input::placeholder,textarea::placeholder{color:var(--muted-2)}
 .stat-card .value{font-size:var(--fs-2xl);font-weight:750;margin-top:4px;font-variant-numeric:tabular-nums;color:var(--accent,var(--text));letter-spacing:-.01em}
 .stat-card .foot{color:var(--muted-2);font-size:var(--fs-sm);margin-top:4px}
 
-/* ---------- 状态点与徽标 ---------- */
+/* ---------- Status dots and badges ---------- */
 .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px}
 .dot.running{background:var(--blue);box-shadow:0 0 8px var(--blue);animation:pulse 1.6s infinite}
 .dot.waiting,.dot.confirm{background:var(--amber)}
@@ -220,7 +220,7 @@ input::placeholder,textarea::placeholder{color:var(--muted-2)}
 .priority-label{display:inline-flex;align-items:center;gap:5px;font-size:var(--fs-sm);color:var(--muted)}
 .priority-label.urgent{color:var(--red);font-weight:750}
 
-/* ---------- 行项目（dashboard/列表） ---------- */
+/* ---------- Row items (dashboard/lists) ---------- */
 .row-item{display:flex;align-items:center;gap:var(--sp-3);padding:10px var(--sp-3);border-radius:var(--radius-sm);transition:background var(--ease);cursor:pointer}
 .row-item:hover{background:var(--hover)}
 .row-item+.row-item{border-top:1px dashed var(--line)}
@@ -229,7 +229,7 @@ input::placeholder,textarea::placeholder{color:var(--muted-2)}
 .agent-avatar{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:var(--blue-soft);color:var(--blue);font-size:var(--fs-sm);font-weight:800;flex-shrink:0}
 .unassigned-avatar{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--panel-2);color:var(--muted-2);font-size:var(--fs-sm)}
 
-/* ---------- 空状态 ---------- */
+/* ---------- Empty states ---------- */
 .empty-box{text-align:center;color:var(--muted-2);padding:38px 0;font-size:var(--fs-md)}
 .empty-properties{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:48px 20px;text-align:center;color:var(--muted-2);min-height:260px}
 .empty-properties>div{font-size:30px;opacity:.5}
@@ -275,7 +275,7 @@ input::placeholder,textarea::placeholder{color:var(--muted-2)}
 .skill-tree-dirname{color:var(--text-strong);font-weight:600}
 .skill-tree-children{display:flex;flex-direction:column;gap:4px}
 
-/* ---------- 模态框 ---------- */
+/* ---------- Modals ---------- */
 .modal{position:fixed;inset:0;background:rgba(3,7,17,.62);backdrop-filter:blur(4px);display:none;place-items:center;z-index:120}
 .modal.open{display:grid}
 .modal-card{width:min(480px,92vw);max-height:92vh;overflow:auto;background:var(--panel);border:1px solid var(--line-strong);border-radius:16px;padding:var(--sp-6);box-shadow:0 24px 70px rgba(0,0,0,.55);position:relative}
@@ -292,20 +292,20 @@ input::placeholder,textarea::placeholder{color:var(--muted-2)}
 .toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(20px);z-index:300;padding:10px 18px;border-radius:10px;background:var(--panel-3);border:1px solid var(--line-strong);color:var(--text);font-size:var(--fs-md);opacity:0;pointer-events:none;transition:all var(--ease-spring);box-shadow:var(--shadow)}
 .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 
-/* ---------- 通用标签 / chips ---------- */
+/* ---------- Generic tags / chips ---------- */
 .chip,.pill{display:inline-flex;align-items:center;gap:4px;font-size:var(--fs-sm);padding:3px 8px;background:var(--panel-2);border:1px solid var(--line);color:var(--muted);border-radius:var(--radius-pill);white-space:nowrap}
 .chip{font-weight:600}
 .type-label{font-size:var(--fs-xs);font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted-2)}
 .ext-link{display:inline-flex;align-items:center;font-size:var(--fs-sm);color:var(--blue);text-decoration:none;cursor:pointer;margin-left:2px;font-weight:750}
 .ext-link:hover{text-decoration:underline}
 
-/* ---------- 时间线（feed / 活动） ---------- */
+/* ---------- Timeline (feed / activity) ---------- */
 .tl-item{position:relative;padding:0 0 14px 20px}
 .tl-item::before{content:"";position:absolute;left:4px;top:5px;width:7px;height:7px;border-radius:50%;background:var(--blue)}
 .tl-item::after{content:"";position:absolute;left:7px;top:15px;bottom:0;width:1px;background:var(--line)}
 .tl-item:last-child::after{display:none}
 
-/* ---------- 帮助卡片 ---------- */
+/* ---------- Help cards ---------- */
 .hint-card{margin-top:var(--sp-5);padding:var(--sp-3);border-radius:10px;background:var(--panel-2);border:1px solid var(--line);color:var(--muted);font-size:var(--fs-sm)}
 .hint-card b{color:var(--text)}
 .hint-card p{margin:5px 0 0}

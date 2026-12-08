@@ -33,12 +33,12 @@ test('task details have a separate page and returning preserves pagination, filt
   const $ = s => app.document.querySelector(s);
   await open(app);
   assert.match($('[data-evo-asset-group="asset:agent:a"] .evo-home-problem').textContent, /Error 0.*Reviewer/s);
-  assert.deepEqual([...app.document.querySelectorAll('.evo-workspace-stat h2')].map(el=>el.textContent), ['待处理问题','迭代中','已发布']);
+  assert.deepEqual([...app.document.querySelectorAll('.evo-workspace-stat h2')].map(el=>el.textContent), ["Pending issues","Iterating","Published"]);
   assert.equal($('[data-evo-list-section="tasks"]').getAttribute('aria-pressed'),'true');
   assert.equal(app.document.querySelectorAll('.evo-home-row').length, 10);
   assert.equal($('#evoDetailPage'), null);
   assert.ok($('[data-evo-task-search]'));
-  assert.equal($('[data-evo-task-filter="sort"]').getAttribute('aria-label'), '改进任务排序');
+  assert.equal($('[data-evo-task-filter="sort"]').getAttribute('aria-label'), "Sort improvement tasks");
   assert.equal($('#evolutionBody [role="tab"]'), null);
   const trend = app.evaluate('evoOverviewTrend(evoIssueRows())');
   assert.equal(trend.points.reduce((sum, p) => sum + p.value, 0), 1);
@@ -47,7 +47,7 @@ test('task details have a separate page and returning preserves pagination, filt
   $('[data-evo-asset-group="asset:agent:a-11"]').click(); await settle(4);
   assert.match(app.window.location.hash, /findings\/f-11\/c-11/);
   assert.ok($('#evolutionBody > #evoDetailPage'));
-  assert.equal($('#evoValidationResults .evo-story-empty').textContent,'暂无');
+  assert.equal($('#evoValidationResults .evo-story-empty').textContent,"None");
   assert.equal($('#evoValidationResults table'),null);
   assert.equal($('#evoWorkspaceTasks'), null);
   assert.equal($('#evoPageHead').hidden, true);
@@ -84,7 +84,7 @@ test('refresh does not diagnose and repeated diagnosis is guarded; legacy diagno
   await open(app);
   assert.equal($('.evo-overview-trend'), null);
   $('[data-evo-tab="assets"]').click();
-  assert.match($('.evo-overview-trend').textContent, /暂无趋势数据/);
+  assert.match($('.evo-overview-trend').textContent, /No trend data yet/);
   assert.equal($('.evo-overview-trend > svg'), null);
   $('[data-evo-list-back]').click(); await settle(4);
   $('#evoRefresh').click(); await settle(4);
@@ -101,25 +101,25 @@ test('refresh does not diagnose and repeated diagnosis is guarded; legacy diagno
   assert.match($('#evoFindingTitle').textContent, /Old failure/);
   $('#evoSourceDetails').open = true;
   $('#evoDiagnosisDetails').open = true;
-  assert.match($('#evoDiagnosisDetails').textContent, /旧版诊断/);
+  assert.match($('#evoDiagnosisDetails').textContent, /Legacy diagnosis/);
 });
 
 test('read errors expose retry without disguising failed requests as empty results', async t => {
   const app = await loadApp({ routes: [...routes, { method: 'GET', path: '/api/evolution/overview?projectId=project-1', status: 503, body: { error: 'temporary failure' } }] }); t.after(app.close);
   await open(app);
-  assert.match(app.document.querySelector('#evolutionBody').textContent, /读取失败.*temporary failure/);
+  assert.match(app.document.querySelector('#evolutionBody').textContent, /Failed to load:.*temporary failure/);
   app.router.get('/api/evolution/overview?projectId=project-1', overview);
   app.document.querySelector('[data-evo-reload]').click(); await settle(5);
   assert.ok(app.document.querySelector('.evo-home-row'));
 });
 
 test('asset grouping deduplicates proposal appearances and merges findings without merging different asset kinds', async t => {
-  const p = { id: 'p-grouped', projectId: 'project-1', findingId: finding.id, assetKind: 'agent', assetId: 'a', assetName: 'Reviewer', title: '当前修改', status: 'pending', summary: { total: 1, finished: 1, fixed: 1, passed: true }, baseHash: 'base', baseContent: '原文', candidateContent: '原文\n新增要求', replays: [] };
-  const second = { ...finding, id: 'f-second', clusters: [{ id: 'new-1', label: '新问题一', runs: 1 }, { id: 'new-2', label: '新问题二', runs: 1 }] };
-  const rule = { ...finding, id: 'f-rule', assetKind: 'rule', assetName: '同名规则', clusters: [{ id: 'rule-error', label: '规则问题', runs: 1 }] };
+  const p = { id: 'p-grouped', projectId: 'project-1', findingId: finding.id, assetKind: 'agent', assetId: 'a', assetName: 'Reviewer', title: 'Current revision', status: 'pending', summary: { total: 1, finished: 1, fixed: 1, passed: true }, baseHash: 'base', baseContent: "Original", candidateContent: 'Original\nNew requirement', replays: [] };
+  const second = { ...finding, id: 'f-second', clusters: [{ id: 'new-1', label: 'New issue 1', runs: 1 }, { id: 'new-2', label: 'New issue 2', runs: 1 }] };
+  const rule = { ...finding, id: 'f-rule', assetKind: 'rule', assetName: 'Same-named rule', clusters: [{ id: 'rule-error', label: 'Rule issue', runs: 1 }] };
   const history = { ...p, id: 'p-history', status: 'released', releasedVersion: 2 };
   const rollback = { ...history, id: 'p-rollback', status: 'rolled_back' };
-  const q = { id: 'q-grouped', projectId: 'project-1', findingId: second.id, assetKind: 'agent', assetId: 'a', status: 'queued', title: '排队修改' };
+  const q = { id: 'q-grouped', projectId: 'project-1', findingId: second.id, assetKind: 'agent', assetId: 'a', status: 'queued', title: 'Queued revision' };
   const app = await loadApp({ routes: [...routes,
     { method: 'GET', path: '/api/evolution/overview?projectId=project-1', body: { projectId: 'project-1', pending: [p], validating: [], trial: [p], recent: [p, history, rollback], queue: [q], health: [] } },
     { method: 'GET', path: '/api/evolution/findings?projectId=project-1', body: [{ ...finding, proposalId: p.id }, second, rule] },
@@ -130,12 +130,12 @@ test('asset grouping deduplicates proposal appearances and merges findings witho
   const $ = s => app.document.querySelector(s);
   await open(app);
   assert.equal(app.document.querySelectorAll('[data-evo-asset-group]').length, 2);
-  assert.match($('[data-evo-asset-group="asset:agent:a"] .evo-home-summary').textContent, /当前修改/);
-  assert.match($('[data-evo-asset-group="asset:rule:a"]').textContent, /规则问题.*同名规则/s);
+  assert.match($('[data-evo-asset-group="asset:agent:a"] .evo-home-summary').textContent, /Current revision/);
+  assert.match($('[data-evo-asset-group="asset:rule:a"]').textContent, /Rule issue.*Same-named rule/s);
   assert.equal(app.router.calls.some(c => c.path.startsWith('/api/runs/') || c.path === '/api/evolution/proposals/p-grouped'), false);
   $('[data-evo-asset-group="asset:agent:a"]').click(); await settle(5);
   $('#evoProblemEvidenceDetails > summary').click();
-  assert.match($('.evo-story-signal-section').textContent, /失败案例/);
+  assert.match($('.evo-story-signal-section').textContent, /Failure cases/);
   $('[data-evo-source-example="node_failed"]').click();
   assert.equal($('#evoStorySourceExample').hidden,false);
   assert.match($('#evoStorySourceExample').textContent,/Error 0/);
@@ -168,18 +168,18 @@ test('empty home explains explicit diagnosis results without a verification guid
   ]}); t.after(app.close);
   const $ = s => app.document.querySelector(s);
   await open(app);
-  assert.match($('#evolutionBody').textContent,/暂无改进记录/);
+  assert.match($('#evolutionBody').textContent,/No improvement records/);
   assert.equal($('.evo-home-columns'),null);
   assert.equal($('.evo-home-tabs'),null);
   assert.equal($('[data-evo-home-guide]'),null);
   assert.equal($('.evo-home-empty [data-evo-home-check]'),null);
   $('#evoDiagnose').click(); await settle(6);
-  assert.match($('#evolutionBody').textContent,/当前项目没有可分析的运行/);
-  assert.match($('.evo-home-check-note').textContent,/0 次运行/);
+  assert.match($('#evolutionBody').textContent,/No analyzable runs in this project/);
+  assert.match($('.evo-home-check-note').textContent,/0 runs/);
   app.router.post('/api/evolution/diagnose',{runs:4,findings:[]});
   $('#evoDiagnose').click(); await settle(6);
-  assert.match($('#evolutionBody').textContent,/暂无待处理问题/);
-  assert.match($('.evo-home-check-note').textContent,/4 次运行/);
+  assert.match($('#evolutionBody').textContent,/No pending issues/);
+  assert.match($('.evo-home-check-note').textContent,/4 runs/);
   $('#evoRefresh').click(); await settle(4);
   assert.equal(app.router.calls.filter(c=>c.method==='POST'&&c.path.endsWith('/diagnose')).length,2,'refresh must not diagnose');
   $('[data-evo-home-runs]').click();await settle(3);
@@ -189,9 +189,9 @@ test('empty home explains explicit diagnosis results without a verification guid
 
 
 test('new unqueued feedback is counted as a follow-up without changing the current proposal',async t=>{
-  const current={id:'active-p',findingId:'original',projectId:'project-1',assetKind:'agent',assetId:'a',assetName:'Reviewer',status:'pending',title:'当前修改',summary:{total:1,finished:1,passed:true}};
+  const current={id:'active-p',findingId:'original',projectId:'project-1',assetKind:'agent',assetId:'a',assetName:'Reviewer',status:'pending',title:'Current revision',summary:{total:1,finished:1,passed:true}};
   const old={...finding,id:'original',status:'proposed',proposalId:current.id};
-  const feedback={...finding,id:'new-feedback',clusters:[{id:'new-human',kind:'user_feedback',label:'产物缺少 reason 字段',runs:1}],sampleRunIds:['feedback-run']};
+  const feedback={...finding,id:'new-feedback',clusters:[{id:'new-human',kind:'user_feedback',label:'Artifact missing reason field',runs:1}],sampleRunIds:['feedback-run']};
   const app=await loadApp({routes:[
     {method:'GET',path:'/api/evolution/overview?projectId=project-1',body:{pending:[current],health:[],queue:[]}},
     {method:'GET',path:'/api/evolution/findings?projectId=project-1',body:[old,feedback]},
@@ -199,7 +199,7 @@ test('new unqueued feedback is counted as a follow-up without changing the curre
   await open(app);
   assert.equal(app.evaluate('evoFollowupCount(evoUnifiedRows()[0])'),1);
   app.evaluate(`evoOpenQueue('agent','a')`);await settle(2);
-  assert.match(app.document.querySelector('#kbDrawerBody').textContent,/产物缺少 reason 字段/);
+  assert.match(app.document.querySelector('#kbDrawerBody').textContent,/Artifact missing reason field/);
   assert.equal(app.router.calls.some(c=>c.method!=='GET'),false);
 });
 
@@ -209,9 +209,9 @@ test('clicking a history cell opens a short summary and restores focus when clos
     { id: 'regression', sourceRunId: 'original-b', runId: 'replay-b', group: 'regression', sourceScore: 2, score: 2, outcome: 'unchanged', finishedAt: now },
   ];
   const proposal = {
-    id: 'p-linked', projectId: 'project-1', assetKind: 'agent', assetId: 'a', assetName: '日志定位',
-    status: 'pending', baseVersion: 1, baseContent: '共用指令\n保留首条错误\n输出定位结果',
-    candidateContent: '共用指令\n跳过已恢复的错误\n优先定位真实失败\n输出定位结果',
+    id: 'p-linked', projectId: 'project-1', assetKind: 'agent', assetId: 'a', assetName: 'Log locator',
+    status: 'pending', baseVersion: 1, baseContent: 'Shared instruction\nKeep first error\nOutput locating result',
+    candidateContent: 'Shared instruction\nSkip recovered errors\nPrefer locating real failure\nOutput locating result',
     summary: { total: 2, finished: 2, fixed: 1, unchanged: 1, passed: true }, replays,
   };
   const replayRoutes = replays.flatMap((replay, index) => {
@@ -237,15 +237,15 @@ test('clicking a history cell opens a short summary and restores focus when clos
   $('[data-evo-asset-group="asset:agent:a"]').click();
   await settle(7);
   assert.equal(app.document.querySelectorAll('.evo-detail-track li').length, 6);
-  assert.match($('.evo-detail-track [aria-current="step"]').textContent, /小范围试用[\s\S]+待确认试用/);
-  assert.match($('#evoStoryEffects').textContent,/2\/2 条可对比[\s\S]+50%[\s\S]+100%/);
-  assert.doesNotMatch($('#evoValidationResults').textContent,/试用|流量/);
+  assert.match($('.evo-detail-track [aria-current="step"]').textContent, /Small-scale trial[\s\S]+Trial pending confirmation/);
+  assert.match($('#evoStoryEffects').textContent,/2\/2 comparable[\s\S]+50%[\s\S]+100%/);
+  assert.doesNotMatch($('#evoValidationResults').textContent,/Trial|Traffic/);
   assert.equal($('#evoRolloutDetails'),null);
-  assert.doesNotMatch($('#evoDetailBody').textContent,/来源记录与诊断|试用、发布与观察/);
+  assert.doesNotMatch($('#evoDetailBody').textContent,/Source records & diagnosis|Trial, publish & observe/);
   $('.evo-detail-track [aria-current="step"] button').click();
   await settle(5);
   assert.equal($('#kbDrawer [data-evo-stage="canary"]').getAttribute('aria-selected'),'true');
-  assert.match($('#evoStagePanel').textContent,/可以开始小范围试用/);
+  assert.match($('#evoStagePanel').textContent,/ready to start a small-scale trial/);
   app.evaluate('evoDrawerClose()');
   assert.equal($('#evoReviewDiff .evo-diff-preview-line.del span').textContent,'2');
   $('[data-evo-diff-expand]').click();
@@ -265,7 +265,7 @@ test('clicking a history cell opens a short summary and restores focus when clos
   await settle(5);
   assert.equal($('#evoEvidenceDialog').open,true);
   assert.equal($('#evoEvidenceDetails').open,false);
-  assert.match($('#evoStoryBehavior').textContent,/日志定位从第 1 行移到第 2 行：--- FAIL: Test0/);
+  assert.match($('#evoStoryBehavior').textContent,/Log pointer moved from line 1 to line 2: --- FAIL: Test0/);
   assert.doesNotMatch($('#evoStoryBehavior').textContent,/ERROR summary/);
   $('#evoEvidenceDetails > summary').click();
   assert.equal($('#evoEvidenceDetails').open,true);
@@ -276,10 +276,10 @@ test('clicking a history cell opens a short summary and restores focus when clos
   $('[data-evo-story-replay="regression"]').click();
   await settle(5);
   assert.equal($('#evoEvidenceDetails').open,false);
-  assert.match($('#evoStoryBehavior').textContent,/结构化输出保持一致/);
+  assert.match($('#evoStoryBehavior').textContent,/structured output is unchanged/);
   assert.doesNotMatch($('#evoEvidenceBody').textContent,/Test0/);
-  assert.match($('#evoEvidenceTitle').textContent,/回归样本/);
-  assert.match($('.evo-detail-track [aria-current="step"]').textContent,/待确认试用/);
+  assert.match($('#evoEvidenceTitle').textContent,/Regression sample/);
+  assert.match($('.evo-detail-track [aria-current="step"]').textContent,/Trial pending confirmation/);
   assert.equal($('[data-evo-story-replay="regression"]').getAttribute('aria-pressed'),'true');
   assert.equal(app.document.activeElement.dataset.evoEvidenceClose,'');
   assert.equal(app.document.querySelectorAll('[data-evo-story-row]').length,2);
@@ -315,5 +315,5 @@ test('SOP detection settings save one project switch and the selected model', as
   await settle(4);
   const call = app.router.calls.find(item => item.method === 'PUT' && item.path === '/api/evolution/sop-detection');
   assert.deepEqual(call?.body, { enabled: true, model: 'codebuddy:deepseek-v4' });
-  assert.equal(form.querySelector('[role=status]').textContent, '已保存');
+  assert.equal(form.querySelector('[role=status]').textContent, "Saved");
 });

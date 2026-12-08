@@ -1,4 +1,4 @@
-/* 进化中心：同页审查问题、修改和证据；沿用 Harness UI（MIT）令牌。 */
+/* Evolution center: review issues, changes, and evidence on the same page; uses Harness UI (MIT) tokens. */
 #evolutionView .evo-page:has(#evoDetailPage){padding-top:12px}
 #evoDetailPage .evo-story-workbench{border:0;border-radius:0;overflow:visible;background:transparent}
 #evoDetailPage>.evo-detail-head{

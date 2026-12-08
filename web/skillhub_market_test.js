@@ -16,7 +16,7 @@ const ctx = {
   state: {},
   console,
   URL,
-  lfT: zh => zh,
+  lfT: (_zh, en) => en ?? _zh,
   escapeHTML: v => String(v ?? '').replace(/[&<>'"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[c])),
   huiIcon: name => `<i data-icon="${name}"></i>`,
   catalogOwned: projectId => !!ctx.state.projectFilter && projectId === ctx.state.projectFilter,
@@ -39,7 +39,7 @@ vm.runInContext(skillhubSrc, ctx);
 function reset(extra = {}) {
   ctx.state = {
     projectFilter: 'p1', assetType: 'skills', skillScope: 'project', ruleScope: 'project', selectedAsset: null, assetQuery: '',
-    data: { projects: [{ id: 'p1', name: '本项目' }, { id: 'p2', name: '数据中台' }], agents: [], skills: [] },
+    data: { projects: [{ id: 'p1', name: "This project" }, { id: 'p2', name: 'Data Platform' }], agents: [], skills: [] },
     ...extra,
   };
 }
@@ -59,11 +59,11 @@ assert.strictEqual(ctx.skillhubTraceScore(dims), 4.4);
 assert.strictEqual(ctx.skillhubTraceScore({}), null);
 assert.strictEqual(ctx.skillhubTraceScore(null), null);
 assert.strictEqual(ctx.skillhubTraceScore({ trust: { items: { x: { score: 3 } } }, effectiveness: { items: { y: { score: 4 }, z: { score: 4.2 } } } }), 3.6);
-const trace = ctx.skillhubTraceHTML({ available: true, dimensions: dims, userSummary: '<b>整体良好</b>' }, 'trust');
-assert.ok(trace.includes('<b>4.4</b>') && trace.includes('&lt;b&gt;整体良好'), 'score shown, summary escaped');
-assert.ok(trace.includes('安全扫描') && trace.includes('data-trace-dim="trust"') && trace.includes('is-open'), trace);
+const trace = ctx.skillhubTraceHTML({ available: true, dimensions: dims, userSummary: '<b>Generally good</b>' }, 'trust');
+assert.ok(trace.includes('<b>4.4</b>') && trace.includes('&lt;b&gt;Generally good'), 'score shown, summary escaped');
+assert.ok(trace.includes("Security scan") && trace.includes('data-trace-dim="trust"') && trace.includes('is-open'), trace);
 assert.ok(!trace.includes('data-trace-dim="effectiveness"'), 'missing dimension is not drawn');
-assert.ok(ctx.skillhubTraceHTML({ available: false }).includes('暂无质量评测'));
+assert.ok(ctx.skillhubTraceHTML({ available: false }).includes("No quality evaluation"));
 
 // ---------- Installed / update state is per project ----------
 reset();
@@ -89,38 +89,38 @@ reset();
 const evil = { slug: 'x"><img src=x onerror=alert(1)>', name: '<script>alert(1)</script>', description: '<img src=x>', version: '1.0.0', ownerName: '<b>o</b>', downloads: 98000, stars: 412, labels: { requires_api_key: 'true' } };
 let card = ctx.skillhubCardHTML(evil, 0);
 assert.ok(!/<script|<img|<b>/.test(card), card);
-assert.ok(card.includes('&lt;script&gt;') && card.includes('9.8 万') && card.includes('需要 API Key'), card);
+assert.ok(card.includes('&lt;script&gt;') && card.includes('98k') && card.includes('Requires API Key'), card);
 assert.ok(card.includes('data-skillhub-install="0"') && !card.includes('disabled'), 'install enabled with a project');
 ctx.state.projectFilter = '';
 card = ctx.skillhubCardHTML({ slug: 'a', name: 'A', version: '1' }, 3);
-assert.ok(card.includes('data-skillhub-install="3" disabled title="请先选择项目"'), card);
+assert.ok(card.includes('data-skillhub-install="3" disabled title="Select a project first"'), card);
 reset();
 ctx.state.data.skills = [{ id: 'pdf', projectId: 'p1', source: src('pdf-tools', '1.0.0') }];
 card = ctx.skillhubCardHTML({ slug: 'pdf-tools', namespace: 'team', name: 'PDF', version: '1.3.0' }, 1);
-assert.ok(card.includes('data-tone="warn"') && card.includes('hui-lamp') && card.includes('有新版本 v1.3.0') && card.includes('data-skillhub-update="1"'), card);
+assert.ok(card.includes('data-tone="warn"') && card.includes('hui-lamp') && card.includes('Update available v1.3.0') && card.includes('data-skillhub-update="1"'), card);
 card = ctx.skillhubCardHTML({ slug: 'pdf-tools', namespace: 'team', name: 'PDF', version: '1.0.0' }, 1);
-assert.ok(card.includes('data-tone="success"') && card.includes('已安装 v1.0.0') && card.includes('data-skillhub-details="1"') && !card.includes('data-skillhub-install'), card);
+assert.ok(card.includes('data-tone="success"') && card.includes('Installed v1.0.0') && card.includes('data-skillhub-details="1"') && !card.includes('data-skillhub-install'), card);
 
 // ---------- Security reports degrade ----------
-assert.ok(ctx.skillhubSecurityHTML(null).includes('暂无安全认证信息'));
-assert.ok(ctx.skillhubSecurityHTML({}).includes('暂无安全认证信息'));
+assert.ok(ctx.skillhubSecurityHTML(null).includes("No security certification"));
+assert.ok(ctx.skillhubSecurityHTML({}).includes("No security certification"));
 const sec = ctx.skillhubSecurityHTML({
-  keen: { status: 'benign', statusText: '安全，无风险', reportUrl: 'https://r.example/1', safe: true },
-  other: { status: 'suspicious', statusText: '<i>可疑</i>', reportUrl: 'javascript:alert(1)', safe: false },
+  keen: { status: 'benign', statusText: 'Safe, no risk', reportUrl: 'https://r.example/1', safe: true },
+  other: { status: 'suspicious', statusText: '<i>Suspicious</i>', reportUrl: 'javascript:alert(1)', safe: false },
 });
 assert.ok(sec.includes('data-tone="success"') && sec.includes('href="https://r.example/1"'), sec);
-assert.ok(sec.includes('data-tone="warn"') && sec.includes('&lt;i&gt;可疑') && !sec.includes('javascript:'), sec);
-assert.ok(ctx.skillhubSecuritySummary({ keen: { safe: true }, sanbu: { safe: true } }).includes('2 家通过'));
-assert.ok(ctx.skillhubSecuritySummary({ keen: { safe: false, status: 'malicious' } }).includes('1 家提示风险'));
+assert.ok(sec.includes('data-tone="warn"') && sec.includes('&lt;i&gt;Suspicious') && !sec.includes('javascript:'), sec);
+assert.ok(ctx.skillhubSecuritySummary({ keen: { safe: true }, sanbu: { safe: true } }).includes('2 passed'));
+assert.ok(ctx.skillhubSecuritySummary({ keen: { safe: false, status: 'malicious' } }).includes('1 flagged'));
 
 // ---------- Install id hints ----------
 reset();
 ctx.state.data.skills = [{ id: 'mine', projectId: 'p1' }, { id: 'theirs', projectId: 'p2', shared: true }];
 assert.strictEqual(ctx.skillhubIdProblem('fresh-id'), '');
-assert.ok(ctx.skillhubIdProblem('mine').includes('本项目'));
-assert.ok(ctx.skillhubIdProblem('theirs').includes('项目「数据中台」'));
-assert.ok(ctx.skillhubIdProblem('../x').includes('只能包含'));
-assert.ok(ctx.skillhubIdProblem('  ').includes('请填写'));
+assert.ok(ctx.skillhubIdProblem('mine').includes("this project"));
+assert.ok(ctx.skillhubIdProblem('theirs').includes('project “Data Platform”'));
+assert.ok(ctx.skillhubIdProblem('../x').includes('may contain only'));
+assert.ok(ctx.skillhubIdProblem('  ').includes('Fill in'));
 
 // ---------- Small helpers ----------
 assert.deepStrictEqual({ ...ctx.skillhubSplitFrontMatter('---\nname: a\n---\n# Hi') }, { front: 'name: a', body: '# Hi' });
@@ -129,11 +129,11 @@ assert.deepStrictEqual([...ctx.skillhubPageList(1, 521)], [1, 2, '…', 521]);
 assert.deepStrictEqual([...ctx.skillhubPageList(5, 9)], [1, '…', 4, 5, 6, '…', 9]);
 assert.strictEqual(ctx.skillhubDate(1700000000000), ctx.skillhubDate(1700000000), 'seconds and milliseconds both parse');
 assert.strictEqual(ctx.skillhubSafeURL('javascript:alert(1)'), '');
-assert.strictEqual(ctx.skillhubSubCategoryName({ key: 'agent-workflow', name: '工作流编排' }), '工作流编排', 'subCategories arrive as {key,name}');
+assert.strictEqual(ctx.skillhubSubCategoryName({ key: 'agent-workflow', name: 'Workflow orchestration' }), 'Workflow orchestration', 'subCategories arrive as {key,name}');
 assert.strictEqual(ctx.skillhubSubCategoryName('plain'), 'plain');
 const maxSkillFileBytes = 10 * 1024 * 1024;
 assert.strictEqual(ctx.skillhubFileWarnings([{ path: 'a.bin', size: maxSkillFileBytes }]).length, 0);
-assert.match(ctx.skillhubFileWarnings([{ path: 'a.bin', size: maxSkillFileBytes + 1 }])[0], /a\.bin 超过平台单文件 10MB/);
+assert.match(ctx.skillhubFileWarnings([{ path: 'a.bin', size: maxSkillFileBytes + 1 }])[0], /a\.bin exceeds the 10 MB per-file limit/);
 
 // ---------- Third tab only on the skills page ----------
 for (const id of ['#skillhubMarket', '#assetCount', '#assetList', '#assetSearchBox']) els[id] = fakeEl(id);
@@ -160,20 +160,20 @@ let meta = ctx.assetMetaHTML(sourced);
 assert.ok(meta.includes('data-tone="accent"') && meta.includes('SkillHub v1.0.0'), meta);
 ctx.skillhubState().latest['team/pdf-tools'] = '1.3.0';
 meta = ctx.assetMetaHTML(sourced);
-assert.ok(meta.includes('data-tone="warn"') && meta.includes('可更新'), meta);
+assert.ok(meta.includes('data-tone="warn"') && meta.includes('Update available'), meta);
 const overview = ctx.assetOverviewCardHTML(sourced);
-assert.ok(overview.includes('SkillHub · pdf-tools') && overview.includes('href="https://skillhub.cn/skills/team/pdf-tools"') && overview.includes('data-skillhub-source-update') && overview.includes('更新到 v1.3.0'), overview);
+assert.ok(overview.includes('SkillHub · pdf-tools') && overview.includes('href="https://skillhub.cn/skills/team/pdf-tools"') && overview.includes('data-skillhub-source-update') && overview.includes('Update to v1.3.0'), overview);
 delete ctx.skillhubState().latest['team/pdf-tools'];
 assert.ok(ctx.assetOverviewCardHTML(sourced).includes('data-skillhub-source-check'), 'check button when no newer version is known');
 assert.ok(!ctx.assetOverviewCardHTML({ ...sourced, projectId: 'p2', shared: true }).includes('data-skillhub-source'), 'no update action on a shared copy');
 const panes = ctx.assetMainPanesHTML(sourced, { creating: false, readonly: false });
-assert.ok(panes.includes('文件来自 SkillHub v1.0.0，只读'), panes);
+assert.ok(panes.includes('Files from SkillHub v1.0.0 are read-only'), panes);
 assert.ok(/class="skill-upload-actions" hidden/.test(panes), 'upload buttons hidden');
 assert.ok(!panes.includes('data-skill-file-del'), 'no delete buttons');
-assert.ok(!panes.includes('每次上传都是'), 'upload help hidden');
+assert.ok(!panes.includes("Each upload is a "), 'upload help hidden');
 assert.ok(panes.includes('data-skill-file-preview="SKILL.md"'), 'preview stays available');
 const plain = ctx.assetMainPanesHTML({ id: 'p', projectId: 'p1', fileRefs: [{ path: 'SKILL.md', size: 3 }] }, { creating: false, readonly: false });
-assert.ok(plain.includes('data-skill-file-del') && !plain.includes('只读；'), 'hand-made skills keep editing');
+assert.ok(plain.includes('data-skill-file-del') && !plain.includes('read-only;'), 'hand-made skills keep editing');
 assert.ok(!ctx.assetMetaHTML({ id: 'p', projectId: 'p1' }).includes('SkillHub'));
 ctx.state.assetType = 'rules';
 assert.strictEqual(ctx.assetSkillSource(sourced), null, 'source badge is skill-only');

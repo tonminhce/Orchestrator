@@ -8,7 +8,7 @@ import {signInUnconfigured, appReady, switchProject, chat, openHome, openExecuto
 test.use({trace:'off',screenshot:'off'});
 
 function loopStarter(frame){
-  return frame.locator('[data-starter="sop"]').or(frame.locator('.home-starter').filter({hasText:'选用 LOOP 与角色'}));
+  return frame.locator('[data-starter="sop"]').or(frame.locator('.home-starter').filter({hasText:'Choose a delivery LOOP'}));
 }
 
 for(const variant of [
@@ -71,16 +71,16 @@ test('home starters prepare a question or open quick access without calling a mo
     await starter.click();
     await expect(project).toHaveAttribute('aria-expanded','true');
     await expect(input).toHaveValue('');
-    await frame.getByRole('listbox',{name:/Project|项目/}).getByRole('option',{name:/Orqestra Demo Project|LoopForge 体验项目/}).click();
+    await frame.getByRole('listbox',{name:/Projects?/}).getByRole('option',{name:'Orqestra Demo Project'}).click();
     await expect(project).not.toHaveClass(/is-unset/);
   }
   await starter.click();
-  await expect(input).toHaveValue(/LOOP|交付流程/);
+  await expect(input).toHaveValue(/delivery workflows|LOOP/i);
   await expect(input).toBeFocused();
   await expect(frame.locator('.home-starter-guidance')).toHaveCount(0);
   await input.fill('');
-  await frame.locator('.home-starter').filter({hasText:'快速接入'}).click();
-  const wizard=frame.getByRole('dialog',{name:'快速接入'});
+  await frame.locator('.home-starter').filter({hasText:"Quick setup"}).click();
+  const wizard=frame.getByRole('dialog',{name:"Quick setup"});
   await expect(wizard).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(wizard).toBeHidden();
@@ -98,7 +98,7 @@ test('sending without a model key is refused before any request, with a way to c
   const send=frame.locator('.send-button');
   const notice=frame.locator('.credential-notice');
   await expect(notice).toBeVisible();
-  const chooser=await notice.getByRole('button',{name:'新增执行器',exact:true}).isVisible();
+  const chooser=await notice.getByRole('button',{name:"Add executor",exact:true}).isVisible();
   if(chooser)await expect(send).toBeDisabled();
   else await send.click();
   await expect(input).toHaveValue(text);
@@ -106,7 +106,7 @@ test('sending without a model key is refused before any request, with a way to c
   if(chooser){
     await openExecutorSetup(page);
   }else{
-    await frame.getByRole('button',{name:'去配置 CodeBuddy API Key',exact:true}).click();
+    await frame.getByRole('button',{name:'Configure CodeBuddy API Key',exact:true}).click();
     await expect(page).toHaveURL(/#\/settings/);
     await expect(page.locator('#credentialWizard .credential-pane:not(.is-leaving) input[name="secret"]')).toBeFocused();
   }
@@ -128,9 +128,9 @@ test('the home composer asks a real model with one click',async({page})=>{
   const sessionId=()=>new URL(page.frames().find(f=>f.url().includes('/chatbot/'))?.url()||'http://x/').searchParams.get('session')||'';
   try{
     await loopStarter(frame).click();
-    await input.press('End');await input.pressSequentially('只介绍，不要创建或修改任何数据。');
+    await input.press('End');await input.pressSequentially('Only explain; do not create or modify any data.');
     await frame.locator('.send-button').click();
-    await expect(frame.locator('.message.user').last()).toContainText(/LOOP|交付流程/);
+    await expect(frame.locator('.message.user').last()).toContainText(/delivery workflows|LOOP/i);
     const reply=frame.locator('.message.assistant').last();
     await expect.poll(async()=>(await reply.innerText()).length,{timeout:240_000}).toBeGreaterThan(30);
     await expect.poll(sessionId).not.toBe('');
@@ -196,7 +196,7 @@ for(const variant of [
         await expect(credentials.locator('input[name="host"]')).toBeFocused();
         await expect(credentials.locator('input[name="token"]')).toBeVisible();
         await expect(credentials.locator('[name="exposeToWorkspace"]')).toHaveCount(0);
-        await expect(credentials.locator('#gitHTTPCredentialPlatformHint')).toContainText(variant.lang==='en'?'merge status':'合并状态');
+        await expect(credentials.locator('#gitHTTPCredentialPlatformHint')).toContainText('merge status');
         const platform=credentials.locator('select[name="platform"]');
         await platform.click();
         const options=credentials.getByRole('listbox');

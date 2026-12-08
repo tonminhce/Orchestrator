@@ -74,9 +74,9 @@ const ctx = {
     json: async () => ({
       default: 'model-b',
       models: [
-        { id: 'default', name: 'CLI 默认模型', family: 'other' },
-        { id: 'default-model', name: '旧版默认', family: 'other' },
-        { id: 'codex:default', name: 'Codex 默认', engine: 'codex' },
+        { id: 'default', name: "CLI default model", family: 'other' },
+        { id: 'default-model', name: 'Legacy default', family: 'other' },
+        { id: 'codex:default', name: 'Codex default', engine: 'codex' },
         { id: 'model-a', name: 'Model A', family: 'claude', credits: 'x1.00' },
         { id: 'model-b', name: 'Model B', family: 'glm', credits: 'x0.06' },
         { id: 'codex:gpt-5.5', name: 'GPT-5.5', family: 'gpt', engine: 'codex' },

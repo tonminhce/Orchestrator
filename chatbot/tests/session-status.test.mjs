@@ -12,7 +12,7 @@ test("the current generation corrects an old sidebar snapshot without borrowing 
 });
 
 test("a finished reply does not claim that a task is finished or infer approval from an unknown status", () => {
-  assert.equal(sessionReplyStatus({ id: "one", generationStatus: "completed" }).label, "回复完成");
+  assert.equal(sessionReplyStatus({ id: "one", generationStatus: "completed" }).label, "Reply finished");
   assert.equal(sessionReplyStatus({ id: "two", generationStatus: "future-provider-state" }).state, "idle");
   assert.equal(sessionReplyStatus({ id: "three" }).state, "idle");
 });
@@ -25,17 +25,17 @@ test("a reply paused for an external write waits instead of spinning", () => {
     approvalCount: 1,
   });
   assert.equal(waiting.state, "waiting_approval");
-  assert.equal(waiting.label, "待审批");
-  // 静态时钟图标，且没有 busy，头部与侧栏都不会继续转圈。
+  assert.equal(waiting.label, "Awaiting approval");
+  // Static clock icon and no busy flag, so neither header nor sidebar spins.
   assert.equal(waiting.icon, "pending-approval");
   assert.equal(waiting.busy, undefined);
-  // 没有待审批项时仍是运行态；本轮结束后不残留待审批。
+  // Still running when there are no pending approvals; none remain once this turn ends.
   assert.equal(sessionReplyStatus(row, { busy: true, approvalCount: 0 }).state, "running");
   assert.equal(
     sessionReplyStatus(row, { generation: { sessionId: "current", status: "failed" }, approvalCount: 2 }).state,
     "failed",
   );
-  // 未知状态不被推断成待审批。
+  // Unknown states are never inferred as awaiting approval.
   assert.equal(
     sessionReplyStatus({ id: "x", generationStatus: "future-provider-state" }, { approvalCount: 3 }).state,
     "idle",
@@ -46,7 +46,7 @@ test("a manually stopped reply leaves no stop mark in the session list", () => {
   const stopped = sessionReplyStatus({ id: "stopped", generationStatus: "cancelled" });
   assert.equal(stopped.state, "cancelled");
   assert.equal(stopped.icon, undefined);
-  // 停止之后才需要人看一眼的异常状态仍然带图标。
+  // Abnormal states that need attention after stopping still show an icon.
   assert.equal(sessionReplyStatus({ id: "failed", generationStatus: "failed" }).icon, "alert");
   assert.equal(sessionReplyStatus({ id: "cut", generationStatus: "interrupted" }).icon, "warning");
 });
@@ -62,42 +62,37 @@ test("a run conversation only carries a chip while the LOOP needs a person", () 
   assert.equal(runSessionState({ id: "chat", runId: "run-1" }), null);
   assert.equal(runSessionState({ id: "sop-1", runId: "run-1", shared: true, runStatus: "succeeded" }), null);
   assert.deepEqual(
-    runSessionState({ id: "sop-1", runId: "run-1", shared: true, runStatus: "waiting", runStatusLabel: "待处理" }),
-    { state: "waiting", label: "待处理" },
+    runSessionState({ id: "sop-1", runId: "run-1", shared: true, runStatus: "waiting", runStatusLabel: "Todo" }),
+    { state: "waiting", label: "Todo" },
   );
-  assert.equal(runSessionState({ id: "sop-2", runId: "run-2", shared: true, runStatus: "running" }).label, "运行中");
+  assert.equal(runSessionState({ id: "sop-2", runId: "run-2", shared: true, runStatus: "running" }).label, "Running");
   assert.equal(
-    runSessionState({ id: "sop-3", runId: "run-3", shared: true, runStatus: "failed", runStatusLabel: "运行失败" }).label,
-    "运行失败",
+    runSessionState({ id: "sop-3", runId: "run-3", shared: true, runStatus: "failed", runStatusLabel: "Run failed" }).label,
+    "Run failed",
   );
 });
 
 test("hover text names a run conversation's LOOP and run state, a chat's reply state", () => {
-  const run = { id: "sop-1", runId: "run-1", shared: true, displayTitle: "#24 登录改版", title: "通用后端交付 LOOP", sopName: "通用后端交付", runStatusLabel: "已完成" };
+  const run = { id: "sop-1", runId: "run-1", shared: true, displayTitle: "#24 Login redesign", title: "Generic backend delivery LOOP", sopName: "Generic backend delivery", runStatusLabel: "done" };
   assert.equal(
-    sessionTooltip(run, { projectName: "AgentFlow", replyLabel: "当前没有生成中的回复" }),
-    "#24 登录改版 · AgentFlow · 通用后端交付 · 已完成",
+    sessionTooltip(run, { projectName: "AgentFlow", replyLabel: "No reply in progress" }),
+    "#24 Login redesign · AgentFlow · Generic backend delivery · done",
   );
-  assert.equal(sessionTooltip({ ...run, runStatusLabel: "" }, { replyLabel: "正在回复" }), "#24 登录改版 · 通用后端交付 · 正在回复");
-  assert.equal(sessionTooltip({ id: "c", title: "普通会话", sopName: "x" }, { replyLabel: "回复完成" }), "普通会话 · 回复完成");
-  assert.equal(sessionTooltip({ id: "n" }), "新对话");
+  assert.equal(sessionTooltip({ ...run, runStatusLabel: "" }, { replyLabel: "Replying" }), "#24 Login redesign · Generic backend delivery · Replying");
+  assert.equal(sessionTooltip({ id: "c", title: "Regular session", sopName: "x" }, { replyLabel: "Reply finished" }), "Regular session · Reply finished");
+  assert.equal(sessionTooltip({ id: "n" }), "New chat");
   // A title already led by the LOOP does not repeat it.
   assert.equal(
-    sessionTooltip({ ...run, displayTitle: "模拟90s流程 · 10月13日 11:23", sopName: "模拟90s流程" }),
-    "模拟90s流程 · 10月13日 11:23 · 已完成",
+    sessionTooltip({ ...run, displayTitle: "Simulated 90s flow · Oct 13 11:23", sopName: "Simulated 90s flow" }),
+    "Simulated 90s flow · Oct 13 11:23 · done",
   );
 });
 
-test("the legacy generated branch label follows English without changing a renamed conversation", () => {
-  document.documentElement.dataset.lang = "en";
-  try {
-    const oldBranch = { id: "branch", parentSessionId: "original", title: "分支 · 用户内容" };
-    assert.equal(sessionName(oldBranch), "Branch · 用户内容");
-    assert.equal(sessionTooltip(oldBranch), "Branch · 用户内容");
-    assert.equal(sessionName({ ...oldBranch, titleEdited: true }), "分支 · 用户内容");
-    assert.equal(sessionName({ ...oldBranch, parentSessionId: "" }), "分支 · 用户内容");
-    assert.equal(sessionName({ ...oldBranch, title: "用户内容" }), "用户内容");
-  } finally {
-    delete document.documentElement.dataset.lang;
-  }
+test("the legacy generated branch label normalizes extra spacing without changing a renamed conversation", () => {
+  const oldBranch = { id: "branch", parentSessionId: "original", title: "Branch ·  User prompt" };
+  assert.equal(sessionName(oldBranch), "Branch · User prompt");
+  assert.equal(sessionTooltip(oldBranch), "Branch · User prompt");
+  assert.equal(sessionName({ ...oldBranch, titleEdited: true }), "Branch ·  User prompt");
+  assert.equal(sessionName({ ...oldBranch, parentSessionId: "" }), "Branch ·  User prompt");
+  assert.equal(sessionName({ ...oldBranch, title: "User prompt" }), "User prompt");
 });

@@ -9,7 +9,7 @@ const { createDOM } = require('./hui_fake_dom');
   w.$$ = s => [...dom.document.querySelectorAll(s)];
   w.escapeHTML = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   w.state = { projectFilter: 'p' };
-  w.relativeTime = () => '刚刚';
+  w.relativeTime = () => "just now";
   w.toast = () => {};
   w.kbBadge = (text, tone) => `<span class="hui-badge" data-tone="${tone || ''}">${text}</span>`;
   // lfT falls back to the Chinese copy in its absence; the fake DOM has no i18n scripts.
@@ -53,8 +53,8 @@ const { createDOM } = require('./hui_fake_dom');
     sops: [
       {
         workflowId: 'wf-bug',
-        workflowName: 'Bug 自动修复',
-        description: '定位并修复线上缺陷',
+        workflowName: 'Auto bug fix',
+        description: 'Locate and fix production defects',
         currentVersion: 'v3',
         enabled: true,
         preferences: ['tokens', 'tools'],
@@ -62,33 +62,33 @@ const { createDOM } = require('./hui_fake_dom');
         model: 'codex:gpt-5',
         stage: 'gray',
         pendingRuns: 4,
-        lastRunNote: '最近 1 次 · 一次成功，未发现异常',
+        lastRunNote: "Last run · all succeeded, no anomalies",
         latestMetrics: { runs: 10, totalTokens: 480000, avgTokens: 48000, totalTools: 110, avgTools: 11, avgDuration: 72, cleanCount: 9, cleanRate: 0.9, score: 88, scoredRuns: 10, scoreSource: 'eval' },
         activeProposalId: 'evp-gray',
       },
       {
         workflowId: 'wf-feat',
-        workflowName: '需求研发交付',
+        workflowName: 'Requirement delivery',
         currentVersion: 'v2',
         enabled: true,
         preferences: ['tokens', 'clean'],
         batchSize: 15,
         stage: 'optimize',
         pendingRuns: 15,
-        lastRunNote: '最近 1 次 · LOOP 轨迹效率异常',
+        lastRunNote: 'Last 1 run · LOOP trace efficiency anomaly',
         latestMetrics: { runs: 15, totalTokens: 1200000, avgTokens: 80000, totalTools: 300, avgTools: 20, avgDuration: 140, cleanCount: 11, cleanRate: 0.7333, score: 74, scoredRuns: 15, scoreSource: 'heuristic' },
         activeProposalId: 'evp-opt',
       },
       {
         workflowId: 'wf-doc',
-        workflowName: '发布说明整理',
+        workflowName: 'Release notes summary',
         currentVersion: 'v1',
         enabled: false,
         preferences: ['duration'],
         batchSize: 5,
         stage: 'monitor',
         pendingRuns: 2,
-        lastRunNote: '最近 1 次 · 一次成功，未发现异常',
+        lastRunNote: "Last run · all succeeded, no anomalies",
         latestMetrics: { runs: 5, totalTokens: 150000, avgTokens: 30000, totalTools: 30, avgTools: 6, avgDuration: 35, cleanCount: 5, cleanRate: 1, score: 94, scoredRuns: 5, scoreSource: 'heuristic' },
       },
     ],
@@ -98,14 +98,14 @@ const { createDOM } = require('./hui_fake_dom');
   const homeHTML = api.evoHomeHTML();
   assert.match(homeHTML, /evo-sop-home/);
   assert.doesNotMatch(homeHTML, /evo-sop-detect-bar/, 'home must not show redundant auto-detection banner');
-  assert.match(homeHTML, /Bug 自动修复/);
-  assert.match(homeHTML, /需求研发交付/);
-  assert.match(homeHTML, /省 Token › 省工具/);
-  assert.match(homeHTML, /每 15 次/);
-  assert.match(homeHTML, /监测中/);
-  assert.match(homeHTML, /优化中/);
-  assert.match(homeHTML, /灰度中/);
-  assert.doesNotMatch(homeHTML, /本轮进度/, 'home table must not show current round progress column');
+  assert.match(homeHTML, /Auto bug fix/);
+  assert.match(homeHTML, /Requirement delivery/);
+  assert.match(homeHTML, /Fewer tokens › Fewer tool calls/);
+  assert.match(homeHTML, /Every 15 runs/);
+  assert.match(homeHTML, /Monitoring/);
+  assert.match(homeHTML, /Optimizing/);
+  assert.match(homeHTML, /Canary/);
+  assert.doesNotMatch(homeHTML, /Round progress/, 'home table must not show current round progress column');
   assert.match(homeHTML, /evo-sop-dialog-close/, 'preference dialog uses dedicated neutral close icon button');
 
   // 2. Detail view has NO config bar, renders 5 core metrics, lifecycle callout, version & gray tabs, and side-by-side split diff.
@@ -131,45 +131,45 @@ const { createDOM } = require('./hui_fake_dom');
     activeProposal: {
       id: 'evp-gray',
       status: 'canary',
-      title: '压缩上下文减少重复检索',
+      title: 'Compress context to reduce repeated lookups',
       canary: { percent: 50, minRuns: 5, status: 'passed', control: { runs: 5 }, canary: { runs: 5 } },
     },
     batchMetrics: { runs: 10, totalTokens: 480000, avgTokens: 48000, totalTools: 110, avgTools: 11, avgDuration: 72, cleanCount: 9, cleanRate: 0.9, score: 88 },
-    problems: [{ key: 'tools', title: '工具反复调用 grep', detail: '单节点连续调用 7 次', fix: '先读索引再精准检索', hits: 7, runs: 4 }],
-    changeFiles: [{ path: 'roles/coder.md', assetName: '开发工程师', lines: [['ctx', '步骤 1'], ['del', '全局 grep'], ['add', '优先查索引']] }],
+    problems: [{ key: 'tools', title: 'Repeated grep tool calls', detail: 'Called 7 times in a row in one step', fix: 'Read index first before targeted search', hits: 7, runs: 4 }],
+    changeFiles: [{ path: 'roles/coder.md', assetName: 'Developer', lines: [['ctx', 'Step 1'], ['del', 'Global grep'], ['add', 'Check index first']] }],
   };
 
   const trendHTML = api.evoSOPDetailHTML({ workflowId: 'wf-bug', tab: 'trend', scope: 'versions', metric: 'score', fileIndex: 0, diffMode: 'split', detail: detailPayload });
   assert.doesNotMatch(trendHTML, /evo-sop-config-bar/, 'detail view must not show redundant config bar');
-  assert.match(trendHTML, /v3 生效中/);
-  assert.match(trendHTML, /LOOP 评分/);
-  assert.match(trendHTML, /平均 Token/);
-  assert.match(trendHTML, /平均工具调用/);
-  assert.match(trendHTML, /平均执行耗时/);
-  assert.match(trendHTML, /一次成功率/);
-  assert.match(trendHTML, /近 10 次运行评测均分/);
-  assert.match(trendHTML, /P1 主目标/, 'detail view must badge the P1 preference KPI card');
-  assert.match(trendHTML, /发布 v4/);
+  assert.match(trendHTML, /v3 live/);
+  assert.match(trendHTML, /LOOP score/);
+  assert.match(trendHTML, /Avg tokens/);
+  assert.match(trendHTML, /Avg tool calls/);
+  assert.match(trendHTML, /Avg run time/);
+  assert.match(trendHTML, /First-pass success rate/);
+  assert.match(trendHTML, /Average evaluation score of the last 10 runs/);
+  assert.match(trendHTML, /P1 main goal/, 'detail view must badge the P1 preference KPI card');
+  assert.match(trendHTML, /Publish v4/);
 
   const grayHTML = api.evoSOPDetailHTML({ workflowId: 'wf-bug', tab: 'trend', scope: 'gray', metric: 'score', fileIndex: 0, expandedGray: 'evp-gray', detail: detailPayload });
   assert.match(grayHTML, /v3 → v4/);
   assert.match(grayHTML, /run-gray-1/);
-  assert.match(grayHTML, /候选版/);
+  assert.match(grayHTML, /Candidate/);
 
-  // A rolled-back round must say 已回滚 in the table, not a raw status token.
+  // A rolled-back round must say Rolled back in the table, not a raw status token.
   const rolledDetail = { ...detailPayload, grayRounds: [{ ...detailPayload.grayRounds[0], status: 'rolled_back' }] };
   const rolledHTML = api.evoSOPDetailHTML({ workflowId: 'wf-bug', tab: 'trend', scope: 'gray', metric: 'score', detail: rolledDetail });
-  assert.match(rolledHTML, /已回滚/, 'rolled-back gray round must render 已回滚');
+  assert.match(rolledHTML, /Rolled back/, 'rolled-back gray round must render Rolled back');
   assert.doesNotMatch(rolledHTML, />rolled_back</, 'rolled-back round must not leak the raw status token');
 
   const changeHTML = api.evoSOPDetailHTML({ workflowId: 'wf-bug', tab: 'change', scope: 'versions', metric: 'score', fileIndex: 0, diffMode: 'split', detail: detailPayload });
-  assert.match(changeHTML, /工具反复调用 grep/);
+  assert.match(changeHTML, /Repeated grep tool calls/);
   assert.match(changeHTML, /roles\/coder\.md/);
   assert.match(changeHTML, /evo-sop-split-diff/, 'change tab defaults to side-by-side split diff');
-  assert.match(changeHTML, /修改前（原版）/);
-  assert.match(changeHTML, /修改后（候选版）/);
-  assert.match(changeHTML, /全局 grep/);
-  assert.match(changeHTML, /优先查索引/);
+  assert.match(changeHTML, /Before \(original\)/);
+  assert.match(changeHTML, /After \(candidate\)/);
+  assert.match(changeHTML, /Global grep/);
+  assert.match(changeHTML, /Check index first/);
 
   // 2b. External Chatbot edit renders badge on version table and split diff when no RSI proposal is active.
   const chatbotDetail = {
@@ -179,29 +179,29 @@ const { createDOM } = require('./hui_fake_dom');
     lastProposal: null,
     changeFiles: [],
     versions: [
-      { version: 'v3', current: false, assetKind: 'agent', assetId: 'coder', assetName: '开发工程师', rollbackVersion: 1, metrics: { runs: 5, avgTokens: 70000, avgTools: 18, avgDuration: 95, cleanRate: 0.6, score: 68 } },
-      { version: 'v3 · Chatbot', current: true, source: 'chatbot', changeNote: 'Chatbot 修改「开发工程师」', metrics: { runs: 3, avgTokens: 42000, avgTools: 9, avgDuration: 55, cleanRate: 1, score: 92 } },
+      { version: 'v3', current: false, assetKind: 'agent', assetId: 'coder', assetName: 'Developer', rollbackVersion: 1, metrics: { runs: 5, avgTokens: 70000, avgTools: 18, avgDuration: 95, cleanRate: 0.6, score: 68 } },
+      { version: 'v3 · Chatbot', current: true, source: 'chatbot', changeNote: 'Chatbot edited "Developer"', metrics: { runs: 3, avgTokens: 42000, avgTools: 9, avgDuration: 55, cleanRate: 1, score: 92 } },
     ],
-    assets: [{ kind: 'agent', id: 'coder', name: '开发工程师', currentVersion: 2, versionCount: 2 }],
+    assets: [{ kind: 'agent', id: 'coder', name: 'Developer', currentVersion: 2, versionCount: 2 }],
     recentEdits: [{
       id: 'agent:coder:v2',
       assetKind: 'agent',
       assetId: 'coder',
-      assetName: '开发工程师',
+      assetName: 'Developer',
       version: 2,
       source: 'chatbot',
       createdAt: new Date().toISOString(),
-      diff: { path: 'roles/coder.md', lines: [['del', '旧指令'], ['add', 'Chatbot 修复后的新指令']] },
+      diff: { path: 'roles/coder.md', lines: [['del', 'Old instruction'], ['add', 'New instruction fixed by Chatbot']] },
     }],
   };
   const chatTrendHTML = api.evoSOPDetailHTML({ workflowId: 'wf-bug', tab: 'trend', scope: 'versions', metric: 'score', detail: chatbotDetail });
   assert.match(chatTrendHTML, /v3 · Chatbot/);
-  assert.match(chatTrendHTML, /Chatbot 修改/);
-  assert.match(chatTrendHTML, /版本与回滚 · v2/, 'detail header must expose version & rollback entry');
-  assert.match(chatTrendHTML, /回滚「<span data-i18n-skip>开发工程师<\/span>」到 v1/, 'historical version table must label rollback with asset name');
+  assert.match(chatTrendHTML, /Chatbot edit/);
+  assert.match(chatTrendHTML, /Versions &amp; rollback · v2|Versions & rollback · v2/, 'detail header must expose version & rollback entry');
+  assert.match(chatTrendHTML, /Roll back “<span data-i18n-skip>Developer<\/span>” to v1/, 'historical version table must label rollback with asset name');
 
   // Read-only asset must NOT expose direct rollback button.
-  const readOnlyDetail = { ...chatbotDetail, assets: [{ kind: 'agent', id: 'coder', name: '开发工程师', currentVersion: 2, versionCount: 2, readOnly: true }] };
+  const readOnlyDetail = { ...chatbotDetail, assets: [{ kind: 'agent', id: 'coder', name: 'Developer', currentVersion: 2, versionCount: 2, readOnly: true }] };
   const roTrendHTML = api.evoSOPDetailHTML({ workflowId: 'wf-bug', tab: 'trend', scope: 'versions', metric: 'score', detail: readOnlyDetail });
   assert.doesNotMatch(roTrendHTML, /data-evo-rollback=/, 'read-only asset must not render direct rollback button');
 
@@ -214,7 +214,7 @@ const { createDOM } = require('./hui_fake_dom');
   assert.match(runningGrayHTML, /data-evo-sop-publish="evp-gray"[^>]*disabled/, 'unpassed gray round must disable publish button');
 
   const chatChangeHTML = api.evoSOPDetailHTML({ workflowId: 'wf-bug', tab: 'change', scope: 'versions', metric: 'score', diffMode: 'split', detail: chatbotDetail });
-  assert.match(chatChangeHTML, /Chatbot 修复后的新指令/);
+  assert.match(chatChangeHTML, /New instruction fixed by Chatbot/);
   assert.match(chatChangeHTML, /evo-sop-split-diff/);
 
   // 2c. Failed last proposal surfaces error reason & retry action on detail callout instead of silent monitor state.
@@ -222,20 +222,20 @@ const { createDOM } = require('./hui_fake_dom');
     ...detailPayload,
     stage: 'monitor',
     activeProposal: null,
-    lastProposal: { id: 'evp-fail-1', status: 'failed', error: '改进器调用失败：模型未配置' },
+    lastProposal: { id: 'evp-fail-1', status: 'failed', error: 'Improver call failed: model not configured' },
   };
   const failHTML = api.evoSOPDetailHTML({ workflowId: 'wf-bug', tab: 'trend', scope: 'versions', metric: 'score', detail: failedDetail });
-  assert.match(failHTML, /上次优化未通过/);
-  assert.match(failHTML, /改进器调用失败：模型未配置/);
-  assert.match(failHTML, /重试优化/);
+  assert.match(failHTML, /Last optimization failed/);
+  assert.match(failHTML, /Improver call failed: model not configured/);
+  assert.match(failHTML, /Retry optimization/);
 
   // 3. Preference dialog renders P1/P2 priority badges, supports up/down reorder & presets, and binds real model picker.
-  dom.html(`<section id="evolutionView" class="active"><header id="evoPageHead"><button data-evo-tab="assets">进化设置</button><button id="evoRefresh">刷新</button><button id="evoDiagnose">发起诊断</button></header><div id="evoMetrics"></div><div id="evolutionBody">${homeHTML}</div></section>`);
+  dom.html(`<section id="evolutionView" class="active"><header id="evoPageHead"><button data-evo-tab="assets">Evolution settings</button><button id="evoRefresh">Refresh</button><button id="evoDiagnose">Run diagnosis</button></header><div id="evoMetrics"></div><div id="evolutionBody">${homeHTML}</div></section>`);
   api.evoSOPOpenPrefDialog('wf-bug');
   assert.equal(boundModel?.model, 'codex:gpt-5', 'custom model must initialize feature picker');
   assert.equal(w.$('#evoSopModelPickerHost').hidden, false);
   assert.deepEqual([...api.evoSOPState.prefTarget.preferences], ['tokens', 'tools']);
-  assert.match(w.$('#evoSopPrefOptions').textContent, /P1 主目标/);
+  assert.match(w.$('#evoSopPrefOptions').textContent, /P1 main goal/);
   assert.equal(w.$('#evoSopPrefOptions [data-pref-key]').dataset.prefKey, 'tokens');
   api.evoSOPPrefMove('tools', -1);
   assert.deepEqual([...api.evoSOPState.prefTarget.preferences], ['tools', 'tokens'], 'moving tools up must promote it to P1');
@@ -286,16 +286,16 @@ const { createDOM } = require('./hui_fake_dom');
       { version: 'v3', current: true, metrics: { ...detailPayload.latestMetrics, score: 86, scoreSource: 'process_v1', scorerVersion: 'v1.0', baselineReady: true, baselineScore: 77 } },
     ],
     latestScoreTrace: [
-      { dimension: 'tokens', label: '省 Token', delta: 6, reason: 'Token 140k（较基线 200k 降 30%），加 6 分' },
-      { dimension: 'tools', label: '重复调用', delta: -2, reason: '重复工具调用（read_file ×3），扣 2 分' },
+      { dimension: 'tokens', label: "Fewer tokens", delta: 6, reason: 'Tokens 140k (30% below 200k baseline), +6 pts' },
+      { dimension: 'tools', label: 'Repeated calls', delta: -2, reason: 'Repeated tool calls (read_file ×3), -2 pts' },
     ],
   };
   const staticHTML = api.evoSOPDetailHTML({ workflowId: 'wf-bug', tab: 'trend', scope: 'versions', metric: 'score', traceOpen: true, detail: staticDetail });
-  assert.match(staticHTML, /结果验收 · 未配置/, 'header shows compact assertion entry closed by default');
+  assert.match(staticHTML, /Result checks · Not set/, 'header shows compact assertion entry closed by default');
   assert.doesNotMatch(staticHTML, /id="evoSopAssertPrompt"/, 'assertion form must stay hidden from default SOP detail view');
-  assert.match(staticHTML, /纯规则 v1\.0 · 基线 77/);
+  assert.match(staticHTML, /Rules only v1\.0 · baseline 77/);
   assert.match(staticHTML, /evo-sop-trace-strip/);
-  assert.match(staticHTML, /重复工具调用（read_file ×3），扣 2 分/);
+  assert.match(staticHTML, /Repeated tool calls \(read_file ×3\), -2 pts/);
 
   api.evoSOPState.view = { workflowId: 'wf-bug', tab: 'trend', scope: 'versions', metric: 'score', detail: staticDetail, seq: 1 };
   dom.html(`<section id="evolutionView" class="active"><div id="evolutionBody">${staticHTML}${api.evoSOPAssertDialogHTML()}</div></section>`);
@@ -307,7 +307,7 @@ const { createDOM } = require('./hui_fake_dom');
       return {
         source: 'rule',
         candidates: [{
-          assertion: { id: 'eva-1', kind: 'json_valid', name: '必须产出合法 triage.json', enabled: true, path: 'triage.json', expression: 'artifact("triage.json").isValidJSON()' },
+          assertion: { id: 'eva-1', kind: 'json_valid', name: 'Must produce valid triage.json', enabled: true, path: 'triage.json', expression: 'artifact("triage.json").isValidJSON()' },
           expression: 'artifact("triage.json").isValidJSON()',
           testedRuns: 3,
           passedRuns: 3,
@@ -320,9 +320,9 @@ const { createDOM } = require('./hui_fake_dom');
     }
     return staticDetail;
   };
-  await api.evoSOPGenerateAssertions('必须生成 triage.json');
+  await api.evoSOPGenerateAssertions('Must produce triage.json');
   assert.equal(api.evoSOPState.assertTarget.candidates.length, 1);
-  assert.match(w.$('#evoSopAssertCandidates').textContent, /历史回测 3\/3 ✓/);
+  assert.match(w.$('#evoSopAssertCandidates').textContent, /Backtest 3\/3 ✓/);
   api.evoSOPState.assertTarget.assertions.push(api.evoSOPState.assertTarget.candidates[0].assertion);
   const savedAssert = await api.evoSOPSaveAssertions();
   assert.equal(savedAssert.autoReleaseAllowed, true);

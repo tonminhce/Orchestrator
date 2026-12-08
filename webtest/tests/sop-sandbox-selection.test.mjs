@@ -42,19 +42,19 @@ test('automatic sandbox selection saves and reopens in the LOOP designer', async
   const app=await loadApp();t.after(app.close);
   openBlank(app,[{id:'project-docker',name:'Project Docker',projectId:'project-1',driver:'docker'}]);
   const select=app.document.querySelector('#sopCreateSandbox');
-  const automatic=[...select.options].find(option=>option.textContent==='由 Agent 选择');
+  const automatic=[...select.options].find(option=>option.textContent==="Let Agent choose");
   assert.ok(automatic);
   select.value=automatic.value;
   select.dispatchEvent(new app.window.Event('change',{bubbles:true}));
   app.evaluate('setSOPWizardStep(3)');
-  assert.match(app.document.querySelector('#sopCreateSummary').textContent,/由 Agent 选择/);
+  assert.match(app.document.querySelector('#sopCreateSummary').textContent,/Let Agent choose/);
   app.router.put('/api/workflows',call=>({status:200,body:{...call.body,revision:1}}));
   await submit(app);
   const call=app.router.calls.find(c=>c.path==='/api/workflows'&&c.method==='PUT');
   assert.equal(call.body.autoSelectSandbox,true);
   assert.equal(call.body.sandboxProfileId,'');
   const editor=app.document.querySelector('#workflowSandbox');
-  assert.equal(editor.selectedOptions[0].textContent,'由 Agent 选择');
+  assert.equal(editor.selectedOptions[0].textContent,"Let Agent choose");
   editor.value='project-docker';
   editor.dispatchEvent(new app.window.Event('change',{bubbles:true}));
   assert.equal(app.evaluate('state.workflow.sandboxProfileId'),'project-docker');
@@ -70,14 +70,14 @@ test('manual LOOP start shows sandbox selection while admission is pending', asy
   const button=app.document.querySelector('#confirmRun');
   const pending=app.evaluate('startRun()');
   assert.equal(button.disabled,true);
-  assert.equal(button.textContent,'正在选择沙箱…');
+  assert.equal(button.textContent,'Selecting sandbox…');
   const repeated=app.evaluate('startRun()');
   assert.equal(app.router.calls.filter(call=>call.method==='POST'&&call.path==='/api/runs').length,1);
   reply.resolve({status:400,body:{error:'Run could not start'}});
   await Promise.all([pending,repeated]);
   await settle();
   assert.equal(button.disabled,false);
-  assert.equal(button.textContent,'开始运行');
+  assert.equal(button.textContent,"Start run");
 });
 
 test('issue dispatch shows sandbox selection until admission returns', async t=>{
@@ -87,7 +87,7 @@ test('issue dispatch shows sandbox selection until admission returns', async t=>
   app.router.post('/api/issues/issue-1/dispatch',()=>reply.promise);
   const pending=app.evaluate(`dispatchIssueById('issue-1')`);
   const notice=[...app.document.querySelectorAll('#toastContainer .toast-item')]
-    .find(item=>item.querySelector('.toast-item-msg')?.textContent==='正在选择沙箱…');
+    .find(item=>item.querySelector('.toast-item-msg')?.textContent==='Selecting sandbox…');
   assert.ok(notice);
   assert.equal(notice.classList.contains('leaving'),false);
   reply.resolve({status:400,body:{error:'Dispatch failed'}});
@@ -100,7 +100,7 @@ test('missing sandboxes block submission and refresh keeps the entered LOOP fiel
   const app=await loadApp();t.after(app.close);
   const form=openBlank(app,[{id:'foreign-private',projectId:'other',name:'Private',driver:'docker'}]);
   assert.equal(app.document.querySelector('#sopFinish').disabled,true);
-  assert.match(app.document.querySelector('#sopSandboxHint').textContent,/没有可用.*沙箱/);
+  assert.match(app.document.querySelector('#sopSandboxHint').textContent,/No sandbox is available/);
   await submit(app);
   assert.equal(app.router.calls.some(c=>c.path==='/api/workflows'&&c.method==='PUT'),false);
   assert.equal(form.elements.name.value,'Custom LOOP');
@@ -123,7 +123,7 @@ test('template sandbox is preserved and a missing template sandbox requires an e
   const form=app.document.querySelector('#sopCreateForm');form.elements.name.value='Copied LOOP';
   assert.equal(app.document.querySelector('#sopCreateSandbox').value,'template-box');
   app.evaluate(`state.data.sandboxes=[{id:'local',name:'Local',driver:'local'},{id:'another-box',name:'Another Box',driver:'docker'}];setSOPWizardStep(2)`);
-  assert.match(app.document.querySelector('#sopSandboxHint').textContent,/模板原有沙箱不可用/);
+  assert.match(app.document.querySelector('#sopSandboxHint').textContent,/The template sandbox is unavailable/);
   assert.equal(app.document.querySelector('#sopCreateSandbox').value,'');
   assert.equal(app.document.querySelector('#sopFinish').disabled,true);
   await submit(app);

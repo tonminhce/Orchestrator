@@ -705,12 +705,12 @@ small {
   opacity: 0;
   transition: opacity 0.1s;
   height: 25px;
-  /* 悬浮工具条不占位：负边距把下面的内容拉回原位。 */
+  /* Floating toolbar takes no space: negative margin pulls the content below back up. */
   margin-bottom: -25px;
   position: relative;
   z-index: 1;
 }
-/* 有附件时不能回缩，否则图片卡片上移后会盖住编辑/复制按钮。 */
+/* Don't collapse when attachments are present, otherwise the image card moves up and covers the edit/copy buttons. */
 .message.user:has(.message-attachments) .user-actions {
   margin-bottom: 0;
 }

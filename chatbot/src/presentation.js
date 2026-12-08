@@ -50,7 +50,7 @@ export async function createPresentation(source) {
     const title = plain(
       titleIndex >= 0
         ? lines.splice(titleIndex, 1)[0].replace(/^#{1,6}\s+/, "")
-        : uiText(`第 ${index + 1} 页`, `Slide ${index + 1}`),
+        : uiText(`Slide ${index + 1}`, `Slide ${index + 1}`),
     );
     const color = index === 0 ? "FFFFFF" : "142B45";
     slide.addText(title, {

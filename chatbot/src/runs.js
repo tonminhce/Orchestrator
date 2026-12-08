@@ -1,22 +1,22 @@
 import { useEffect, useMemo, useState } from "react";
 import { api, parseReply } from "./api.js";
-import { isEnglishUI, uiText } from "./display-copy.js";
+import { uiText } from "./display-copy.js";
 
 export const loopRunStatus = {
-  succeeded: "已完成", running: "运行中", waiting: "待确认",
-  waiting_approval: "待确认", pending: "待执行", queued: "排队中",
-  failed: "失败", canceled: "已取消", cancelled: "已取消",
-  skipped: "已跳过", paused: "已暂停",
+  succeeded: "done", running: "Running", waiting: "Needs review",
+  waiting_approval: "Needs review", pending: "Pending", queued: "Pending",
+  failed: "Failed", canceled: "Cancelled", cancelled: "Cancelled",
+  skipped: "Skipped", paused: "Paused",
 };
 
 export function loopRunStatusLabel(item, { step = false } = {}) {
   if (item?.pauseRequested) return loopRunStatus.paused;
-  if (step && item?.status === "waiting_approval" && /用户暂停|paused by user/i.test(item.activity || ""))
+  if (step && item?.status === "waiting_approval" && /paused by user/i.test(item.activity || ""))
     return loopRunStatus.paused;
   if (step && item?.status === "succeeded")
-    return /^(?:人工(?:通过|跳过)|已人工跳过|manually passed|passed by operator|skipped by operator)/i.test(item.activity || "")
-      ? uiText("人工跳过", "Skipped manually")
-      : uiText("执行完成", "Execution finished");
+    return /^(?:manually passed|passed by operator|skipped by operator)/i.test(item.activity || "")
+      ? uiText("Skipped manually", "Skipped manually")
+      : uiText("Finished", "Execution finished");
   return loopRunStatus[item?.status] || item?.status;
 }
 
@@ -34,18 +34,18 @@ export function runFailureGuidance(node) {
   const error = node.error || "";
   const kind = node.recoveryState || node.failureKind || (/origin differs from the frozen clone url/i.test(error)
     ? "repository_snapshot_mismatch"
-    : !node.gateResult && /(未收到 |未调用 |clear |^)submit_gate_result|without a terminal result/i.test(error)
+    : !node.gateResult && /(?:^|\b)(?:clear )?submit_gate_result|without a terminal result/i.test(error)
       ? "missing_node_result"
       : "");
   if (kind === "repository_snapshot_mismatch") return {
     kind,
-    reason: "工作区连接的仓库地址与本次运行发起时保存的地址不同。",
-    next: "项目已更换绑定时，请按当前配置发起新运行。原运行重试或更新 LOOP 定义仍使用发起时保存的仓库。若绑定没变，请修复工作区后重试。"
+    reason: "The repository address connected to the workspace differs from the address saved when this run started.",
+    next: "If the project binding changed, start a new run with the current settings. Retrying the original run or updating the LOOP definition still uses the repository saved at start. If the binding did not change, fix the workspace and retry."
   };
   if (kind === "missing_node_result") return {
     kind,
-    reason: "执行器退出前没有提交可验证的节点结果，流程停在这里。",
-    next: "先查看这次执行的产物和 Worker 日志，再重试当前节点。若反复发生，请核对角色与门禁配置。"
+    reason: "The executor exited before submitting a verifiable node result, so the flow stopped here.",
+    next: "Review this run's artifacts and worker logs, then retry the current node. If it keeps happening, check the role and gate settings."
   };
   return null;
 }
@@ -80,19 +80,19 @@ export function runProblems(run) {
       reason =
         (node.error || "").trim() ||
         (gate.reason || "").trim() ||
-        "节点失败但没有记录错误，可以打开节点查看执行过程";
+        "The node failed without a recorded error. Open the node to see what it did.";
     else
       reason =
         [gate.reason, gate.actionRequired]
           .map((s) => (s || "").trim())
           .filter(Boolean)
-          .join("；需要处理：") ||
+          .join("; Action required: ") ||
         (node.error || "")
           .replace(/^\s*agent requested human confirmation:\s*/i, "")
           .trim() ||
         (def.type === "approval"
           ? approvalWaitReason(run, id)
-          : "等待人工确认");
+          : "Awaiting human approval");
     const waiting = node.status === "waiting_approval" && !recovery && !run.pauseRequested;
     if (node.status === "waiting_approval" && !waiting && !recovery) continue;
     out.push({
@@ -116,14 +116,14 @@ export function runProblems(run) {
   }
   return out;
 }
-// approvalWaitReason explains why an approval (人工门禁) node stops the run.
+// approvalWaitReason explains why an approval (human gate) node stops the run.
 // Mirrors domain.ApprovalWaitReason in internal/domain/approval_reason.go.
 export function approvalWaitReason(run, nodeId) {
   const wf = run?.workflowSnapshot || {};
   const nodes = wf.nodes || [];
   const edges = wf.edges || [];
   const index = nodes.findIndex((n) => n.id === nodeId);
-  if (index < 0) return uiText("等待人工确认", "Waiting for human approval");
+  if (index < 0) return uiText("Awaiting human approval", "Waiting for human approval");
   const node = nodes[index];
   const name = (id) => nodes.find((n) => n.id === id)?.name || id;
   let upstream = edges
@@ -140,32 +140,17 @@ export function approvalWaitReason(run, nodeId) {
     .filter((id) => run?.nodes?.[id]?.status === "succeeded");
   const title = (wf.name || "").trim();
   const instructions = (node.taskPrompt || "").trim();
-  if (isEnglishUI()) {
-    const quote = (id) => `“${name(id)}”`;
-    const workflow = title ? `The LOOP “${title}”` : "This LOOP";
-    const ready = completedUpstream.length
-      ? ` Review the results from ${completedUpstream.map(quote).join(", ")}.`
-      : "";
-    const next = downstream.length
-      ? ` Approving continues to ${downstream.map(quote).join(", ")}.`
-      : " Approving completes the run.";
-    const rework = node.rejectTo ? ` Send the work back to ${quote(node.rejectTo)} if it needs changes.` : "";
-    const requirements = instructions ? ` Approval requirements: ${instructions}` : "";
-    return `${workflow} is waiting for approval at this step.${ready}${next}${rework}${requirements}`;
-  }
-  const quote = (id) => `「${name(id)}」`;
-  const sop = title ? `LOOP「${title}」` : "该 LOOP";
-  let text = `${sop}在这一步设置了人工门禁`;
-  text += completedUpstream.length
-    ? `：${completedUpstream.map(quote).join("、")}已完成，需要有权限的成员检查结果后确认`
-    : "，需要有权限的成员确认";
-  text += downstream.length
-    ? `，确认后继续${downstream.map(quote).join("、")}`
-    : "，确认后运行结束";
-  if (node.rejectTo) text += `；不通过可打回到${quote(node.rejectTo)}重做`;
-  text += "。";
-  if (instructions) text += `确认要求：${instructions}`;
-  return text;
+  const quote = (id) => `“${name(id)}”`;
+  const workflow = title ? `The LOOP “${title}”` : "This LOOP";
+  const ready = completedUpstream.length
+    ? ` Review the results from ${completedUpstream.map(quote).join(", ")}.`
+    : "";
+  const next = downstream.length
+    ? ` Approving continues to ${downstream.map(quote).join(", ")}.`
+    : " Approving completes the run.";
+  const rework = node.rejectTo ? ` Send the work back to ${quote(node.rejectTo)} if it needs changes.` : "";
+  const requirements = instructions ? ` Approval requirements: ${instructions}` : "";
+  return `${workflow} is waiting for approval at this step.${ready}${next}${rework}${requirements}`;
 }
 export function conversationRunIDs(session) {
   const ids = new Set();
@@ -199,9 +184,9 @@ export function conversationRunIDs(session) {
   return [...ids];
 }
 
-// A retired 自由协作 run or a chat workspace is where the assistant edits
+// A retired free-collaboration run or a chat workspace is where the assistant edits
 // files, not a LOOP: it has no nodes and never finishes, so the panel's
-// 「LOOP 运行」 list showed it as "待确认 · 0/0 节点" — even for a conversation
+// "LOOP runs" list showed it as "Waiting · 0/0 steps" — even for a conversation
 // that is itself such a run. None of them are listed.
 export function isConversationWorkspaceRun(run) {
   return Boolean(

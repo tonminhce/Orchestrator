@@ -42,9 +42,9 @@ const settle=async()=>{for(let i=0;i<8;i++)await Promise.resolve()};
  const first=activate('run','retry',{nodeId:'work',context:'human instructions'});
  const duplicate=activate('run','retry',{nodeId:'work',context:'human instructions'});
  assert.equal(first,duplicate,'repeated clicks must share the pending operation');
- await assert.rejects(activate('run','retry',{nodeId:'other'}),/已有执行请求/,'another decision must not silently replace the pending one');
+ await assert.rejects(activate('run','retry',{nodeId:'other'}),/An execution request is already in progress/,'another decision must not silently replace the pending one');
  await settle();assert.equal(calls.length,1,'202 must not be reported as a completed retry');
- assert.equal(button.disabled,true);assert.match(notice.textContent,/正在恢复工作区/);assert.equal(notice.attributes.role,'status');
+ assert.equal(button.disabled,true);assert.match(notice.textContent,/Restoring the workspace/);assert.equal(notice.attributes.role,'status');
  assert.equal(timers.length,1);
  viewed.nodes.work.attempt=12;
  timers.shift()();await settle();assert.equal(calls.filter(c=>c.method==='POST').length,1);
@@ -112,12 +112,12 @@ const document={
  createElement:()=>({dataset:{},setAttribute(){},remove(){notice=null}})
 };
 const window={addEventListener(){}};
-const lfT=zh=>zh,escapeHTML=value=>String(value).replaceAll('<','&lt;');
+const lfT=(_zh,en)=>en??_zh,escapeHTML=value=>String(value).replaceAll('<','&lt;');
 const setTimeout=callback=>timers.push(callback);
 const patchCachedRun=(_,run)=>{state.activeRun=run};
 const paintRunControl=()=>{};
-let info={available:false,restorable:false,reason:'工作区已回收'};
-let restoreStatus={status:'failed',error:'Runner <离线>'};
+let info={available:false,restorable:false,reason:'Workspace reclaimed'};
+let restoreStatus={status:'failed',error:'Runner <offline>'};
 let runDetail=restored;
 let cleanupBusy=false;
 const api=async(path,options={})=>{
@@ -141,7 +141,7 @@ eval(fs.readFileSync('app/run-activation.js','utf8')+'\n'+fs.readFileSync('app/r
  '\nglobalThis.bindTabs=bindRunDetailTabs;'+
  '\nbindRunDetailTabs(reclaimed,host);');
 (async()=>{
- assert.match(restoreButtonHTML(),/title="工作区是本次运行存放代码和生成文件的目录。恢复会从保存的快照还原文件/);
+ assert.match(restoreButtonHTML(),/title="The workspace contains the code and files generated during this run\. Restoring brings back the files from the saved snapshot/);
  await loadWorkspace('run');
  assert.deepEqual(calls,[[workspacePath,'GET']],'reclaimed runs must still check workspace availability');
  assert.equal(restoreButton.hidden,true);
@@ -161,17 +161,17 @@ eval(fs.readFileSync('app/run-activation.js','utf8')+'\n'+fs.readFileSync('app/r
  assert.equal(restoreButton.hidden,true);
  await workspaceTab.onclick();
  assert.equal(state.runDetailTab,'workspace');
- info={available:false,restorable:true,reason:'工作区已回收'};
+ info={available:false,restorable:true,reason:'Workspace reclaimed'};
  finishProbe(info);
  await new Promise(setImmediate);
  await workspaceTab.onclick();
- assert.match(pane.innerHTML,/正在恢复工作区/);
+ assert.match(pane.innerHTML,/Restoring workspace/);
  assert.doesNotMatch(pane.innerHTML,/data-vscode-frame/);
  assert.equal(restoreButton.disabled,true);
  assert.equal(calls.filter(([,method])=>method==='POST').length,1);
  timers.shift()();
  await failed;
- assert.match(pane.innerHTML,/role="alert">Runner &lt;离线>/);
+ assert.match(pane.innerHTML,/role="alert">Runner &lt;offline>/);
  assert.match(pane.innerHTML,/data-workspace-refresh/);
  assert.equal(restoreButton.disabled,false);
 
@@ -201,11 +201,11 @@ eval(fs.readFileSync('app/run-activation.js','utf8')+'\n'+fs.readFileSync('app/r
  restoreStatus={status:'restoring'};
  const reattached=loadWorkspace('run');
  await new Promise(setImmediate);
- assert.match(notice.textContent,/正在后台恢复工作区/);
+ assert.match(notice.textContent,/Restoring the workspace in the background/);
  assert.equal(controlButton.disabled,true);
  await workspaceTab.onclick();
  assert.equal(notice,null,'the workspace already shows the restore progress');
- assert.match(pane.innerHTML,/正在恢复工作区/);
+ assert.match(pane.innerHTML,/Restoring workspace/);
  assert.equal(timers.length,1);
  timers.shift()();
  await new Promise(setImmediate);
@@ -225,7 +225,7 @@ eval(fs.readFileSync('app/run-activation.js','utf8')+'\n'+fs.readFileSync('app/r
  state.runWorkspace={runId:'run',cleaned:false,info:{available:true}};
  bindTabs(runDetail,host);
  calls.length=0;
- info={available:false,restorable:true,reason:'工作区已回收'};
+ info={available:false,restorable:true,reason:'Workspace reclaimed'};
  const borrowed=workspaceTab.onclick();
  await new Promise(setImmediate);
  assert.deepEqual(calls,[[workspacePath,'GET'],[restorePath,'POST']],
@@ -240,7 +240,7 @@ eval(fs.readFileSync('app/run-activation.js','utf8')+'\n'+fs.readFileSync('app/r
  runDetail={...restored,executionContext:{workspaceRunId:'parent'}};
  state.activeRun=runDetail;
  state.runWorkspace=null;
- info={available:false,restorable:true,reason:'工作区已回收'};
+ info={available:false,restorable:true,reason:'Workspace reclaimed'};
  await loadWorkspace('run');
  assert.equal(restoreButton.hidden,false,'a child can restore the shared checkout without its own cleanup timestamp');
  calls.length=0;
@@ -248,7 +248,7 @@ eval(fs.readFileSync('app/run-activation.js','utf8')+'\n'+fs.readFileSync('app/r
  const childRestore=restoreButton.onclick();
  await new Promise(setImmediate);
  assert.deepEqual(calls,[[workspacePath,'GET'],[restorePath,'POST']]);
- assert.match(pane.innerHTML,/正在恢复工作区/,'the cleanup lease should keep the restore pending');
+ assert.match(pane.innerHTML,/Restoring workspace/,'the cleanup lease should keep the restore pending');
  timers.shift()();
  await new Promise(setImmediate);
  assert.deepEqual(calls,[[workspacePath,'GET'],[restorePath,'POST'],[restorePath,'POST']]);

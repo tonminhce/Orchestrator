@@ -84,7 +84,7 @@ const issue = {
   id: 'dns-1', source: 'tapd', updatedAt: '2026-10-14T02:55:07Z',
   clarification: {
     status: 'in_progress',
-    questions: [{question: '预计涉及多少行？', options: ['50万行']}],
+    questions: [{question: 'Estimated lines affected?', options: ['500k lines']}],
     history: [{role: 'assistant', content: '{}'}]
   }
 };
@@ -92,24 +92,24 @@ const key = ctx.issueClarifyViewKey(issue, {id: 'p'});
 const refreshed = JSON.parse(JSON.stringify(issue));
 refreshed.updatedAt = '2026-10-14T03:01:00Z';
 assert.equal(ctx.issueClarifyViewKey(refreshed, {id: 'p'}), key);
-refreshed.clarification.summary = '已有阶段结论';
+refreshed.clarification.summary = 'Has interim conclusion';
 assert.notEqual(ctx.issueClarifyViewKey(refreshed, {id: 'p'}), key);
 
-const other = el({classes: ['issue-clarify-other'], value: '凌晨 2-5 点，约 50 万行', selectionStart: 2, selectionEnd: 2});
-const option = el({classes: ['issue-clarify-option'], text: '50万行'});
+const other = el({classes: ['issue-clarify-other'], value: '2-5 AM, about 500k lines', selectionStart: 2, selectionEnd: 2});
+const option = el({classes: ['issue-clarify-option'], text: '500k lines'});
 option.classList.add('selected');
 const question = el({classes: ['issue-clarify-question'], children: [
-  el({tag: 'b', text: '1. 预计涉及多少行？'}),
+  el({tag: 'b', text: '1. Estimated lines affected?'}),
   option,
   other
 ]});
-const extra = el({id: 'issueClarifyInput', value: '补充：低峰执行', selectionStart: 3, selectionEnd: 5});
+const extra = el({id: 'issueClarifyInput', value: 'Note: run during off-peak hours', selectionStart: 3, selectionEnd: 5});
 const host = el({classes: ['clarify-workspace'], scrollTop: 40, children: [question, extra]});
 active.current = other;
 const draft = ctx.captureIssueClarifyDraft(host);
-assert.equal(draft.extra, '补充：低峰执行');
-assert.equal(draft.questions[0].text, '1. 预计涉及多少行？');
-assert.equal(draft.questions[0].other, '凌晨 2-5 点，约 50 万行');
+assert.equal(draft.extra, 'Note: run during off-peak hours');
+assert.equal(draft.questions[0].text, '1. Estimated lines affected?');
+assert.equal(draft.questions[0].other, '2-5 AM, about 500k lines');
 assert.equal(draft.questions[0].selected.length, 1);
 assert.equal(draft.questions[0].selected[0], true);
 assert.equal(draft.focus.kind, 'other');
@@ -120,15 +120,15 @@ option.classList.remove('selected');
 host.scrollTop = 0;
 active.current = null;
 ctx.restoreIssueClarifyDraft(host, draft);
-assert.equal(other.value, '凌晨 2-5 点，约 50 万行');
-assert.equal(extra.value, '补充：低峰执行');
+assert.equal(other.value, '2-5 AM, about 500k lines');
+assert.equal(extra.value, 'Note: run during off-peak hours');
 assert.equal(option.classList.contains('selected'), true);
 assert.equal(host.scrollTop, 40);
 assert.equal(other.focused, true);
 assert.equal(other.selectionStart, 2);
 
 const nextQuestion = el({classes: ['issue-clarify-question'], children: [
-  el({tag: 'b', text: '1. 新的问题'}),
+  el({tag: 'b', text: '1. New question'}),
   el({classes: ['issue-clarify-other'], value: ''})
 ]});
 const nextHost = el({children: [nextQuestion, el({id: 'issueClarifyInput', value: ''})]});
@@ -136,25 +136,25 @@ ctx.restoreIssueClarifyDraft(nextHost, draft);
 assert.equal(nextHost.querySelector('.issue-clarify-other').value, '');
 assert.equal(nextHost.querySelector('#issueClarifyInput').value, '');
 
-const cards = ctx.clarifyQuestionCardsHTML(issue.clarification.questions, {questions:[{selected:[true], other:'凌晨'}]});
+const cards = ctx.clarifyQuestionCardsHTML(issue.clarification.questions, {questions:[{selected:[true], other:'2 AM'}]});
 assert.ok(cards.includes('issue-clarify-option selected'));
-assert.ok(cards.includes('value="凌晨"'));
+assert.ok(cards.includes('value="2 AM"'));
 assert.equal(ctx.clarifySubmittedHTML(''), '');
 assert.equal(ctx.clarifySubmittedHTML('auto'), '');
-assert.ok(ctx.clarifySubmittedHTML('50万行，凌晨执行').includes('本轮回答已提交'));
-assert.ok(ctx.clarifySubmittedHTML('50万行，凌晨执行').includes('50万行，凌晨执行'));
+assert.ok(ctx.clarifySubmittedHTML('500k lines, run at 2 AM').includes("This round's answers have been submitted"));
+assert.ok(ctx.clarifySubmittedHTML('500k lines, run at 2 AM').includes('500k lines, run at 2 AM'));
 
 ctx.submittedClarifyDraft = {
   issueId: 'dns-1',
   questionKey: ctx.clarifyQuestionKey(issue.clarification.questions),
-  questions: [{selected:[true], other:'凌晨'}],
-  extra: '补充',
-  reply: '50万行，凌晨执行'
+  questions: [{selected:[true], other:'2 AM'}],
+  extra: 'Note',
+  reply: '500k lines, run at 2 AM'
 };
 flags.analyzing = true;
-assert.equal(ctx.clarifyAnswerDraft(issue).reply, '50万行，凌晨执行');
-issue.clarification.questions = [{question:'新问题', options:['甲','乙']}];
-assert.equal(ctx.clarifyAnswerDraft(issue).reply, '50万行，凌晨执行');
+assert.equal(ctx.clarifyAnswerDraft(issue).reply, '500k lines, run at 2 AM');
+issue.clarification.questions = [{question:'New question', options:['Option A','Option B']}];
+assert.equal(ctx.clarifyAnswerDraft(issue).reply, '500k lines, run at 2 AM');
 flags.analyzing = false;
 assert.equal(ctx.clarifyAnswerDraft(issue), null);
 assert.equal(ctx.submittedClarifyDraft, null);

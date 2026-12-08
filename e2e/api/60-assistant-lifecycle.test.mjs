@@ -48,7 +48,7 @@ test('assistant attachments: actual upload/download, empty and oversize rejectio
 
 test('real assistant scheduled prompt: manual trigger completes and saves the actual reply', {skip:!cfg.model,timeout:300_000},async()=>{
   const marker=uid('scheduled');
-  const task=await put('/api/assistant/tasks',{name:marker,projectId:cfg.projectId,enabled:false,cron:'0 4 * * *',prompt:`自动化验收。禁止调用任何写工具或修改资源。只回复这段文字：${marker}`});
+  const task=await put('/api/assistant/tasks',{name:marker,projectId:cfg.projectId,enabled:false,cron:'0 4 * * *',prompt:`Automated acceptance test. Do not call any write tools or modify resources. Reply only with this text: ${marker}`});
   track(`assistant task ${task.id}`,()=>del(`/api/assistant/tasks/${task.id}`));
   await post(`/api/assistant/tasks/${task.id}/run`,{});
   const done=await waitFor('scheduled prompt reply',async()=>{
@@ -63,7 +63,7 @@ test('real assistant scheduled prompt: manual trigger completes and saves the ac
 });
 
 test('real durable generation: cancel persists, unlocks session and permits a fresh turn', {skip:!cfg.model,timeout:300_000},async()=>{
-  const started=await post('/api/assistant/generations',{projectId:cfg.projectId,messages:[{role:'user',content:'自动化取消测试。请只用文字解释归并排序，不调用工具。'}]});
+  const started=await post('/api/assistant/generations',{projectId:cfg.projectId,messages:[{role:'user',content:'Automated cancellation test. Explain merge sort in text only without calling any tools.'}]});
   const id=started.sessionId;
   track(`generation session ${id}`,async()=>{
     await post(`/api/assistant/sessions/${id}/generation/cancel`,{}, {expect:[200,404,409]});
@@ -75,7 +75,7 @@ test('real durable generation: cancel persists, unlocks session and permits a fr
     return g.status==='cancelled';
   },{timeoutMs:90_000,intervalMs:500});
   const prior=await get(`/api/assistant/sessions/${id}`);
-  const next=await post('/api/assistant/generations',{sessionId:id,projectId:cfg.projectId,messages:[...prior.messages,{role:'user',content:'自动化恢复测试，只回复 RECOVERED，不调用任何工具。'}]});
+  const next=await post('/api/assistant/generations',{sessionId:id,projectId:cfg.projectId,messages:[...prior.messages,{role:'user',content:'Automated recovery test. Reply only RECOVERED without calling any tools.'}]});
   assert.notEqual(next.id,started.id);
   const done=await waitFor('new turn completed',async()=>{
     const g=await get(`/api/assistant/sessions/${id}/generation`);

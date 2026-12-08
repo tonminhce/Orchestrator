@@ -41,19 +41,19 @@ describe("message image attachments", () => {
     expect(source()).toBe("/api/assistant/attachments/a1?sessionId=s1&view=thumbnail");
 
     fireEvent.error(screen.getByAltText("shot.png"));
-    expect(screen.queryByText("图片加载失败")).toBeNull();
+    expect(screen.queryByText("Could not load the image")).toBeNull();
     act(() => vi.advanceTimersByTime(imageRetryDelay(0) - 1));
     expect(source()).not.toContain("_retry=");
     waitRetry(0);
     expect(source()).toContain("_retry=1");
 
     fireEvent.error(screen.getByAltText("shot.png"));
-    expect(screen.queryByText("图片加载失败")).toBeNull();
+    expect(screen.queryByText("Could not load the image")).toBeNull();
     waitRetry(1);
     expect(source()).toContain("_retry=2");
 
     fireEvent.error(screen.getByAltText("shot.png"));
-    expect(screen.getByText("图片加载失败")).toBeInTheDocument();
+    expect(screen.getByText("Could not load the image")).toBeInTheDocument();
     // A broken image has nothing to zoom; open it in the artifact panel instead.
     fireEvent.click(screen.getByAltText("shot.png"));
     expect(screen.queryByRole("dialog")).toBeNull();
@@ -66,7 +66,7 @@ describe("message image attachments", () => {
     waitRetry(0);
     expect(source()).toContain("_retry=1");
     fireEvent.load(screen.getByAltText("shot.png"));
-    expect(screen.queryByText("图片加载失败")).toBeNull();
+    expect(screen.queryByText("Could not load the image")).toBeNull();
   });
 
   test("renders no filename caption bar under the image", () => {
@@ -77,13 +77,13 @@ describe("message image attachments", () => {
     expect(container.querySelector(".image-caption")).toBeNull();
     // The file name moves to the hover title.
     expect(container.querySelector(".message-image").getAttribute("title")).toBe(
-      "shot.png\n单击查看大图",
+      "shot.png\nClick to enlarge",
     );
     // A single click opens the image viewer instead of the artifact panel.
     expect(screen.getByAltText("shot.png")).toBeInTheDocument();
     fireEvent.click(screen.getByAltText("shot.png"));
     expect(
-      screen.getByRole("dialog", { name: "查看大图 shot.png" }),
+      screen.getByRole("dialog", { name: "View full image shot.png" }),
     ).toBeInTheDocument();
     expect(screen.getByRole("dialog").querySelector("img")).toHaveAttribute("src", "/api/assistant/attachments/a1?sessionId=s1");
     expect(onOpen).not.toHaveBeenCalled();

@@ -6,19 +6,19 @@ test('failed script cards show bounded, escaped output next to the exit code', a
   const app = await loadApp();
   t.after(app.close);
   const card = (node, type) => app.evaluate(`gateResultCardHTML(${JSON.stringify(node)}, ${JSON.stringify(type)})`);
-  const node = {status: 'failed', error: 'Run: exit status 17', output: 'start\n' + '发'.repeat(710) + '\nmissing <currency>'};
+  const node = {status: 'failed', error: 'Run: exit status 17', output: 'start\n' + 'x'.repeat(710) + '\nmissing <currency>'};
   const html = card(node, 'script');
   assert.match(html, /exit status 17/);
   assert.match(html, /missing &lt;currency&gt;/);
-  assert.doesNotMatch(html, /start|<currency>|发{601}/);
+  assert.doesNotMatch(html, /start|<currency>|x{601}/);
   assert.match(card({...node, error: ''}, 'command'), /missing &lt;currency&gt;/);
   const projected = card({...node, output: 'build started…', outputTail: 'long build\nERROR: missing <invoice>'}, 'script');
   assert.match(projected, /…long build\nERROR: missing &lt;invoice&gt;/);
   assert.doesNotMatch(projected, /build started/);
   assert.match(card({status: 'failed'}, 'script'), /Worker/);
-  const silent = card({status: 'failed', error: 'Run: exit status 9', output: '# 脚本执行结果\n\n- 语言：Shell\n- 状态：失败\n- 耗时：3 ms\n- 标准输出：无\n'}, 'script');
+  const silent = card({status: 'failed', error: 'Run: exit status 9', output: '# Script result\n\n- Language: Shell\n- Status: Failed\n- Duration: 3 ms\n- Standard output: None\n'}, 'script');
   assert.match(silent, /exit status 9/);
-  assert.doesNotMatch(silent, /脚本末尾输出|Last script output|标准输出/);
+  assert.doesNotMatch(silent, /Last script output|Standard output/);
   assert.doesNotMatch(card(node, 'agent'), /missing/);
   assert.doesNotMatch(card({...node, error: 'artifact contract: missing invoice'}, 'script'), /currency/);
   assert.equal(card({...node, status: 'succeeded'}, 'script'), '');
@@ -102,10 +102,10 @@ test('run helpers merge streams and format timing, output, logs, telemetry, prev
       displayNodeOutput('{"x":1}')
     ];
     const logs=[
-      formatLogBody({body:'Bash 完成',attributes:{input:{command:'npm test'}}}),
+      formatLogBody({body:'Bash completed',attributes:{input:{command:'npm test'}}}),
       formatLogBody({body:'Read\\\\npackage main\\\\nfunc main() {}',attributes:{input:{path:'main.go'}}}),
       formatLogBody({level:'error',body:'fatal failure'}),
-      formatLogBody({body:'工具完成'})
+      formatLogBody({body:'tool completed'})
     ];
     const stages=workflowStages({nodes:[{id:'a'},{id:'b'},{id:'c'}],
       edges:[{source:'a',target:'b'},{source:'a',target:'c'}]}).map(s=>s.map(n=>n.id));
@@ -149,26 +149,26 @@ test('run helpers merge streams and format timing, output, logs, telemetry, prev
   assert.deepEqual(result.progress, { done: 2, total: 2, pct: 100 });
   assert.deepEqual(result.stages, [['a'],['b','c']]);
   assert.equal(result.timing.execution, 300000);
-  assert.match(result.timingTitle, /端到端/);
-  assert.deepEqual(result.trigger.map(x => x.label), ['直接运行','手动重跑','定时触发 · night']);
+  assert.match(result.timingTitle, /End-to-end/);
+  assert.deepEqual(result.trigger.map(x => x.label), ["Run now","Manual rerun",'Scheduled · night']);
   assert.deepEqual(result.tokens, ['12','13k','2.5M']);
   assert.deepEqual(result.outputs.slice(0,3), ['Final answer','Done','partial\ntext']);
   assert.match(result.outputs[3], /"x": 1/);
   assert.deepEqual(result.logs, ['Bash npm test','Read\\npackage main.go','fatal failure','']);
   assert.match(result.workspace, /vscode\.html/);
   assert.match(result.preview, /index\.html/);
-  assert.match(result.statuses[0], /正在生成/);
-  assert.match(result.statuses[1], /生成失败/);
-  assert.match(result.statuses[2], /已跳过/);
-  assert.match(result.statuses[3], /已过期/);
-  assert.match(result.statuses[4], /尚未就绪/);
+  assert.match(result.statuses[0], /Building frontend preview/);
+  assert.match(result.statuses[1], /Preview generation failed/);
+  assert.match(result.statuses[2], /Frontend preview skipped/);
+  assert.match(result.statuses[3], /Preview expired/);
+  assert.match(result.statuses[4], /Preview not ready/);
   assert.match(result.gate, /command failed/);
   assert.equal(result.compact[0].message, 'AB');
   assert.deepEqual(result.adapters, [true,false]);
   assert.deepEqual(result.urls, ['/vscode.html?run=run+x&embed=1','agentflow-vscode-runx','https://example.com/path']);
   assert.deepEqual(result.clean, [false,true]);
   assert.equal(result.page[0].runId, 'run-x');
-  assert.equal(result.page[1], '已暂停');
+  assert.equal(result.page[1], "Paused");
   assert.equal(result.page[2], true);
   app.evaluate(`
     state.activeRun={...state.activeRun,status:'failed',artifacts:[
@@ -194,7 +194,7 @@ test('run helpers merge streams and format timing, output, logs, telemetry, prev
   Object.defineProperty(app.window, 'isSecureContext', { value: true });
   const copyArtifact = artifactModal.querySelector('[data-copy-artifact]');
   await copyArtifact.onclick();
-  assert.match(artifactModal.querySelector('.toast-item-msg').textContent, /产物内容已复制到剪贴板/);
+  assert.match(artifactModal.querySelector('.toast-item-msg').textContent, /Artifact content copied to clipboard/);
   const writeText = app.window.navigator.clipboard.writeText;
   const execCommand = app.document.execCommand;
   let fallbackText;
@@ -229,8 +229,8 @@ test('run helpers merge streams and format timing, output, logs, telemetry, prev
   await app.evaluate(`previewArtifact(state.activeRun,'art-bin')`);
   assert.equal(artifactModal.open, true);
   assert.equal(artifactCalls(), callsBefore, 'an oversized artifact is not read into the page');
-  assert.match(app.document.querySelector('#artifactPreview').textContent, /不在页面内预览/);
-  assert.match(app.document.querySelector('#artifactPreview').textContent, /超过 5 MiB/);
+  assert.match(app.document.querySelector('#artifactPreview').textContent, /In-page preview unavailable/);
+  assert.match(app.document.querySelector('#artifactPreview').textContent, /larger than 5 MiB/);
   artifactModal.querySelector('[data-download-artifact]').click();
   assert.deepEqual(downloads.at(-1), ['/api/runs/run-x/artifacts/art-bin', 'model.bin']);
   artifactModal.close();
@@ -240,8 +240,8 @@ test('run helpers merge streams and format timing, output, logs, telemetry, prev
   assert.deepEqual(downloads.at(-1), ['/api/runs/run-x/artifacts/art-image', 'chart.png']);
   artifactModal.close();
   await app.evaluate(`previewArtifact(state.activeRun,'art-zip')`);
-  assert.match(app.document.querySelector('#artifactPreview').textContent, /不在页面内预览/);
-  assert.match(app.document.querySelector('#artifactPreview').textContent, /无法按文本显示/);
+  assert.match(app.document.querySelector('#artifactPreview').textContent, /In-page preview unavailable/);
+  assert.match(app.document.querySelector('#artifactPreview').textContent, /Cannot display as text/);
   artifactModal.querySelector('[data-download-artifact]').click();
   assert.deepEqual(downloads.at(-1), ['/api/runs/run-x/artifacts/art-zip', 'pkg.zip']);
   artifactModal.close();
@@ -314,9 +314,9 @@ test('run helpers merge streams and format timing, output, logs, telemetry, prev
   `);
   const child = structuredClone(app.evaluate(`window.__child`));
   assert.equal(child.focus.node.id, 'approve');
-  assert.match(child.graph.text, /子 LOOP/);
+  assert.match(child.graph.text, /Child LOOP/);
   assert.match(child.panel, /Child Flow/);
-  assert.match(child.callout, /待人工确认/);
+  assert.match(child.callout, /awaits human approval/);
   assert.deepEqual(child.ids, ['child-1']);
   app.evaluate(`
     state.activeRun={id:'run-live',status:'running',nodes:{},telemetry:[]};state.selectedRun='run-live';state.selectedRunNode='';

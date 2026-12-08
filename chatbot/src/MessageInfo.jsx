@@ -43,7 +43,7 @@ function InfoCard({ id, message, sessionExecutor, cardRef, onPointerEnter, onPoi
       onPointerEnter={onPointerEnter}
       onPointerLeave={onPointerLeave}
     >
-      <strong className="message-info-title">统计信息</strong>
+      <strong className="message-info-title">Usage statistics</strong>
       <dl className="message-info-rows">
         {info.rows.map((row) => (
           <div key={row.key} data-key={row.key}>
@@ -154,7 +154,7 @@ export default function MessageInfo({ message, sessionExecutor }) {
         ref={trigger}
         type="button"
         className="icon-button message-info-trigger"
-        aria-label="统计信息"
+        aria-label="Usage statistics"
         aria-expanded={open}
         aria-describedby={open ? id.current : undefined}
         onPointerEnter={(e) => {

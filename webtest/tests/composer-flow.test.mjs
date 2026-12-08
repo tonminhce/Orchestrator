@@ -75,14 +75,14 @@ test('the composer gates on the description and creates an undispatched issue wi
   t.after(app.close);
   app.evaluate(`openRequirementWizard()`);
   const $ = (s) => app.document.querySelector(s);
-  assert.equal($('#chatInput').getAttribute('placeholder').startsWith('要做什么？例如：'), true);
+  assert.equal($('#chatInput').getAttribute('placeholder').startsWith('What should it do? For example:'), true);
   assert.equal($('#reqSteps'), null, 'there is no step bar any more');
   assert.equal($('#reqCreate').disabled, true);
   assert.equal($('#reqCreateChat').disabled, true);
-  assert.equal($('#reqCreate').title, '请填写标题或描述');
-  assert.match($('#reqRepoChipLabel').textContent, /仓库 atlas-web/);
-  assert.ok(!$('#reqRepository').textContent.includes('已全部选择'));
-  assert.equal($('#reqTargetTAPDHint').textContent, '未配置');
+  assert.equal($('#reqCreate').title, "Enter a title or description");
+  assert.match($('#reqRepoChipLabel').textContent, /Repo atlas-web/);
+  assert.ok(!$('#reqRepository').textContent.includes("All selected"));
+  assert.equal($('#reqTargetTAPDHint').textContent, "Not configured");
   assert.equal($('[data-req-target="tapd"]').disabled, true);
 
   $('#reqRepoChipToggle').click();
@@ -94,8 +94,8 @@ test('the composer gates on the description and creates an undispatched issue wi
   describe(app, 'Ship audit log\nKeep 90 days');
   assert.equal($('#reqCreate').disabled, false);
   assert.equal($('#reqCreateChat').disabled, false);
-  assert.equal($('#reqCharCount').textContent, '27 字');
-  assert.match($('#reqComposerHint').textContent, /去对话里把需求聊清楚/);
+  assert.equal($('#reqCharCount').textContent, '27 chars');
+  assert.match($('#reqComposerHint').textContent, /clarify it in chat first/);
   assert.equal($('[data-req-delivery="sop"]').getAttribute('aria-checked'), 'true', 'LOOP delivery is the default');
   assert.equal($('#reqWorkflowField').hidden, false);
   const workflowId = $('#reqWorkflow').value;
@@ -114,11 +114,11 @@ test('the composer gates on the description and creates an undispatched issue wi
   assert.ok(!app.router.calls.some((c) => c.path.endsWith('/dispatch')));
   assert.ok(!app.router.calls.some((c) => c.path.includes('chat-clarify')));
   assert.equal($('#requirementModal').classList.contains('open'), false);
-  assert.match($('#toastContainer').textContent, /可在详情里触发 LOOP/);
+  assert.match($('#toastContainer').textContent, /Start the LOOP from its details/);
   assert.ok(app.evaluate(`state.data.issues.some(issue=>issue.id==='issue-direct')`));
 });
 
-test('创建并去对话澄清 creates the issue and opens a new chat with the requirement @-mentioned', async (t) => {
+test('Create & clarify in chat creates the issue and opens a new chat with the requirement @-mentioned', async (t) => {
   const app = await loadApp();
   t.after(app.close);
   const $ = (s) => app.document.querySelector(s);
@@ -127,7 +127,7 @@ test('创建并去对话澄清 creates the issue and opens a new chat with the r
   $('[data-req-delivery="none"]').click();
   assert.equal($('[data-req-delivery="none"]').getAttribute('aria-checked'), 'true');
   assert.equal($('#reqWorkflowField').hidden, true, 'the LOOP picker hides when no LOOP is used');
-  assert.match($('#reqComposerHint').textContent, /定时任务也不会自动认领/);
+  assert.match($('#reqComposerHint').textContent, /scheduled jobs won't pick it up/);
   app.router.post('/api/issues', (call) => ({ status: 200, body: { id: 'issue-chat', ...call.body } }));
   $('#reqCreateChat').click();
   await settle(4);
@@ -138,7 +138,7 @@ test('创建并去对话澄清 creates the issue and opens a new chat with the r
   assert.equal(create.body.playbookId, '');
   assert.ok(!app.router.calls.some((c) => c.path.endsWith('/dispatch')), 'the chat handoff does not start a LOOP');
   assert.equal($('#requirementModal').classList.contains('open'), false);
-  assert.match($('#toastContainer').textContent, /在对话里继续澄清/);
+  assert.match($('#toastContainer').textContent, /Continue clarifying it in the chat/);
   assert.equal(app.evaluate(`activeViewName()`), 'collaboration');
   assert.equal(app.evaluate(`localStorage.getItem('agentflow.activeProject')`), 'project-1');
 
@@ -201,12 +201,12 @@ test('Ctrl+Enter hands the requirement to the chat and TAPD sync failures are re
   $('[data-req-target="tapd"]').click();
   assert.equal($('[data-req-target="tapd"]').getAttribute('aria-checked'), 'true');
   await app.evaluate(`createIssueFromChat('invalid')`);
-  assert.match($('#toastContainer').textContent, /请选择平台或 TAPD/);
+  assert.match($('#toastContainer').textContent, /Choose the platform or TAPD/);
   app.router.post('/api/issues', (call) => ({ status: 200, body: { id: 'issue-tapd', ...call.body } }));
   app.router.post('/api/sync/create', { error: 'tapd down' }, 502);
   $('#reqCreate').click();
   await settle(4);
   assert.ok(app.router.calls.some((c) => c.path === '/api/sync/create' && c.body.issueId === 'issue-tapd'));
-  assert.match($('#toastContainer').textContent, /TAPD 同步失败/);
+  assert.match($('#toastContainer').textContent, /TAPD sync failed/);
   assert.equal($('#requirementModal').classList.contains('open'), false);
 });

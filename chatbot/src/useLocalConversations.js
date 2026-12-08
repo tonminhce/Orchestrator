@@ -9,13 +9,13 @@ const emptyLive = { answer: "", thinking: "", tools: [], activity: [] };
 const timestamp = () => new Date().toISOString();
 
 function localReply(text, title) {
-  if (/什么模型|哪个模型|什么AI|什么 AI|你是谁/i.test(text))
-    return "这是保存在浏览器里的本地示例会话。这里的回复由前端生成，方便体验完整的会话操作；新建对话会使用你实际选择的模型。";
-  if (/总结|汇总|清单|列出来/.test(text))
-    return `围绕「${title}」，可以把下一步整理成三项：\n\n1. 确认这次补充涉及的范围与目标\n2. 列出具体调整和需要确认的问题\n3. 检查完成标准，保留后续跟进记录\n\n你刚才的补充已保存在这条本地会话中。`;
-  if (/颜色|hover|动效|动画/.test(text))
-    return "可以继续按浅灰、深灰的层级统一交互：悬停用轻微的灰色扩散，选中保持固定浅灰底，图标播放自身动效。\n\n按钮本身保持位置稳定，鼠标移开后颜色自然收回。";
-  return `已记下这条补充。我们继续围绕「${title}」推进：\n\n- 先确认这次调整的具体目标\n- 保留现有流程，列出需要修改的细节\n- 用清晰的验收项检查结果\n\n你可以继续补充要求，或把希望优先处理的部分告诉我。`;
+  if (/what model|which model|what ai|who are you/i.test(text))
+    return "This is a local sample conversation stored in the browser. Replies here are generated in the browser so you can try the conversation controls. A new conversation uses the model you actually select.";
+  if (/summary|summarize|list|checklist/i.test(text))
+    return `Around "${title}", the next steps can be organized into three items:\n\n1. Confirm the scope and goals of this update\n2. List the specific adjustments and open questions to confirm\n3. Check the acceptance criteria and keep follow-up notes\n\nYour latest addition has been saved in this local conversation.`;
+  if (/color|hover|motion|animation/i.test(text))
+    return "You can keep the interaction consistent across light-gray and dark-gray layers: use a subtle gray spread on hover, keep a steady light-gray fill for the active state, and let the icon play its own motion.\n\nThe button itself stays in place, and the background settles back naturally on mouse leave.";
+  return `Got it. Let's keep moving forward on "${title}":\n\n- Confirm the specific goal for this adjustment\n- Keep the existing flow and list the details that need changes\n- Verify the result with clear acceptance checks\n\nFeel free to add more requirements or tell me which part you want to prioritize.`;
 }
 
 /** Use the normal conversation UI with browser-local fixtures when the server is empty.
@@ -62,7 +62,7 @@ export function useLocalConversations(real) {
     try {
       if (next.key) localStorage.setItem(next.key, JSON.stringify(sessions));
     } catch {
-      setLocalError("浏览器存储空间不足，当前内容仍保留在页面中；移除较大的附件后可以继续保存。");
+      setLocalError("Browser storage is full. The current content is still on the page. Remove a large attachment to keep saving.");
     }
     return sessions;
   }, []);
@@ -90,7 +90,7 @@ export function useLocalConversations(real) {
     try {
       localStorage.setItem(key, JSON.stringify(sessions));
     } catch {
-      setLocalError("浏览器存储空间不足，当前内容仍保留在页面中；移除较大的附件后可以继续保存。");
+      setLocalError("Browser storage is full. The current content is still on the page. Remove a large attachment to keep saving.");
     }
     if (available) {
       try {
@@ -144,7 +144,7 @@ export function useLocalConversations(real) {
     const id = stored.id;
     const running = generationsRef.current[id];
     if (running?.status === "running") {
-      setLocalError("当前回复仍在生成，可以先停止再发送。");
+      setLocalError("A reply is still generating. You can stop it and then send.");
       return false;
     }
     const startedAt = timestamp();
@@ -155,7 +155,7 @@ export function useLocalConversations(real) {
     const timer = setTimeout(() => {
       timers.current.delete(id);
       const finishedAt = timestamp();
-      const activity = [{ kind: "status", text: "整理当前会话", at: startedAt }];
+      const activity = [{ kind: "status", text: "Organize this conversation", at: startedAt }];
       update(id, (row) => ({ ...row, generationStatus: "completed", messages: [...row.messages, { role: "assistant", content: response, createdAt: finishedAt, startedAt, activity }] }));
       setGeneration(id, { ...generation, status: "completed", updatedAt: finishedAt });
     }, 650);
@@ -238,11 +238,11 @@ export function useLocalConversations(real) {
       if (!current) return isLocalConversation(localIdRef.current) ? false : real.send(options);
       if (!options.text.trim() && !options.attachments?.length) return false;
       if (generationsRef.current[current.id]?.status === "running") {
-        setLocalError("当前回复仍在生成，可以先停止再发送。");
+        setLocalError("A reply is still generating. You can stop it and then send.");
         return false;
       }
       setLocalError("");
-      const message = { role: "user", content: options.text.trim() || "请阅读本轮附件并回答。", authorId: real.user?.id, authorName: real.user?.chineseName || real.user?.loginName, createdAt: timestamp(), ...(options.attachments?.length ? { attachments: options.attachments } : {}), ...(options.references?.length ? { references: options.references } : {}) };
+      const message = { role: "user", content: options.text.trim() || "Read the attachments in this turn and answer.", authorId: real.user?.id, authorName: real.user?.chineseName || real.user?.loginName, createdAt: timestamp(), ...(options.attachments?.length ? { attachments: options.attachments } : {}), ...(options.references?.length ? { references: options.references } : {}) };
       const stored = update(current.id, (row) => ({ ...row, messages: [...(options.messagesOverride || row.messages), message] }));
       return complete(stored, message.content);
     },
@@ -280,7 +280,7 @@ export function useLocalConversations(real) {
       const messages = current.messages.slice(0, index + 1).map((message, messageIndex) => messageIndex === index ? { ...message, content: content.trim() } : message);
       if (!fork) return update(current.id, (row) => ({ ...row, messages, generationStatus: "completed" }));
       const id = newLocalId("local-preview");
-      const forked = { ...current, id, title: `${current.title}（分支）`, messages, generationStatus: "completed", createdAt: timestamp(), updatedAt: timestamp() };
+      const forked = { ...current, id, title: `${current.title} (Branch)`, messages, generationStatus: "completed", createdAt: timestamp(), updatedAt: timestamp() };
       save((sessions) => [forked, ...sessions]);
       selectLocal(id);
       return forked;
@@ -304,7 +304,7 @@ export function useLocalConversations(real) {
     },
     async applyDraft(...args) {
       if (!selected() && !isLocalConversation(localIdRef.current)) return real.applyDraft(...args);
-      throw Error("当前本地会话中没有待保存的配置草稿。");
+      throw Error("This local conversation has no configuration draft to save.");
     },
     async refresh() {
       if (!selected()) return real.refresh();

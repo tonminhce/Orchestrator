@@ -110,8 +110,8 @@ TOKEN_B=$(new_token)
 HASH_B=$(printf %s "$TOKEN_B" | sha256sum | cut -d' ' -f1)
 mysql_exec <<SQL || exit 1
 INSERT INTO users (id, staff_id, login_name, chinese_name, platform_role, created_at, updated_at)
-  VALUES (900001, 900001, 'e2e-local', 'E2E 本地', 'admin', NOW(3), NOW(3)),
-         (900002, 900002, 'e2e-local-b', 'E2E 本地 B', '', NOW(3), NOW(3));
+  VALUES (900001, 900001, 'e2e-local', 'E2E Local', 'admin', NOW(3), NOW(3)),
+         (900002, 900002, 'e2e-local-b', 'E2E Local B', '', NOW(3), NOW(3));
 INSERT INTO api_tokens (id, user_id, name, prefix, token_hash, expires_at, created_at)
   VALUES ('tok-e2e-local', 900001, 'e2e-local', '${TOKEN:0:12}', '$HASH', DATE_ADD(NOW(3), INTERVAL 1 DAY), NOW(3)),
          ('tok-e2e-local-b', 900002, 'e2e-local-b', '${TOKEN_B:0:12}', '$HASH_B', DATE_ADD(NOW(3), INTERVAL 1 DAY), NOW(3));
@@ -155,7 +155,7 @@ api() {
     -X "$1" "$BASE$2" --data-raw "$3")
   case "$code" in 2??) ;; *) echo "seed $1 $2 failed ($code): $(cat "$WORK/seed.out" 2>/dev/null)"; exit 1 ;; esac
 }
-api POST /api/projects '{"id":"e2e-auto","key":"E2E","name":"E2E 自动化测试（勿用）","color":"#8b5cf6","ownerId":900001}'
+api POST /api/projects '{"id":"e2e-auto","key":"E2E","name":"E2E Automated Testing (Do Not Use)","color":"#8b5cf6","ownerId":900001}'
 
 REPO="$WORK/repo"
 mkdir -p "$REPO/src" && git -C "$REPO/src" init -q -b main &&

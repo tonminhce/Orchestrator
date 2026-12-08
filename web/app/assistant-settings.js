@@ -1,18 +1,18 @@
-// AI 助手设置：生成中消息的发送方式、主动派发、对话工作区倾向、帮我批准审查模型（跟随当前对话 / 自定义 CLI / 自定义 API），以及每轮自定义规则。只对当前用户生效。
+// AI assistant settings: message sending behavior during generation, proactive dispatch, workspace driver preference, auto-approval review model (follow conversation / custom CLI / custom API), and per-turn custom rules. Applies only to the current user.
 const ASSISTANT_RULES_MAX=4000;
-const ASSISTANT_WORKSPACE_DRIVERS=[['','由 Agent 选择'],['docker','Docker'],['native','系统轻量隔离']];
+const ASSISTANT_WORKSPACE_DRIVERS=[['',"Let the agent choose"],['docker','Docker'],['native',"Lightweight system isolation"]];
 const ASSISTANT_REVIEW_MODEL_MAX=160;
 const ASSISTANT_REVIEW_CUSTOM='__custom__';
 const ASSISTANT_REVIEW_MODES=[
- {id:'follow',label:'跟随当前对话 CLI 和模型'},
- {id:'cli',label:'自定义 CLI 和模型'},
- {id:'api',label:'自定义 API 和模型'},
+ {id:'follow',label:"Follow the current conversation CLI and model"},
+ {id:'cli',label:"Custom CLI and model"},
+ {id:'api',label:"Custom API and model"},
 ];
 const ASSISTANT_REVIEW_PROTOCOLS=[
- {id:'chat',label:'OpenAI 兼容（Chat Completions）',basePlaceholder:'例如 https://gateway.example.com/v1（留空用 OpenAI 官方）',modelPlaceholder:'例如 gpt-4.1-mini、deepseek-chat'},
- {id:'responses',label:'OpenAI（Responses）',basePlaceholder:'例如 https://gateway.example.com/v1（留空用 OpenAI 官方）',modelPlaceholder:'例如 gpt-5.4-mini、gpt-4.1-mini'},
- {id:'messages',label:'Anthropic（Messages）',basePlaceholder:'例如 https://gateway.example.com（留空用 Anthropic 官方）',modelPlaceholder:'例如 claude-haiku-4-5'},
- {id:'gemini',label:'Google Gemini',basePlaceholder:'留空用 Gemini 官方地址，或填写代理 Base URL',modelPlaceholder:'例如 gemini-2.5-flash'},
+ {id:'chat',label:"OpenAI-compatible (Chat Completions)",basePlaceholder:"For example https://gateway.example.com/v1 (leave empty for the official OpenAI URL)",modelPlaceholder:"For example gpt-4.1-mini or deepseek-chat"},
+ {id:'responses',label:'OpenAI (Responses)',basePlaceholder:"For example https://gateway.example.com/v1 (leave empty for the official OpenAI URL)",modelPlaceholder:"For example gpt-5.4-mini or gpt-4.1-mini"},
+ {id:'messages',label:'Anthropic (Messages)',basePlaceholder:"For example https://gateway.example.com (leave empty for the official Anthropic URL)",modelPlaceholder:"For example claude-haiku-4-5"},
+ {id:'gemini',label:'Google Gemini',basePlaceholder:"Leave empty for the official Gemini URL, or enter a proxy base URL",modelPlaceholder:"For example gemini-2.5-flash"},
 ];
 const ASSISTANT_ENGINE_ICONS={
  codebuddy:'/images/credentials/codebuddy.svg',
@@ -37,7 +37,7 @@ const ASSISTANT_FAMILY_ICONS={
  hunyuan:'/images/credentials/hunyuan.svg',
  mimo:'/images/credentials/mimo.svg',
 };
-const ASSISTANT_FAMILY_MARKS={claude:'',gpt:'',glm:'智',gemini:'G',kimi:'K',deepseek:'D',minimax:'M',hunyuan:'混',mimo:'Mi',echo:'E',other:'AI'};
+const ASSISTANT_FAMILY_MARKS={claude:'',gpt:'',glm:'Z',gemini:'G',kimi:'K',deepseek:'D',minimax:'M',hunyuan:'HY',mimo:'Mi',echo:'E',other:'AI'};
 const ASSISTANT_CHEVRON_SVG='<svg class="asst-picker-chevron" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
 const ASSISTANT_CHECK_SVG='<svg class="asst-picker-check" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
 const ASSISTANT_SEARCH_SVG='<svg class="asst-picker-search-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>';
@@ -193,19 +193,17 @@ function assistantPrefsSwitchRow(name,title,help,on){
  return `<label class="asst-switch-row"><span><b>${title}</b><small>${help}</small></span><input type="checkbox" role="switch" name="${name}" ${on?'checked':''}></label>`;
 }
 function assistantReviewCliLabel(cli,catalogData,unconfigured){
- const name=catalogData.allEngines.get(cli)?.name||cli||'选择 CLI';
- const t=(zh,en)=>typeof lfT==='function'?lfT(zh,en):zh;
- return unconfigured?t(`${name}（未配置凭证）`,`${name} (no credentials)`):name;
+ const name=catalogData.allEngines.get(cli)?.name||cli||"Select CLI";
+ return unconfigured?`${name} (no credentials)`:name;
 }
 function assistantReviewCliMenuHTML(activeCli,catalogData){
  const engines=catalogData.engines;
  if(!engines.length){
-  return '<p class="asst-picker-empty">暂无已配置的 CLI</p>';
+  return '<p class="asst-picker-empty">No configured CLIs yet</p>';
  }
- const t=(zh,en)=>typeof lfT==='function'?lfT(zh,en):zh;
  return engines.map(e=>{
   const count=(catalogData.modelsByEngine.get(e.id)||[]).length;
-  const meta=count?t(`${count} 个可用模型`,`${count} available ${count===1?'model':'models'}`):'可手动输入模型';
+  const meta=count?`${count} available ${count===1?'model':'models'}`:"You can type a model id";
   const selected=e.id===activeCli;
   return `<button type="button" class="asst-picker-option${selected?' is-selected':''}" role="menuitemradio" aria-checked="${selected}" data-pick-cli="${escapeHTML(e.id)}">
    ${assistantReviewEngineIconHTML(e.id,e.name)}
@@ -228,9 +226,9 @@ function assistantReviewModelMenuHTML(cli,selectedCanonical,catalogData){
    ${selected?ASSISTANT_CHECK_SVG:''}
   </button>`;
  }).join('');
- return `<div class="asst-picker-search-wrap">${ASSISTANT_SEARCH_SVG}<input type="search" class="asst-picker-search" id="assistantPrefsReviewModelSearch" placeholder="搜索模型" aria-label="搜索模型" autocomplete="off" spellcheck="false"></div>
-  <div class="asst-picker-list" id="assistantPrefsReviewModelList">${items||'<p class="asst-picker-empty">该 CLI 暂无预设模型列表，可手动输入模型 ID</p>'}<p class="asst-picker-empty" id="assistantPrefsReviewModelNoMatch" hidden>没有匹配的模型</p></div>
-  <div class="asst-picker-foot"><button type="button" class="asst-picker-option asst-picker-custom-btn${isCustom?' is-selected':''}" role="menuitemradio" aria-checked="${isCustom}" data-pick-model="${ASSISTANT_REVIEW_CUSTOM}"><span class="asst-picker-copy"><strong>手动输入模型 ID</strong><small>适用于网关未公开目录的自定义模型</small></span>${isCustom?ASSISTANT_CHECK_SVG:''}</button></div>`;
+ return `<div class="asst-picker-search-wrap">${ASSISTANT_SEARCH_SVG}<input type="search" class="asst-picker-search" id="assistantPrefsReviewModelSearch" placeholder="Search models" aria-label="Search models" autocomplete="off" spellcheck="false"></div>
+  <div class="asst-picker-list" id="assistantPrefsReviewModelList">${items||'<p class="asst-picker-empty">This CLI has no preset model list; enter a model ID manually</p>'}<p class="asst-picker-empty" id="assistantPrefsReviewModelNoMatch" hidden>No matching models</p></div>
+  <div class="asst-picker-foot"><button type="button" class="asst-picker-option asst-picker-custom-btn${isCustom?' is-selected':''}" role="menuitemradio" aria-checked="${isCustom}" data-pick-model="${ASSISTANT_REVIEW_CUSTOM}"><span class="asst-picker-copy"><strong>Enter model ID manually</strong><small>For custom models not listed in the gateway catalog</small></span>${isCustom?ASSISTANT_CHECK_SVG:''}</button></div>`;
 }
 function assistantReviewModelTriggerHTML(cli,selectedCanonical,rawModel,catalogData){
  const models=catalogData.modelsByEngine.get(cli)||[];
@@ -241,18 +239,18 @@ function assistantReviewModelTriggerHTML(cli,selectedCanonical,rawModel,catalogD
  if(rawModel){
   return `${assistantReviewModelIconHTML('',rawModel)}<span class="asst-picker-trigger-label">${escapeHTML(rawModel)}</span>${ASSISTANT_CHEVRON_SVG}`;
  }
- return `${assistantReviewModelIconHTML('other','AI')}<span class="asst-picker-trigger-label is-placeholder">选择或手动输入模型</span>${ASSISTANT_CHEVRON_SVG}`;
+ return `${assistantReviewModelIconHTML('other','AI')}<span class="asst-picker-trigger-label is-placeholder">Select or enter a model</span>${ASSISTANT_CHEVRON_SVG}`;
 }
 function assistantReviewCliBoxHTML(mode,reviewModel,catalogData){
  const hidden=mode==='cli'?'':' hidden';
  const {cli,rawModel}=assistantReviewSplitModel(reviewModel,catalogData);
  const engines=catalogData.engines;
  const hasUnconfiguredSaved=!!reviewModel&&!!cli&&!engines.some(e=>e.id===cli);
- const head=`<div class="asst-review-sub-head"><span class="asst-review-meta">实时同步「个人配置」中已配置的 CLI 与模型</span><div class="asst-review-sub-actions"><button type="button" class="asst-link-btn" id="assistantPrefsRefreshCli">刷新列表</button><button type="button" class="asst-link-btn" id="assistantPrefsManageCli">管理 CLI 凭证</button></div></div>`;
+ const head=`<div class="asst-review-sub-head"><span class="asst-review-meta">Synced live with CLIs and models configured in Personal settings</span><div class="asst-review-sub-actions"><button type="button" class="asst-link-btn" id="assistantPrefsRefreshCli">Refresh list</button><button type="button" class="asst-link-btn" id="assistantPrefsManageCli">Manage CLI credentials</button></div></div>`;
  if(!engines.length&&!hasUnconfiguredSaved){
   return `<div id="assistantPrefsReviewCliBox" class="asst-review-sub"${hidden}>
    ${head}
-   <div class="asst-review-empty-cli"><p class="asst-review-note">尚未在「个人配置」中配置任何 CLI 凭证，可先前往配置，或切换为「自定义 API 和模型」。</p><button type="button" class="button small" id="assistantPrefsGoSettings">前往个人配置</button></div>
+   <div class="asst-review-empty-cli"><p class="asst-review-note">No CLI credentials configured in Personal settings yet. Configure one there or switch to "Custom API and model".</p><button type="button" class="button small" id="assistantPrefsGoSettings">Go to Personal settings</button></div>
   </div>`;
  }
  const activeCli=cli||(engines[0]?.id||'');
@@ -262,7 +260,7 @@ function assistantReviewCliBoxHTML(mode,reviewModel,catalogData){
  const matched=canonical&&models.some(m=>m.id===canonical);
  const showCustomInput=!matched&&(!!effectiveRaw||!models.length);
  const cliLabel=assistantReviewCliLabel(activeCli,catalogData,hasUnconfiguredSaved);
- const countMeta=hasUnconfiguredSaved?'需重新选择':(models.length?`${models.length} 个模型`:'手动输入');
+ const countMeta=hasUnconfiguredSaved?"Choose again":(models.length?`${models.length} ${models.length===1?'model':'models'}`:"Enter manually");
  return `<div id="assistantPrefsReviewCliBox" class="asst-review-sub"${hidden}>
   ${head}
   <div class="asst-model-grid">
@@ -275,20 +273,20 @@ function assistantReviewCliBoxHTML(mode,reviewModel,catalogData){
       <span class="asst-picker-trigger-meta">${escapeHTML(countMeta)}</span>
       ${ASSISTANT_CHEVRON_SVG}
      </button>
-     <div id="assistantPrefsReviewCliMenu" class="asst-picker-menu" role="menu" aria-label="选择已配置的 CLI" hidden>${assistantReviewCliMenuHTML(activeCli,catalogData)}</div>
+     <div id="assistantPrefsReviewCliMenu" class="asst-picker-menu" role="menu" aria-label="Select configured CLI" hidden>${assistantReviewCliMenuHTML(activeCli,catalogData)}</div>
     </div>
    </div>
    <div class="asst-field">
-    <span>模型</span>
+    <span>Model</span>
     <div class="asst-picker-anchor">
      <button type="button" id="assistantPrefsReviewModelBtn" class="asst-picker-trigger" aria-haspopup="menu" aria-expanded="false" data-active-model="${escapeHTML(canonical)}"${hasUnconfiguredSaved?' disabled':''}>
       ${assistantReviewModelTriggerHTML(activeCli,canonical,effectiveRaw,catalogData)}
      </button>
-     <div id="assistantPrefsReviewModelMenu" class="asst-picker-menu asst-model-picker-menu" role="menu" aria-label="选择审查模型" hidden>${assistantReviewModelMenuHTML(activeCli,canonical,catalogData)}</div>
+     <div id="assistantPrefsReviewModelMenu" class="asst-picker-menu asst-model-picker-menu" role="menu" aria-label="Select review model" hidden>${assistantReviewModelMenuHTML(activeCli,canonical,catalogData)}</div>
     </div>
    </div>
   </div>
-  <label id="assistantPrefsReviewCustomWrap" class="asst-field asst-custom-wrap"${showCustomInput?'':' hidden'}><span>自定义模型 ID</span><input type="text" id="assistantPrefsReviewModelCustom" class="input asst-model-input" name="approvalReviewModelCustom" maxlength="${ASSISTANT_REVIEW_MODEL_MAX}" value="${escapeHTML(effectiveRaw)}" placeholder="例如 claude-haiku-4-5、gpt-5.4-mini" autocomplete="off" spellcheck="false"${hasUnconfiguredSaved?' disabled':''}></label>
+  <label id="assistantPrefsReviewCustomWrap" class="asst-field asst-custom-wrap"${showCustomInput?'':' hidden'}><span>Custom model ID</span><input type="text" id="assistantPrefsReviewModelCustom" class="input asst-model-input" name="approvalReviewModelCustom" maxlength="${ASSISTANT_REVIEW_MODEL_MAX}" value="${escapeHTML(effectiveRaw)}" placeholder="e.g. claude-haiku-4-5, gpt-5.4-mini" autocomplete="off" spellcheck="false"${hasUnconfiguredSaved?' disabled':''}></label>
  </div>`;
 }
 function assistantReviewApiProbeListHTML(models,selectedModel){
@@ -304,25 +302,25 @@ function assistantReviewApiProbeListHTML(models,selectedModel){
   </button>`;
  }).join('');
  return `<div class="asst-probe-head">
-   <div class="asst-picker-search-wrap asst-probe-search">${ASSISTANT_SEARCH_SVG}<input type="search" id="assistantPrefsApiProbeSearch" class="asst-picker-search" placeholder="搜索可用模型" aria-label="搜索可用模型" autocomplete="off" spellcheck="false"></div>
-   <span class="asst-probe-count" id="assistantPrefsApiProbeCount">共 ${(models||[]).length} 个可用模型</span>
-   <button type="button" class="asst-link-btn" data-api-probe-close>收起</button>
+   <div class="asst-picker-search-wrap asst-probe-search">${ASSISTANT_SEARCH_SVG}<input type="search" id="assistantPrefsApiProbeSearch" class="asst-picker-search" placeholder="Search available models" aria-label="Search available models" autocomplete="off" spellcheck="false"></div>
+   <span class="asst-probe-count" id="assistantPrefsApiProbeCount">${(models||[]).length} available ${(models||[]).length===1?'model':'models'}</span>
+   <button type="button" class="asst-link-btn" data-api-probe-close>Collapse</button>
   </div>
-  <div class="asst-probe-list" role="listbox" aria-label="获取到的可用模型">${items}<p class="asst-picker-empty" id="assistantPrefsApiProbeNoMatch" hidden>没有匹配的模型</p></div>`;
+  <div class="asst-probe-list" role="listbox" aria-label="Fetched available models">${items}<p class="asst-picker-empty" id="assistantPrefsApiProbeNoMatch" hidden>No matching models</p></div>`;
 }
 function assistantReviewApiBoxHTML(mode,saved){
  const hidden=mode==='api'?'':' hidden';
  const cfg=assistantReviewSavedApi(saved);
  const meta=assistantReviewProtocolMeta(cfg.protocol);
  const protocolOptions=ASSISTANT_REVIEW_PROTOCOLS.map(p=>`<option value="${escapeHTML(p.id)}" ${cfg.protocol===p.id?'selected':''}>${escapeHTML(p.label)}</option>`).join('');
- const keyAction=cfg.apiKeyConfigured?`<button type="button" class="asst-key-clear" id="assistantPrefsApiKeyClearBtn" data-clear-state="0">清除已存 Key</button>`:'';
- const keyPlaceholder=cfg.apiKeyConfigured?'已配置，留空保持不变':'填写 API Key（仅用于帮我批准审查）';
+ const keyAction=cfg.apiKeyConfigured?`<button type="button" class="asst-key-clear" id="assistantPrefsApiKeyClearBtn" data-clear-state="0">Clear saved key</button>`:'';
+ const keyPlaceholder=cfg.apiKeyConfigured?"Configured; leave blank to keep it":"API key (only used when the assistant approves for you)";
  return `<div id="assistantPrefsReviewApiBox" class="asst-review-sub"${hidden}>
   <div class="asst-api-grid">
-   <label class="asst-field"><span>接口协议</span><select id="assistantPrefsReviewApiProtocol" class="input asst-select" name="approvalReviewApiProtocol" aria-label="接口协议">${protocolOptions}</select></label>
+   <label class="asst-field"><span>API protocol</span><select id="assistantPrefsReviewApiProtocol" class="input asst-select" name="approvalReviewApiProtocol" aria-label="API protocol">${protocolOptions}</select></label>
    <label class="asst-field"><span>Base URL</span><input type="url" id="assistantPrefsReviewApiBaseUrl" class="input asst-model-input" name="approvalReviewApiBaseUrl" maxlength="512" value="${escapeHTML(cfg.baseUrl)}" placeholder="${escapeHTML(meta.basePlaceholder)}" autocomplete="off" spellcheck="false"></label>
    <div class="asst-field"><div class="asst-field-head"><label for="assistantPrefsReviewApiKey">API Key</label>${keyAction}</div><input type="password" id="assistantPrefsReviewApiKey" class="input asst-model-input" name="approvalReviewApiKey" maxlength="512" value="" placeholder="${escapeHTML(keyPlaceholder)}" autocomplete="new-password" spellcheck="false"><input type="hidden" name="approvalReviewApiKeyClear" id="assistantPrefsReviewApiKeyClear" value="0"></div>
-   <div class="asst-field"><div class="asst-field-head"><label for="assistantPrefsReviewApiModel">模型 ID</label><button type="button" class="asst-link-btn" id="assistantPrefsApiProbeBtn">获取可用模型</button></div><input type="text" id="assistantPrefsReviewApiModel" class="input asst-model-input" name="approvalReviewApiModel" maxlength="${ASSISTANT_REVIEW_MODEL_MAX}" value="${escapeHTML(cfg.model)}" placeholder="${escapeHTML(meta.modelPlaceholder)}" autocomplete="off" spellcheck="false"></div>
+   <div class="asst-field"><div class="asst-field-head"><label for="assistantPrefsReviewApiModel">Model ID</label><button type="button" class="asst-link-btn" id="assistantPrefsApiProbeBtn">Fetch available models</button></div><input type="text" id="assistantPrefsReviewApiModel" class="input asst-model-input" name="approvalReviewApiModel" maxlength="${ASSISTANT_REVIEW_MODEL_MAX}" value="${escapeHTML(cfg.model)}" placeholder="${escapeHTML(meta.modelPlaceholder)}" autocomplete="off" spellcheck="false"></div>
   </div>
   <div id="assistantPrefsApiProbePanel" class="asst-probe-panel" hidden></div>
  </div>`;
@@ -334,31 +332,31 @@ function assistantPrefsFormHTML(p){
  const catalogData=assistantReviewCatalogData();
  const modeOptions=ASSISTANT_REVIEW_MODES.map(m=>`<option value="${m.id}" ${mode===m.id?'selected':''}>${escapeHTML(m.label)}</option>`).join('');
  return `<form id="assistantPrefsForm" class="asst-form" novalidate><fieldset ${assistantPrefsUI.saving?'disabled':''}>
-  <section class="asst-panel"><header class="asst-panel-head"><h2>消息发送</h2></header>
-   <div class="asst-rows"><label class="asst-switch-row" for="assistantPrefsMessageDuringGeneration"><span><b>生成中发送消息</b><small>排队会等当前回复结束；立即发送会打断当前回复，保留已输出内容并继续处理新消息。</small></span>
-    <select id="assistantPrefsMessageDuringGeneration" class="input" name="messageDuringGeneration"><option value="queue" ${p.steerOnSend?'':'selected'}>排队</option><option value="steer" ${p.steerOnSend?'selected':''}>立即发送</option></select>
+  <section class="asst-panel"><header class="asst-panel-head"><h2>Message sending</h2></header>
+   <div class="asst-rows"><label class="asst-switch-row" for="assistantPrefsMessageDuringGeneration"><span><b>Send message during generation</b><small>Queue waits until the current reply finishes; Send now interrupts the current reply, keeps output generated so far, and processes the new message.</small></span>
+    <select id="assistantPrefsMessageDuringGeneration" class="input" name="messageDuringGeneration"><option value="queue" ${p.steerOnSend?'':'selected'}>Queue</option><option value="steer" ${p.steerOnSend?'selected':''}>Send now</option></select>
    </label></div></section>
-  <section class="asst-panel"><header class="asst-panel-head"><h2>主动派发</h2><p>打开后 AI 助手会更主动地把事情交给角色或 LOOP。派角色不需要确认；走 LOOP 在「请求批准」下先征求同意，「帮我批准」下由 AI 审查直接裁决，「完全权限」下直接启动。</p></header>
+  <section class="asst-panel"><header class="asst-panel-head"><h2>Proactive dispatch</h2><p>When enabled, the AI assistant delegates work to Roles or LOOPs more proactively. Dispatching a Role requires no approval; launching a LOOP asks for consent under "Ask for approval", is decided by AI review under "Approve for me", and starts directly under "Full access".</p></header>
    <div class="asst-rows">
-    ${assistantPrefsSwitchRow('proactiveRoles','主动派角色','整件事是某个角色的本职（如独立评审、整套测试），或改了高风险代码需要复核时，直接交给这个角色。',p.proactiveRoles)}
-    ${assistantPrefsSwitchRow('proactiveSops','主动走 LOOP','遇到要落到仓库的新需求时，先交给项目里用途对得上的 LOOP，而不是自己直接改代码。',p.proactiveSops)}
+    ${assistantPrefsSwitchRow('proactiveRoles',"Dispatch roles","Hand the whole job to a role when it is that role's work, such as an independent review or a full test pass, or when a risky code change needs a second look.",p.proactiveRoles)}
+    ${assistantPrefsSwitchRow('proactiveSops',"Use a LOOP","For a new requirement that should land in the repository, hand it to a matching LOOP instead of changing the code directly.",p.proactiveSops)}
    </div></section>
-  <section class="asst-panel"><header class="asst-panel-head"><h2>对话工作区</h2><p>会话里没有固定运行环境时，AI 助手自己选择在哪类沙箱里打开工作区。</p></header>
-   <div class="asst-rows"><label class="asst-switch-row" for="assistantPrefsWorkspaceDriver"><span><b>倾向的沙箱</b><small>没有特殊要求时优先用这一类；任务需要的语言或工具链只有其他环境具备时仍会换。</small></span>
+  <section class="asst-panel"><header class="asst-panel-head"><h2>Chat workspace</h2><p>When a session does not pin a runtime environment, the AI assistant chooses which sandbox type to open the workspace in.</p></header>
+   <div class="asst-rows"><label class="asst-switch-row" for="assistantPrefsWorkspaceDriver"><span><b>Preferred sandbox</b><small>Preferred when there are no special requirements; still switches if a task requires a language or toolchain only available in another environment.</small></span>
     <select id="assistantPrefsWorkspaceDriver" class="input" name="workspaceDriver">${ASSISTANT_WORKSPACE_DRIVERS.map(([value,label])=>`<option value="${value}" ${(p.workspaceDriver||'')===value?'selected':''}>${label}</option>`).join('')}</select>
    </label></div></section>
-  <section class="asst-panel"><header class="asst-panel-head"><h2>帮我批准审查模型</h2><p>「帮我批准」模式由 AI 独立审查平台及外部操作并直接放行或拒绝，无需人工审批。默认沿用当前对话的 CLI 与模型（最低思考强度）；也可指定已配置的 CLI 模型或独立轻量 API 节省 Token。</p></header>
+  <section class="asst-panel"><header class="asst-panel-head"><h2>Auto-approval review model</h2><p>In "Approve for me" mode, an AI independently reviews platform and external actions and approves or rejects them without manual review. By default it reuses the current chat's CLI and model (lowest reasoning effort); you can also specify a configured CLI model or a lightweight standalone API to save tokens.</p></header>
    <div class="asst-review-block">
-    <label class="asst-field"><span>快捷选择</span><select id="assistantPrefsReviewMode" class="input asst-select" name="approvalReviewMode" aria-label="帮我批准审查方式">${modeOptions}</select></label>
+    <label class="asst-field"><span>Quick select</span><select id="assistantPrefsReviewMode" class="input asst-select" name="approvalReviewMode" aria-label="Auto-approval review mode">${modeOptions}</select></label>
     <input type="hidden" id="assistantPrefsReviewModel" name="approvalReviewModel" value="${escapeHTML(reviewModel)}">
     ${assistantReviewCliBoxHTML(mode,reviewModel,catalogData)}
     ${assistantReviewApiBoxHTML(mode,p)}
    </div></section>
-  <section class="asst-panel"><header class="asst-panel-head"><h2>自定义规则</h2><p>每轮对话都会带上这些规则，适合写你的习惯和偏好；不会越过审批模式和平台规则。</p></header>
-   <label class="asst-rules-label" for="assistantPrefsRules">规则</label>
-   <textarea id="assistantPrefsRules" class="input asst-rules" name="instructions" rows="8" maxlength="${ASSISTANT_RULES_MAX}" placeholder="例如：回复先给结论再给细节；改代码前先说明要改哪些文件；不要自动发起 MR。">${escapeHTML(rules)}</textarea>
+  <section class="asst-panel"><header class="asst-panel-head"><h2>Custom rules</h2><p>Included in every conversation turn for your habits and preferences; will not override approval modes or platform rules.</p></header>
+   <label class="asst-rules-label" for="assistantPrefsRules">Rules</label>
+   <textarea id="assistantPrefsRules" class="input asst-rules" name="instructions" rows="8" maxlength="${ASSISTANT_RULES_MAX}" placeholder="e.g. Give the conclusion before details; state which files will change before editing code; never open an MR automatically.">${escapeHTML(rules)}</textarea>
    <div class="asst-rules-foot"><span id="assistantPrefsCount" class="asst-count">${rules.length} / ${ASSISTANT_RULES_MAX}</span></div></section>
-  <div class="asst-actions"><button type="submit" class="button primary" id="assistantPrefsSave" disabled>${assistantPrefsUI.saving?'保存中…':'保存'}</button></div>
+  <div class="asst-actions"><button type="submit" class="button primary" id="assistantPrefsSave" disabled>${assistantPrefsUI.saving?"Saving…":"Save"}</button></div>
  </fieldset></form>`;
 }
 function destroyAssistantSelects(){
@@ -394,17 +392,17 @@ function assistantReviewApiKeyReuseState(saved,protocol,baseUrl,apiKeyClear){
 }
 function validateAssistantPrefsDraft(draft,saved){
  if(draft.approvalReviewMode==='cli'&&!draft.approvalReviewModel){
-  return {message:'请选择或填写自定义审查模型 ID',focus:'#assistantPrefsReviewModelCustom, #assistantPrefsReviewModelBtn'};
+  return {message:"Select or enter the review model id",focus:'#assistantPrefsReviewModelCustom, #assistantPrefsReviewModelBtn'};
  }
  if(draft.approvalReviewMode==='api'){
   const cfg=draft.approvalReviewApi||{};
-  if(!cfg.model)return {message:'请填写自定义审查模型 ID',focus:'#assistantPrefsReviewApiModel'};
+  if(!cfg.model)return {message:"Enter the review model id",focus:'#assistantPrefsReviewApiModel'};
   if(cfg.baseUrl){
-   try{const u=new URL(cfg.baseUrl);if(u.protocol!=='http:'&&u.protocol!=='https:')throw new Error('bad')}catch{return {message:'Base URL 必须以 http:// 或 https:// 开头',focus:'#assistantPrefsReviewApiBaseUrl'}}
+   try{const u=new URL(cfg.baseUrl);if(u.protocol!=='http:'&&u.protocol!=='https:')throw new Error('bad')}catch{return {message:"Base URL must start with http:// or https://",focus:'#assistantPrefsReviewApiBaseUrl'}}
   }
   const reuse=assistantReviewApiKeyReuseState(saved,cfg.protocol||'chat',cfg.baseUrl||'',!!cfg.apiKeyClear);
   if(!cfg.apiKey&&!reuse.reusable){
-   return {message:reuse.originChanged?'API 地址已跨源变更，请重新填写自定义审查 API Key':'请填写自定义审查 API Key',focus:'#assistantPrefsReviewApiKey'};
+   return {message:reuse.originChanged?"The API origin changed. Enter the review API key again.":"Enter the review API key",focus:'#assistantPrefsReviewApiKey'};
   }
  }
  return null;
@@ -433,9 +431,9 @@ function captureAssistantPrefsRenderModel(form){
 function renderAssistantSettings(draftOverride){
  const host=document.querySelector('#assistantContent');if(!host)return;
  destroyAssistantSelects();
- if(!assistantPrefsSignedIn()){host.innerHTML='<section class="asst-panel asst-empty"><p>登录后可以设置 AI 助手。</p></section>';return}
- if(assistantPrefsUI.error&&!assistantPrefsUI.saved){host.innerHTML=`<section class="asst-panel asst-empty"><p>${escapeHTML(assistantPrefsUI.error)}</p><button type="button" class="button" data-assistant-prefs-retry>重试</button></section>`;host.querySelector('[data-assistant-prefs-retry]').onclick=loadAssistantSettings;return}
- if(!assistantPrefsUI.saved){host.innerHTML='<section class="asst-panel asst-empty"><p>正在读取设置…</p></section>';return}
+ if(!assistantPrefsSignedIn()){host.innerHTML='<section class="asst-panel asst-empty"><p>Sign in to configure the AI assistant.</p></section>';return}
+ if(assistantPrefsUI.error&&!assistantPrefsUI.saved){host.innerHTML=`<section class="asst-panel asst-empty"><p>${escapeHTML(assistantPrefsUI.error)}</p><button type="button" class="button" data-assistant-prefs-retry>Retry</button></section>`;host.querySelector('[data-assistant-prefs-retry]').onclick=loadAssistantSettings;return}
+ if(!assistantPrefsUI.saved){host.innerHTML='<section class="asst-panel asst-empty"><p>Loading settings…</p></section>';return}
  const viewModel=draftOverride||assistantPrefsUI.saved;
  host.innerHTML=assistantPrefsFormHTML(viewModel);
  const form=assistantPrefsForm(),save=form.querySelector('#assistantPrefsSave'),count=form.querySelector('#assistantPrefsCount');
@@ -504,7 +502,7 @@ function renderAssistantSettings(draftOverride){
   const models=catalogData.modelsByEngine.get(cli)||[];
   const unconfigured=!!cli&&!catalogData.engines.some(e=>e.id===cli);
   const cliLabel=assistantReviewCliLabel(cli,catalogData,unconfigured);
-  const countMeta=unconfigured?'需重新选择':(models.length?`${models.length} 个模型`:'手动输入');
+  const countMeta=unconfigured?"Choose again":(models.length?`${models.length} ${models.length===1?'model':'models'}`:"Enter manually");
   cliBtn.dataset.activeCli=cli;
   cliBtn.innerHTML=`${assistantReviewEngineIconHTML(cli,cliLabel)}<span class="asst-picker-trigger-label">${escapeHTML(cliLabel)}</span><span class="asst-picker-trigger-meta">${escapeHTML(countMeta)}</span>${ASSISTANT_CHEVRON_SVG}`;
   if(cliMenu)cliMenu.innerHTML=assistantReviewCliMenuHTML(cli,catalogData);
@@ -615,13 +613,13 @@ function renderAssistantSettings(draftOverride){
  if(refreshCliBtn){
   refreshCliBtn.addEventListener('click',async()=>{
    refreshCliBtn.disabled=true;
-   refreshCliBtn.textContent='刷新中…';
+   refreshCliBtn.textContent="Refreshing…";
    const snapshot=captureAssistantPrefsRenderModel(form);
    try{
     if(typeof AgentFlowAssistantModels!=='undefined'&&AgentFlowAssistantModels?.load){
      await AgentFlowAssistantModels.load({refresh:true});
     }
-    toast('已刷新 CLI 与模型列表');
+    toast("CLI and model list refreshed");
    }catch{}
    renderAssistantSettings(snapshot);
   });
@@ -644,13 +642,13 @@ function renderAssistantSettings(draftOverride){
   if(!apiKeyInput)return;
   const clear=apiKeyClearInput?.value==='1';
   if(clear){
-   apiKeyInput.placeholder='保存后将清除已存 Key，或输入新 Key 替换';
+   apiKeyInput.placeholder="Saving clears the stored key, or replaces it if you enter a new one";
    return;
   }
   const reuse=assistantReviewApiKeyReuseState(assistantPrefsUI.saved,apiProtoSel?.value||'chat',apiBaseInput?.value||'',false);
-  if(reuse.reusable)apiKeyInput.placeholder='已配置，留空保持不变';
-  else if(reuse.originChanged)apiKeyInput.placeholder='API 地址已变更，请重新填写 API Key';
-  else apiKeyInput.placeholder='填写 API Key（仅用于帮我批准审查）';
+  if(reuse.reusable)apiKeyInput.placeholder="Configured; leave blank to keep it";
+  else if(reuse.originChanged)apiKeyInput.placeholder="The API address changed. Enter the API key again.";
+  else apiKeyInput.placeholder="API key (only used when the assistant approves for you)";
  };
  const syncProtocolPlaceholders=()=>{
   const meta=assistantReviewProtocolMeta(apiProtoSel?.value||'chat');
@@ -682,11 +680,11 @@ function renderAssistantSettings(draftOverride){
   const apiKeyClear=apiKeyClearInput?.value==='1';
   if(baseUrl){
    try{const u=new URL(baseUrl);if(u.protocol!=='http:'&&u.protocol!=='https:')throw new Error('bad')}
-   catch{toast('Base URL 必须以 http:// 或 https:// 开头');apiBaseInput?.focus();return}
+   catch{toast("Base URL must start with http:// or https://");apiBaseInput?.focus();return}
   }
   const reuse=assistantReviewApiKeyReuseState(assistantPrefsUI.saved,protocol,baseUrl,apiKeyClear);
   if(!apiKey&&!reuse.reusable){
-   toast(reuse.originChanged?'API 地址已跨源变更，请重新填写自定义审查 API Key':'请先填写自定义审查 API Key');
+   toast(reuse.originChanged?"The API origin changed. Enter the review API key again.":"Enter the review API key first");
    apiKeyInput?.focus();
    return;
   }
@@ -694,9 +692,9 @@ function renderAssistantSettings(draftOverride){
   assistantPrefsUI.probeToken=token;
   assistantPrefsUI.probeModels=null;
   apiProbeBtn.disabled=true;
-  apiProbeBtn.textContent='获取中…';
+  apiProbeBtn.textContent="Loading…";
   apiProbePanel.hidden=false;
-  apiProbePanel.innerHTML='<p class="asst-probe-status" role="status">正在获取可用模型…</p>';
+  apiProbePanel.innerHTML='<p class="asst-probe-status" role="status">Fetching available models…</p>';
   let result;
   try{
    result=await api('/api/assistant/approval-review/probe',{
@@ -705,14 +703,14 @@ function renderAssistantSettings(draftOverride){
     silent:true,
    });
   }catch(err){
-   result={error:err.message||'获取模型列表失败'};
+   result={error:err.message||"Couldn't load the model list"};
   }finally{
    apiProbeBtn.disabled=false;
-   apiProbeBtn.textContent='获取可用模型';
+   apiProbeBtn.textContent="Fetch available models";
   }
   if(assistantPrefsUI.probeToken!==token||!apiProbePanel.isConnected)return;
   if(result?.error||!result?.models?.length){
-   apiProbePanel.innerHTML=`<div class="asst-probe-error"><p role="alert">${escapeHTML(result?.error||'服务没有返回可用模型，可以手动填写模型 ID')}</p><div class="asst-probe-error-actions"><button type="button" class="asst-link-btn" data-api-probe-retry>重试</button><button type="button" class="asst-link-btn" data-api-probe-close>关闭</button></div></div>`;
+   apiProbePanel.innerHTML=`<div class="asst-probe-error"><p role="alert">${escapeHTML(result?.error||"The service returned no models. You can enter a model ID manually.")}</p><div class="asst-probe-error-actions"><button type="button" class="asst-link-btn" data-api-probe-retry>Retry</button><button type="button" class="asst-link-btn" data-api-probe-close>Close</button></div></div>`;
    return;
   }
   assistantPrefsUI.probeModels=result.models;
@@ -744,8 +742,7 @@ function renderAssistantSettings(draftOverride){
    const empty=apiProbePanel.querySelector('#assistantPrefsApiProbeNoMatch');
    if(empty)empty.hidden=visible>0;
    const countEl=apiProbePanel.querySelector('#assistantPrefsApiProbeCount');
-   const t=(zh,en)=>typeof lfT==='function'?lfT(zh,en):zh;
-   if(countEl)countEl.textContent=q?t(`匹配 ${visible} / ${items.length} 个模型`,`Matched ${visible} / ${items.length} models`):t(`共 ${items.length} 个可用模型`,`${items.length} available models`);
+   if(countEl)countEl.textContent=q?`Matched ${visible} / ${items.length} models`:`${items.length} available models`;
   });
  }
  if(apiModelInput){
@@ -767,7 +764,7 @@ function renderAssistantSettings(draftOverride){
    const next=apiKeyClearInput.value==='1'?'0':'1';
    apiKeyClearInput.value=next;
    apiKeyClearBtn.dataset.clearState=next;
-   apiKeyClearBtn.textContent=next==='1'?'撤销清除':'清除已存 Key';
+   apiKeyClearBtn.textContent=next==='1'?"Undo clear":"Clear saved key";
    syncApiKeyPlaceholder();
    refresh();
   });
@@ -777,7 +774,7 @@ function renderAssistantSettings(draftOverride){
    if(apiKeyInput.value.trim()&&apiKeyClearInput.value==='1'){
     apiKeyClearInput.value='0';
     apiKeyClearBtn.dataset.clearState='0';
-    apiKeyClearBtn.textContent='清除已存 Key';
+    apiKeyClearBtn.textContent="Clear saved key";
    }
   });
  }
@@ -795,18 +792,18 @@ function renderAssistantSettings(draftOverride){
    form.querySelector(invalid.focus)?.focus?.();
    return;
   }
-  assistantPrefsUI.saving=true;save.disabled=true;save.textContent='保存中…';
+  assistantPrefsUI.saving=true;save.disabled=true;save.textContent="Saving…";
   try{
    assistantPrefsUI.saved=await api('/api/assistant/preferences',{method:'PUT',body:JSON.stringify(draft)});
    document.querySelector('#chatNextFrame')?.contentWindow?.postMessage({type:'agentflow-assistant-preferences-changed'},location.origin);
-   toast('AI 助手设置已保存');
+   toast("AI assistant settings saved");
    assistantPrefsUI.saving=false;
    renderAssistantSettings();
    return;
-  }catch(err){toast(err.message||'保存失败，请重试')}
+  }catch(err){toast(err.message||"Couldn't save. Try again.")}
   finally{
    if(assistantPrefsUI.saving){
-    assistantPrefsUI.saving=false;save.textContent='保存';refresh();
+    assistantPrefsUI.saving=false;save.textContent="Save";refresh();
    }
   }
  };
@@ -823,6 +820,6 @@ async function loadAssistantSettings(){
   const [saved]=await Promise.all([api('/api/assistant/preferences',{silent:true}),loadModels]);
   assistantPrefsUI.saved=saved;
  }
- catch(err){assistantPrefsUI.error=err.message||'读取设置失败'}
+ catch(err){assistantPrefsUI.error=err.message||"Could not load settings"}
  finally{assistantPrefsUI.loading=false;renderAssistantSettings()}
 }

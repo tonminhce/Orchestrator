@@ -43,8 +43,8 @@ export function stripMarkdownForPreview(source = "") {
     .replace(/\*\*([^*]+)\*\*/g, "$1")
     .replace(/__([^_]+)__/g, "$1")
     .replace(/~~([^~]+)~~/g, "$1")
-    .replace(/(^|[\s(「『（【])\*([^*\n]+)\*(?=[\s).,!?:;」』）】]|$)/g, "$1$2")
-    .replace(/(^|[\s(「『（【])_([^_\n]+)_(?=[\s).,!?:;」』）】]|$)/g, "$1$2");
+    .replace(/(^|[\s(["'])\*([^*\n]+)\*(?=[\s).,!?:;\]"']|$)/g, "$1$2")
+    .replace(/(^|[\s(["'])_([^_\n]+)_(?=[\s).,!?:;\]"']|$)/g, "$1$2");
   return collapseWhitespace(text);
 }
 
@@ -56,9 +56,9 @@ export function summarizeUserPrompt(message) {
     .map((item) => collapseWhitespace(item?.name))
     .filter(Boolean);
   if (attachmentNames.length) {
-    return { text: truncateChars(attachmentNames.join("、"), MAX_PROMPT_CHARS), fallback: false };
+    return { text: truncateChars(attachmentNames.join(", "), MAX_PROMPT_CHARS), fallback: false };
   }
-  if (message?.attachments?.length) return { text: "上传的文件", fallback: true };
+  if (message?.attachments?.length) return { text: "Uploaded file", fallback: true };
 
   const referenceNames = (message?.references || [])
     .map((ref) => collapseWhitespace(ref?.name || ref?.id))
@@ -68,7 +68,7 @@ export function summarizeUserPrompt(message) {
     return { text: truncateChars(referenceNames.join(" "), MAX_PROMPT_CHARS), fallback: false };
   }
 
-  return { text: "（空消息）", fallback: true };
+  return { text: "(Empty message)", fallback: true };
 }
 
 function parseReplyPayload(message) {
@@ -105,7 +105,7 @@ function summarizeReplyMessage(message, generation, live) {
   }
 
   if (reply.stopped) {
-    return { text: "已停止，以上是停止前的内容。", fallback: true, isProse: false };
+    return { text: "Stopped. Everything above was written before stopping.", fallback: true, isProse: false };
   }
   const firstDraft = (reply.drafts || []).find(
     (d) => !d.proposal || !["expired", "declined", "muted"].includes(d.decision),
@@ -128,12 +128,12 @@ function summarizeReplyMessage(message, generation, live) {
     );
     return detail
       ? { text: truncateChars(detail, MAX_PREVIEW_CHARS), fallback: false, isProse: false }
-      : { text: "生成失败", fallback: true, isProse: false };
+      : { text: "Generation failed", fallback: true, isProse: false };
   }
   if (message.unfinished) {
     return {
       text: truncateChars(
-        uiText(`本轮未完成 · ${collapseWhitespace(message.unfinished)}`, `Unfinished turn · ${collapseWhitespace(message.unfinished)}`),
+        uiText(`Unfinished turn · ${collapseWhitespace(message.unfinished)}`, `Unfinished turn · ${collapseWhitespace(message.unfinished)}`),
         MAX_PREVIEW_CHARS,
       ),
       fallback: false,

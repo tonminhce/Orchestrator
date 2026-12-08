@@ -1,4 +1,4 @@
-/* 资产选择与资产表单 —— 深色 */
+/* Asset picker and asset forms — dark theme */
 .asset-picker{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;padding:9px;border:1px solid var(--line-strong);border-radius:9px;background:var(--bg-soft);max-height:160px;overflow:auto}
 .asset-check{display:flex!important;align-items:flex-start;gap:7px;margin:0!important;padding:7px;border-radius:7px;background:var(--panel);border:1px solid var(--line);font-weight:500!important}
 .asset-check input{width:auto;margin:2px 0 0}

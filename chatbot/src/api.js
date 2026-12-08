@@ -1,7 +1,7 @@
 import { mergeActivity } from "./activity.js";
 import { formatLineRange, parseCodeBlockMeta } from "./code-block.js";
 import { actionName, draftName } from "./platform.js";
-import { displayCopy, uiText } from "./display-copy.js";
+import { displayCopy } from "./display-copy.js";
 export async function api(path, options = {}) {
   const lang = globalThis.document?.documentElement?.dataset?.lang;
   const headers = { accept: "application/json" };
@@ -19,12 +19,7 @@ export async function api(path, options = {}) {
     response.status === 204 ? null : await response.json().catch(() => null);
   if (!response.ok)
     throw Object.assign(
-      new Error(
-        data?.error ||
-          (lang === "en"
-            ? `Request failed (HTTP ${response.status}).`
-            : `请求失败（${response.status}）`),
-      ),
+      new Error(data?.error || `Request failed (HTTP ${response.status}).`),
       { status: response.status },
     );
   return data;
@@ -46,13 +41,11 @@ export function elapsedSeconds(startedAt, finishedAt) {
   return Math.floor((end - start) / 1000);
 }
 export function formatElapsed(seconds) {
-  const english = globalThis.document?.documentElement?.dataset?.lang === "en";
-  if (seconds < 1) return english ? "Less than 1s" : "不到1秒";
+  if (seconds < 1) return "Less than 1s";
   const hours = Math.floor(seconds / 3600);
   const minutes = Math.floor((seconds % 3600) / 60);
   const rest = seconds % 60;
-  if (english) return [hours && (hours + "h"), minutes && (minutes + "m"), rest && (rest + "s")].filter(Boolean).join(" ");
-  return `${hours ? `${hours}小时` : ""}${minutes ? `${minutes}分钟` : ""}${rest || (!hours && !minutes) ? `${rest}秒` : ""}`;
+  return [hours && `${hours}h`, minutes && `${minutes}m`, rest && `${rest}s`].filter(Boolean).join(" ");
 }
 export function formatFileSize(size) {
   const n = Number(size) || 0;
@@ -100,7 +93,7 @@ export function visibleText(message) {
       .filter(
         (line) =>
           !(
-            /(?:本地路径|文件路径|文件位置)/.test(line) &&
+            /(?:local path|file path|file location|\u672c\u5730\u8def\u5f84|\u6587\u4ef6\u8def\u5f84|\u6587\u4ef6\u4f4d\u7f6e)/i.test(line) &&
             /(?:generated-images|\/data\/|\/root\/)/.test(line)
           ),
       )
@@ -118,12 +111,12 @@ export function messageOffset(session) {
 export function collectArtifacts(session, { language: locale = globalThis.document?.documentElement?.dataset?.lang } = {}) {
   if (!session) return [];
   const english = locale === "en";
-  const generatedSource = english ? "AI-generated" : "AI 生成";
-  const uploadedSource = english ? "Uploaded file" : "上传的文件";
-  const referenceSource = english ? "Code reference" : "代码引用";
+  const generatedSource = english ? "AI-generated" : "Generate with AI";
+  const uploadedSource = english ? "Uploaded file" : "Uploaded file";
+  const referenceSource = english ? "Code reference" : "Code reference";
   const blockNames = english
     ? { svg: "image", mermaid: "diagram", html: "page", slides: "presentation", ppt: "presentation" }
-    : { svg: "图像", mermaid: "流程图", html: "网页", slides: "演示文稿", ppt: "演示文稿" };
+    : { svg: "Image", mermaid: "Diagram", html: "Web page", slides: "Presentation", ppt: "Presentation" };
   const artifacts = [];
   const seen = new Set();
   const offset = messageOffset(session);
@@ -151,7 +144,7 @@ export function collectArtifacts(session, { language: locale = globalThis.docume
         kind: asset.kind,
         asset,
         resourceKey: `${asset.kind}:${asset.id}`,
-        source: asset.status === "published" ? "已发布" : "已保存",
+        source: asset.status === "published" ? "Published" : "Saved",
         mimeType: "application/json",
       });
     }
@@ -186,10 +179,10 @@ export function collectArtifacts(session, { language: locale = globalThis.docume
         messageIndex,
         draftIndex: index,
         source: draft.saved
-          ? "已执行"
+          ? "Executed"
           : draft.decision === "rejected"
-            ? "AI 已拒绝"
-            : "待确认",
+            ? "AI rejected"
+            : "Needs review",
       });
     }
     // PR/MR links the agent opened with its own git only appear in the reply
@@ -256,7 +249,7 @@ export function collectArtifacts(session, { language: locale = globalThis.docume
         name:
           named ||
           fileName ||
-          `${blockNames[language] || (english ? "code" : "代码")}-${messageIndex + 1}-${index + 1}.${extension}`,
+          `${blockNames[language] || (english ? "code" : "Code")}-${messageIndex + 1}-${index + 1}.${extension}`,
         kind: type,
         content: match[2],
         language,
@@ -321,15 +314,15 @@ export function canManageProjectRepos(project, user) {
   if (String(user.platformRole || "").toLowerCase() === "admin") return true;
   return Boolean(project.ownerId) && Number(project.ownerId) === Number(user.id);
 }
-export const UNJOINED_PROJECTS_SECTION = "未加入的项目";
+export const UNJOINED_PROJECTS_SECTION = "Projects you haven't joined";
 // Pin the selected project if it is still available to the user.
 export function projectPickerOptions(projects, user, session, currentProjectId = session?.projectId) {
   const available = [];
   const unjoined = [];
   let currentProject;
   const effect = {
-    bind: "绑定当前会话到此项目",
-    new: "在此项目新开对话",
+    bind: "Bind this conversation to the project",
+    new: "Start a new conversation in this project",
   };
   for (const p of projects || []) {
     if (canChatInProject(p, user)) {
@@ -353,7 +346,7 @@ export function projectPickerOptions(projects, user, session, currentProjectId =
   }
   return [
     ...(currentProject ? [currentProject] : []),
-    { id: "", label: "个人对话", description: "不绑定项目", icon: "user", system: true },
+    { id: "", label: "Personal conversation", description: "Not bound to a project", icon: "user", system: true },
     ...available,
     ...unjoined,
   ];
@@ -458,12 +451,12 @@ export function restoreStream(snapshot) {
 // Mirrors assistantProposalDeclinedText and assistantProposalExpiredText.
 // Conversations saved before the LOOP rename still hold the SOP wording.
 const PROPOSAL_DECLINED = [
-  "不走 LOOP，这件事由你直接完成。",
-  "不走 SOP，这件事由你直接完成。",
+  "No LOOP. You finish this directly.",
+  "No SOP. You finish this directly.",
 ];
 const PROPOSAL_EXPIRED = [
-  "LOOP 建议超时未确认，这件事由你直接完成。",
-  "SOP 建议超时未确认，这件事由你直接完成。",
+  "The LOOP suggestion timed out without confirmation. You finish this directly.",
+  "The SOP suggestion timed out without confirmation. You finish this directly.",
 ];
 // The card already says it timed out, so the turn that hands the work back
 // is not shown.
@@ -485,20 +478,18 @@ export function confirmationCaption(message, previous) {
     return (parseReply(previous).drafts || []).some(
       (d) => d.proposal && ["declined", "muted"].includes(d.decision),
     )
-      ? "不走 LOOP，让 AI 助手自己做"
+      ? "No LOOP. Let the AI assistant do it."
       : "";
   const match =
-    /^已确认并执行 ([a-z_]+)。请核对这条草稿的保存回执，继续完成原始请求；不要重复刚才的写入，下一项需要确认时提交草稿，全部完成时总结实际结果。$/.exec(
+    /^(?:Confirmed(?:\s+and\s+(?:executed|applied|ran))?\s+([a-z_]+)\.|[\u5df2][\u786e][\u8ba4][\u5e76][\u6267][\u884c] ([a-z_]+)\u3002\u8bf7\u6838\u5bf9\u8fd9\u6761\u8349\u7a3f\u7684\u4fdd\u5b58\u56de\u6267\uff0c\u7ee7\u7eed\u5b8c\u6210\u539f\u59cb\u8bf7\u6c42\uff1b\u4e0d\u8981\u91cd\u590d\u521a\u624d\u7684\u5199\u5165\uff0c\u4e0b\u4e00\u9879\u9700\u8981\u786e\u8ba4\u65f6\u63d0\u4ea4\u8349\u7a3f\uff0c\u5168\u90e8\u5b8c\u6210\u65f6\u603b\u7ed3\u5b9e\u9645\u7ed3\u679c\u3002)/.exec(
       message.content || "",
     );
+  const tool = match?.[1] || match?.[2];
   if (
-    !match ||
-    !parseReply(previous).drafts?.some((d) => d.saved && d.tool === match[1])
+    !tool ||
+    !parseReply(previous).drafts?.some((d) => d.saved && d.tool === tool)
   )
     return "";
-  const action = actionName(match[1]);
-  return uiText(
-    `已确认${action}，继续处理`,
-    `Confirmed “${displayCopy(action)}”. Continuing.`,
-  );
+  const action = actionName(tool);
+  return `Confirmed “${displayCopy(action)}”. Continuing.`;
 }

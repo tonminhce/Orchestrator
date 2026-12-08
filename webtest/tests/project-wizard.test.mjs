@@ -11,7 +11,7 @@ test('project wizard creates a project, binds a repository, skips optional steps
   app.evaluate(`
     state.currentUser={id:1,loginName:'owner',chineseName:'Owner'};
     state.data.users=[state.currentUser,{id:2,loginName:'member',chineseName:'Member'}];
-    state.data.workflows.push({id:'generic-backend-delivery',name:'通用后端交付 LOOP',generic:true});
+    state.data.workflows.push({id:'generic-backend-delivery',name:'Generic backend delivery LOOP',generic:true});
     state.data.mcpServers=[{id:'tapd',marketId:'70'}];
     openProjectWizard();
   `);
@@ -21,9 +21,9 @@ test('project wizard creates a project, binds a repository, skips optional steps
     el.value = value;
     el.dispatchEvent(new app.window.Event('input', { bubbles: true }));
   };
-  assert.match(host().textContent, /基本信息/);
+  assert.match(host().textContent, /Basic info/);
   input('name', 'Web Console');
-  assert.match(host().querySelector('[data-pw-name-pill]').textContent, /已填写/);
+  assert.match(host().querySelector('[data-pw-name-pill]').textContent, /Filled in/);
   host().querySelector('[data-pw-action="next"]').click();
   await settle(8);
   assert.equal(host().querySelector('.pw-dialog').dataset.pwStep, 'repos');
@@ -51,7 +51,7 @@ test('project wizard creates a project, binds a repository, skips optional steps
   await app.evaluate(`projectWizardNext()`);
   await settle(6);
   assert.equal(host().querySelector('.pw-dialog').dataset.pwStep, 'done');
-  assert.match(host().textContent, /项目「Web Console」已创建/);
+  assert.match(host().textContent, /Project “Web Console” was created/);
   assert.match(host().querySelector('[data-pw-summary="tapd"]').textContent, /20375341/);
   assert.equal(app.evaluate(`projectWizardDirty()`), false);
 });
@@ -65,10 +65,10 @@ test('wizard validates names and repository URLs with actionable errors', async 
     openProjectWizard();
   `);
   await app.evaluate(`projectWizardNext()`);
-  assert.match(app.document.querySelector('#projectWizard [role="alert"]').textContent, /项目名称不能为空/);
+  assert.match(app.document.querySelector('#projectWizard [role="alert"]').textContent, /Project name is required/);
   app.evaluate(`projectWizard.step='repos';projectWizard.projectId='project-1';renderProjectWizard()`);
   await app.evaluate(`projectWizardAddRepo()`);
-  assert.match(app.document.querySelector('#projectWizard [role="alert"]').textContent, /请先粘贴 Git 仓库地址/);
+  assert.match(app.document.querySelector('#projectWizard [role="alert"]').textContent, /Paste a Git repository address first/);
 });
 
 test('without a TAPD integration the wizard goes from members straight to done', async (t) => {
@@ -79,7 +79,7 @@ test('without a TAPD integration the wizard goes from members straight to done',
   app.evaluate(`
     state.currentUser={id:1,loginName:'owner',chineseName:'Owner'};
     state.data.users=[state.currentUser];
-    state.data.workflows.push({id:'generic-backend-delivery',name:'通用后端交付 LOOP',generic:true});
+    state.data.workflows.push({id:'generic-backend-delivery',name:'Generic backend delivery LOOP',generic:true});
     state.data.mcpServers=[];
     state.data.syncConfig={};
     openProjectWizard();
@@ -108,7 +108,7 @@ test('a hidden project ID collision is retried with a free ID', async (t) => {
     { id: 'ops-2', key: 'OPSA', restricted: true },
   ]);
   app.router.post('/api/projects', ({ body }) => body.id === 'ops'
-    ? { status: 409, body: { error: '项目标识已被占用', code: 'project_id_conflict' } }
+    ? { status: 409, body: { error: 'Project ID is already taken', code: 'project_id_conflict' } }
     : body);
   app.evaluate(`
     state.currentUser={id:1,loginName:'owner'};
@@ -116,14 +116,14 @@ test('a hidden project ID collision is retried with a free ID', async (t) => {
     state.data.projects=[];
     state.data.workflows.push({id:'generic-backend-delivery',name:'Generic',generic:true});
     openProjectWizard();
-    projectWizard.draft.name='财务交班 Ops';
+    projectWizard.draft.name='Ops';
   `);
 
   await app.evaluate('projectWizardNext()');
 
   const created = app.router.calls.filter(c => c.path === '/api/projects' && c.method === 'POST');
   assert.deepEqual(created.map(c => c.body.id), ['ops', 'ops-3']);
-  assert.ok(created.every(c => c.body.createOnly && c.body.name === '财务交班 Ops'));
+  assert.ok(created.every(c => c.body.createOnly && c.body.name === 'Ops'));
   assert.equal(created[1].body.key, 'OPSB');
   assert.equal(app.document.querySelector('#projectWizard .pw-dialog').dataset.pwStep, 'repos');
 });

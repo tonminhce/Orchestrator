@@ -1,7 +1,7 @@
 export function sessionProjectName(projectId, projects) {
   return projectId
     ? projects.find((project) => project.id === projectId)?.name || projectId
-    : "个人对话";
+    : "Personal conversation";
 }
 
 // What a history search matches: the names shown for the row, the LOOP a run
@@ -24,7 +24,7 @@ export function emptyRunConversation(session) {
 const FINISHED_RUN = new Set(["succeeded", "cancelled"]);
 
 // A finished run nobody ever talked in is a run record, not a conversation:
-// the 运行 page lists it, so the history leaves it out. Runs still going,
+// the Runs page lists it, so the history leaves it out. Runs still going,
 // waiting for a person or failed stay, as does any run with an unknown state.
 export function idleRunConversation(session) {
   return emptyRunConversation(session) && FINISHED_RUN.has(session.runStatus);
@@ -34,11 +34,11 @@ export function idleRunConversation(session) {
 // written before the marker existed, by its historical title prefix.
 export function scheduledSession(session) {
   if (session?.source) return session.source === "scheduled";
-  return !session?.shared && /^定时 · /.test(String(session?.title || ""));
+  return !session?.shared && /^Scheduled · /.test(String(session?.title || ""));
 }
 
 // Project groups keep one fixed order, the order the project list itself comes
-// in: 个人对话 first, projects next, leftover IDs (a project the reader can no
+// in: Personal conversation first, projects next, leftover IDs (a project the reader can no
 // longer see) last. Opening a conversation, or a reply finishing in it, must
 // not move a project up the sidebar, so nothing here looks at recency.
 function compareProjectGroups(a, b, rank) {

@@ -69,7 +69,7 @@ describe("devServerTarget", () => {
 
   test("maps workspace files to the file channel", () => {
     expect(devServerTarget("file:///workspace/demo.html#top")).toEqual({ port: "file", path: "/workspace/demo.html#top" });
-    expect(devServerTarget("file:///workspace/页面.html")).toEqual({ port: "file", path: "/workspace/%E9%A1%B5%E9%9D%A2.html" });
+    expect(devServerTarget("file:///workspace/page.html")).toEqual({ port: "file", path: "/workspace/page.html" });
     expect(devServerAddress("run-1", "file", { pathname: "/devpreview/run-1/file/workspace/site/", search: "", hash: "" })).toBe(
       "file:///workspace/site/",
     );
@@ -118,20 +118,20 @@ describe("AgentBrowser", () => {
       socket.open();
       socket.state(live);
     });
-    expect(screen.getByLabelText("网址")).toHaveValue("file:///workspace/demo.html");
-    expect(screen.getByLabelText("后退")).toBeEnabled();
-    expect(screen.getByLabelText("前进")).toBeDisabled();
-    expect(screen.getByRole("tablist", { name: "浏览器标签页" })).toHaveTextContent("Vite");
-    expect(screen.getByText("正在等待第一帧画面…")).toBeInTheDocument();
+    expect(screen.getByLabelText("Address")).toHaveValue("file:///workspace/demo.html");
+    expect(screen.getByLabelText("Back")).toBeEnabled();
+    expect(screen.getByLabelText("Forward")).toBeDisabled();
+    expect(screen.getByRole("tablist", { name: "Browser tabs" })).toHaveTextContent("Vite");
+    expect(screen.getByText("Waiting for the first frame…")).toBeInTheDocument();
 
     const img = container.querySelector(".agent-browser-screen");
     act(() => socket.onmessage({ data: new Blob(["jpeg"]) }));
     expect(img).toHaveAttribute("src", "blob:test");
     act(() => fireEvent.load(img));
-    expect(screen.queryByText("正在等待第一帧画面…")).not.toBeInTheDocument();
-    expect(screen.getByText("沙箱浏览器 · 实时")).toBeInTheDocument();
+    expect(screen.queryByText("Waiting for the first frame…")).not.toBeInTheDocument();
+    expect(screen.getByText("Sandbox browser · Live")).toBeInTheDocument();
 
-    fireEvent.click(screen.getByLabelText("刷新"));
+    fireEvent.click(screen.getByLabelText("Refresh"));
     expect(socket.sent).toContainEqual({ operation: "reload" });
     fireEvent.click(screen.getByText("Vite"));
     expect(socket.sent).toContainEqual({ operation: "activate", targetId: "t2" });
@@ -162,12 +162,12 @@ describe("AgentBrowser", () => {
     expect(handled).toHaveBeenCalledWith("n1");
     const frame = container.querySelector("iframe.agent-browser-frame");
     expect(frame).toHaveAttribute("src", "/devpreview/run-5/5173/admin?tab=2");
-    expect(screen.getByLabelText("网址")).toHaveValue("http://localhost:5173/admin?tab=2");
+    expect(screen.getByLabelText("Address")).toHaveValue("http://localhost:5173/admin?tab=2");
     // No screencast while the page renders natively.
     expect(FakeSocket.instances).toHaveLength(0);
-    fireEvent.click(screen.getByLabelText("在新窗口打开"));
+    fireEvent.click(screen.getByLabelText("Open in a new window"));
     expect(open).toHaveBeenCalledWith(expect.stringContaining("/devpreview/run-5/5173/"), "_blank", "noopener");
-    fireEvent.click(screen.getByLabelText("切换到 Agent 浏览器画面"));
+    fireEvent.click(screen.getByLabelText("Switch to the agent browser view"));
     expect(container.querySelector("iframe.agent-browser-frame")).toBeNull();
     expect(lastSocket().url).toContain("/api/runs/run-5/browser/stream");
   });
@@ -179,8 +179,8 @@ describe("AgentBrowser", () => {
     );
     expect(handled).toHaveBeenCalledWith("f1");
     expect(container.querySelector("iframe.agent-browser-frame")).toHaveAttribute("src", "/devpreview/run-6/file/workspace/demo.html");
-    expect(screen.getByLabelText("网址")).toHaveValue("file:///workspace/demo.html");
-    expect(screen.getByText("原生预览 · 工作区文件")).toBeInTheDocument();
+    expect(screen.getByLabelText("Address")).toHaveValue("file:///workspace/demo.html");
+    expect(screen.getByText("Browser preview · Workspace file")).toBeInTheDocument();
     expect(FakeSocket.instances).toHaveLength(0);
   });
 
@@ -225,10 +225,10 @@ describe("AgentBrowser", () => {
     act(() => {
       socket.open();
       socket.state(live);
-      socket.error("无权操作该任务的浏览器");
+      socket.error("Not allowed to control this browser");
     });
-    expect(screen.getByText("你没有该项目的编辑权限，只能查看画面")).toBeInTheDocument();
-    expect(screen.getByLabelText("刷新")).toBeDisabled();
+    expect(screen.getByText("You have view-only access to this project.")).toBeInTheDocument();
+    expect(screen.getByLabelText("Refresh")).toBeDisabled();
     const before = socket.sent.length;
     fireEvent.keyDown(container.querySelector(".agent-browser-ime"), { key: "a", code: "KeyA", keyCode: 65 });
     expect(socket.sent).toHaveLength(before);
@@ -240,11 +240,11 @@ describe("AgentBrowser", () => {
     const socket = lastSocket();
     act(() => {
       socket.open();
-      socket.state({ available: false, reason: "Agent 浏览器尚未启动" });
+      socket.state({ available: false, reason: "The agent browser has not started yet." });
     });
-    await user.click(screen.getByRole("button", { name: "启动浏览器" }));
+    await user.click(screen.getByRole("button", { name: "Start browser" }));
     expect(socket.sent).toContainEqual({ operation: "start", ensure: true });
-    expect(screen.getByText("正在启动 Agent 浏览器…")).toBeInTheDocument();
+    expect(screen.getByText("Starting Agent Browser…")).toBeInTheDocument();
   });
 
   test("the English browser labels new tabs and preserves actual page titles", () => {
@@ -256,9 +256,9 @@ describe("AgentBrowser", () => {
       const socket = lastSocket();
       act(() => {
         socket.open();
-        socket.state({ ...live, tabs: [{ id: "t1", title: "保存", active: true }, { id: "t2" }] });
+        socket.state({ ...live, tabs: [{ id: "t1", title: "Save", active: true }, { id: "t2" }] });
       });
-      expect(screen.getByRole("button", { name: "保存" }).firstChild).toHaveAttribute("data-i18n-skip");
+      expect(screen.getByRole("button", { name: "Save" }).firstChild).toHaveAttribute("data-i18n-skip");
       expect(screen.getAllByRole("button", { name: "New tab" })).toHaveLength(2);
       expect(screen.getByText("Sandbox browser · Live")).toBeInTheDocument();
     } finally {
@@ -279,9 +279,9 @@ describe("AgentBrowser", () => {
 
 describe("workspace links in replies", () => {
   const reply = [
-    "预览：`http://localhost:5173/sidebar-demo-2.html`，文件在 `/workspace/sidebar-demo-2.html`。",
-    "也可以 [打开 demo](file:///workspace/demo.html) 或直接 file:///workspace/plain.html。",
-    "源码 `/workspace/agentflow/main.go`，文档 [官网](https://github.com/docs)。",
+    "Preview: `http://localhost:5173/sidebar-demo-2.html`, file at `/workspace/sidebar-demo-2.html`.",
+    "You can also [open demo](file:///workspace/demo.html) or directly file:///workspace/plain.html.",
+    "Source `/workspace/agentflow/main.go`, docs [Official docs](https://github.com/docs).",
   ].join("\n\n");
 
   test("open in the Agent browser when the conversation has a workspace", async () => {
@@ -292,8 +292,8 @@ describe("workspace links in replies", () => {
         <RichContent message={reply} />
       </AgentBrowserLinks.Provider>,
     );
-    const links = screen.getAllByTitle(/^在 Agent 浏览器中打开/);
-    expect(links.map((b) => b.title.replace("在 Agent 浏览器中打开 ", ""))).toEqual([
+    const links = screen.getAllByTitle(/^Open .* in the agent browser$/);
+    expect(links.map((b) => b.title.replace(/^Open /, "").replace(/ in the agent browser$/, ""))).toEqual([
       "http://localhost:5173/sidebar-demo-2.html",
       "file:///workspace/sidebar-demo-2.html",
       "file:///workspace/demo.html",
@@ -301,10 +301,10 @@ describe("workspace links in replies", () => {
     ]);
     await user.click(links[0]);
     expect(open).toHaveBeenCalledWith("http://localhost:5173/sidebar-demo-2.html");
-    await user.click(screen.getByText("打开 demo"));
+    await user.click(screen.getByText("open demo"));
     expect(open).toHaveBeenLastCalledWith("file:///workspace/demo.html");
     expect(screen.getByText("/workspace/agentflow/main.go").closest("button")).toBeNull();
-    expect(screen.getByRole("link", { name: "官网" })).toHaveAttribute("href", "https://github.com/docs");
+    expect(screen.getByRole("link", { name: "Official docs" })).toHaveAttribute("href", "https://github.com/docs");
   });
 
   // Models often put the address in a fenced block of its own; its trailing
@@ -314,37 +314,37 @@ describe("workspace links in replies", () => {
     const open = vi.fn();
     render(
       <AgentBrowserLinks.Provider value={open}>
-        <RichContent message={"文件地址：\n\n```\nfile:///workspace/repo/demo.html\n```\n"} />
+        <RichContent message={"File address:\n\n```\nfile:///workspace/repo/demo.html\n```\n"} />
       </AgentBrowserLinks.Provider>,
     );
-    const link = screen.getByTitle("在 Agent 浏览器中打开 file:///workspace/repo/demo.html");
+    const link = screen.getByTitle("Open file:///workspace/repo/demo.html in the agent browser");
     expect(link.querySelector("code").textContent).toBe("file:///workspace/repo/demo.html");
     await user.click(link);
     expect(open).toHaveBeenCalledWith("file:///workspace/repo/demo.html");
   });
 
   test("stay plain without a workspace and never render file links", () => {
-    render(<RichContent message={`${reply}\n\n[执行机临时文件](file:///tmp/report.md)`} />);
-    expect(screen.queryAllByTitle(/^在 Agent 浏览器中打开/)).toHaveLength(0);
-    expect(screen.getByText("打开 demo").closest("a")).toBeNull();
-    expect(screen.getByText("执行机临时文件").closest("a")).toBeNull();
+    render(<RichContent message={`${reply}\n\n[Runner temp file](file:///tmp/report.md)`} />);
+    expect(screen.queryAllByTitle(/^Open .* in the agent browser$/)).toHaveLength(0);
+    expect(screen.getByText("open demo").closest("a")).toBeNull();
+    expect(screen.getByText("Runner temp file").closest("a")).toBeNull();
     expect(document.querySelector('a[href^="file:"]')).toBeNull();
     expect(screen.getByText("http://localhost:5173/sidebar-demo-2.html").tagName).toBe("CODE");
   });
 
   test("example hosts are identified without turning them into live links", () => {
     render(<RichContent message={[
-      "[Git 示例](https://git.example.com./org/repo)",
-      "[备用示例](//host.example.org/export)",
+      "[Git example](https://git.example.com./org/repo)",
+      "[Fallback example](//host.example.org/export)",
       "`git.example.net:8443`",
-      "[真实文档](https://docs.team.test/example.com?url=git.example.com)",
-      "[不同的域名](https://not-example.com/)",
+      "[Real docs](https://docs.team.test/example.com?url=git.example.com)",
+      "[Different domain](https://not-example.com/)",
     ].join("\n\n")} />);
-    expect(screen.getAllByText("示例地址")).toHaveLength(3);
-    expect(screen.getByText("Git 示例").closest("a")).toBeNull();
-    expect(screen.getByText("备用示例").closest("a")).toBeNull();
-    expect(screen.getByRole("link", { name: "真实文档" })).toHaveAttribute("href", "https://docs.team.test/example.com?url=git.example.com");
-    expect(screen.getByRole("link", { name: "不同的域名" })).toHaveAttribute("href", "https://not-example.com/");
+    expect(screen.getAllByText("Example address")).toHaveLength(3);
+    expect(screen.getByText("Git example").closest("a")).toBeNull();
+    expect(screen.getByText("Fallback example").closest("a")).toBeNull();
+    expect(screen.getByRole("link", { name: "Real docs" })).toHaveAttribute("href", "https://docs.team.test/example.com?url=git.example.com");
+    expect(screen.getByRole("link", { name: "Different domain" })).toHaveAttribute("href", "https://not-example.com/");
   });
 });
 
@@ -360,7 +360,7 @@ describe("side panel browser tab", () => {
 
   test("needs a conversation workspace", () => {
     render(panel({ view: "artifacts" }));
-    expect(screen.getByRole("tab", { name: /浏览器/ })).toBeDisabled();
+    expect(screen.getByRole("tab", { name: /Browser/ })).toBeDisabled();
     expect(FakeSocket.instances).toHaveLength(0);
   });
 
@@ -381,20 +381,20 @@ describe("side panel browser tab", () => {
     };
     try {
       const { container } = render(panel(props));
-      expect(screen.getByRole("button", { name: "返回聊天" })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Back to chat" })).toBeInTheDocument();
       const frame = container.querySelector("iframe.agent-browser-frame");
       const doc = frame.contentDocument;
       doc.open();
-      doc.write(`<!doctype html><html><body><button>提交</button></body></html>`);
+      doc.write(`<!doctype html><html><body><button>Submit</button></body></html>`);
       doc.close();
       act(() => {
         fireEvent.load(frame);
       });
-      fireEvent.click(screen.getByRole("button", { name: "标记元素" }));
+      fireEvent.click(screen.getByRole("button", { name: "Select an element" }));
       act(() => {
         doc.querySelector("button").dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
       });
-      fireEvent.click(screen.getByText("加入对话框"));
+      fireEvent.click(screen.getByText("Add to the conversation"));
       expect(onAddElement).toHaveBeenCalledWith(expect.objectContaining({ type: "element" }));
       expect(onClose).toHaveBeenCalled();
     } finally {
@@ -405,11 +405,11 @@ describe("side panel browser tab", () => {
   test("shows the workspace browser", async () => {
     const onViewChange = vi.fn();
     const { rerender } = render(panel({ view: "artifacts", workspaceRunId: "run-9", onViewChange }));
-    fireEvent.click(screen.getByRole("tab", { name: /浏览器/ }));
+    fireEvent.click(screen.getByRole("tab", { name: /Browser/ }));
     expect(onViewChange).toHaveBeenCalledWith("browser");
     rerender(panel({ view: "browser", workspaceRunId: "run-9", onViewChange }));
-    expect(screen.getByRole("tab", { name: /浏览器/ })).toHaveAttribute("aria-selected", "true");
-    expect(screen.getByRole("complementary", { name: "Agent 浏览器" })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: /Browser/ })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("complementary", { name: "Agent browser" })).toBeInTheDocument();
     expect(lastSocket().url).toContain("/api/runs/run-9/browser/stream");
     rerender(panel({ view: "artifacts", workspaceRunId: "run-9", onViewChange }));
     expect(lastSocket().readyState).toBe(3);

@@ -3,9 +3,9 @@ import assert from "node:assert/strict";
 import { emptyRunConversation, groupSessionHistory, idleRunConversation, scheduledSession } from "../src/session-history.js";
 
 const projects = [
-  { id: "mall", name: "积分商城" },
+  { id: "mall", name: "Points Mall" },
   { id: "pay", name: "Payments" },
-  { id: "mall-copy", name: "积分商城" },
+  { id: "mall-copy", name: "Points Mall" },
 ];
 const session = (id, projectId, day, extra = {}) => ({
   id,
@@ -15,43 +15,43 @@ const session = (id, projectId, day, extra = {}) => ({
   ...extra,
 });
 const sessions = [
-  session("商城旧会话", "mall", 20),
-  session("个人会话", "", 29),
-  session("支付新会话", "pay", 28),
-  session("商城新会话", "mall", 27),
-  session("商城已归档", "mall", 29, { archived: true }),
-  session("同名项目的会话", "mall-copy", 21),
-  session("未载入项目的会话", "missing", 22),
+  session("Mall old session", "mall", 20),
+  session("Personal session", "", 29),
+  session("Payments new session", "pay", 28),
+  session("Mall new session", "mall", 27),
+  session("Mall archived", "mall", 29, { archived: true }),
+  session("Same-name project session", "mall-copy", 21),
+  session("Unloaded project session", "missing", 22),
 ];
 
 test("scheduled sessions are marked by source, with a legacy title fallback", () => {
-  assert.equal(scheduledSession({ source: "scheduled", title: "任意" }), true);
-  assert.equal(scheduledSession({ source: "chat", title: "定时 · 仓库&LOOP分类" }), false);
-  assert.equal(scheduledSession({ source: "sop", title: "任意" }), false);
-  assert.equal(scheduledSession({ title: "定时 · 仓库&LOOP分类" }), true);
-  assert.equal(scheduledSession({ shared: true, title: "定时 · 共享运行" }), false);
-  assert.equal(scheduledSession({ title: "普通对话" }), false);
+  assert.equal(scheduledSession({ source: "scheduled", title: "Any" }), true);
+  assert.equal(scheduledSession({ source: "chat", title: "Scheduled · Repo & LOOP classification" }), false);
+  assert.equal(scheduledSession({ source: "sop", title: "Any" }), false);
+  assert.equal(scheduledSession({ title: "Scheduled · Repo & LOOP classification" }), true);
+  assert.equal(scheduledSession({ shared: true, title: "Scheduled · Shared run" }), false);
+  assert.equal(scheduledSession({ title: "Regular chat" }), false);
   assert.equal(scheduledSession(null), false);
 });
 
 test("history is separated by project ID in one fixed order", () => {
   const groups = groupSessionHistory(sessions, projects, {
     archived: false,
-    pinned: ["商城旧会话"],
+    pinned: ["Mall old session"],
   });
-  // 个人对话 first, then the project list order, then projects not in the list.
+  // Personal conversation first, then the project list order, then projects not in the list.
   assert.deepEqual(
     groups.map((group) => group.projectId),
     ["", "mall", "pay", "mall-copy", "missing"],
   );
   assert.deepEqual(
     groups[1].sessions.map((row) => row.id),
-    ["商城旧会话", "商城新会话"],
+    ["Mall old session", "Mall new session"],
   );
-  assert.equal(groups[3].name, "积分商城");
+  assert.equal(groups[3].name, "Points Mall");
   assert.equal(groups[4].name, "missing");
-  assert.equal(groups[0].name, "个人对话");
-  assert.equal(sessions[0].id, "商城旧会话");
+  assert.equal(groups[0].name, "Personal conversation");
+  assert.equal(sessions[0].id, "Mall old session");
 });
 
 test("project order follows the project list, not the latest reply", () => {
@@ -59,11 +59,11 @@ test("project order follows the project list, not the latest reply", () => {
     sessions,
     [
       { id: "pay", name: "Payments" },
-      { id: "mall", name: "积分商城" },
+      { id: "mall", name: "Points Mall" },
     ],
     { archived: false },
   );
-  // 商城新会话 is the newest row but Payments still comes first.
+  // "Mall new session" is the newest row but Payments still comes first.
   assert.deepEqual(
     groups.map((group) => group.projectId),
     ["", "pay", "mall", "mall-copy", "missing"],
@@ -78,7 +78,7 @@ test("archive and search retain project boundaries and omit empty groups", () =>
   );
   assert.deepEqual(
     archived[0].sessions.map((row) => row.id),
-    ["商城已归档"],
+    ["Mall archived"],
   );
   const search = groupSessionHistory(sessions, projects, {
     query: "  payments  ",
@@ -88,7 +88,7 @@ test("archive and search retain project boundaries and omit empty groups", () =>
     ["pay"],
   );
   const byTitle = groupSessionHistory(sessions, projects, {
-    query: "新会话",
+    query: "New session",
     archived: false,
   });
   assert.deepEqual(
@@ -96,21 +96,21 @@ test("archive and search retain project boundaries and omit empty groups", () =>
     ["mall", "pay"],
   );
   assert.deepEqual(
-    groupSessionHistory(sessions, projects, { query: "不存在" }),
+    groupSessionHistory(sessions, projects, { query: "nonexistent" }),
     [],
   );
 });
 
 test("personal view keeps its own group without treating unknown projects as personal", () => {
   const groups = groupSessionHistory(sessions, []);
-  assert.equal(groups[0].name, "个人对话");
+  assert.equal(groups[0].name, "Personal conversation");
   assert.equal(groups[0].sessions.length, 1);
   assert.equal(groups.find((group) => group.projectId === "mall").name, "mall");
 });
 
 test("only finished runs nobody talked in count as idle", () => {
   const rows = [
-    session("普通会话", "mall", 27),
+    session("Regular session", "mall", 27),
     session("sop-a", "mall", 28, { shared: true, runId: "run-a", messageCount: 0, runStatus: "succeeded" }),
     session("sop-b", "mall", 29, { shared: true, runId: "run-b", messageCount: 2, runStatus: "succeeded" }),
     session("sop-c", "mall", 30, { shared: true, runId: "run-c", messageCount: 0, runStatus: "waiting" }),
@@ -134,7 +134,7 @@ test("only finished runs nobody talked in count as idle", () => {
 });
 
 test("search also matches the LOOP of a run conversation", () => {
-  const run = session("sop-a", "mall", 28, { shared: true, runId: "run-a", displayTitle: "#7 修复登录失败", sopName: "通用后端交付" });
-  const groups = groupSessionHistory([run, session("其他", "mall", 27)], projects, { query: "后端交付" });
+  const run = session("sop-a", "mall", 28, { shared: true, runId: "run-a", displayTitle: "#7 Fix login failure", sopName: "Generic backend delivery" });
+  const groups = groupSessionHistory([run, session("Other", "mall", 27)], projects, { query: "backend delivery" });
   assert.deepEqual(groups[0].sessions.map((row) => row.id), ["sop-a"]);
 });

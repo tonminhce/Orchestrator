@@ -19,7 +19,7 @@ func TestRunQueueInteraction(t *testing.T) {
 
 func TestRunQueueAssets(t *testing.T) {
 	for name, want := range map[string]string{
-		"index.html":     `data-run-filter="queued">排队中`,
+		"index.html":     `data-run-filter="queued">Pending`,
 		"product-v4.css": ".info-tip:hover .info-tip-panel",
 		"styles.css":     ".status.queued",
 		"app.js":         "if(name!=='runs')stopQueuedRunRefresh()",
@@ -36,7 +36,7 @@ func TestRunQueueAssets(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{`<h1>运行记录<span class="info-tip" tabindex="0"`, "平台所有项目共用执行名额", "默认 10 条顶层 LOOP", "平台管理员可在「执行机器」调整", "空闲 1 小时后自动归档工作区并释放名额"} {
+	for _, want := range []string{`<h1>Runs<span class="info-tip" tabindex="0"`, "All projects on the platform share the execution slots", "The default is 10 top-level LOOPs", "A platform admin can change it under Runners", "archives its workspace and frees its slot after 1 hour idle by default"} {
 		if !strings.Contains(string(page), want) {
 			t.Fatalf("run concurrency hint missing %q", want)
 		}
@@ -45,7 +45,7 @@ func TestRunQueueAssets(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{"取消排队", "host.dataset.controlSignature=runControlSignature(r)", "r.status!=='queued'", "if(r.status==='queued')", "自动分配 · 等待可用机器", "空闲 1 小时后归档并释放名额"} {
+	for _, want := range []string{"Remove from queue", "host.dataset.controlSignature=runControlSignature(r)", "r.status!=='queued'", "if(r.status==='queued')", "Automatic · Waiting for a machine", "archive and release their slot after 1 hour idle by default"} {
 		if !strings.Contains(string(data), want) {
 			t.Fatalf("queued run controls missing %q", want)
 		}

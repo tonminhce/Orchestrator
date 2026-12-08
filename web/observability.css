@@ -1,4 +1,4 @@
-/* 执行中心与运行详情 —— 深色 */
+/* Execution center and run details — dark theme */
 
 #runsView{background:var(--bg)}
 .runs-heading,.runs-layout{max-width:none}
@@ -20,7 +20,7 @@
 .run-list-empty p{font-size:10.5px;margin:4px 0 0}
 .run-empty-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:12px}
 
-/* 运行详情 */
+/* Run details */
 .run-detail{min-height:0;max-height:none;padding:0;overflow:hidden;display:flex;flex-direction:column;background:var(--panel)}
 .run-detail-main{flex:1 1 auto;min-height:0;overflow:auto}
 .run-detail-header{position:relative;padding:18px 20px 16px;border-bottom:1px solid var(--line);background:linear-gradient(180deg,var(--panel) 0%,var(--bg-soft) 100%)}
@@ -143,7 +143,7 @@
 .node-inspector-title .node-activity-inline{display:inline-flex;align-items:baseline;gap:4px;margin-top:0;padding:2px 8px;border:1px solid var(--line);border-radius:999px;background:var(--bg-soft);color:var(--muted-2);font-size:10px;white-space:nowrap;max-width:100%;overflow:hidden}
 .node-inspector-title .node-activity-inline b{min-width:0;font-weight:650;color:var(--hui-text);overflow:hidden;text-overflow:ellipsis}
 .node-inspector-title .node-activity-inline[hidden]{display:none}
-/* 运行状态转圈与活动文字高光共享真实执行状态，不影响历史日志。 */
+/* Run status spinner and active text highlight share live execution state without affecting historical logs. */
 .node-inspector .node-inspector-status{display:inline-flex;align-items:center;gap:6px;flex-shrink:0}
 .node-inspector-status.is-running::before{content:"";width:12px;height:12px;box-sizing:border-box;border:1.5px solid currentColor;border-right-color:transparent;border-radius:50%;animation:node-status-spin .85s linear infinite}
 @keyframes node-status-spin{to{transform:rotate(360deg)}}
@@ -275,7 +275,7 @@
 .paused-run-callout{border-color:rgba(91,140,255,.38);background:rgba(91,140,255,.07)}
 .paused-run-callout b{color:var(--accent)}
 
-/* 遥测面板 */
+/* Telemetry panel */
 .telemetry-layout{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(300px,.75fr);gap:14px;margin-top:18px}
 .telemetry-layout>section{border:1px solid var(--line);border-radius:11px;background:var(--panel);overflow:hidden}
 .telemetry-title{height:45px;padding:0 14px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line)}
@@ -304,7 +304,7 @@
 .hook-trace-output.error summary{color:var(--red)}
 .control-feed .row-item{font-size:11.5px}
 
-/* Worker 日志 */
+/* Worker logs */
 .worker-log-section{flex:none;min-height:0;display:flex;flex-direction:column;padding:16px 19px;border-top:1px solid var(--line);background:#0d1420}
 .worker-log-section .section-heading{flex:0 0 auto}
 .worker-log-section .section-heading h3{color:#f0f4fb}
@@ -745,7 +745,7 @@ html[data-theme="dark"] #runsView .run-preview-site-select {
 .run-sop-snapshot>summary span{font-size:12px;color:var(--muted)}
 .run-sop-snapshot .run-graph-section{border-bottom:0}
 
-/* ================= 统计页（ECharts 改版）：单一强调色、无渐变阴影、说明收进悬停 ================= */
+/* ================= Analytics page (ECharts revamp): single accent color, no gradient shadows, descriptions moved to hover ================= */
 :root{--c1:#5b8cff;--c2:#3d5fae;--c3:#2a3d66;--c4:#4b5568}
 [data-theme="light"]{--c1:#4f7cf0;--c2:#8fb0f7;--c3:#c8d7fb;--c4:#c4cad6}
 :is(#observabilityView,#metricsView){--obs-r:12px}
@@ -760,7 +760,7 @@ html[data-theme="dark"] #runsView .run-preview-site-select {
 #observabilityView .obs-body{display:block}
 #observabilityView .obs-pane.active{display:flex;flex-direction:column;gap:14px}
 
-/* 筛选栏 */
+/* Filter bar */
 :is(#observabilityView,#metricsView) .obs-fbar{position:sticky;top:0;z-index:5;display:flex;flex-direction:column;gap:8px;padding:10px 12px;border:1px solid var(--line);border-radius:var(--obs-r);background:var(--panel)}
 #observabilityView [data-obs-card]{scroll-margin-top:96px}
 :is(#observabilityView,#metricsView) .obs-fbar-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
@@ -792,7 +792,7 @@ html[data-theme="dark"] #runsView .run-preview-site-select {
 :is(#observabilityView,#metricsView) .obs-info:hover .obs-tip,:is(#observabilityView,#metricsView) .obs-info:focus .obs-tip,:is(#observabilityView,#metricsView) .obs-kpi:hover .obs-kpi-tip,:is(#observabilityView,#metricsView) .obs-kpi:focus .obs-kpi-tip{display:block}
 :is(#observabilityView,#metricsView) .obs-kg h4 .obs-tip,:is(#observabilityView,#metricsView) .obs-ks .obs-kpi:last-child .obs-kpi-tip{left:auto;right:0}
 
-/* 洞察 */
+/* Insights */
 :is(#observabilityView,#metricsView) .obs-insights{display:grid;gap:0;border:1px solid var(--line);border-radius:var(--obs-r);background:var(--panel)}
 :is(#observabilityView,#metricsView) .obs-insights.cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}
 :is(#observabilityView,#metricsView) .obs-insights.cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -831,7 +831,7 @@ html[data-theme="dark"] #runsView .run-preview-site-select {
 :is(#observabilityView,#metricsView) .obs-kpi-tip div span{color:var(--muted)}
 :is(#observabilityView,#metricsView) .obs-kpi-tip p{margin:4px 0 0;color:var(--muted)}
 
-/* 卡片与图 */
+/* Cards and charts */
 :is(#observabilityView,#metricsView) .obs-grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
 :is(#observabilityView,#metricsView) .obs-grid2.is-wide-left{grid-template-columns:minmax(0,3fr) minmax(0,2fr)}
 .obs-card2{display:flex;flex-direction:column;gap:10px;min-width:0;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
@@ -867,7 +867,7 @@ html[data-theme="dark"] #runsView .run-preview-site-select {
 #observabilityView .obs-delta.good{color:var(--green)}
 #observabilityView .obs-delta.bad{color:var(--red)}
 
-/* Token 去向 */
+/* Token breakdown */
 #observabilityView .obs-bd-dims{margin-top:-2px}
 #observabilityView .obs-bd{display:grid;grid-template-columns:200px minmax(0,1fr);align-items:center;gap:16px}
 #observabilityView .obs-bd-ring{position:relative}
@@ -885,7 +885,7 @@ html[data-theme="dark"] #runsView .run-preview-site-select {
 .obs-bd-bars>div{display:grid;grid-template-columns:120px 1fr auto;align-items:center;gap:8px}
 .obs-bd-bars .obs-meter{margin:0}
 
-/* 质量 */
+/* Quality */
 #observabilityView .obs-signal-row{grid-template-columns:repeat(auto-fit,minmax(80px,1fr));margin-bottom:0}
 #observabilityView .obs-signal-row>div{padding:10px 8px;background:transparent;border-color:var(--line)}
 #observabilityView .obs-sub-title{display:flex;justify-content:space-between;margin:4px 0 0;color:var(--muted);font-size:12px;font-weight:600}
@@ -901,12 +901,12 @@ html[data-theme="dark"] #runsView .run-preview-site-select {
 #observabilityView .obs-fail-meta em{color:var(--muted-2);font-size:11px;font-style:normal}
 #observabilityView .obs-ok{padding:14px;color:var(--muted-2);font-size:12px;text-align:center}
 
-/* 热力兜底 */
+/* Heatmap fallback */
 .obs-heat-fallback{display:flex;flex-direction:column;gap:3px;font-size:10.5px;color:var(--muted-2)}
 .obs-heat-fallback>div{display:grid;grid-template-columns:32px repeat(24,1fr);gap:3px;align-items:center}
 .obs-heat-fallback i{height:14px;border-radius:3px;background:var(--c1)}
 
-/* 漏斗兜底与交付 */
+/* Funnel fallback and delivery */
 .obs-funnel-fallback{display:flex;flex-direction:column;gap:6px}
 .obs-funnel-fallback button{display:grid;grid-template-columns:90px 1fr 40px 44px;align-items:center;gap:8px;border:0;background:transparent;color:var(--text);font-size:12px;text-align:left;cursor:pointer}
 .obs-funnel-fallback .obs-meter{margin:0;height:14px;border-radius:4px}
@@ -920,7 +920,7 @@ html[data-theme="dark"] #runsView .run-preview-site-select {
 .obs-mr.merged{color:var(--green);font-weight:600}
 .obs-mr.integrated{color:var(--amber);font-weight:600}
 
-/* 明细面板 */
+/* Detail panel */
 #observabilityView .obs-dx{display:grid;grid-template-columns:184px minmax(0,1fr);min-height:360px;border:1px solid var(--line);border-radius:var(--obs-r);background:var(--panel);overflow:hidden}
 #observabilityView .obs-dnav{display:flex;flex-direction:column;gap:1px;padding:12px 8px;border-right:1px solid var(--line);background:var(--bg-soft)}
 #observabilityView .obs-dnav h6{margin:10px 8px 4px;color:var(--muted-2);font-size:10.5px;font-weight:600;letter-spacing:.04em}
@@ -944,12 +944,12 @@ html[data-theme="dark"] #runsView .run-preview-site-select {
 #observabilityView .obs-mini-bar i{background:var(--c1)}
 #observabilityView .obs-note{margin:0;color:var(--muted);font-size:12.5px}
 
-/* 提效 */
+/* Efficiency gains */
 #observabilityView .sh-page{display:flex;flex-direction:column;gap:14px}
 #observabilityView .sh-vs article.is-now{border-color:color-mix(in srgb,var(--c1) 40%,var(--line));background:color-mix(in srgb,var(--c1) 6%,transparent)}
 #observabilityView .obs-dmain .obs-card{margin:0;border:0;padding:0;background:transparent;box-shadow:none}
 
-/* 放大窗口 */
+/* Enlarged modal */
 .obs-expand{position:fixed;inset:0;z-index:400;display:grid;place-items:center;padding:4vh 4vw;background:rgba(6,9,16,.62)}
 [data-theme="light"] .obs-expand{background:rgba(15,23,42,.32)}
 .obs-expand[hidden]{display:none}

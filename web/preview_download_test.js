@@ -14,7 +14,7 @@ const previewBindings = [previewBackendLogic, ...['bindPreviewPane', 'syncPrevie
 
 async function testDownload({status = 200, type = 'application/zip', message = ''} = {}) {
   const calls = [], notifications = [], timers = [];
-  const caption = {textContent: '下载静态文件'};
+  const caption = {textContent: "Download static files"};
   const button = {disabled: false, querySelector: () => caption};
   const anchor = {click() { calls.push(['click', this.href, this.download]); }, remove() { calls.push(['remove']); }};
   let release;
@@ -42,13 +42,13 @@ async function testDownload({status = 200, type = 'application/zip', message = '
   vm.runInContext(extract('downloadRunPreview'), context);
   const task = context.downloadRunPreview('run?test', button);
   assert.equal(button.disabled, true);
-  assert.equal(caption.textContent, '正在打包…');
+  assert.equal(caption.textContent, "Packaging…");
   await context.downloadRunPreview('run?test', button);
   assert.equal(calls.length, 1, 'repeated click must not start another request');
   release();
   await task;
   assert.equal(button.disabled, false);
-  assert.equal(caption.textContent, '下载静态文件');
+  assert.equal(caption.textContent, "Download static files");
   assert.deepEqual(calls[0], ['fetch', '/api/runs/run%3Ftest/preview/download']);
   timers.forEach(callback => callback());
   return {calls, notifications};
@@ -65,13 +65,13 @@ async function testDownload({status = 200, type = 'application/zip', message = '
   vm.runInContext(previewBackendLogic + '\n' + extract('previewPaneHTML'), context);
   const run = {id: 'run-1'};
   assert.match(context.previewPaneHTML(run), /data-preview-download/);
-  assert.match(context.previewPaneHTML(run), /下载静态文件/);
+  assert.match(context.previewPaneHTML(run), /Download static files/);
   assert.doesNotMatch(context.previewPaneHTML(run), /data-preview-site-menu/);
-  assert.match(context.previewPaneHTML(run), /aria-label="前端预览"/);
+  assert.match(context.previewPaneHTML(run), /aria-label="Frontend preview"/);
   assert.doesNotMatch(context.previewPaneHTML(run), /<iframe[^>]*title=/);
   context.state.runPreview.info.repositorySites = true;
   assert.match(context.previewPaneHTML(run), /data-preview-site-menu/);
-  assert.match(context.previewPaneHTML(run), /data-preview-open aria-label="独立窗口"/);
+  assert.match(context.previewPaneHTML(run), /data-preview-open aria-label="New window"/);
   assert.match(context.previewPaneHTML(run), /data-icon="download"/);
   const sent = [];
   const siteFrame = {
@@ -96,17 +96,17 @@ async function testDownload({status = 200, type = 'application/zip', message = '
     assert.doesNotMatch(context.previewPaneHTML(run), /data-preview-download/, status);
   }
   context.state.runPreview.info = {status: 'pending'};
-  run.nodes = {'af-preview-build': {status: 'failed', error: 'admin 缺少预览入口'}};
-  assert.match(context.previewPaneHTML(run), /admin 缺少预览入口/);
+  run.nodes = {'af-preview-build': {status: 'failed', error: 'admin is missing preview entry'}};
+  assert.match(context.previewPaneHTML(run), /admin is missing preview entry/);
   let result = await testDownload();
   assert.deepEqual(result.calls.slice(1), [
     ['click', 'blob:download', 'preview-run?test.zip'], ['remove'], ['revoke', 'blob:download']
   ]);
   assert.equal(result.notifications[0][1], 'ok');
   for (const status of [401, 404, 409, 410, 500]) {
-    result = await testDownload({status, message: '下载不可用'});
+    result = await testDownload({status, message: 'Download unavailable'});
     assert.equal(result.calls.length, 1, 'failed requests must not download an error body');
-    assert.deepEqual(result.notifications, [['下载不可用', 'err']]);
+    assert.deepEqual(result.notifications, [['Download unavailable', 'err']]);
   }
   result = await testDownload({type: 'text/html'});
   assert.equal(result.calls.length, 1, 'a redirected login page is not a ZIP');
@@ -127,7 +127,7 @@ async function testDownload({status = 200, type = 'application/zip', message = '
   };
   const twoSiteHtml = context.previewPaneHTML(toolbarRun);
   assert.match(twoSiteHtml, /role="toolbar"/);
-  assert.match(twoSiteHtml, /12 个文件 · 128 KB/);
+  assert.match(twoSiteHtml, /12 files · 128 KB/);
   assert.match(twoSiteHtml, /run-preview-backend-btn is-configured/);
   assert.match(twoSiteHtml, /run-preview-site-select[^>]*data-preview-site-menu/);
   assert.match(twoSiteHtml, /<span class="run-preview-site-label" data-i18n-data>Admin<\/span>/);
@@ -142,7 +142,7 @@ async function testDownload({status = 200, type = 'application/zip', message = '
   context.state.runPreview.sites = [];
   const loadingSitesHtml = context.previewPaneHTML(toolbarRun);
   assert.match(loadingSitesHtml, /run-preview-site-select is-loading/);
-  assert.match(loadingSitesHtml, /<span class="run-preview-site-label">站点列表<\/span>/);
+  assert.match(loadingSitesHtml, /<span class="run-preview-site-label">Sites<\/span>/);
   assert.match(loadingSitesHtml, /data-preview-backend-edit[^>]* disabled/);
 
   const backendPreview = context.state.runPreview;
@@ -162,9 +162,9 @@ async function testDownload({status = 200, type = 'application/zip', message = '
 
   backendPreview.activeSiteHref = sites[1].href;
   backendPreview.activeSiteName = 'Admin';
-  context.lfT = zh => zh;
+  context.lfT = (_zh, en) => en ?? _zh;
   context.afPrompt = async options => {
-    assert.equal(options.title, '站点后端 · Admin');
+    assert.equal(options.title, 'Site backend · Admin');
     assert.equal(options.defaultValue, '');
     return 'https://admin-api.example.com';
   };
@@ -188,7 +188,7 @@ async function testDownload({status = 200, type = 'application/zip', message = '
   const docEl = {dataset: {theme: 'light', lang: 'en'}};
   const subBtnHandlers = {};
   const labelNode = {
-    textContent: '站点列表',
+    textContent: "Sites",
     attrs: {},
     setAttribute(k, v) { this.attrs[k] = v; },
     removeAttribute(k) { delete this.attrs[k]; }

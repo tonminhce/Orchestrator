@@ -31,13 +31,13 @@ test('an owner can rename an offline runner and the refreshed card shows the sav
   input.value = '   ';
   save.click();
   await settle(3);
-  assert.match(app.document.querySelector('#confirmMessage').textContent, /1 到 120/);
+  assert.match(app.document.querySelector('#confirmMessage').textContent, /1 to 120/);
   assert.equal(app.router.calls.some(c => c.path === endpoint), false);
 
-  input.value = '  构建机 <A>  ';
+  input.value = '  Build machine <A>  ';
   save.click();
   await settle(5);
-  assert.deepEqual(app.router.calls.find(c => c.method === 'PUT' && c.path === endpoint)?.body, { name: '构建机 <A>' });
-  assert.equal(button().closest('.runner-card-name').querySelector('b').textContent, '构建机 <A>');
+  assert.deepEqual(app.router.calls.find(c => c.method === 'PUT' && c.path === endpoint)?.body, { name: 'Build machine <A>' });
+  assert.equal(button().closest('.runner-card-name').querySelector('b').textContent, 'Build machine <A>');
   assert.equal(app.document.activeElement, button());
 });

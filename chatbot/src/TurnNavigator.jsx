@@ -334,16 +334,16 @@ export default function TurnNavigator({
   const previewBody = previewTurn?.replyPreview
     ? previewTurn.replyPreview
     : previewTurn?.replyPending
-      ? "正在生成回复…"
-      : "暂无回复";
+      ? "Generating reply…"
+      : "No reply yet";
 
   return (
-    <nav className="turn-nav" aria-label="对话目录" ref={navRef}>
+    <nav className="turn-nav" aria-label="Conversation outline" ref={navRef}>
       <button
         ref={railRef}
         type="button"
         className={`turn-nav-rail-btn${open ? " is-open" : ""}`}
-        aria-label="对话目录"
+        aria-label="Conversation outline"
         aria-expanded={open}
         aria-controls={presence.mounted ? popoverId : undefined}
         onPointerDown={(event) => {
@@ -374,7 +374,7 @@ export default function TurnNavigator({
           className="turn-nav-popover"
           data-phase={presence.phase}
           role="region"
-          aria-label="对话目录列表"
+          aria-label="Conversation outline list"
           inert={!open}
           aria-hidden={!open || undefined}
           onPointerEnter={cancelClose}

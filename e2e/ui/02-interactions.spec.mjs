@@ -10,8 +10,8 @@ test.afterAll(cleanup);
 
 test('requirement composer: create, find and dispatch a requirement from its drawer', async ({ page }) => {
   const errors = watchErrors(page);
-  const title = `E2E UI 需求 ${cfg.runTag}-${Date.now() % 100000}`;
-  const description = '自动化 UI 测试创建，会被关闭。'.repeat(10);
+  const title = `E2E UI Requirement ${cfg.runTag}-${Date.now() % 100000}`;
+  const description = 'Created by automated UI test; will be closed. '.repeat(10);
   // A requirement needs a runnable LOOP; a fresh database has none in the e2e project.
   const wf = await createWorkflow('ui-requirement', [script('only', 'echo UI_REQUIREMENT')]);
   await page.goto('/#/issues');
@@ -20,8 +20,8 @@ test('requirement composer: create, find and dispatch a requirement from its dra
   await expect(page.locator('#requirementModal')).toHaveClass(/open/);
   await page.locator('#chatInput').fill(`${title}\n\n${description}`);
   await expect(page.locator('#reqCreate')).toBeEnabled();
-  await page.getByRole('button', { name: 'LOOP 流程', exact: true }).click();
-  await page.getByRole('listbox', { name: 'LOOP 流程', exact: true })
+  await page.getByRole('button', { name: "LOOPs", exact: true }).click();
+  await page.getByRole('listbox', { name: "LOOPs", exact: true })
     .getByRole('option', { name: /E2E ui-requirement/ }).click();
   await expect(page.locator('#reqWorkflow')).toHaveValue(wf);
   const [created] = await Promise.all([
@@ -62,7 +62,7 @@ test('requirement composer: create, find and dispatch a requirement from its dra
   expect(readiness.blocker || '').toBe('');
   expect(readiness.steps).toContainEqual(expect.objectContaining({ id: 'only', type: 'script' }));
   expect(list(await get(`/api/issues/${issue.id}/runs`))).toHaveLength(0);
-  const confirm = page.getByRole('dialog', { name: '启动 LOOP' }).getByRole('button', { name: '确认启动' });
+  const confirm = page.getByRole('dialog', { name: "Start LOOP" }).getByRole('button', { name: 'Start run' });
   await expect(confirm).toBeEnabled();
   const [dispatched] = await Promise.all([
     page.waitForResponse(r => new URL(r.url()).pathname === `/api/issues/${issue.id}/dispatch` && r.request().method() === 'POST'),
@@ -81,17 +81,17 @@ test('requirement composer: create, find and dispatch a requirement from its dra
   const runHeader = page.locator('.run-header-main');
   await expect(runHeader.getByRole('heading', { level: 2 })).toHaveText(title);
   await expect(runHeader.locator('.run-header-copy')).toHaveText(description);
-  await runHeader.getByText('展开全文', { exact: true }).click();
-  await expect(runHeader.getByText('收起全文', { exact: true })).toBeVisible();
+  await runHeader.getByText("Show full description", { exact: true }).click();
+  await expect(runHeader.getByText("Collapse description", { exact: true })).toBeVisible();
   expect(errors).toEqual([]);
 });
 
 test('requirement composer: create and clarify opens the chat with the requirement @-mentioned', async ({ page }) => {
   const errors = watchErrors(page);
-  const title = `E2E UI 对话澄清 ${cfg.runTag}-${Date.now() % 100000}`;
+  const title = `E2E UI Clarification ${cfg.runTag}-${Date.now() % 100000}`;
   await openView(page, 'issues');
   await page.locator('#newIssue').click();
-  await page.locator('#chatInput').fill(`${title}\n\n自动化 UI 测试创建，会被关闭。`);
+  await page.locator('#chatInput').fill(`${title}\n\nCreated by automated UI test; will be closed.`);
   await page.locator('[data-req-delivery="none"]').click();
   await expect(page.locator('#reqWorkflowField')).toBeHidden();
   const [created] = await Promise.all([
@@ -122,7 +122,7 @@ test('run detail: tabs render and a waiting approval is approved from the UI', a
     approval('gate', 'prep'),
     script('finish', 'echo UI_FINISH'),
   ]);
-  const { id } = await startRun(wf, 'e2e UI 审批');
+  const { id } = await startRun(wf, 'e2e UI approval');
   await waitRun(id, r => r.nodes?.gate?.status === 'waiting_approval', { label: 'gate waiting' });
 
   const errors = watchErrors(page);
@@ -131,17 +131,17 @@ test('run detail: tabs render and a waiting approval is approved from the UI', a
   const gate = page.locator('[data-run-node="gate"]');
   await gate.click();
   await expect(approve).toBeVisible();
-  await expect(page.locator('.graph-legend')).toContainText('待确认');
-  await expect(gate).toContainText('待确认');
-  await expect(page.locator('.node-inspector-status')).toContainText('待确认');
+  await expect(page.locator('.graph-legend')).toContainText("Needs review");
+  await expect(gate).toContainText("Needs review");
+  await expect(page.locator('.node-inspector-status')).toContainText("Needs review");
   const preview = page.locator('.approval-callout').getByRole('button', { name: 'result', exact: true });
   await preview.click();
   const dialog = page.getByRole('dialog', { name: 'result' });
-  await expect(dialog.getByRole('button', { name: '关闭', exact: true })).toBeFocused();
+  await expect(dialog.getByRole('button', { name: "Close", exact: true })).toBeFocused();
   await expect(page.locator('#artifactPreview')).toContainText('UI E2E');
   await page.context().grantPermissions(['clipboard-write']);
-  await dialog.getByRole('button', { name: /复制内容/ }).click();
-  const feedback = dialog.getByRole('status').filter({ hasText: '产物内容已复制到剪贴板' });
+  await dialog.getByRole('button', { name: /Copy content/ }).click();
+  const feedback = dialog.getByRole('status').filter({ hasText: "Artifact content copied to clipboard" });
   await expect(feedback).toBeVisible();
   await expect.poll(() => feedback.evaluate(el => {
     const rect = el.getBoundingClientRect();
@@ -167,7 +167,7 @@ test('run detail: tabs render and a waiting approval is approved from the UI', a
   await approve.click();
   const run = await waitRun(id, r => r.status === 'succeeded', { label: 'succeeded after UI approval' });
   expect(run.nodes.finish.status).toBe('succeeded');
-  await expect(page.locator('.run-status-wrap .status')).toContainText(/成功|完成|已完成|succeeded/, { timeout: 30_000 });
+  await expect(page.locator('.run-status-wrap .status')).toContainText(/done|succeeded/i, { timeout: 30_000 });
   expect(errors).toEqual([]);
 });
 
@@ -197,8 +197,8 @@ test('approvals queue: approve a waiting run with context from the sidebar', asy
   const preview = card.getByRole('button', { name: 'review', exact: true });
   await preview.click();
   const dialog = page.getByRole('dialog', { name: 'review' });
-  const close = dialog.getByRole('button', { name: '关闭', exact: true });
-  const newWindow = dialog.getByRole('link', { name: /在新窗口打开/ });
+  const close = dialog.getByRole('button', { name: "Close", exact: true });
+  const newWindow = dialog.getByRole('link', { name: /Open in new window/ });
   await expect(close).toBeFocused();
   await expect(page.locator('#artifactPreview')).toContainText('Review fixture');
   const [linkBox, closeBox] = await Promise.all([newWindow.boundingBox(), close.boundingBox()]);
@@ -207,7 +207,7 @@ test('approvals queue: approve a waiting run with context from the sidebar', asy
   await page.keyboard.press('Shift+Tab');
   await expect(newWindow).toBeFocused();
   await page.keyboard.press('Shift+Tab');
-  await expect(dialog.getByRole('button', { name: /下载文件/ })).toBeFocused();
+  await expect(dialog.getByRole('button', { name: /Download file/ })).toBeFocused();
   await page.keyboard.press('Tab');
   await expect(newWindow).toBeFocused();
   await page.keyboard.press('Escape');
@@ -241,11 +241,11 @@ test('LOOP designer: rename a node and save a new revision', async ({ page }) =>
   await page.locator('#canvas .flow-node[data-id="second"]').click();
   const name = page.locator('#properties [data-p="name"]');
   await expect(name).toBeVisible();
-  await name.fill('UI 改名节点');
+  await name.fill('UI Renamed Step');
   await name.dispatchEvent('change');
-  await expect(page.locator('#canvas .flow-node[data-id="second"]')).toContainText('UI 改名节点');
+  await expect(page.locator('#canvas .flow-node[data-id="second"]')).toContainText('UI Renamed Step');
   await page.locator('#saveWorkflow').click();
-  await expect.poll(async () => (await get(`/api/workflows/${wf}`)).nodes.find(n => n.id === 'second').name, { timeout: 20_000 }).toBe('UI 改名节点');
+  await expect.poll(async () => (await get(`/api/workflows/${wf}`)).nodes.find(n => n.id === 'second').name, { timeout: 20_000 }).toBe('UI Renamed Step');
   const after = await get(`/api/workflows/${wf}`);
   expect(after.revision).toBeGreaterThan(before.revision);
   expect(errors).toEqual([]);
@@ -335,7 +335,7 @@ test('LOOP designer: header controls keep one 32px row at narrow widths', async 
 });
 
 test('LOOP designer: the agent drawer shows name, role and on-failure in the first screen', async ({ page }) => {
-  const agent = await createAgent('ui-drawer', '只用于界面测试');
+  const agent = await createAgent('ui-drawer', 'For UI testing only');
   const wf = await createWorkflow('ui-drawer', [agentNode('worker', agent), script('after', 'echo 1')]);
   const errors = watchErrors(page);
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -369,11 +369,11 @@ test('LOOP designer: Auto layout stays clickable beside the step drawer', async 
       return Math.abs(drawer.right - canvas.right) < 1 && el.getBoundingClientRect().right <= drawer.left;
     })).toBe(true);
     await arrange.click();
-    await expect(page.locator('#flowToastMsg')).toContainText('已按依赖层级整理画布');
+    await expect(page.locator('#flowToastMsg')).toContainText("Canvas arranged by dependency level");
   }
 });
 
-// The reply to "让 AI 分析" must stay between the question and the alert while
+// The reply to "Ask AI to analyze" must stay between the question and the alert while
 // it streams and after it finishes; it used to stream below the alert and then
 // jump above it, which read as "no answer".
 test('chat: asking AI about a failed run keeps the reply above the run alert', async ({ page }) => {
@@ -382,29 +382,29 @@ test('chat: asking AI about a failed run keeps the reply above the run alert', a
   // A conversation that has never generated answers 404 to the generation
   // poll; the chat treats that as "nothing running".
   const errors = watchErrors(page, { allow: [/^HTTP 404 GET \/api\/assistant\/sessions\/[^/]+\/generation\?after=/] });
-  const wf = await createWorkflow('chat-alert', [script('boom', 'exit 3', { name: '会失败的节点' })]);
+  const wf = await createWorkflow('chat-alert', [script('boom', 'exit 3', { name: 'Failing step' })]);
   const run = await startRun(wf, 'chat run alert');
   await waitRun(run.id, r => r.status === 'failed', { timeoutMs: 180_000, label: 'run fails' });
   const sid = `chat-e2e${Date.now().toString(16)}`;
   track(`assistant session ${sid}`, () => del(`/api/assistant/sessions/${sid}`));
   await put(`/api/assistant/sessions/${sid}`, {
-    id: sid, title: `E2E 运行提醒 ${cfg.runTag}`, projectId: cfg.projectId,
+    id: sid, title: `E2E Run Alert ${cfg.runTag}`, projectId: cfg.projectId,
     messages: [
-      { role: 'user', content: '帮我跑一下这个 LOOP' },
-      { role: 'assistant', content: JSON.stringify({ drafts: [], message: `已启动运行 ${run.id}` }) },
+      { role: 'user', content: 'Run this LOOP for me' },
+      { role: 'assistant', content: JSON.stringify({ drafts: [], message: `Started run ${run.id}` }) },
     ],
   });
   await page.goto(`/chatbot/?session=${sid}&projectId=${cfg.projectId}`);
   const alert = page.locator('.message-column > .run-alerts');
-  await expect(alert).toContainText('会失败的节点', { timeout: 60_000 });
+  await expect(alert).toContainText('Failing step', { timeout: 60_000 });
   const tail = () => page.locator('.message-column').evaluate(col => [...col.children]
     .map(el => el.classList.contains('run-alerts') ? 'alert'
       : el.classList.contains('live') ? 'live'
       : el.classList.contains('user') ? 'user'
       : el.classList.contains('assistant') ? 'assistant' : '')
     .filter(Boolean).slice(-3).join(' > '));
-  await alert.getByRole('button', { name: '让 AI 分析' }).click();
-  await page.getByRole('button', { name: '发送消息' }).click();
+  await alert.getByRole('button', { name: "Ask AI to analyze" }).click();
+  await page.getByRole('button', { name: "Send message" }).click();
   await expect.poll(tail).toBe('user > live > alert');
   await expect.poll(tail, { timeout: 300_000 }).toBe('user > assistant > alert');
   expect(errors).toEqual([]);
@@ -415,16 +415,16 @@ test('settings at ≤1000px: the drawer opens from the rail and closes once a pa
   const drawerOpen = () => page.evaluate(() => document.body.classList.contains('sidebar-open'));
   // A deep link shows the page, not the navigation on top of it.
   await page.goto('/#/skills');
-  await expect(page.locator('#pageTitle')).toHaveText('能力资产');
+  await expect(page.locator('#pageTitle')).toHaveText("Capability assets");
   expect(await drawerOpen()).toBe(false);
   // Coming into settings from the workbench offers the navigation…
   await page.evaluate(() => { location.hash = '#/collaboration'; });
-  await expect(page.locator('#pageTitle')).toHaveText('AI 工作台');
+  await expect(page.locator('#pageTitle')).toHaveText("AI workspace");
   await page.locator('#railSettingsEntry').click();
   await expect.poll(drawerOpen).toBe(true);
   // …and picking a page closes it.
   await page.locator('.platform-sidebar .nav[data-view="runners"]').click();
-  await expect(page.locator('#pageTitle')).toHaveText('执行机器');
+  await expect(page.locator('#pageTitle')).toHaveText("Runners");
   await expect.poll(drawerOpen).toBe(false);
   await expect(page.locator('#runnersView')).toBeVisible();
 });

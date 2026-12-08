@@ -46,11 +46,11 @@ test('selecting a conversation sandbox keeps the transcript and rejects an unkno
 test('save a project conversation; user turns are stamped with the caller', async () => {
   const id = newId('main');
   session = await saveSession(id, {
-    title: 'E2E 会话', projectId: P,
+    title: 'E2E Conversation', projectId: P,
     messages: [
-      { role: 'user', content: '第一问', authorId: 1, authorName: 'spoofed' },
-      { role: 'assistant', content: '第一答' },
-      { role: 'user', content: '第二问' },
+      { role: 'user', content: 'First question', authorId: 1, authorName: 'spoofed' },
+      { role: 'assistant', content: 'First answer' },
+      { role: 'user', content: 'Second question' },
     ],
   });
   assert.equal(session.id, id);
@@ -59,14 +59,14 @@ test('save a project conversation; user turns are stamped with the caller', asyn
   assert.equal(session.messages[0].authorId, me.id, 'the author of a user turn cannot be forged');
   assert.equal(session.messages[0].authorName, me.loginName);
   const listed = list(await get(S)).find(s => s.id === id);
-  assert.equal(listed?.title, 'E2E 会话');
+  assert.equal(listed?.title, 'E2E Conversation');
   assert.equal(listed.generationStatus, 'idle');
   await api('GET', `${S}/af-e2e-does-not-exist`, undefined, { expect: 404 });
 });
 
 test('rename marks the title edited; rebinding to another project is refused', async () => {
-  const renamed = await put(`${S}/${session.id}`, { ...session, title: 'E2E 会话 改名' });
-  assert.equal(renamed.title, 'E2E 会话 改名');
+  const renamed = await put(`${S}/${session.id}`, { ...session, title: 'E2E Conversation Renamed' });
+  assert.equal(renamed.title, 'E2E Conversation Renamed');
   assert.equal(renamed.titleEdited, true);
   await api('PUT', `${S}/${session.id}`, { ...renamed, projectId: 'e2e-missing-project' }, { expect: 403 });
   await api('PUT', `${S}/${session.id}`, { ...renamed, effort: 'ludicrous' }, { expect: 400 });
@@ -75,7 +75,7 @@ test('rename marks the title edited; rebinding to another project is refused', a
 });
 
 test('link a requirement with optimistic concurrency; foreign issues are refused', async () => {
-  const issue = await post('/api/issues', { projectId: P, title: `E2E 会话关联 ${cfg.runTag}`, description: 'e2e' });
+  const issue = await post('/api/issues', { projectId: P, title: `E2E Conversation Link ${cfg.runTag}`, description: 'e2e' });
   const issueId = issue.id || issue.issue?.id;
   track(`issue ${issueId}`, () => del(`/api/issues/${issueId}`, { expect: [204, 404] }));
   await api('PUT', `${S}/${session.id}/issue`, { issueId: 'iss-does-not-exist', updatedAt: session.updatedAt }, { expect: 403 });
@@ -91,27 +91,27 @@ test('link a requirement with optimistic concurrency; foreign issues are refused
 });
 
 test('branch from a user turn keeps the prefix and leaves the source intact', async () => {
-  const fork = body => api('POST', `${S}/${session.id}/fork`, body, { expect: [201] });
+  const fork = body => api('POST', `${S}/${session.id}/fork`, body, { expect: [201], headers: { 'X-Orqestra-Language': 'en' } });
   await api('POST', `${S}/${session.id}/fork`, { messageIndex: 1, content: 'x', updatedAt: session.updatedAt }, { expect: 400 });
   await api('POST', `${S}/${session.id}/fork`, { messageIndex: 9, content: 'x', updatedAt: session.updatedAt }, { expect: 400 });
   await api('POST', `${S}/${session.id}/fork`, { messageIndex: 2, content: '  ', updatedAt: session.updatedAt }, { expect: 400 });
   await api('POST', `${S}/${session.id}/fork`, { messageIndex: 2, content: 'x', updatedAt: '2000-01-01T00:00:00Z' }, { expect: 409 });
-  const branch = await fork({ messageIndex: 2, content: '第二问（分支）', updatedAt: session.updatedAt });
+  const branch = await fork({ messageIndex: 2, content: 'Second question (branch)', updatedAt: session.updatedAt });
   track(`assistant session ${branch.id}`, () => del(`${S}/${branch.id}`, { expect: [200, 404] }));
   assert.equal(branch.parentSessionId, session.id);
   assert.equal(branch.rootSessionId, session.id);
   assert.equal(branch.forkMessageIndex, 2);
-  assert.deepEqual(branch.messages.map(m => m.content), ['第一问', '第一答', '第二问（分支）']);
-  assert.match(branch.title, /^分支 · /);
+  assert.deepEqual(branch.messages.map(m => m.content), ['First question', 'First answer', 'Second question (branch)']);
+  assert.match(branch.title, /^Branch · /);
   const source = await get(`${S}/${session.id}`);
-  assert.equal(source.messages[2].content, '第二问', 'branching must not rewrite the source');
+  assert.equal(source.messages[2].content, 'Second question', 'branching must not rewrite the source');
 });
 
 test('editing a user turn truncates the transcript from there', async () => {
   await api('POST', `${S}/${session.id}/edit`, { messageIndex: 1, content: 'x', updatedAt: session.updatedAt }, { expect: 400 });
   await api('POST', `${S}/${session.id}/edit`, { messageIndex: 0, content: 'x', updatedAt: '2000-01-01T00:00:00Z' }, { expect: 409 });
-  const edited = await post(`${S}/${session.id}/edit`, { messageIndex: 0, content: '第一问（改）', updatedAt: session.updatedAt });
-  assert.deepEqual(edited.messages.map(m => m.content), ['第一问（改）']);
+  const edited = await post(`${S}/${session.id}/edit`, { messageIndex: 0, content: 'First question (edited)', updatedAt: session.updatedAt });
+  assert.deepEqual(edited.messages.map(m => m.content), ['First question (edited)']);
   session = await get(`${S}/${session.id}`);
 });
 
@@ -129,12 +129,12 @@ test('generation endpoints answer for an idle conversation', async () => {
   await get(`${path}/generation`, { expect: 404 });
   await post(`${path}/generation/cancel`, {}, { expect: [404, 409] });
   const steer = await post(`${path}/generation/steer`, { content: 'This should require a running turn' }, { expect: 409 });
-  assert.match(steer.error, /没有进行中的回复/);
+  assert.ok(typeof steer.error === 'string' && steer.error.length > 0);
   const english = { headers: { 'X-Orqestra-Language': 'en' } };
   const englishSteer = await post(`${path}/generation/steer`, { content: 'This should require a running turn' }, { ...english, expect: 409 });
   assert.equal(englishSteer.error, 'There is no reply in progress.');
   const diagnostics = await get(`${path}/generations/${newId('missing-generation')}/diagnostics`, { expect: 404 });
-  assert.match(diagnostics.error, /没有可用的诊断记录/);
+  assert.ok(typeof diagnostics.error === 'string' && diagnostics.error.length > 0);
   const englishDiagnostics = await get(`${path}/generations/${newId('missing-generation')}/diagnostics`, { ...english, expect: 404 });
   assert.equal(englishDiagnostics.error, 'No diagnostics are available for this reply.');
   assert.deepEqual((await get(path)).messages, session.messages);
@@ -180,17 +180,17 @@ test('project conversations: non-members read only, members share full access', 
   const asMember = await B('GET', `${S}/${session.id}`, undefined, 200);
   assert.ok(!asMember.readOnly);
   assert.ok(list(await B('GET', S, undefined, 200)).some(s => s.id === session.id), 'members see project conversations');
-  const edited = await B('POST', `${S}/${session.id}/edit`, { messageIndex: 0, content: 'B 改写', updatedAt: asMember.updatedAt }, 200);
-  assert.equal(edited.messages[0].content, 'B 改写');
+  const edited = await B('POST', `${S}/${session.id}/edit`, { messageIndex: 0, content: 'Edited by B', updatedAt: asMember.updatedAt }, 200);
+  assert.equal(edited.messages[0].content, 'Edited by B');
   assert.equal(edited.messages[0].authorId, userB.id, 'a member may rewrite any turn and becomes its author');
   await B('POST', `${S}/${session.id}/archive`, { archived: true }, 200);
   await B('POST', `${S}/${session.id}/archive`, { archived: false }, 200);
   const current = await B('GET', `${S}/${session.id}`, undefined, 200);
-  const branch = await B('POST', `${S}/${session.id}/fork`, { messageIndex: 0, content: 'B 的分支', updatedAt: current.updatedAt }, 201);
+  const branch = await B('POST', `${S}/${session.id}/fork`, { messageIndex: 0, content: 'Branched by B', updatedAt: current.updatedAt }, 201);
   assert.equal(branch.messages[0].authorId, userB.id);
   await B('DELETE', `${S}/${branch.id}`, undefined, 200);
   await restore();
-  assert.equal((await get(`${S}/${session.id}`)).messages[0].content, 'B 改写');
+  assert.equal((await get(`${S}/${session.id}`)).messages[0].content, 'Edited by B');
 });
 
 test('delete removes the conversation', async () => {

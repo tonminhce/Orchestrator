@@ -40,7 +40,7 @@ test('flow palette collapses, adds nodes by click, keyboard and drag-and-drop', 
   collapse.click();
   assert.ok(doc.getElementById('flowPalette').classList.contains('collapsed'));
   assert.equal(app.window.localStorage.getItem('agentflow.flowPaletteCollapsed'), '1');
-  assert.equal(collapse.dataset.tip, '展开节点库');
+  assert.equal(collapse.dataset.tip, "Expand node library");
   collapse.click();
   assert.equal(doc.getElementById('flowPalette').classList.contains('collapsed'), false);
 
@@ -109,7 +109,7 @@ test('LOOP switcher lists, filters, switches and opens the template wizard', asy
   const q = doc.getElementById('flowSwitchQ');
   q.value = 'zz-no-such-sop';
   q.dispatchEvent(new app.window.Event('input', { bubbles: true }));
-  assert.match(doc.getElementById('flowSwitchList').textContent, /没有匹配的 LOOP/);
+  assert.match(doc.getElementById('flowSwitchList').textContent, /No matching LOOP/);
   q.value = '';
   q.dispatchEvent(new app.window.Event('input', { bubbles: true }));
   q.dispatchEvent(new app.window.KeyboardEvent('keydown', { key: 'Enter', isComposing: true, bubbles: true, cancelable: true }));

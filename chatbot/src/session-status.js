@@ -1,19 +1,17 @@
-import { uiText } from "./display-copy.js";
-
 const states = {
-  running: { state: "running", label: "正在回复", icon: "arc-spinner", busy: true },
+  running: { state: "running", label: "Replying", icon: "arc-spinner", busy: true },
   // An external write is paused until the speaker answers: a still clock, not
   // a spinner, because nothing is running while the turn waits for a person.
-  waiting_approval: { state: "waiting_approval", label: "待审批", icon: "pending-approval" },
-  // 回复结束不再画勾：侧栏只提示进行中、异常和待接话的状态，
-  // 避免每行都挂一个表示“已回复”的对勾。
-  completed: { state: "completed", label: "回复完成" },
-  failed: { state: "failed", label: "回复失败", icon: "alert" },
-  // 手动停止和回复完成一样是结束状态：侧栏不再挂停止方块，
-  // 否则被停过的会话会一直留着一个像“还能再点一次”的停止图标。
-  cancelled: { state: "cancelled", label: "已停止回复" },
-  interrupted: { state: "interrupted", label: "回复已中断", icon: "warning" },
-  idle: { state: "idle", label: "当前没有生成中的回复", icon: "chat" },
+  waiting_approval: { state: "waiting_approval", label: "Awaiting approval", icon: "pending-approval" },
+  // Completed replies no longer show a checkmark: the sidebar only highlights
+  // in-progress, failed, and awaiting-input states, avoiding a checkmark on every row.
+  completed: { state: "completed", label: "Reply finished" },
+  failed: { state: "failed", label: "Reply failed", icon: "alert" },
+  // Manual stop, like completion, is a terminal state: the sidebar stops showing
+  // the stop square so stopped conversations don't keep a clickable-looking stop icon.
+  cancelled: { state: "cancelled", label: "Reply stopped" },
+  interrupted: { state: "interrupted", label: "Reply interrupted", icon: "warning" },
+  idle: { state: "idle", label: "No reply in progress", icon: "chat" },
 };
 
 // A generation describes a model reply, never the completion of a project/task.
@@ -32,7 +30,7 @@ export function sessionReplyStatus(session, { generation, busy = false, approval
 
 // A completed reply the reader has not opened yet carries a blue dot, as in
 // Codex; once read, a completed row is quiet again.
-const unreadState = { state: "unread", label: "有新回复未读", dot: true };
+const unreadState = { state: "unread", label: "Unread reply", dot: true };
 
 export function sidebarReplyStatus(status, unread = false) {
   return unread && status.state === "completed" ? unreadState : status;
@@ -42,9 +40,9 @@ export function sidebarReplyStatus(status, unread = false) {
 // LOOP, a run waiting for a person, or a failure. Finished runs stay quiet; the
 // title already says which LOOP they belong to.
 const runStates = {
-  running: { state: "running", label: "运行中" },
-  waiting: { state: "waiting", label: "待处理" },
-  failed: { state: "failed", label: "失败" },
+  running: { state: "running", label: "Running" },
+  waiting: { state: "waiting", label: "Todo" },
+  failed: { state: "failed", label: "Failed" },
 };
 
 export function runSessionState(session) {
@@ -55,20 +53,20 @@ export function runSessionState(session) {
 }
 
 // The title someone gave the conversation, or "" while it still carries the
-// default 新对话 the server stores on creation. Only a given title is user text.
+// default "New chat" the server stores on creation. Only a given title is user text.
 export function sessionName(session) {
   const title = session?.displayTitle || session?.title || "";
-  if (session?.parentSessionId && !session.titleEdited && title.startsWith("分支 · ")) {
-    return `${uiText("分支", "Branch")}${title.slice("分支".length)}`;
+  if (session?.parentSessionId && !session.titleEdited && title.startsWith("Branch ·  ")) {
+    return `Branch · ${title.slice("Branch ·  ".length)}`;
   }
-  return title === "新对话" && !session?.displayTitle && !session?.titleEdited ? "" : title;
+  return title === "New chat" && !session?.displayTitle && !session?.titleEdited ? "" : title;
 }
 
 // The hover text of a history row. A run conversation's title says what the
 // run does, so its LOOP and run state are named here instead of in the row.
 export function sessionTooltip(session, { projectName = "", replyLabel = "" } = {}) {
   const run = Boolean(session?.shared && session?.runId);
-  const title = sessionName(session) || "新对话";
+  const title = sessionName(session) || "New chat";
   const sop = run && session.sopName && !title.includes(session.sopName) ? session.sopName : "";
   return [title, projectName, sop, run ? session.runStatusLabel || replyLabel : replyLabel]
     .filter(Boolean)

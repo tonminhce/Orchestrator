@@ -1,9 +1,9 @@
-/* 进化中心：kb-* 面板、行、徽标、抽屉来自 knowledge.css 与 app/harness-ui.css（已登记 #evolutionView）。
- * 这里只补问题队列（分组、区间条、趋势）、提案列表卡片、回放统计、正文 diff 与宽抽屉。 */
+/* Evolution Center: kb-* panels, rows, badges, and drawers come from knowledge.css and app/harness-ui.css (registered under #evolutionView).
+ * This file only adds issue queue (groups, interval bars, trends), proposal list cards, replay stats, content diff, and wide drawers. */
 #evolutionView .kb-head { align-items: center; }
 .evo-head-actions { display: flex; flex: none; gap: 8px; }
 
-/* 待决策横幅 */
+/* Pending decision banner */
 .evo-banner { display: flex; width: 100%; align-items: center; gap: 10px; margin: 0 0 12px; padding: 10px 14px; border: 1px solid color-mix(in srgb, var(--hui-warn) 35%, transparent); border-radius: 10px; background: color-mix(in srgb, var(--hui-warn) 8%, var(--hui-surface)); color: var(--hui-text); font: inherit; font-size: 13px; text-align: left; cursor: pointer; transition: border-color 150ms ease; }
 .evo-banner:hover { border-color: var(--hui-warn); }
 .evo-banner:focus-visible { outline: 2px solid var(--kb-focus, var(--hui-accent)); outline-offset: 2px; }
@@ -11,12 +11,12 @@
 .evo-banner > b { flex: none; color: var(--hui-warn); font-weight: 600; }
 .evo-banner-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--hui-warn); animation: evo-blink 1.4s ease-in-out infinite; }
 
-/* 筛选条 */
+/* Filter bar */
 .evo-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0 0 12px; }
 .evo-toolbar .kb-seg { flex: none; }
 #evolutionView .evo-search { flex: 1 1 240px; height: 36px; }
 
-/* 分组面板：标题即折叠按钮 */
+/* Group panel: title doubles as collapse button */
 #evolutionView .evo-group { margin-bottom: 12px; }
 .evo-group-head { display: flex; width: 100%; align-items: center; gap: 8px; padding: 12px 16px; border: 0; background: none; color: var(--hui-text); font: inherit; text-align: left; cursor: pointer; }
 .evo-group-head:focus-visible { outline: 2px solid var(--kb-focus, var(--hui-accent)); outline-offset: -2px; border-radius: 14px; }
@@ -191,7 +191,7 @@
 .evo-record-note, .evo-record-caption { padding: 8px 24px; color: var(--hui-muted); font-size: 12px; text-align: left; }
 .evo-record-pages { display: flex; align-items: center; justify-content: flex-end; gap: 12px; padding: 12px 24px; color: var(--hui-muted); font-size: 12px; }
 
-/* 后验区间条：浅色条是 90% 区间，圆点是估计值，竖线是项目平均 */
+/* Posterior interval bar: light bar is 90% interval, dot is estimate, vertical line is project average */
 .evo-ci { position: relative; height: 14px; }
 .evo-ci::before { content: ""; position: absolute; top: 6px; right: 0; left: 0; height: 2px; border-radius: 1px; background: var(--hui-border-soft); }
 .evo-ci-range { position: absolute; top: 3px; height: 8px; border-radius: 4px; background: color-mix(in srgb, var(--hui-warn) 30%, transparent); }
@@ -216,7 +216,7 @@
 .evo-ci-legend i.range { width: 18px; height: 8px; border-radius: 4px; background: color-mix(in srgb, var(--hui-warn) 30%, transparent); }
 .evo-ci-legend i.base { width: 2px; height: 14px; background: var(--hui-text); opacity: .55; }
 
-/* 趋势 */
+/* Trend */
 .evo-spark { display: block; overflow: visible; }
 .evo-spark rect { fill: var(--hui-border-soft); }
 .evo-spark rect.on { fill: var(--hui-warn); }
@@ -225,7 +225,7 @@
 .evo-trend-big { display: flex; align-items: flex-end; gap: 8px; padding: 4px 0 8px; color: var(--hui-tertiary); font-size: 11.5px; }
 .evo-trend-big .evo-spark rect.on { fill: var(--hui-accent); }
 
-/* 抽屉：判定说明、问题构成、信号明细 */
+/* Drawer: verdict explanation, issue breakdown, signal details */
 .evo-how { margin: 12px 0 4px; color: var(--hui-secondary); font-size: 12.5px; line-height: 1.65; }
 .evo-how > summary { color: var(--hui-accent); cursor: pointer; }
 .evo-how > p { margin: 6px 0 0; }
@@ -240,7 +240,7 @@
 .evo-signals > summary .kb-cap::after { content: " ▸"; }
 .evo-signals[open] > summary .kb-cap::after { content: " ▾"; }
 
-/* 提案卡片（列表） */
+/* Proposal cards (list) */
 #evolutionView .evo-card { align-items: flex-start; padding: 12px 16px; }
 .evo-card .kb-row-title { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .evo-card-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-top: 8px; color: var(--hui-tertiary); font-size: 12px; }
@@ -248,14 +248,14 @@
 .evo-progress { height: 4px; margin-top: 8px; overflow: hidden; border-radius: 2px; background: var(--hui-accent-soft); }
 .evo-progress > i { display: block; height: 100%; border-radius: 2px; background: var(--hui-accent); transition: width 220ms cubic-bezier(.16, 1, .3, 1); }
 
-/* 资产与策略 */
+/* Assets and policies */
 #evolutionView .evo-asset-row { gap: 12px; }
 .evo-asset-main { padding: 4px 6px; margin: -4px -6px; border-radius: 8px; cursor: pointer; transition: background-color 150ms ease; }
 .evo-asset-main:hover { background: var(--kb-hover); }
 .evo-asset-main:focus-visible { outline: 2px solid var(--kb-focus); outline-offset: 0; }
 .evo-rate { width: 48px; text-align: right; }
 
-/* 抽屉 */
+/* Drawer */
 #kbDrawer.evo-wide { width: min(760px, 96vw); }
 .evo-run-link { color: var(--hui-accent); text-decoration: none; }
 .evo-run-link:hover { text-decoration: underline; text-underline-offset: 2px; }
@@ -267,7 +267,7 @@
 #kbDrawer .evo-version .kb-btn[aria-pressed="true"] { border-color: var(--hui-accent); color: var(--hui-accent); }
 .evo-content { max-height: 360px; overflow: auto; }
 
-/* 流程步骤条：抽屉顶部，一步一个标签，点哪步看哪步 */
+/* Step bar: drawer header, one tab per step, click any step to view */
 .evo-steps { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); margin: 4px 0 0; padding: 0; list-style: none; }
 .evo-step { position: relative; min-width: 0; }
 .evo-step + .evo-step::before,
@@ -295,7 +295,7 @@
 .evo-step.is-fail .evo-step-note { color: var(--hui-error); }
 .evo-step-pulse { width: 10px; height: 10px; border-radius: 50%; background: currentColor; animation: evo-pulse 1.6s ease-out infinite; }
 
-/* 当前状态一句话 + 步骤面板 */
+/* One-line current status + step panel */
 .evo-now { margin: 6px 0 14px; padding: 10px 12px; border-radius: 10px; background: color-mix(in srgb, var(--hui-text) 4%, transparent); color: var(--hui-text); font-size: 13px; line-height: 1.6; }
 .evo-now.info { background: var(--hui-accent-soft); }
 .evo-now.ok { background: color-mix(in srgb, var(--hui-success) 11%, transparent); }
@@ -309,7 +309,7 @@
 .evo-count-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 4px; color: var(--hui-tertiary); font-size: 12px; }
 .evo-count-row > span:last-child { margin-left: auto; }
 
-/* 回放卡片：原运行 → 新正文 → 回放 */
+/* Replay card: original run -> new content -> replay */
 .evo-replay { margin-top: 10px; padding: 12px 14px; border: 1px solid var(--hui-border-soft); border-radius: 12px; background: var(--hui-surface); opacity: 0; animation: evo-in 300ms cubic-bezier(.16, 1, .3, 1) forwards; animation-delay: calc(var(--i) * 80ms); }
 .evo-replay > header { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .evo-replay > header > b { color: var(--hui-text); font-size: 13.5px; }
@@ -363,7 +363,7 @@ a.evo-pill:hover { border-color: var(--hui-accent); }
 .evo-tag.warn { background: color-mix(in srgb, var(--hui-warn) 15%, transparent); color: var(--hui-warn); }
 .evo-nodes-sum { margin: 8px 0 0; color: var(--hui-tertiary); font-size: 12px; }
 
-/* 看板卡片上的迷你流程条 */
+/* Mini step bar on board cards */
 .evo-mini { display: flex; align-items: center; gap: 3px; margin-top: 8px; }
 .evo-mini > i { width: 14px; height: 4px; border-radius: 2px; background: var(--hui-border-soft); }
 .evo-mini > i.is-done { background: var(--hui-success); }
@@ -381,7 +381,7 @@ a.evo-pill:hover { border-color: var(--hui-accent); }
 @keyframes evo-dash { to { background-position: 10px 0; } }
 @keyframes evo-blink { 50% { opacity: .35; } }
 
-/* 试用 / 发布后观察 */
+/* Trial / post-release observation */
 .evo-trial-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 6px 0; color: var(--hui-secondary); font-size: 13px; }
 .evo-trial-head b { font-variant-numeric: tabular-nums; }
 .evo-arms { overflow: hidden; border: 1px solid var(--hui-border-soft); border-radius: 10px; background: var(--hui-canvas); }
@@ -396,7 +396,7 @@ a.evo-pill:hover { border-color: var(--hui-accent); }
 .evo-canary-form { margin-top: 8px; }
 .evo-canary-go { margin-top: 10px; }
 
-/* 正文 diff */
+/* Content diff */
 .evo-diff { margin-top: 4px; overflow: hidden; border: 1px solid var(--hui-border-soft); border-radius: 10px; background: var(--hui-canvas); font: 12.5px/1.7 var(--mono); }
 .evo-diff-line { display: flex; gap: 8px; padding: 0 12px; }
 .evo-diff-line > span { flex: none; width: 10px; color: var(--hui-tertiary); user-select: none; }
@@ -411,7 +411,7 @@ a.evo-pill:hover { border-color: var(--hui-accent); }
 .evo-diff-line ins.evo-w { border-radius: 3px; background: color-mix(in srgb, var(--hui-success) 26%, transparent); color: var(--hui-text); text-decoration: none; }
 .evo-diff-skip { padding: 2px 12px 2px 30px; color: var(--hui-tertiary); font-size: 12px; background: color-mix(in srgb, var(--hui-text) 3%, transparent); }
 
-/* 运行详情：回放标记 */
+/* Run detail: replay badge */
 .run-meta-chip.evo-replay-chip { border-color: color-mix(in srgb, var(--hui-accent) 30%, transparent); color: var(--hui-accent); }
 
 @media (max-width: 1080px) {

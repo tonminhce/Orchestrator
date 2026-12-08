@@ -9,7 +9,7 @@ test('asset catalog filters, opens, marks dirty, shares, saves, and deletes asse
   app.evaluate(`state.assetType='rules';state.ruleScope='project';state.assetQuery='style';switchView('rules');renderAssets()`);
   assert.match(app.document.querySelector('#assetList').textContent, /Code style/);
   app.evaluate(`state.assetQuery='missing';renderAssets()`);
-  assert.match(app.document.querySelector('#assetList').textContent, /没有匹配/);
+  assert.match(app.document.querySelector('#assetList').textContent, /No rule matches/);
 
   app.evaluate(`state.assetQuery='';openAssetDetail('rule-1')`);
   const name = app.document.querySelector('#assetForm [name="name"]');
@@ -48,15 +48,15 @@ test('sandbox form saves Docker limits and privilege and clears them when omitte
     renderAssets();
   `);
   let form = app.document.querySelector('#assetForm');
-  const readOnlyHelp = form.querySelector('.field-help[aria-label="容器根文件系统只读说明"]');
+  const readOnlyHelp = form.querySelector('.field-help[aria-label="About read-only container root filesystem"]');
   const dockerFields = form.elements.readOnlyRootFS.closest('[data-sandbox-drivers="docker"]');
   const nativeFields = form.querySelector('[data-sandbox-drivers="native"]');
   let advanced = dockerFields.querySelector('details.sandbox-advanced');
-  assert.deepEqual([...form.elements.driver.options].map((o) => [o.value, o.textContent]), [['docker', 'Docker'], ['native', '系统轻量隔离']]);
+  assert.deepEqual([...form.elements.driver.options].map((o) => [o.value, o.textContent]), [['docker', 'Docker'], ['native', "Lightweight system isolation"]]);
   assert.equal(dockerFields.hidden, false, 'a new sandbox starts as docker');
   assert.equal(nativeFields.hidden, true);
   assert.equal(advanced.open, false);
-  assert.equal(advanced.querySelector('summary').textContent.trim(), '高级设置');
+  assert.equal(advanced.querySelector('summary').textContent.trim(), "Advanced settings");
   for (const name of ['cpuCores', 'memoryMiB', 'storageMiB', 'privileged']) {
     assert.equal(form.elements[name].closest('details'), advanced);
   }
@@ -69,7 +69,7 @@ test('sandbox form saves Docker limits and privilege and clears them when omitte
   assert.equal(form.elements.memoryMiB.disabled, true);
   assert.equal(form.elements.storageMiB.disabled, true);
   assert.equal(form.elements.privileged.disabled, true);
-  assert.match(nativeFields.textContent, /系统轻量隔离直接使用执行机器上已安装的语言和工具/);
+  assert.match(nativeFields.textContent, /Lightweight system isolation directly uses the languages and tools already installed on the execution machine/);
   assert.equal(form.elements.installScript, undefined);
   chooseOption(form.elements.driver, 'docker');
   assert.deepEqual([dockerFields.hidden, nativeFields.hidden], [false, true]);
@@ -78,15 +78,15 @@ test('sandbox form saves Docker limits and privilege and clears them when omitte
   assert.equal(form.elements.storageMiB.disabled, false);
   readOnlyHelp.click();
   const tooltip = app.document.querySelector('#huiTooltip:not([hidden])');
-  assert.match(tooltip?.textContent ?? '', /缺少的 CLI 无法在容器内自动安装；工作区 \/workspace 仍可写/);
+  assert.match(tooltip?.textContent ?? '', /missing CLIs cannot be auto-installed inside the container; \/workspace remains writable/);
   assert.equal(form.elements.readOnlyRootFS.checked, false);
   advanced.querySelector('summary').click();
   assert.equal(advanced.open, true);
   assert.equal(form.elements.privileged.checked, false);
   assert.equal(form.elements.privileged.disabled, false);
   assert.equal(form.elements.privileged.closest('[data-sandbox-drivers]'), dockerFields);
-  form.querySelector('.field-help[aria-label="特权模式说明"]').click();
-  assert.match(app.document.querySelector('#huiTooltip:not([hidden])')?.textContent ?? '', /可能控制执行机器/);
+  form.querySelector('.field-help[aria-label="About privileged mode"]').click();
+  assert.match(app.document.querySelector('#huiTooltip:not([hidden])')?.textContent ?? '', /may take control of the machine/);
   assert.equal(app.router.calls.some((c) => c.path === '/api/sandboxes' && c.method === 'PUT'), false);
 
   form.elements.id.value = 'sandbox-new';
@@ -212,18 +212,18 @@ test('agent catalog search, presets, validation, persistence, clone, and delete 
   const form = app.document.querySelector('#agentForm');
   form.elements.executorId.value = 'codebuddy';
   form.elements.executorId.dispatchEvent(new app.window.Event('change', { bubbles: true }));
-  assert.equal(form.elements.name.value, '研发工程师');
-  assert.match(form.elements.id.value, /^role-/);
+  assert.equal(form.elements.name.value, "Software engineer");
+  assert.match(form.elements.id.value, /^software-engineer-[a-z0-9]+$/);
   app.evaluate(`setAgentCreateStep(3)`);
-  assert.match(app.document.querySelector('#agentCreateReview').textContent, /研发工程师|开发实现/);
+  assert.match(app.document.querySelector('#agentCreateReview').textContent, /Software engineer|Implementation/);
 
   app.router.put('/api/agents', (call) => ({ status: 200, body: call.body }));
   await app.evaluate(`persistAgent($('#agentForm'))`);
   const created = app.router.calls.find((c) => c.path === '/api/agents' && c.method === 'PUT');
-  assert.equal(created.body.name, '研发工程师');
+  assert.equal(created.body.name, "Software engineer");
   assert.equal(created.body.executorId, 'codebuddy');
   assert.equal(created.body.model, 'cb-model');
-  assert.ok(app.evaluate(`state.data.agents.some(a=>a.name==='研发工程师')`));
+  assert.ok(app.evaluate(`state.data.agents.some(a=>a.name==='Software engineer')`));
 
   app.router.post('/api/agents/agent-1/clone', { id: 'agent-copy', projectId: 'project-1', name: 'Developer copy' });
   await app.evaluate(`cloneAgent('agent-1')`);
@@ -256,7 +256,7 @@ test('role editor refreshes configured CLIs and preserves an unavailable saved e
   const options = () => [...executor.options].map(option => [option.value, option.disabled]);
   assert.equal(executor.disabled, true);
   assert.deepEqual(options(), [['', false]]);
-  assert.equal(executor.selectedOptions[0].text, '检查配置中…');
+  assert.equal(executor.selectedOptions[0].text, "Checking configuration…");
   assert.equal(status.hidden, true);
   complete(catalog([{ id: 'private/second', name: 'Second' }, { id: 'private/first', name: 'First' }]));
   await settle();
@@ -287,9 +287,9 @@ test('role editor refreshes configured CLIs and preserves an unavailable saved e
   refresh(catalog([{ id: 'private/second', name: 'Second' }], false));
   await settle();
   assert.deepEqual(options(), [['', false], ['codex', true]]);
-  assert.match(executor.selectedOptions[0].text, /未配置/);
+  assert.match(executor.selectedOptions[0].text, /Not configured/);
   assert.equal(status.hidden, false);
-  assert.equal(status.textContent, '无可用执行器');
+  assert.equal(status.textContent, "No executors available");
   assert.equal(app.document.querySelector('#agentModelPicker [data-model-toggle]').disabled, true);
   assert.equal(app.evaluate(`agentEffectiveModel($('#agentForm'))`), 'private/second');
   app.router.put('/api/agents', call => ({ status: 200, body: call.body }));
@@ -306,12 +306,12 @@ test('role editor refreshes configured CLIs and preserves an unavailable saved e
   assert.deepEqual(options(), [['', false]]);
   assert.equal(executor.value, '');
   assert.equal(executor.disabled, true);
-  assert.equal(executor.selectedOptions[0].text, '无可用执行器');
+  assert.equal(executor.selectedOptions[0].text, "No executors available");
   assert.equal(status.hidden, false);
-  assert.equal(status.textContent, '运行时跟随责任人默认执行器');
+  assert.equal(status.textContent, "Uses the owner's default executor at run time");
   assert.equal(app.evaluate(`agentEffectiveModel($('#agentForm'))`), '');
   app.evaluate(`applyAgentPreset('developer');setAgentCreateStep(3)`);
-  assert.match(app.document.querySelector('#agentCreateReview').textContent, /跟随责任人默认执行器/);
+  assert.match(app.document.querySelector('#agentCreateReview').textContent, /Owner's default executor/);
 });
 
 test('a new role saves the first model from the refreshed catalog', async (t) => {
@@ -377,10 +377,10 @@ test('new roles can use the personal default or follow the responsible user', as
 test('role effort picker follows each model and resets an unsupported level on model changes', async (t) => {
   const app = await loadApp();
   t.after(app.close);
-  const xhigh = { value:'xhigh', label:'超高 xhigh' };
+  const xhigh = { value:'xhigh', label:'Extra High xhigh' };
   app.router.get('/api/executor-models', {
     codebuddy:{models:[],efforts:[]}, claude:{models:[],efforts:[]},
-    codex:{configured:true,customModel:true,models:[{id:'reasoner',name:'Reasoner',efforts:[xhigh]}, {id:'plain',name:'Plain',efforts:[]}],efforts:[{value:'low',label:'低 low'},xhigh]},
+    codex:{configured:true,customModel:true,models:[{id:'reasoner',name:'Reasoner',efforts:[xhigh]}, {id:'plain',name:'Plain',efforts:[]}],efforts:[{value:'low',label:'Low low'},xhigh]},
   });
   app.evaluate(`
     state.data.executors=[{id:'codebuddy',name:'CodeBuddy'}, {id:'codex',name:'Codex'}];

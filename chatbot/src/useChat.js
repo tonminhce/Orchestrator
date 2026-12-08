@@ -58,7 +58,7 @@ function effortPreference(executor, model) {
 }
 
 const runnerLoginExecutors = ["codex", "claude-code", "agy"];
-const historyPendingMessage = "正在补齐更早的对话，请稍候再操作。";
+const historyPendingMessage = "Loading earlier messages. Try again in a moment.";
 
 function usesRunnerLogin(machine, executor) {
   return runnerLoginExecutors.includes(executor) &&
@@ -91,9 +91,9 @@ function preferredModel(list, executor, allowCustom, ...preferences) {
 }
 
 // Mirrors errAssistantSponsoredModel in internal/httpapi/assistant_sponsor.go;
-// credentialHint turns it into a "去配置" button.
+// credentialHint turns it into a "Configure" button.
 export function sponsoredModelMessage(models = []) {
-  return `平台共享 CodeBuddy 支持以下模型（${models.join("、")}）。使用其他模型时，请选择已配置个人凭据的执行器`;
+  return `The platform shared CodeBuddy supports these models (${models.join(", ")}). To use other models, select an executor with personal credentials configured.`;
 }
 
 // The models a user without their own key may chat with, the default first.
@@ -149,7 +149,7 @@ export function useChat() {
     [revealId, setRevealId] = useState(activeId),
     [projectId, setProjectId] = useState(initialProject),
     [selection, setSelection] = useState(() => ({ executor: storedExecutor(), model: null, effort: null })),
-    [codeBuddyDefault, setCodeBuddyDefault] = useState({ id: "default", name: "默认" }),
+    [codeBuddyDefault, setCodeBuddyDefault] = useState({ id: "default", name: "Default" }),
     [sponsoredModels, setSponsoredModels] = useState([]),
     [providerCatalogs, setProviderCatalogs] = useState({}),
     [generation, setGeneration] = useState(null),
@@ -340,7 +340,7 @@ export function useChat() {
     setAccountDefaults(accountDefaultsRef.current);
     setModels(catalog.models || []);
     setCatalogEngines(catalog.engines || []);
-    setCodeBuddyDefault({ id: catalog.default || "default", name: "默认", efforts: catalog.defaultEfforts });
+    setCodeBuddyDefault({ id: catalog.default || "default", name: "Default", efforts: catalog.defaultEfforts });
     setSponsoredModels(sponsoredModelList(catalog));
   }, []);
   useEffect(() => {
@@ -405,7 +405,7 @@ export function useChat() {
       } catch (e) {
         if (!current) return;
         const retry = !e.status || e.status >= 500;
-        connectionError = retry ? "连接暂时中断，正在重连…" : e.message;
+        connectionError = retry ? "The connection dropped. Reconnecting…" : e.message;
         setError(connectionError);
         if (retry) timer = setTimeout(load, 2000);
       }
@@ -460,7 +460,7 @@ export function useChat() {
           sessionRef.current = null;
           setSession(null);
         }
-        connectionError = retry ? "连接暂时中断，正在重连…" : e.message;
+        connectionError = retry ? "The connection dropped. Reconnecting…" : e.message;
         setError(connectionError);
         if (retry) timer = setTimeout(load, 2000);
       }
@@ -659,7 +659,7 @@ export function useChat() {
         // No reply was ever started here: nothing can be running.
         if (e.status === 404 && !generationFound) setGenerationKnown(activeId);
         else {
-          connectionError = e.status ? e.message : "连接暂时中断，正在重连…";
+          connectionError = e.status ? e.message : "The connection dropped. Reconnecting…";
           setError(connectionError);
         }
         schedulePoll(2000);
@@ -679,7 +679,7 @@ export function useChat() {
       setError("");
       if (strategy === "bind") {
         if (generation?.status === "running" || submittingRef.current) {
-          setError("请先停止当前生成，再绑定项目。");
+          setError("Stop the current generation before binding a project.");
           return;
         }
         try {
@@ -807,12 +807,12 @@ export function useChat() {
     !(session?.executionTarget?.pool === "cloud" && session.executionTarget.runnerId) &&
     !session?.runId && session?.runtimeMode !== "workspace";
   const availableExecutors = EXECUTORS.flatMap(item => {
-    if (usesRunnerLogin(runner, item.id)) return [{ ...item, detail: "使用执行机器上的本机登录态。" }];
+    if (usesRunnerLogin(runner, item.id)) return [{ ...item, detail: "Uses the local sign-in on the runner." }];
     const option = catalogEngines.find(engine => engine.id === item.id);
     const configured = option?.configured ?? personalEngineConfigured(user, item.id);
     if (!configured && !(item.id === "codebuddy" && sponsoredModel)) return [];
     return [checkServerCLI && option?.serverMissing
-      ? { ...item, detail: "平台服务器未安装 CLI" }
+      ? { ...item, detail: "CLI is missing on the platform server" }
       : item];
   });
   // Drafts can use any available executor. A recorded conversation keeps its
@@ -902,10 +902,10 @@ export function useChat() {
     sponsored, activeModelEntry, activeModel, activeEffort,
   } = composerModel;
   let modelCredentialSource = "";
-  if (sponsored) modelCredentialSource = "平台共享模型";
-  else if (usesRunnerLogin(runner, executor)) modelCredentialSource = "执行机器本机登录";
+  if (sponsored) modelCredentialSource = "Platform shared models";
+  else if (usesRunnerLogin(runner, executor)) modelCredentialSource = "Runner local sign-in";
   else if (executor && personalEngineConfigured(user, executor)) {
-    modelCredentialSource = codeBuddy ? "个人 API Key" : "个人凭据";
+    modelCredentialSource = codeBuddy ? "Personal API Key" : "Personal credentials";
   }
   const loadProviderCatalog = useCallback((key, executor, runnerId) => {
     const existing = catalogRequests.current.get(key);
@@ -916,7 +916,7 @@ export function useChat() {
     const loading = request
       .then((catalog) => {
         if (catalogRequests.current.get(key) !== loading)
-          throw new ComposerModelError("模型目录已更新，请重新发送。");
+          throw new ComposerModelError("The model catalog was updated. Send the message again.");
         if (catalog.error) throw new Error(catalog.error);
         const result = runnerId ? { models: runnerModelEntries(catalog.models, executor) } : catalog;
         setProviderCatalogs((old) => ({ ...old, [key]: result }));
@@ -940,8 +940,8 @@ export function useChat() {
   }, [agyAccountKey, catalogToLoad, executor, personalMachineId, providerCatalogs, loadProviderCatalog]);
 
   function composerModelError(resolved) {
-    if (resolved.unavailableAgyVariant) return "当前模型已不在该执行机器的账号目录，请重新选择模型。";
-    if (!resolved.activeModel) return "当前 CLI 暂无可用模型，请在个人配置中获取或添加模型。";
+    if (resolved.unavailableAgyVariant) return "The current model is no longer in this runner's account catalog. Select a model again.";
+    if (!resolved.activeModel) return "The current CLI offers no models yet. Get or add models in Personal settings.";
     return "";
   }
   async function modelForRequest(selection, conversation, resolved) {
@@ -964,7 +964,7 @@ export function useChat() {
       if (unprefixedModel(selection.executor, catalogModel?.id ?? visibleModel) !==
           unprefixedModel(selection.executor, resolved.activeModel) ||
           (visibleEffort && visibleEffort !== resolved.activeEffort)) {
-        throw new ComposerModelError("当前执行环境不支持所选的模型或思考强度，请重新选择。");
+        throw new ComposerModelError("This environment does not support the selected model or thinking effort. Select again.");
       }
     }
     const error = composerModelError(resolved);
@@ -1126,7 +1126,7 @@ export function useChat() {
     s.endedAt ||= Date.now();
     if (Date.now() - s.endedAt > 30000) {
       done();
-      setError("插入的消息已记录，但新一轮回复没有开始，请重新发送。");
+      setError("The inserted message was saved, but a new reply did not start. Send it again.");
     }
   });
   useEffect(() => {
@@ -1193,7 +1193,7 @@ export function useChat() {
       await write(
         `${sessionPath(id)}/generation/steer?generationId=${encodeURIComponent(from)}`,
         {
-          content: item.text || "请阅读本轮附件并回答。",
+          content: item.text || "Read the attachments in this turn and answer.",
           attachments: item.attachments || [],
           references: item.references || [],
           requireExactModel: true,
@@ -1210,7 +1210,7 @@ export function useChat() {
         setSteering(null);
       }
       const turnEnded = e.status === 409 &&
-        /^(当前没有进行中的回复|这一轮已经结束，请重新发送|生成已结束或不存在)$/.test(e.message);
+        /^(No reply is currently in progress|This turn has already ended; please send again|Generation has ended or does not exist)$/.test(e.message);
       const held = e instanceof ComposerModelError || (!turnEnded && e.status >= 400 && e.status < 500);
       setQueues((old) => restoreQueued(old, id, item, held));
       if (!turnEnded && currentId.current === id) setError(e.message);
@@ -1231,11 +1231,11 @@ export function useChat() {
   }) {
     if (!text.trim() && !attachments.length) return false;
     if (sessionLoading() || replyStatePending()) {
-      setError("会话仍在加载，请稍候再发送。");
+      setError("The conversation is still loading. Wait a moment before sending.");
       return false;
     }
     if (historyPending()) {
-      setError("正在补齐更早的对话，请稍候再发送。");
+      setError("Loading earlier messages. Wait a moment before sending.");
       return false;
     }
     if (!executor || missingServerCLI) return false;
@@ -1255,7 +1255,7 @@ export function useChat() {
       }
       // Internal follow-ups (confirmed drafts) never queue or interrupt.
       if (messagesOverride || fromQueue || !currentId.current) {
-        setError("当前回复仍在生成，请稍后再试。");
+        setError("A reply is still generating. Try again shortly.");
         return false;
       }
       const id = currentId.current;
@@ -1272,10 +1272,10 @@ export function useChat() {
       setError("");
       return true;
     }
-    if (sandboxBusyRef.current) { setError("运行环境仍在保存，请稍后发送。"); return false; }
-    if (executionMachines.machineSavingRef.current) { setError("执行机器仍在保存，请稍后发送。"); return false; }
+    if (sandboxBusyRef.current) { setError("The environment is still being saved. Send again in a moment."); return false; }
+    if (executionMachines.machineSavingRef.current) { setError("The runner is still being saved. Send again in a moment."); return false; }
     if (!executionLocked(sessionRef.current) && !executionMachines.machinesReady) {
-      setError(executionMachines.machineError || "执行机器仍在加载，请稍后发送。");
+      setError(executionMachines.machineError || "The runner is still loading. Send again in a moment.");
       return false;
     }
     // Claim the send and its target before a credential check can yield.
@@ -1302,12 +1302,12 @@ export function useChat() {
         if (rows && read === userRead.current) setUsers(rows);
         const fresh = rows?.find((u) => u.id === user.id) ?? account;
         if (!fresh?.codeBuddyApiKeyConfigured) {
-          if (viewingTarget()) setError("请先在个人配置中配置自己的 CodeBuddy API Key");
+          if (viewingTarget()) setError("Set your own CodeBuddy API key in Personal settings first");
           return false;
         }
         requestModelCatalogRefresh((revision) => revision + 1);
         if (!composerModel.activeModel) {
-          if (viewingTarget()) setError("CodeBuddy 凭证已更新，正在刷新模型列表，请稍后重试。");
+          if (viewingTarget()) setError("The CodeBuddy credential was updated. Refreshing the model list. Try again shortly.");
           return false;
         }
       }
@@ -1325,7 +1325,7 @@ export function useChat() {
             executionTarget: {pool: executionMachines.defaultRunnerId ? "runner" : "cloud", runnerId: executionMachines.defaultRunnerId || ""},
             ...chosen,
             executor,
-            title: text.trim().slice(0, 36) || "图片与文件",
+            title: text.trim().slice(0, 36) || "Images and files",
             approvalUserId: approval.approvalUserId,
             messages: [],
           },
@@ -1340,7 +1340,7 @@ export function useChat() {
           changeURL(s.id);
         }
       }
-      const content = text.trim() || "请阅读本轮附件并回答。";
+      const content = text.trim() || "Read the attachments in this turn and answer.";
       const pending = {
         role: "user",
         authorId: user?.id,
@@ -1530,7 +1530,7 @@ export function useChat() {
     if (historyPending()) throw Error(historyPendingMessage);
     const id = activeId;
     const key = `${id}:${messageIndex}:${draftIndex}`;
-    if (applyingRef.current.has(key)) throw Error("这项操作正在执行，请稍候。");
+    if (applyingRef.current.has(key)) throw Error("This action is running. Please wait.");
     applyingRef.current.add(key);
     let executed = false;
     try {
@@ -1539,7 +1539,7 @@ export function useChat() {
       let draft = reply.drafts[draftIndex];
       if (draft.saved || draft.inherited || draft.decision === "rejected") return null;
       if (generation?.status === "running")
-        throw Error("请等待回复结束后再确认操作。");
+        throw Error("Wait until the reply finishes before confirming the action.");
       if (draft.proposal && !draft.decision) {
         // Accept before running it: once the timeout has handed the work to
         // the assistant, the accept fails and the operation must not run.
@@ -1562,7 +1562,7 @@ export function useChat() {
       }
       if (draft.proposal && draft.decision !== "accepted") {
         if (currentId.current === id) setSession(stored);
-        throw Error("这条建议已经处理过，不能执行。");
+        throw Error("This suggestion was already handled and cannot be run.");
       }
       try {
         Object.assign(draft, reviewedOperation(draft, review));
@@ -1594,7 +1594,7 @@ export function useChat() {
           operationError(
             result.error?.message ||
               result.result?.content?.[0]?.text ||
-              "操作失败",
+              "Operation failed",
           ),
         );
       executed = true;
@@ -1621,7 +1621,7 @@ export function useChat() {
         // Confirmation resumes the original goal, while subsequent writes still
         // require their own confirmation. A failed receipt must never be replayed.
         await send({
-          text: `已确认并执行 ${draft.tool}。请核对这条草稿的保存回执，继续完成原始请求；不要重复刚才的写入，下一项需要确认时提交草稿，全部完成时总结实际结果。`,
+          text: `Confirmed and ran ${draft.tool}. Check the save receipt for this draft and continue the original request; do not repeat the write just performed, submit a draft when the next item requires confirmation, and summarize the actual result once all steps are complete.`,
           messagesOverride: saved.messages,
           approvalMode: "confirm",
         });
@@ -1630,7 +1630,7 @@ export function useChat() {
     } catch (e) {
       setError(
         (executed
-          ? "操作已执行，但回执保存失败，请先核对结果，不要重复执行。"
+          ? "The action ran, but saving the receipt failed. Check the result and do not run it again."
           : "") + e.message,
       );
       throw Object.assign(e, { executed });
@@ -1644,9 +1644,9 @@ export function useChat() {
     if (historyPending()) throw Error(historyPendingMessage);
     const id = activeId;
     if (generation?.status === "running")
-      throw Error("请等待回复结束后再处理建议。");
+      throw Error("Wait until the reply finishes before handling the suggestion.");
     const key = `${id}:${messageIndex}:${draftIndex}`;
-    if (applyingRef.current.has(key)) throw Error("这条建议正在处理，请稍候。");
+    if (applyingRef.current.has(key)) throw Error("This suggestion is being handled. Please wait.");
     applyingRef.current.add(key);
     try {
       const result = await write(`${sessionPath(id)}/proposals`, {
@@ -1671,12 +1671,12 @@ export function useChat() {
   }
   async function linkIssue(issueId) {
     if (submittingRef.current || generation?.status === "running") {
-      setError("请等待回复结束或停止生成，再关联需求。");
+      setError("Wait until the reply finishes or stop generation before linking a requirement.");
       return false;
     }
     const s = sessionRef.current;
     if (currentId.current && s?.id !== currentId.current) {
-      setError("会话仍在加载，请稍后关联需求。");
+      setError("The conversation is still loading. Link a requirement in a moment.");
       return false;
     }
     setError("");
@@ -1706,15 +1706,15 @@ export function useChat() {
     }
   }
   async function bindExecutionMachine(runnerId) {
-    if (submittingRef.current || executionLocked(sessionRef.current)) throw new Error("会话执行机器已固定，请新建对话。");
-    if (currentId.current && !sessionRef.current) throw new Error("会话仍在加载，请稍后选择。");
+    if (submittingRef.current || executionLocked(sessionRef.current)) throw new Error("This conversation's runner is fixed. Start a new conversation.");
+    if (currentId.current && !sessionRef.current) throw new Error("The conversation is still loading. Choose again in a moment.");
     return {runnerId};
   }
   async function selectSandbox(id) {
     const current = sessionRef.current;
     if (submittingRef.current || sandboxBusyRef.current || generation?.status === "running") return false;
     if (current?.runId) {
-      setError("任务会话使用任务的运行环境，不能切换。"); return false;
+      setError("Task conversations use the task's environment and cannot switch."); return false;
     }
     if (!currentId.current) { setSandboxProfileId(id); return true; }
     if (!current || current.id !== currentId.current) return false;
@@ -1740,7 +1740,7 @@ export function useChat() {
         execution: run.executionContext || {},
       });
     }).catch(() => {
-      if (current) setLoadedWorkspace({ id: workspaceRunId, error: "无法加载工作区执行机器" });
+      if (current) setLoadedWorkspace({ id: workspaceRunId, error: "Could not load the workspace runner" });
     });
     return () => { current = false; };
   }, [workspaceRunId]);
@@ -1821,7 +1821,7 @@ export function useChat() {
     knowledgeRefs:activeId ? session?.knowledgeRefs || [] : draftKnowledgeRefs,
     async saveKnowledgeRefs(refs){
       const id=activeId;
-      if((id||"")!==(currentId.current||"") || projectId!==projectRef.current)throw new Error(uiText("会话已切换，请重新选择知识库", "Conversation changed; please re-select knowledge bases"));
+      if((id||"")!==(currentId.current||"") || projectId!==projectRef.current)throw new Error(uiText("Conversation changed; please re-select knowledge bases", "Conversation changed; please re-select knowledge bases"));
       if (!id){setDraftKnowledgeRefs(refs);return}
       const saved=await write(sessionPath(id)+"/knowledge",{knowledgeRefs:refs},"PUT");
       if(currentId.current===id){sessionRef.current=saved;setSession(saved)}

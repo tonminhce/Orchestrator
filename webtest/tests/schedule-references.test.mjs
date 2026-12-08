@@ -92,21 +92,21 @@ test('missing references show list badge, keep sibling names intact, and allow o
   t.after(app.close);
   const getEditor = installPromptEditor(app);
   const refs = [
-    { type: 'agent', id: 'ag-1', name: '保留角色' },
+    { type: 'agent', id: 'ag-1', name: 'Kept role' },
     { type: 'skill', id: 'sk-gone', missing: true },
-    { type: 'sop', id: 'wf-1', name: '保留流程' },
+    { type: 'sop', id: 'wf-1', name: 'Kept LOOP' },
   ];
   const job = {
-    id: 'job-partial', projectId: 'project-1', name: '三引用巡检', skipDispatch: true,
-    assistantPrompt: '检查资产', enabled: true, intervalSec: 3600, references: refs,
+    id: 'job-partial', projectId: 'project-1', name: 'Three-ref check', skipDispatch: true,
+    assistantPrompt: 'Check assets', enabled: true, intervalSec: 3600, references: refs,
   };
   app.evaluate(`state.data.scheduleJobs=[${JSON.stringify(job)}];renderScheduleJobs()`);
   const badge = app.document.querySelector('#aiScheduleJobList .schedule-ref-warning-badge');
   assert.ok(badge, 'list row should show missing reference warning badge');
-  assert.match(badge.textContent, /引用失效 \(1\)/);
+  assert.match(badge.textContent, /Missing refs \(1\)/);
 
   await app.evaluate(`openScheduleJobModal('assistant',${JSON.stringify(job)})`);
-  assert.deepEqual(getEditor().value.references.map(r => r.name || r.id), ['保留角色', 'sk-gone', '保留流程']);
+  assert.deepEqual(getEditor().value.references.map(r => r.name || r.id), ['Kept role', 'sk-gone', 'Kept LOOP']);
   const warning = app.document.querySelector('#scheduleReferenceWarning');
   assert.equal(warning.hidden, false);
   assert.match(warning.textContent, /sk-gone/);
@@ -121,23 +121,23 @@ test('subscribed job editor prefers live-resolved reference names over stale cac
   const getEditor = installPromptEditor(app);
   const staleV1 = {
     id: 'shared-live', version: 1, name: 'Shared', sourceProjectId: 'source', prompt: 'Check',
-    references: [{ type: 'skill', id: 'sk-1', name: '旧技能名' }, { type: 'agent', id: 'ag-gone', name: '旧角色' }],
+    references: [{ type: 'skill', id: 'sk-1', name: 'Old skill name' }, { type: 'agent', id: 'ag-gone', name: 'Old role' }],
     parameters: [],
   };
   const liveRefs = [
-    { type: 'skill', id: 'sk-1', name: '新技能名', missing: false },
-    { type: 'agent', id: 'ag-gone', name: '旧角色', missing: true },
+    { type: 'skill', id: 'sk-1', name: 'New skill name', missing: false },
+    { type: 'agent', id: 'ag-gone', name: 'Old role', missing: true },
   ];
   const job = {
-    id: 'sub-live', projectId: 'project-1', name: '订阅任务', skipDispatch: true,
+    id: 'sub-live', projectId: 'project-1', name: 'Subscribed task', skipDispatch: true,
     sharedTaskId: staleV1.id, sharedTaskVersion: 1, references: liveRefs,
   };
   app.evaluate(`rememberSharedScheduleVersions([${JSON.stringify(staleV1)}])`);
   await app.evaluate(`openScheduleJobModal('assistant',${JSON.stringify(job)})`);
-  assert.equal(getEditor().value.references[0].name, '新技能名');
+  assert.equal(getEditor().value.references[0].name, 'New skill name');
   assert.equal(getEditor().value.references[1].missing, true);
   const warning = app.document.querySelector('#scheduleReferenceWarning');
   assert.equal(warning.hidden, false);
-  assert.match(warning.textContent, /旧角色/);
+  assert.match(warning.textContent, /Old role/);
   assert.equal(warning.querySelector('[data-remove-missing-schedule-refs]'), null, 'subscribed job warning is read-only');
 });

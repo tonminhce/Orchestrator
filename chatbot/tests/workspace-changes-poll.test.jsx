@@ -11,7 +11,7 @@ afterEach(() => {
 });
 
 test("keeps the Git warning when only the diff request loses its sandbox", async () => {
-  const warning = "当前无法读取 Git 变更和历史，工作区文件仍可浏览。";
+  const warning = "Git changes and history are unavailable. You can still browse workspace files.";
   vi.stubGlobal("fetch", vi.fn(async (path) => ({
     ok: true,
     json: async () => path.endsWith("/diff")

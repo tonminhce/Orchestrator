@@ -20,7 +20,7 @@ function isSessionUnread(session, activeId, readReplies) {
 export const PROJECT_PREVIEW_LIMIT = 6;
 export const SCHEDULED_TASK_PREVIEW_LIMIT = 5;
 
-// "仅我参与的对话" keeps the conversations whose transcript names the reader.
+// "Only conversations I joined" keeps the conversations whose transcript names the reader.
 // Shared project conversations list every human who wrote in them, so this is
 // the only filter that tells a colleague's conversation from one the reader
 // joined. Rows saved before participants were cached, and chats nobody has
@@ -59,8 +59,8 @@ export function scheduledTaskTitle(session, jobsById = null) {
     if (jobName) return jobName;
   }
   const raw = String(session?.displayTitle || session?.title || "").trim();
-  const stripped = raw.replace(/^定时\s*·\s*/, "").trim();
-  return stripped || "定时任务";
+  const stripped = raw.replace(/^Scheduled\s*·\s*/, "").trim();
+  return stripped || "Scheduled task";
 }
 
 function visibleSessions(
@@ -87,7 +87,7 @@ function visibleSessions(
     if (bucket === "scheduled" && !scheduledSession(session)) return false;
     if (mineOnly && !sessionIncludesUser(session, currentUserId)) return false;
     if (!needle) {
-      // Finished runs nobody talked in are left to the 运行 page; a search,
+      // Finished runs nobody talked in are left to the Runs page; a search,
       // a pin or opening one still shows it.
       return !(
         hideIdleRuns &&
@@ -101,8 +101,8 @@ function visibleSessions(
   });
 }
 
-// Splits the sidebar into the two blocks it renders: 置顶 and the per-project
-// history. A pinned session only ever belongs to 置顶, so the same conversation
+// Splits the sidebar into the two blocks it renders: Pinned and the per-project
+// history. A pinned session only ever belongs to Pinned, so the same conversation
 // cannot be listed twice. A running or newly finished reply stays in its own
 // project group: the project tree is the only place a conversation lives.
 // Pass bucket="personal" or bucket="scheduled" to scope to one sidebar tab;
@@ -216,7 +216,7 @@ export function groupScheduledSessionsByTask(
   );
 }
 
-// Computes compact cross-tab indicators for the 2 sidebar tabs (个人 / 定时任务).
+// Computes compact cross-tab indicators for the 2 sidebar tabs (Personal / Scheduled).
 export function summarizeSidebarTabBadges(
   sessions,
   {

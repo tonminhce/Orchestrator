@@ -8,12 +8,12 @@ test('the failure route only offers and accepts upstream nodes', async (t) => {
   t.after(app.close);
   const result = app.evaluate(`(() => {
     switchView('flow');
-    state.workflow={id:'reject-flow',projectId:'project-1',name:'打回',status:'draft',version:1,sandboxProfileId:'sandbox-1',
+    state.workflow={id:'reject-flow',projectId:'project-1',name:'Send back',status:'draft',version:1,sandboxProfileId:'sandbox-1',
       nodes:[
-        {id:'a',name:'实现',type:'script',script:'true',position:{x:20,y:30}},
-        {id:'g',name:'请确认验收报告',type:'approval',onFailure:'reject',rejectTo:'',position:{x:320,y:30}},
-        {id:'b',name:'完成验收',type:'script',script:'true',position:{x:620,y:30}},
-        {id:'x',name:'不相连',type:'script',script:'true',position:{x:620,y:230}}
+        {id:'a',name:'Implement',type:'script',script:'true',position:{x:20,y:30}},
+        {id:'g',name:'Confirm acceptance report',type:'approval',onFailure:'reject',rejectTo:'',position:{x:320,y:30}},
+        {id:'b',name:'Complete acceptance',type:'script',script:'true',position:{x:620,y:30}},
+        {id:'x',name:'Disconnected',type:'script',script:'true',position:{x:620,y:230}}
       ],edges:[{id:'e1',source:'a',target:'g',when:'success'},{id:'e2',source:'g',target:'b',when:'success'}]};
     state.workflowDirty=false;state.flowWantReject=true;state.selectedNode='g';renderCanvas();renderProperties();
     const options=[...document.querySelectorAll('#rejectTarget option')].map(o=>o.value).filter(Boolean);
@@ -33,8 +33,8 @@ test('the failure route only offers and accepts upstream nodes', async (t) => {
   assert.equal(result.loose, false);
   assert.equal(result.up, true);
   assert.equal(result.connectDown.ok, false);
-  assert.match(result.connectDown.why, /上游/);
-  assert.ok(result.diag.some(d => /上游/.test(d)), 'the structure check reports a downstream target');
+  assert.match(result.connectDown.why, /upstream/);
+  assert.ok(result.diag.some(d => /upstream/.test(d)), 'the structure check reports a downstream target');
   assert.equal(result.stale.disabled, true, 'an old downstream target shows but cannot be picked again');
-  assert.match(result.stale.text, /不在上游/);
+  assert.match(result.stale.text, /not upstream/);
 });

@@ -8,7 +8,7 @@ test('platform admin panel loads metrics, searches, filters, grants, revokes, an
   app.evaluate(`state.currentUser={...state.data.users[0],isGuest:false,isPlatformAdmin:true}`);
   const initial = [
     { userId: 1, loginName: 'example-maintainer', chineseName: '', source: 'builtin', revocable: false },
-    { userId: 2, loginName: 'reviewer', chineseName: '审阅者', source: 'granted', revocable: true },
+    { userId: 2, loginName: 'reviewer', chineseName: 'Code Reviewer', source: 'granted', revocable: true },
   ];
   app.router.get('/api/platform/admins', initial);
   app.router.put('/api/platform/admins', (call) => call.body.role === 'admin'
@@ -17,11 +17,12 @@ test('platform admin panel loads metrics, searches, filters, grants, revokes, an
   app.evaluate(`renderPlatformAdminPanel()`);
   await settle(8);
   const host = app.document.querySelector('#platformView');
-  assert.match(host.textContent, /示例用户|审阅者|2 位管理员/);
+  assert.match(host.textContent, /Code Reviewer/);
+  assert.match(host.textContent, /2 admins/);
   const search = host.querySelector('#platformAdminSearch');
-  search.value = '不存在';
+  search.value = 'nonexistent';
   search.dispatchEvent(new app.window.Event('input', { bubbles: true }));
-  assert.match(host.textContent, /未找到/);
+  assert.match(host.textContent, /No matching admins found/);
   search.value = '';
   search.dispatchEvent(new app.window.Event('input', { bubbles: true }));
   host.querySelector('[data-source-filter="builtin"]')?.click();
@@ -65,7 +66,7 @@ test('platform admin tabs separate all five settings sections and support keyboa
   assert.equal(tab('admins').querySelector('[data-platform-tab-count]').textContent, '1');
   assert.match(tab('sharedKey').querySelector('[data-platform-tab-state]').className, /is-on/);
   assert.ok(host.querySelector('[data-shared-key-badge]').classList.contains('is-on'));
-  assert.match(host.querySelector('[data-shared-models-count]').textContent, /已选 1 个/);
+  assert.match(host.querySelector('[data-shared-models-count]').textContent, /1 selected/);
 
   tab('sharedKey').click();
   assert.deepEqual(shown(), ['sharedKey']);
@@ -126,8 +127,8 @@ test('clearing the public address requires confirmation and reports the resultin
       assert.equal(deletes().length, 1);
       assert.equal(clear.hidden, true);
       assert.equal(card.querySelector('input').value, '');
-      assert.match(card.querySelector('[data-public-url-current]').textContent, env ? /deployment\.example\.com/ : /未配置/);
-      assert.match(app.document.querySelector('#toastContainer').textContent, env ? /改回使用环境变量/ : /外部访问地址未配置/);
+      assert.match(card.querySelector('[data-public-url-current]').textContent, env ? /deployment\.example\.com/ : /Not configured/);
+      assert.match(app.document.querySelector('#toastContainer').textContent, env ? /Cleared\. The environment address now applies/ : /Cleared\. No public address is configured/);
     });
   }
 });
@@ -147,7 +148,7 @@ test('platform admins can read a host key and save it only after confirming its 
     ...broken,
     host: 'bad/endpoint\r',
     invalidHost: true,
-    revision: '~' + Buffer.from('旧登记修订号').toString('base64url'),
+    revision: '~' + Buffer.from('previous-registration-revision').toString('base64url'),
   };
   const brokenEndpoint = `${endpoint}?host=${encodeURIComponent(broken.host)}`;
   const invalidEndpoint = `${endpoint}?host=${encodeURIComponent(invalidHost.host)}`;
@@ -166,9 +167,9 @@ test('platform admins can read a host key and save it only after confirming its 
   await settle(8);
 
   const row = host => [...card.querySelectorAll('.platform-admin-row')].find(item => item.textContent.includes(host));
-  assert.match(row(broken.host).querySelector('[data-ssh-host-edit]').textContent, /修复公钥/);
-  assert.match(card.textContent, /公钥格式无效/);
-  assert.match(card.textContent, /主机格式无效/);
+  assert.match(row(broken.host).querySelector('[data-ssh-host-edit]').textContent, /Repair keys/);
+  assert.match(card.textContent, /Invalid public keys/);
+  assert.match(card.textContent, /Invalid host/);
   assert.ok(!row('bad/endpoint').querySelector('[data-ssh-host-edit]'));
   const form = card.querySelector('form');
   card.querySelector('[data-ssh-host-add]').click();
@@ -229,11 +230,11 @@ test('platform admins create accounts and reset passwords from the page', async 
   app.evaluate(`renderPlatformAdminPanel()`);
   await settle(8);
   const card = app.document.querySelector('#platformAccountsCard');
-  assert.match(card.textContent, /自助注册已关闭/);
-  assert.match(card.textContent, /共 2 个账号/);
+  assert.match(card.textContent, /Self sign-up is closed/);
+  assert.match(card.textContent, /2 accounts/);
   assert.ok(card.querySelector('[data-reset-account="1"]'), 'password accounts can be reset');
   assert.ok(!card.querySelector('[data-reset-account="2"]'), 'GitHub accounts have no platform password');
-  assert.match(card.querySelector('[data-account-row="2"]').textContent, /无平台密码/);
+  assert.match(card.querySelector('[data-account-row="2"]').textContent, /No platform password/);
 
   const form = card.querySelector('#platformAccountForm');
   form.elements.loginName.value = 'x';
@@ -250,10 +251,10 @@ test('platform admins create accounts and reset passwords from the page', async 
   await settle(6);
   const created = app.router.calls.find((call) => call.method === 'POST' && call.path === '/api/platform/accounts');
   assert.deepEqual(created.body, { loginName: 'alice', password: generated, admin: false });
-  assert.match(card.textContent, /共 3 个账号/);
+  assert.match(card.textContent, /3 accounts/);
   const note = card.querySelector('[data-account-created]');
   assert.equal(note.hidden, false);
-  assert.match(note.textContent, /已创建账号 alice/);
+  assert.match(note.textContent, /Created alice with the initial password/);
   assert.equal(note.querySelector('code').textContent, generated);
   assert.equal(form.elements.loginName.value, '', 'the form clears after creating');
 
@@ -264,7 +265,7 @@ test('platform admins create accounts and reset passwords from the page', async 
   await settle(6);
   const resetCall = app.router.calls.find((call) => call.path === '/api/platform/accounts/3/password');
   assert.deepEqual(resetCall.body, { password: 'second-pass' });
-  assert.match(note.textContent, /已重置账号 alice/);
+  assert.match(note.textContent, /Password of alice reset to/);
   assert.ok(!card.querySelector('[data-reset-form]'), 'the inline reset closes');
 
   const search = card.querySelector('[data-account-search]');
@@ -273,8 +274,8 @@ test('platform admins create accounts and reset passwords from the page', async 
   assert.equal(card.querySelectorAll('[data-account-row]').length, 1);
 });
 
-// Issue #11: 停用 a departed member after a danger confirm, show the status,
-// and 启用 again; an administrator has no 停用 on their own row.
+// Issue #11: disable a departed member after a danger confirm, show the status,
+// and enable again; an administrator has no Disable on their own row.
 test('platform admins disable and enable accounts from the member list', async (t) => {
   const app = await loadApp();
   t.after(app.close);
@@ -293,18 +294,18 @@ test('platform admins disable and enable accounts from the member list', async (
   await settle(8);
   const card = app.document.querySelector('#platformAccountsCard');
   const row = (id) => card.querySelector(`[data-account-row="${id}"]`);
-  assert.match(card.textContent, /离职后可以停用账号/);
-  assert.ok(!row(1).querySelector('[data-disable-account]'), 'no 停用 on your own account');
+  assert.match(card.textContent, /disable the account when they leave/);
+  assert.ok(!row(1).querySelector('[data-disable-account]'), 'no Disable on your own account');
   const disable = row(2).querySelector('[data-disable-account="2"]');
-  assert.equal(disable.textContent, '停用');
+  assert.equal(disable.textContent, "Disable");
 
   // Cancelling the confirm changes nothing.
   disable.click();
   await settle(2);
   const modal = app.document.querySelector('#confirmModal');
-  assert.match(modal.textContent, /停用账号 leaver/);
-  assert.match(modal.textContent, /API Token 同时失效/);
-  assert.match(modal.textContent, /都会保留/);
+  assert.match(modal.textContent, /Disable leaver/);
+  assert.match(modal.textContent, /API tokens stop working/);
+  assert.match(modal.textContent, /are kept/);
   app.document.querySelector('#confirmCancelBtn').click();
   await settle(2);
   assert.equal(app.router.calls.filter((c) => c.path === '/api/platform/accounts/2/disabled').length, 0);
@@ -316,9 +317,9 @@ test('platform admins disable and enable accounts from the member list', async (
   const call = app.router.calls.find((c) => c.path === '/api/platform/accounts/2/disabled');
   assert.deepEqual(call.body, { disabled: true });
   assert.ok(row(2).classList.contains('is-disabled'));
-  assert.match(row(2).textContent, /已停用/);
+  assert.match(row(2).textContent, /Disabled/);
   assert.match(row(2).querySelector('.source-disabled').title, /owner/);
-  assert.ok(!row(2).querySelector('[data-reset-account]'), 'a disabled account has no 重置密码');
+  assert.ok(!row(2).querySelector('[data-reset-account]'), 'a disabled account has no Reset password');
 
   row(2).querySelector('[data-enable-account="2"]').click();
   await settle(6);
@@ -333,8 +334,8 @@ test('platform admins share a CodeBuddy key limited to the models they pick', as
   t.after(app.close);
   app.evaluate(`state.currentUser={...state.data.users[0],isGuest:false,isPlatformAdmin:true}`);
   const catalogs = {
-    '': [{ id: 'default', name: 'CLI 默认模型' }, { id: 'glm-5.1', name: 'GLM-5.1', credits: '0.2x' }, { id: 'kimi-k2.6', name: 'Kimi-K2.6' }],
-    internal: [{ id: 'default', name: 'CLI 默认模型' }, { id: 'deepseek-v4.1-flash', name: 'Deepseek-V4.1-Flash' }, { id: 'glm-5.1', name: 'GLM-5.1' }],
+    '': [{ id: 'default', name: "CLI default model" }, { id: 'glm-5.1', name: 'GLM-5.1', credits: '0.2x' }, { id: 'kimi-k2.6', name: 'Kimi-K2.6' }],
+    internal: [{ id: 'default', name: "CLI default model" }, { id: 'deepseek-v4.1-flash', name: 'Deepseek-V4.1-Flash' }, { id: 'glm-5.1', name: 'GLM-5.1' }],
   };
   let saved = { configured: false, internetEnvironment: '', models: [], legacySponsor: 'sponsor', legacySponsorModel: 'deepseek-v4.1-flash' };
   app.router.get('/api/platform/admins', []);
@@ -355,8 +356,8 @@ test('platform admins share a CodeBuddy key limited to the models they pick', as
   await settle(8);
   const card = app.document.querySelector('#platformSharedKeyCard');
   const form = card.querySelector('#platformSharedKeyForm');
-  assert.match(card.querySelector('[data-shared-key-badge]').textContent, /使用旧配置/);
-  assert.match(card.querySelector('[data-shared-key-meta]').textContent, /AGENTFLOW_ASSISTANT_SPONSOR_LOGIN.*sponsor/);
+  assert.match(card.querySelector('[data-shared-key-badge]').textContent, /Legacy setting/);
+  assert.match(card.querySelector('[data-shared-key-meta]').textContent, /sponsor.*AGENTFLOW_ASSISTANT_SPONSOR_LOGIN/);
   assert.ok(!card.querySelector('[data-shared-models] input[value="default"]'), 'the CLI default is not offered');
   assert.ok(card.querySelector('[data-shared-models] input[value="deepseek-v4.1-flash"]').checked, 'the legacy sponsor model starts selected');
   assert.ok(card.querySelector('[data-shared-key-clear]').hidden);
@@ -388,11 +389,11 @@ test('platform admins share a CodeBuddy key limited to the models they pick', as
   const put = app.router.calls.find((call) => call.method === 'PUT' && call.path === '/api/platform/codebuddy-key');
   assert.deepEqual(put.body, { apiKey: 'ck_shared', internetEnvironment: 'internal', models: ['glm-5.1', 'deepseek-v4.1-flash', 'custom-model'] });
   assert.equal(form.elements.apiKey.value, '', 'the key is not kept in the page');
-  assert.equal(form.elements.apiKey.placeholder, '已配置，留空保持不变');
-  assert.match(card.querySelector('[data-shared-key-badge]').textContent, /已启用/);
-  assert.match(card.querySelector('[data-shared-key-meta]').textContent, /国内站，3 个模型，默认 glm-5.1/);
+  assert.equal(form.elements.apiKey.placeholder, "Configured; leave blank to keep it");
+  assert.match(card.querySelector('[data-shared-key-badge]').textContent, /Enabled/);
+  assert.match(card.querySelector('[data-shared-key-meta]').textContent, /Mainland China, 3 models, default glm-5\.1/);
   assert.deepEqual(app.evaluate(`state.data.sponsoredModels`), ['glm-5.1', 'deepseek-v4.1-flash', 'custom-model']);
-  assert.equal(app.evaluate(`sharedModelSummary()`), 'glm-5.1、Deepseek-V4.1-Flash、custom-model');
+  assert.equal(app.evaluate(`sharedModelSummary()`), 'glm-5.1, Deepseek-V4.1-Flash, custom-model');
 
   const clear = card.querySelector('[data-shared-key-clear]');
   assert.equal(clear.hidden, false);
@@ -401,7 +402,7 @@ test('platform admins share a CodeBuddy key limited to the models they pick', as
   app.document.querySelector('#confirmOkBtn').click();
   await settle(6);
   assert.ok(app.router.calls.some((call) => call.method === 'DELETE' && call.path === '/api/platform/codebuddy-key'));
-  assert.match(card.querySelector('[data-shared-key-badge]').textContent, /使用旧配置/);
+  assert.match(card.querySelector('[data-shared-key-badge]').textContent, /Legacy setting/);
   assert.equal(app.evaluate(`state.data.sponsoredModel`), 'deepseek-v4.1-flash');
 });
 
@@ -433,7 +434,7 @@ test('platform admins authorize HTTPS and HTTP separately in the Git host trust 
   const card = panel.querySelector('#platformHTTPSHostTrustCard');
   card.querySelector('[data-https-host-add]').click();
   const form = card.querySelector('form');
-  assert.match(form.elements.host.closest('label').textContent, /IPv4 服务器请填域名，在「手动编辑地址」里填 IPv4/);
+  assert.match(form.elements.host.closest('label').textContent, /For an IPv4 server, enter its hostname and put the IP under Edit addresses manually/);
   form.elements.host.value = proposed.host;
   const resolve = form.querySelector('button[type="submit"]');
   resolve.click();
@@ -461,8 +462,8 @@ test('platform admins authorize HTTPS and HTTP separately in the Git host trust 
   const preview = app.router.calls.filter(call => call.path === `${endpoint}/preview`).at(-1);
   assert.deepEqual(preview.body, updated);
   const difference = app.document.querySelector('#confirmMessage').textContent;
-  assert.match(difference, /新增地址\n10\.20\.30\.41/);
-  assert.match(difference, /移除地址\n10\.20\.30\.40/);
+  assert.match(difference, /Added addresses\n10\.20\.30\.41/);
+  assert.match(difference, /Removed addresses\n10\.20\.30\.40/);
   assert.ok(!app.router.calls.some(call => call.method === 'PUT' && call.path === path));
   app.document.querySelector('#confirmOkBtn').click();
   await settle();

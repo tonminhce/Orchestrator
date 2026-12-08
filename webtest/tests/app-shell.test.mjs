@@ -13,7 +13,7 @@ test('list paging, catalog visibility, URL safety, and workflow helpers return c
     state.currentUser={id:1,isGuest:false,isPlatformAdmin:true};
     state.mcpMarket=[
       {id:'market-gh',name:'GitHub',aliases:['github'],description:'Git'},
-      {id:'market-gf',name:'工蜂',aliases:['gongfeng'],description:'Git'},
+      {id:'market-gf',name:'Gongfeng',aliases:['gongfeng'],description:'Git'},
       {id:'market-wiki',name:'Wiki',aliases:['wiki-docs']}
     ];
     state.data.workflows.push({id:'generic-1',name:'Generic',generic:true,nodes:[]},{id:'shared-1',name:'Shared',projectId:'other',shared:true,nodes:[]});
@@ -40,14 +40,14 @@ test('list paging, catalog visibility, URL safety, and workflow helpers return c
   assert.equal(result.last[0], 3);
   assert.equal(result.last[1], 40);
   assert.equal(result.last[2], 45);
-  assert.match(result.pager, /第 41–45 条|上一页|disabled/);
+  assert.match(result.pager, /41–45 of 45|Previous|disabled/);
   assert.equal(result.labels[0], 'Choice A');
   assert.equal(result.labels[1], 'Choice B');
   assert.equal(JSON.stringify(result.labels[2]), JSON.stringify(['One', 'Two']));
   assert.equal(result.mcp.length, 3);
   assert.equal(JSON.stringify(result.mcp.map((item) => item.id)), JSON.stringify(['github', 'gongfeng', 'custom']));
   assert.equal(result.checked, true);
-  assert.match(result.workflows.join(','), /通用 · Generic|Shared/);
+  assert.match(result.workflows.join(','), /Built-in · Generic|Shared/);
   assert.equal(JSON.stringify(result.visible), JSON.stringify([true, true, true, true]));
   assert.equal(result.urls[1], '#');
   assert.equal(JSON.stringify(result.colors), JSON.stringify(['#abc', '#74829a']));
@@ -121,7 +121,7 @@ test('native chat bridge validates messages and updates session, project, and re
   await new Promise(resolve => setTimeout(resolve, 400));
   await settle(3);
   assert.equal(app.evaluate(`state.currentView`), 'settings');
-  assert.equal(app.document.querySelector('#pageTitle').textContent, '个人配置');
+  assert.equal(app.document.querySelector('#pageTitle').textContent, "Personal settings");
   send({ type: 'agentflow-chat-open-view', view: 'runs', runId: 'run-1' });
   await settle(3);
   assert.match(app.window.location.hash, /runs\/run-1/);
@@ -148,7 +148,7 @@ test('the chat opens personal until a project is picked and follows projects cre
     return shell;
   };
   // The chat just created okr-system; the shell has not loaded it yet.
-  app.router.get('/api/bootstrap', withProject({ id: 'okr-system', name: 'OKR系统', key: 'OKR' }));
+  app.router.get('/api/bootstrap', withProject({ id: 'okr-system', name: 'OKR System', key: 'OKR' }));
   send({ type: 'agentflow-chat-project', projectId: 'okr-system' });
   await settle(8);
   assert.equal(app.evaluate(`state.projectFilter`), 'okr-system');
@@ -158,7 +158,7 @@ test('the chat opens personal until a project is picked and follows projects cre
   await settle(8);
   assert.equal(app.evaluate(`state.projectFilter`), 'okr-system');
 
-  app.router.get('/api/bootstrap', withProject({ id: 'okr-system', name: 'OKR系统', key: 'OKR' }, { id: 'crm', name: 'CRM', key: 'CRM' }));
+  app.router.get('/api/bootstrap', withProject({ id: 'okr-system', name: 'OKR System', key: 'OKR' }, { id: 'crm', name: 'CRM', key: 'CRM' }));
   send({ type: 'agentflow-projects-changed' });
   await settle(8);
   assert.ok(app.evaluate(`state.data.projects.some(p => p.id === 'crm')`));
@@ -245,7 +245,7 @@ test('a LOOP link from another project switches to that project instead of openi
   await app.evaluate(`applyFlowRoute()`);
   assert.equal(app.evaluate(`state.workflow.id`), 'flow-2');
   assert.equal(app.window.location.hash, '#/flow/flow-2');
-  assert.match(app.document.querySelector('#toastContainer').textContent, /链接中的 LOOP 不存在/);
+  assert.match(app.document.querySelector('#toastContainer').textContent, /linked LOOP does not exist/);
 });
 
 test('boot follows a LOOP link to its project unless the URL names a project', async (t) => {
@@ -270,7 +270,7 @@ test('boot follows a LOOP link to its project unless the URL names a project', a
   assert.equal(pinned.evaluate(`state.workflow.id`), 'flow-1');
   // The LOOP exists in another project; the pinned project wins, and the
   // message says so instead of claiming the LOOP does not exist.
-  assert.match(pinned.document.querySelector('#toastContainer').textContent, /属于另一个项目/);
+  assert.match(pinned.document.querySelector('#toastContainer').textContent, /belongs to another project/);
 
   // A second link in the same tab must honor the same project pin as boot.
   assert.equal(pinned.window.location.hash, '#/flow/flow-1');
@@ -309,7 +309,7 @@ test('switching projects moves the ?projectId pin, so a reload or copied URL sta
   await reloaded.evaluate(`boot()`);
   assert.equal(reloaded.evaluate(`state.projectFilter`), 'project-2');
   assert.equal(reloaded.evaluate(`state.workflow.id`), 'flow-2');
-  assert.doesNotMatch(reloaded.document.querySelector('#toastContainer').textContent, /属于另一个项目/);
+  assert.doesNotMatch(reloaded.document.querySelector('#toastContainer').textContent, /belongs to another project/);
 
   // Without a pin in the address bar, switching does not add one.
   const plain = await loadApp({ routes, dispatchReady: false });
@@ -427,7 +427,7 @@ test('a LOOP link to a platform template opens the template without switching pr
   await linked.evaluate(`boot()`);
   assert.equal(linked.evaluate(`state.projectFilter`), 'project-2');
   assert.equal(linked.evaluate(`state.workflow.id`), 'generic-1');
-  assert.doesNotMatch(linked.document.querySelector('#toastContainer').textContent, /链接中的 LOOP 不存在/);
+  assert.doesNotMatch(linked.document.querySelector('#toastContainer').textContent, /linked LOOP does not exist/);
 
   // Same through the hash route in an open tab.
   const inPlace = await loadApp({ routes, dispatchReady: false });
@@ -439,7 +439,7 @@ test('a LOOP link to a platform template opens the template without switching pr
   assert.equal(inPlace.evaluate(`state.workflow.id`), 'generic-1');
   assert.equal(inPlace.evaluate(`state.projectFilter`), 'project-1');
   assert.equal(inPlace.window.location.hash, '#/flow/generic-1');
-  assert.doesNotMatch(inPlace.document.querySelector('#toastContainer').textContent, /链接中的 LOOP 不存在/);
+  assert.doesNotMatch(inPlace.document.querySelector('#toastContainer').textContent, /linked LOOP does not exist/);
 });
 
 test('boot exchanges an authentication callback, cleans the URL, and loads the selected project shell', async (t) => {
@@ -459,7 +459,7 @@ test('boot exchanges an authentication callback, cleans the URL, and loads the s
   assert.equal(app.evaluate(`state.projectFilter`), 'project-1');
   assert.doesNotMatch(app.window.location.search, /code=/);
   assert.match(app.window.location.hash, /issues/);
-  assert.equal(app.document.querySelector('#pageTitle').textContent, '需求列表');
+  assert.equal(app.document.querySelector('#pageTitle').textContent, "Requirements");
 });
 
 test('boot selects a project the signed-in user belongs to before an unrelated first project', async (t) => {

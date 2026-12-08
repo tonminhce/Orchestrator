@@ -95,8 +95,8 @@ test('compact observability preserves scope filters and detailed report data', a
   app.document.querySelector('#obsExpand')?.dispatchEvent(new app.window.KeyboardEvent('keydown', { key: 'Tab', bubbles: true }));
   app.evaluate(`obsCollapse();setObsTrendGrain('month');setObsPeriod('2026-10');obsShiftPeriod(-1);obsShiftPeriod(1)`);
   await settle(5);
-  assert.match(body.textContent, /Token|成本|credential|运行/);
-  assert.match(app.evaluate(`obsCsvContent(obsDetailCurrent().tables)`), /credential|错误/);
+  assert.match(body.textContent, /Token|Cost|credential|Runs/);
+  assert.match(app.evaluate(`obsCsvContent(obsDetailCurrent().tables)`), /credential|Error/);
   assert.match(report, /Delivery|GPT/);
 });
 
@@ -146,8 +146,8 @@ test('delivery observability renders funnel, owners, filters, and CSV data', asy
   app.evaluate(`obsSetDeliveryFilter('user:1',false);obsSetDeliveryFilter('all',false)`);
   body.querySelector('[data-obs-funnel="mr"]')?.click();
   await settle(3);
-  assert.match(body.textContent, /交付|Dashboard|负责人/);
-  assert.match(app.evaluate(`obsCsvContent(obsDeliveryTableDef(true).tables)`), /Dashboard|工蜂/);
+  assert.match(body.textContent, /Delivery|Dashboard|Owner/);
+  assert.match(app.evaluate(`obsCsvContent(obsDeliveryTableDef(true).tables)`), /Dashboard|Gongfeng/);
   assert.match(app.evaluate(`obsCsvContent(obsDeliveryTableDef(true).tables)`), /team\/backend !1/);
 });
 
@@ -158,11 +158,11 @@ test('conversation workspaces and costs appear once in the compact overview and 
   const trend = analytics.trend.map(p => p.date === '2026-10' ? { ...p, tokens: 4200, costCny: .9, conversationTokens: 1000, conversationCostCny: .3, conversationIssues: 1, conversationWorkspaces: 3 } : p);
   const delivery = { issues: 2, sopSucceeded: 1, directIssues: 1, directWithMr: 1, directDelivered: 1, withMr: 1, totalMrs: 1, mrMerged: 1, issuesWithMergedMr: 1, delivered: 1 };
   const deliveries = [
-    { issueId: 'issue-chat', title: '对话里提的需求', source: 'local', workflowId: 'conversation-workspace',
-      workflowName: '对话改代码', runStatus: 'idle', sopSucceeded: false, directDelivery: true, delivered: true, mrState: 'merged',
+    { issueId: 'issue-chat', title: 'Chat requirement', source: 'local', workflowId: 'conversation-workspace',
+      workflowName: "Coding in chat", runStatus: 'idle', sopSucceeded: false, directDelivery: true, delivered: true, mrState: 'merged',
       runCount: 0, userId: 1, tokens: 1000, costCny: .3, costKnown: true,
       mrs: [{ project: 'team/app', iid: 7, url: 'https://git.example.com/team/app/-/merge_requests/7', state: 'merged' }] },
-    { issueId: 'issue-sop', title: 'LOOP 需求', source: 'local', workflowId: 'flow-1', workflowName: 'Delivery', runStatus: 'succeeded',
+    { issueId: 'issue-sop', title: 'LOOP requirement', source: 'local', workflowId: 'flow-1', workflowName: 'Delivery', runStatus: 'succeeded',
       sopSucceeded: true, delivered: false, runCount: 1, userId: 1, tokens: 2400, costCny: .5, costKnown: true },
   ];
   const full = { ...analytics, summary, trend, delivery, deliveries };
@@ -177,13 +177,13 @@ test('conversation workspaces and costs appear once in the compact overview and 
   const value = key => app.document.querySelector(`[data-obs-stat="${key}"] .num`).textContent;
   assert.equal(value('workspaces'),'3');assert.equal(value('tokens'),'7.4k');assert.equal(value('cost'),'¥1.55');
   assert.equal(app.document.querySelectorAll('[data-obs-stat="cost"]').length,1);
-  assert.doesNotMatch(app.document.querySelector('#obsBody').textContent,/不走 LOOP|Loop 自动化|仅含已记录部分/);
+  assert.doesNotMatch(app.document.querySelector('#obsBody').textContent,/Uses no LOOP|Loop automation|recorded portion only/);
   // The Token ring adds up to the Token card.
   const rows = JSON.parse(app.evaluate(`JSON.stringify(obsBreakdownRows('sop','tokens'))`));
   assert.equal(rows.reduce((n, r) => n + r.tokens, 0), 7400);
-  assert.equal(rows.find(r => r.conversation).name, '对话改代码');
+  assert.equal(rows.find(r => r.conversation).name, "Coding in chat");
   assert.equal(JSON.parse(app.evaluate(`JSON.stringify(obsBreakdownRows('src','tokens'))`)).some(r => r.conversation), false, 'sources already carry linked conversations');
-  // A small conversation slice is never folded into 其他, even with many LOOPs.
+  // A small conversation slice is never folded into Other, even with many LOOPs.
   const crowded = JSON.parse(app.evaluate(`
     (()=>{const saved=state.analytics.workflows;
       state.analytics.workflows=Array.from({length:9},(_,i)=>({key:'w'+i,name:'W'+i,tokens:100000-i,costCny:1}));
@@ -191,9 +191,9 @@ test('conversation workspaces and costs appear once in the compact overview and 
       state.analytics.workflows=saved;
       return JSON.stringify(rows)})()`));
   assert.equal(crowded.length, 6);
-  assert.equal(crowded[5].name, '对话改代码');
+  assert.equal(crowded[5].name, "Coding in chat");
   assert.equal(crowded[4].other, true);
-  assert.equal(crowded[4].name, '其他 5 项');
+  assert.equal(crowded[4].name, '5 other items');
   assert.equal(crowded.reduce((n, r) => n + r.tokens, 0), 100000 * 9 - 36 + 1000);
   // A period shows that period's conversation numbers.
   const view = JSON.parse(app.evaluate(`state.obsTrendGrain='month';state.obsPeriodKey='2026-10';JSON.stringify(obsScopedView())`));
@@ -207,28 +207,28 @@ test('conversation workspaces and costs appear once in the compact overview and 
   assert.ok(body.querySelector('[data-edit-issue="issue-chat"]'));
   assert.equal(body.querySelector('[data-edit-issue="issue-sop"]'), null);
   const row = body.querySelector('[data-edit-issue="issue-chat"]');
-  assert.match(row.textContent, /对话直接交付/);
-  assert.doesNotMatch(row.textContent, /LOOP 成功|idle/);
+  assert.match(row.textContent, /Delivered from chat/);
+  assert.doesNotMatch(row.textContent, /LOOP succeeded|idle/);
   // The label follows the MRs, and never reads as delivered when it is not.
   const label = (mrs, delivered) => app.evaluate(`obsDirectDeliveryText(${JSON.stringify({ directDelivery: true, delivered, mrs })})`);
   const url = 'https://git.example.com/team/app/-/merge_requests/';
-  assert.equal(label([], false), '对话改代码中');
-  assert.equal(label([{ project: 'team/app', iid: 1, url: url + 1, state: 'opened' }], false), '对话 · PR 待合入');
-  assert.equal(label([{ project: 'team/app', iid: 2, url: url + 2, state: 'closed' }], false), '对话 · PR 已关闭');
-  assert.equal(label([{ project: 'team/app', iid: 3, url: url + 3, state: 'merged' }], false), '对话 · PR 已合入');
-  assert.equal(label([{ project: 'team/app', iid: 4, url: url + 4, state: 'closed' }, { project: 'team/app', iid: 5, url: url + 5, state: 'opened' }], false), '对话 · PR 待合入');
-  assert.equal(label([{ project: 'team/app', iid: 6, url: url + 6, state: 'merged' }], true), '对话直接交付');
+  assert.equal(label([], false), 'Changing code in chat');
+  assert.equal(label([{ project: 'team/app', iid: 1, url: url + 1, state: 'opened' }], false), 'Chat · PR pending merge');
+  assert.equal(label([{ project: 'team/app', iid: 2, url: url + 2, state: 'closed' }], false), 'Chat · PR closed');
+  assert.equal(label([{ project: 'team/app', iid: 3, url: url + 3, state: 'merged' }], false), 'Chat · PR merged');
+  assert.equal(label([{ project: 'team/app', iid: 4, url: url + 4, state: 'closed' }, { project: 'team/app', iid: 5, url: url + 5, state: 'opened' }], false), 'Chat · PR pending merge');
+  assert.equal(label([{ project: 'team/app', iid: 6, url: url + 6, state: 'merged' }], true), 'Delivered from chat');
   // The funnel counts conversation work as executed once it has a PR.
   const stages = JSON.parse(app.evaluate(`JSON.stringify(obsDeliveryStages())`));
-  assert.deepEqual(stages.slice(0, 2).map(s => [s.name, s.value]), [['有执行的单', 2], ['LOOP 成功 / 对话已提 PR', 2]]);
+  assert.deepEqual(stages.slice(0, 2).map(s => [s.name, s.value]), [['With runs', 2], ['LOOP succeeded / PR from chat', 2]]);
   assert.equal(app.evaluate(`state.analytics.deliveries.filter(it=>obsDeliveryMatches(it,'done')).length`), 2);
   assert.equal(app.evaluate(`obsOwnerRows()[0].delivered`), 1);
   const report = app.evaluate(`buildObsReportHTML()`);
-  assert.match(report, /对话直接交付/);
-  assert.match(report, /1 个需求/);
+  assert.match(report, /Delivered from chat/);
+  assert.match(report, /1 requirements/);
   // Without conversation data the group is not shown.
   app.evaluate(`state.analytics=${JSON.stringify(analytics)};state.obsTab='overview';renderObservability()`);
-  assert.doesNotMatch(app.document.querySelector('#obsBody').textContent, /不走 LOOP/);
+  assert.doesNotMatch(app.document.querySelector('#obsBody').textContent, /Uses no LOOP/);
 });
 
 test('conversation activity cards show counts, collaboration share, periods without runs, and report data', async (t) => {
@@ -248,15 +248,15 @@ test('conversation activity cards show counts, collaboration share, periods with
   const metric = key => group().querySelector(`[data-obs-stat="${key}"] .num`).textContent;
   assert.ok(group(), 'the activity group appears on the usage page');
   assert.deepEqual([...group().querySelectorAll('.obs-kpi-label')].map(el => el.textContent),
-    ['会话数', '协作会话', '会话 Token', '编码工作区']);
+    ['Sessions', 'Collaborative sessions', 'Conversation tokens', 'Coding workspaces']);
   assert.equal(metric('sessions'),'3');assert.equal(metric('collaborative'),'2');
   assert.equal(group().querySelector('.obs-kpi-foot'),null);
   assert.match(app.evaluate('obsActivityUsageCard(state.analytics.activity,false).value'), /6\.0k/);
   assert.match(app.evaluate('obsActivityUsageCard(state.analytics.activity,true).value'), /4\.5k/);
   const report = app.evaluate('buildObsReportHTML()');
-  assert.match(report, /会话数|创建需求|需求 LOOP|多人协作会话/);
+  assert.match(report, /Sessions|Requirements|Requirement LOOPs|Collaborative sessions/);
   assert.match(report, /66\.7%/);
-  assert.match(report, /协作会话 Token/);
+  assert.match(report, /Collaborative session tokens/);
   assert.match(report, /4\.5k/);
   app.evaluate(`state.obsTrendGrain='month';state.obsPeriodKey='';renderObservability()`);
   assert.equal(app.evaluate('obsPeriodKey()'), '2026-10', 'activity-only periods can be selected without run data');
@@ -282,8 +282,8 @@ test('conversation activity cards show counts, collaboration share, periods with
   `);
   assert.equal(metric('collaborative'),'0');
   app.evaluate(`state.analytics.activityTrend[0].sessionUsage={missingReplies:2};renderObservability()`);
-  assert.equal(app.evaluate('obsActivityUsageCard(obsActivityView(),false).value'), '未采集');
-  assert.doesNotMatch(group().textContent, /2 条回复未采集/);
+  assert.equal(app.evaluate('obsActivityUsageCard(obsActivityView(),false).value'), "Not recorded");
+  assert.doesNotMatch(group().textContent, /2 replies not collected/);
   app.evaluate(`delete state.analytics.activity;renderObservability()`);
   assert.equal(metric('sessions'),'—');
   assert.doesNotMatch(group().textContent, /NaN|Infinity/);
@@ -304,18 +304,18 @@ test('requirement-source table labels completed issues without reusing the deliv
     state.obsDetailKeys={overview:'dist'};
     renderObservability();
   `);
-  // 需求类型分布 column counts completed issues under its own label…
+  // Requirement types column counts completed issues under its own label...
   const tables = app.evaluate('obsDetailCurrent().tables');
-  const src = tables.find(tb => tb.title === '需求类型分布');
+  const src = tables.find(tb => tb.title === "Requirement types");
   assert.ok(src, `requirement-source table renders: ${tables.map(tb => tb.title).join(',')}`);
-  assert.ok(src.headers.includes('完成需求'), `column header: ${src.headers.join(',')}`);
-  assert.ok(!src.headers.includes('已交付需求'), 'the delivered KPI label is not reused for completed issues');
-  const headerIdx = src.headers.indexOf('完成需求');
-  const localRow = src.rows.find(r => String(r.cells[0]).includes('平台') || String(r.cells[0]).includes('本地'));
+  assert.ok(src.headers.includes("Completed"), `column header: ${src.headers.join(',')}`);
+  assert.ok(!src.headers.includes("Delivered issues"), 'the delivered KPI label is not reused for completed issues');
+  const headerIdx = src.headers.indexOf("Completed");
+  const localRow = src.rows.find(r => String(r.cells[0]).includes("Platform") || String(r.cells[0]).includes("Local"));
   assert.ok(localRow, `local source row: ${src.rows.map(r => r.cells[0]).join(',')}`);
   assert.equal(String(localRow.cells[headerIdx]), '2', 'column shows completedIssues');
-  // …and the export report uses the same label.
+  // ...and the export report uses the same label.
   const report = app.evaluate('buildObsReportHTML()');
-  assert.match(report, /完成需求/);
-  assert.doesNotMatch(report, /已交付需求[^<]*完成需求|完成需求[^<]*已交付需求/, 'no mixed labels in one table');
+  assert.match(report, /<th>Completed<\/th>/);
+  assert.doesNotMatch(report, /Delivered issues[^<]*Completed|Completed[^<]*Delivered issues/, 'no mixed labels in one table');
 });

@@ -24,13 +24,10 @@ async function renderGitSSHMissingHint(element, remote) {
     const keys = await loadGitSSHKeys();
     if (element.sshHintVersion !== version || state.currentUser?.id !== userId) return;
     if (keys.some(key => globalThis.OrqestraGitSSHHost(key.host) === remote.host)) return;
-    element.textContent = window.lfT?.(
-      `尚未配置 ${remote.host} 的 SSH 密钥，可稍后在「个人配置 → Git SSH 密钥」添加。`,
-      `No SSH key configured for ${remote.host}. You can add one later in Personal settings → Git SSH keys.`,
-    ) || `尚未配置 ${remote.host} 的 SSH 密钥，可稍后在「个人配置 → Git SSH 密钥」添加。`;
+    element.textContent = `No SSH key configured for ${remote.host}. You can add one later in Personal settings → Git SSH keys.`;
   } catch {
     if (element.sshHintVersion !== version || state.currentUser?.id !== userId) return;
-    element.textContent = '无法读取 SSH 密钥配置，请稍后重试。';
+    element.textContent = "Unable to load SSH key settings. Please try again later.";
   }
   element.hidden = false;
 }
@@ -65,21 +62,21 @@ function openGitSSHKeys(remote = '', options = {}) {
   dialog.setAttribute('aria-labelledby', 'gitSSHKeyTitle');
   dialog.innerHTML = `
     <header class="git-ssh-dialog-head">
-      <h2 id="gitSSHKeyTitle">Git SSH 密钥</h2>
-      <button type="button" class="credential-btn ghost icon" data-ssh-key-close aria-label="关闭">${credentialGlyph('close', 16)}</button>
+      <h2 id="gitSSHKeyTitle">Git SSH Keys</h2>
+      <button type="button" class="credential-btn ghost icon" data-ssh-key-close aria-label="Close">${credentialGlyph('close', 16)}</button>
     </header>
-    <p class="git-ssh-description">每个 SSH 主机配置一把个人密钥，同一主机的仓库自动共用。SSH 密钥只用于 Git 克隆和推送，不能用于创建 PR/MR；创建 PR/MR 需要访问令牌。</p>
-    <p class="git-ssh-status" role="status">正在读取密钥…</p>
+    <p class="git-ssh-description">Configure one personal key per SSH host; repositories on the same host share it automatically. SSH keys are only used for Git clone and push, not for creating PR/MRs; creating PR/MRs requires an access token.</p>
+    <p class="git-ssh-status" role="status">Loading keys…</p>
     <div class="git-ssh-key-list"></div>
-    <button type="button" class="credential-btn primary" data-ssh-key-add disabled>添加密钥</button>
+    <button type="button" class="credential-btn primary" data-ssh-key-add disabled>Add key</button>
     <form class="git-ssh-key-form" hidden>
       <h3></h3>
-      ${credentialFieldHTML({label:'密钥名称', name:'name', type:'text', placeholder:'例如 GitLab 或 Gitea', hint:null})}
-      ${credentialFieldHTML({label:'SSH 主机', name:'host', type:'text', placeholder:'gitlab.com 或 git.example.org:2222', hint:'不填写端口时使用 22。'})}
-      ${credentialFieldHTML({label:'SSH 私钥', name:'privateKey', multiline:true, placeholder:'粘贴完整的 OpenSSH 或 PEM 私钥', hint:'把对应公钥添加到代码托管账号，并授予仓库访问权限。推送需要写权限。'})}
+      ${credentialFieldHTML({label:"Key name", name:'name', type:'text', placeholder:"For example, GitLab or Gitea", hint:null})}
+      ${credentialFieldHTML({label:"SSH host", name:'host', type:'text', placeholder:"gitlab.com or git.example.org:2222", hint:"The default port is 22."})}
+      ${credentialFieldHTML({label:"SSH private key", name:'privateKey', multiline:true, placeholder:"Paste the complete OpenSSH or PEM private key", hint:"Add the public key to your hosting account and grant repository access. Pushing requires write access."})}
       <footer class="git-ssh-form-actions">
-        <button type="button" class="credential-btn secondary" data-ssh-key-cancel>取消</button>
-        <button type="submit" class="credential-btn primary">保存密钥</button>
+        <button type="button" class="credential-btn secondary" data-ssh-key-cancel>Cancel</button>
+        <button type="submit" class="credential-btn primary">Save key</button>
       </footer>
     </form>`;
 
@@ -106,8 +103,8 @@ function openGitSSHKeys(remote = '', options = {}) {
       return `<div class="git-ssh-key-row">
         <div class="git-ssh-key-summary"><b>${escapeHTML(key.name)}</b><small><code>${escapeHTML(key.host)}</code></small></div>
         ${deleting === key.id
-          ? `<span>删除这把密钥？</span><button type="button" class="credential-btn ghost" data-ssh-key-keep>取消</button><button type="button" class="credential-btn danger-solid" data-ssh-key-remove="${id}">确认删除</button>`
-          : `<button type="button" class="credential-btn ghost" data-ssh-key-edit="${id}">编辑</button><button type="button" class="credential-btn ghost" data-ssh-key-delete="${id}">删除</button>`}
+          ? `<span>Delete this key?</span><button type="button" class="credential-btn ghost" data-ssh-key-keep>Cancel</button><button type="button" class="credential-btn danger-solid" data-ssh-key-remove="${id}">Confirm delete</button>`
+          : `<button type="button" class="credential-btn ghost" data-ssh-key-edit="${id}">Edit</button><button type="button" class="credential-btn ghost" data-ssh-key-delete="${id}">Delete</button>`}
       </div>`;
     }).join('');
   }
@@ -119,12 +116,12 @@ function openGitSSHKeys(remote = '', options = {}) {
     form.reset();
     form.hidden = false;
     add.hidden = true;
-    form.querySelector('h3').textContent = key ? '编辑密钥' : '添加密钥';
+    form.querySelector('h3').textContent = key ? "Edit key" : "Add key";
     name.value = key?.name || prefill?.host || '';
     host.value = key?.host || prefill?.host || '';
     host.readOnly = !!key;
     privateKey.required = !key;
-    privateKey.placeholder = key ? '留空保留现有私钥' : '粘贴完整的 OpenSSH 或 PEM 私钥';
+    privateKey.placeholder = key ? "Leave blank to keep the current private key" : "Paste the complete OpenSSH or PEM private key";
     (prefill ? privateKey : name).focus();
   }
 
@@ -142,7 +139,7 @@ function openGitSSHKeys(remote = '', options = {}) {
     dialog.setAttribute('aria-busy', 'true');
     const save = form.querySelector('button[type="submit"]');
     save.disabled = true;
-    setStatus(method === 'PUT' ? '正在保存…' : '正在删除…');
+    setStatus(method === 'PUT' ? "Saving…" : "Deleting…");
     try {
       keys = await api(id ? `${endpoint}/${encodeURIComponent(id)}` : endpoint, {
         method, silent:true, ...(body ? {body:JSON.stringify(body)} : {}),
@@ -155,7 +152,7 @@ function openGitSSHKeys(remote = '', options = {}) {
       deleting = '';
       renderList();
       if (method === 'PUT') closeForm();
-      setStatus(method === 'PUT' ? '密钥已保存' : '密钥已删除');
+      setStatus(method === 'PUT' ? "Key saved" : "Key deleted");
     } catch (error) {
       setStatus(error.message, true);
     } finally {
@@ -201,7 +198,7 @@ function openGitSSHKeys(remote = '', options = {}) {
     if (!dialog.open) return;
     keys = items;
     add.disabled = false;
-    setStatus(keys.length ? '' : '还没有配置 Git SSH 密钥');
+    setStatus(keys.length ? '' : "No Git SSH keys configured yet");
     renderList();
     if (repository) {
       const existing = keys.find(key => globalThis.OrqestraGitSSHHost(key.host) === repository.host);

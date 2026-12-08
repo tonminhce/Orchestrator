@@ -79,7 +79,7 @@ export default forwardRef(function ReferenceInput(
       (item) => item.type === asset.type && item.id === asset.id,
     );
     if (!exists && references.length >= 12) {
-      onError?.(uiText("每次最多引用 12 个对象。", "You can reference up to 12 items at once."));
+      onError?.(uiText("You can reference up to 12 objects at a time.", "You can reference up to 12 items at once."));
       return;
     }
     const next = textareaProps.readOnly
@@ -133,7 +133,7 @@ export default forwardRef(function ReferenceInput(
                 <button
                   type="button"
                   data-reference-remove={`${asset.type}:${asset.id}`}
-                  aria-label={`移除引用 ${asset.name || asset.id}`}
+                  aria-label={`Remove reference ${asset.name || asset.id}`}
                   onClick={() => {
                     onChange({
                       text: textareaProps.readOnly

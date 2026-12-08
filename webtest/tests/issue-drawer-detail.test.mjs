@@ -16,11 +16,11 @@ test('the English overview localizes missing TAPD and branch defaults and keeps 
   assert.ok(facts().some(text => text.includes('Create a new branch')));
   app.evaluate(`{
     const issue=state.issueDetailData.issue;
-    issue.repositoryBranches={'qa-repository':'feature/退款'};
+    issue.repositoryBranches={'qa-repository':'feature/refund'};
     issue.tapdId='TAPD-123';
     renderIssueDetailTab();
   }`);
-  assert.ok(facts().some(text => text.includes('feature/退款')));
+  assert.ok(facts().some(text => text.includes('feature/refund')));
   assert.ok(facts().some(text => text.includes('TAPD-123')));
 });
 
@@ -137,11 +137,11 @@ test('issue clarification helpers handle thinking, protocol recovery, and action
 for (const [pane, verify] of [
   ['sop', body => {
     const row = body.querySelector('.node-progress-row:has(.status.skipped)');
-    assert.equal(row.querySelector('.status').textContent, '已跳过');
+    assert.equal(row.querySelector('.status').textContent, "Skipped");
     assert.equal(row.querySelector('.node-progress-track i').style.width, '100%');
   }],
-  ['acceptance', body => assert.equal(body.querySelector('.status.skipped').textContent, '已跳过')],
-  ['activity', body => assert.equal(body.querySelector('.activity-row b').textContent, '节点已跳过')],
+  ['acceptance', body => assert.equal(body.querySelector('.status.skipped').textContent, "Skipped")],
+  ['activity', body => assert.equal(body.querySelector('.activity-row b').textContent, "Node skipped")],
 ]) {
   test(`issue drawer ${pane} treats a skipped stage as terminal`, async (t) => {
     const app = await loadApp();
@@ -149,7 +149,7 @@ for (const [pane, verify] of [
     app.evaluate(`{
       const issue={...state.data.issues[0],workflowId:'flow-1'};
       const run={...state.data.runs[0],status:'succeeded',workflowSnapshot:state.data.workflows[0],
-        nodes:{'node-1':{status:'skipped'}},events:[{type:'node.skipped',timestamp:'2026-10-21T10:00:00Z',message:'未选择此分支'}]};
+        nodes:{'node-1':{status:'skipped'}},events:[{type:'node.skipped',timestamp:'2026-10-21T10:00:00Z',message:'Branch not selected'}]};
       const requirement={lanes:[{workflowId:'flow-1',latestRunId:run.id,started:true,stages:[{nodeId:'node-1',status:'skipped'}]}]};
       state.issueDetailData={issue,run,requirement};state.issueDetailTab=${JSON.stringify(pane)};
       state.drawerOpen=true;renderIssueDetailTab();
@@ -164,15 +164,15 @@ test('issue activity falls back to the frozen skip when run events are omitted',
   const labels = app.evaluate(`(() => {
     const issue=state.data.issues[0];
     const run={workflowSnapshot:state.data.workflows[0],nodes:{'node-1':{status:'skipped',
-      finishedAt:'2026-10-21T10:00:00Z',skipReason:'未选择此分支'}}};
+      finishedAt:'2026-10-21T10:00:00Z',skipReason:'Branch not selected'}}};
     const fallback=activityPane(issue,{run});
-    run.events=[{type:'node.skipped',nodeId:'node-1',timestamp:'2026-10-21T10:00:00Z',message:'已有跳过事件'}];
+    run.events=[{type:'node.skipped',nodeId:'node-1',timestamp:'2026-10-21T10:00:00Z',message:'Existing skip event'}];
     return [fallback,activityPane(issue,{run})];
   })()`);
-  assert.match(labels[0], /节点已跳过/);
-  assert.match(labels[0], /Implement · 未选择此分支/);
-  assert.equal(labels[1].match(/节点已跳过/g)?.length, 1);
-  assert.match(labels[1], /已有跳过事件/);
+  assert.match(labels[0], /Node skipped/);
+  assert.match(labels[0], /Implement · Branch not selected/);
+  assert.equal(labels[1].match(/Node skipped/g)?.length, 1);
+  assert.match(labels[1], /Existing skip event/);
 });
 test('the activity tab selected while a requirement loads stays open', async t => {
   const app = await loadApp();

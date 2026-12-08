@@ -56,12 +56,12 @@ async function createBot(name, extra = {}) {
 
 test('AI workbench: a saved conversation is listed, opened, searched, renamed, archived and deleted', async ({ page }) => {
   const id = `af-e2e-ui-${stamp()}`;
-  const title = `E2E UI 会话 ${stamp()}`;
-  const question = `UI 第一问 ${id}`;
-  const renamed = `${title} 改`;
+  const title = `E2E UI Conversation ${stamp()}`;
+  const question = `UI first question ${id}`;
+  const renamed = `${title} (edited)`;
   await put(`/api/assistant/sessions/${id}`, {
     title, projectId: P,
-    messages: [{ role: 'user', content: question }, { role: 'assistant', content: 'UI 第一答' }],
+    messages: [{ role: 'user', content: question }, { role: 'assistant', content: 'UI first answer' }],
   });
   track(`assistant session ${id}`, () => del(`/api/assistant/sessions/${id}`, { expect: [200, 404] }));
 
@@ -74,48 +74,48 @@ test('AI workbench: a saved conversation is listed, opened, searched, renamed, a
   await expect(row(title)).toBeVisible({ timeout: 30_000 });
   await row(title).locator('.session-link').click();
   await expect(app.locator('.message.user').filter({ hasText: question })).toBeVisible();
-  await expect(app.locator('.message.assistant').filter({ hasText: 'UI 第一答' })).toBeVisible();
+  await expect(app.locator('.message.assistant').filter({ hasText: 'UI first answer' })).toBeVisible();
 
-  await app.getByRole('button', { name: '搜索会话', exact: true }).click();
-  const search = dialog.getByRole('textbox', { name: '搜索会话标题、项目或消息' });
+  await app.getByRole('button', { name: "Search conversations", exact: true }).click();
+  const search = dialog.getByRole('textbox', { name: "Search titles, projects or messages" });
   const result = dialog.locator('.search-results button').filter({ hasText: title });
   await search.fill(title);
   await expect(result).toBeVisible();
   await search.fill(question);
-  await expect(result).toContainText('消息正文匹配');
-  await search.fill(`不存在的会话 ${stamp()}`);
-  await expect(dialog.locator('.search-results')).toContainText('没有匹配的会话');
-  await dialog.getByRole('button', { name: '关闭' }).click();
+  await expect(result).toContainText('Matched in the message');
+  await search.fill(`Nonexistent conversation ${stamp()}`);
+  await expect(dialog.locator('.search-results')).toContainText("No matching conversations");
+  await dialog.getByRole('button', { name: "Close" }).click();
   await expect(dialog).toHaveCount(0);
 
   await row(title).locator('.session-link').click({ button: 'right' });
-  await app.getByRole('menuitem', { name: '重命名' }).click();
+  await app.getByRole('menuitem', { name: "Rename" }).click();
   await dialog.locator('input').fill(renamed);
-  await dialog.getByRole('button', { name: '保存', exact: true }).click();
+  await dialog.getByRole('button', { name: "Save", exact: true }).click();
   await expect.poll(async () => (await get(`/api/assistant/sessions/${id}`)).title).toBe(renamed);
   expect((await get(`/api/assistant/sessions/${id}`)).titleEdited).toBe(true);
   await expect(row(renamed)).toBeVisible();
 
   await row(renamed).locator('.session-link').click({ button: 'right' });
-  await app.getByRole('menuitem', { name: '归档' }).click();
+  await app.getByRole('menuitem', { name: "Archive" }).click();
   await expect.poll(async () => (await get(`/api/assistant/sessions/${id}`)).archived).toBe(true);
   await expect(row(renamed)).toHaveCount(0);
-  await app.getByRole('button', { name: '筛选会话' }).click();
-  await app.getByRole('menuitemradio', { name: '已归档' }).click();
+  await app.getByRole('button', { name: "Filter conversations" }).click();
+  await app.getByRole('menuitemradio', { name: "Archived" }).click();
   await expect(row(renamed)).toBeVisible();
   // Known defect: when archiving finishes within the menu's 160 ms close
   // animation, the row unmounts first and its context-menu state survives, so
-  // the menu pops up again over the row in 已归档. Not asserted (it depends on
+  // the menu pops up again over the row in Archived. Not asserted (it depends on
   // server latency); dismiss it like a user would.
-  const staleMenu = app.getByRole('menu', { name: '会话操作' });
+  const staleMenu = app.getByRole('menu', { name: "Conversation actions" });
   if (await staleMenu.count()) {
     await page.keyboard.press('Escape');
     await expect(staleMenu).toHaveCount(0);
   }
 
   await row(renamed).locator('.session-link').click({ button: 'right' });
-  await app.getByRole('menuitem', { name: '删除' }).click();
-  await dialog.getByRole('button', { name: '删除', exact: true }).click();
+  await app.getByRole('menuitem', { name: "Delete" }).click();
+  await dialog.getByRole('button', { name: "Delete", exact: true }).click();
   await expect.poll(async () => (await api('GET', `/api/assistant/sessions/${id}`, undefined, { expect: [200, 404], raw: true })).status).toBe(404);
   await expect(row(renamed)).toHaveCount(0);
   expect(errors).toEqual([]);
@@ -125,25 +125,25 @@ test('ZCode reports platform CLI availability before credentials are saved', asy
   const me = await userById(identity.user.id);
   test.skip(!!me?.agentCliCredentials?.zcode?.apiKeyConfigured, 'ZCode is already configured for this user');
   await openView(page, 'settings');
-  await page.locator('#credentialPanel').getByRole('button', { name: '新增执行器', exact: true }).click();
+  await page.locator('#credentialPanel').getByRole('button', { name: "Add executor", exact: true }).click();
   const probe = page.waitForResponse(response => {
     const url = new URL(response.url());
     return url.pathname === '/api/assistant/cli-install' && url.searchParams.get('engine') === 'zcode';
   });
-  await page.getByRole('listbox', { name: '新增执行器', exact: true }).getByRole('option', { name: 'ZCode', exact: true }).click();
+  await page.getByRole('listbox', { name: "Add executor", exact: true }).getByRole('option', { name: 'ZCode', exact: true }).click();
   const response = await probe;
   expect(response.ok()).toBe(true);
   const { status } = await response.json();
   expect(['installed', 'missing']).toContain(status);
   await expect(page.locator('#credentialWizard [data-credential-runtime]'))
-    .toContainText(status === 'installed' ? '平台服务器已检测到 ZCode CLI' : '平台服务器缺少 ZCode CLI');
+    .toContainText(status === 'installed' ? "ZCode CLI is installed on the platform server" : "ZCode CLI is missing from the platform server");
   await expect(page.locator('#credentialWizard .credential-runtime-status')).toHaveCount(0);
 });
 
 test('desktop settings navigation reopens on the current page', async ({ page }) => {
   await openView(page, 'settings');
   const collapse = page.locator('#settingsSidebarToggle');
-  const expand = page.getByRole('button', { name: '展开设置导航', exact: true });
+  const expand = page.getByRole('button', { name: "Expand settings navigation", exact: true });
   for (const reducedMotion of ['reduce', 'no-preference']) {
     await page.emulateMedia({ reducedMotion });
     await collapse.click();
@@ -168,7 +168,7 @@ test('desktop settings returns keyboard focus after the reopened button becomes 
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await openView(page, 'settings');
   const collapse = page.locator('#settingsSidebarToggle');
-  const expand = page.getByRole('button', { name: '展开设置导航', exact: true });
+  const expand = page.getByRole('button', { name: "Expand settings navigation", exact: true });
   await expect(collapse).toBeVisible();
   await collapse.press('Enter');
   await expect(expand).toBeFocused();
@@ -221,8 +221,8 @@ test('personal credentials: the add wizard validates, saves write-only, and the 
 
   const errors = watchErrors(page);
   await openView(page, 'settings');
-  await page.locator('#credentialPanel').getByRole('button', { name: '新增执行器', exact: true }).click();
-  await page.getByRole('listbox', { name: '新增执行器', exact: true }).getByRole('option', { name: 'Codex', exact: true }).click();
+  await page.locator('#credentialPanel').getByRole('button', { name: "Add executor", exact: true }).click();
+  await page.getByRole('listbox', { name: "Add executor", exact: true }).getByRole('option', { name: 'Codex', exact: true }).click();
   const wizard = page.locator('#credentialWizard');
   const pane = wizard.locator('.credential-pane:not(.is-leaving)');
   const next = wizard.locator('[data-wizard-next]');
@@ -254,9 +254,9 @@ test('personal credentials: the add wizard validates, saves write-only, and the 
   expect(errors).toEqual([]);
 });
 
-test('personal credentials: the 代码仓库 row opens read-only and swaps in the token form on demand', async ({ page, identity }) => {
+test('personal credentials: the Repository row opens read-only and swaps in the token form on demand', async ({ page, identity }) => {
   const me = identity.user;
-  test.skip(!(await userById(me.id))?.gitHubCredentialConfigured, 'the token owner has no 工蜂 Git Token configured');
+  test.skip(!(await userById(me.id))?.gitHubCredentialConfigured, 'the token owner has no Git Token configured');
 
   const errors = watchErrors(page);
   await openView(page, 'settings');
@@ -265,8 +265,8 @@ test('personal credentials: the 代码仓库 row opens read-only and swaps in th
   const replace = row.locator('[data-credential-act="replace"]');
   await row.locator('.credential-row-main').click();
   await expect(row).toHaveClass(/is-open/);
-  await expect(row.locator('[data-git-detail]')).toContainText('权限');
-  await expect(row.locator('[data-git-detail]')).toContainText('最近校验');
+  await expect(row.locator('[data-git-detail]')).toContainText("Permissions");
+  await expect(row.locator('[data-git-detail]')).toContainText("Last checked");
   await expect(replace).toBeVisible();
   await expect(secret).toBeHidden();
 
@@ -293,7 +293,7 @@ test('personal credentials: the 代码仓库 row opens read-only and swaps in th
 });
 
 test('notification bots: create through the editor, list, delete', async ({ page }) => {
-  const name = `E2E UI 机器人 ${stamp()}`;
+  const name = `E2E UI Bot ${stamp()}`;
   const botId = uid('ui-bot');
   const errors = watchErrors(page);
   await openView(page, 'bots');
@@ -320,7 +320,7 @@ test('notification bots: create through the editor, list, delete', async ({ page
   await page.locator('#botsContent [data-bot-back]').first().click();
   const row = page.locator(`[data-bot-row="${bot.id}"]`);
   await expect(row).toContainText(name);
-  await expect(row).toContainText('已停用');
+  await expect(row).toContainText("Disabled");
   await row.locator(`[data-bot-delete="${bot.id}"]`).click();
   await page.locator('#confirmModal.open #confirmOkBtn').click();
   await expect(row).toHaveCount(0, { timeout: 20_000 });
@@ -331,7 +331,7 @@ test('notification bots: create through the editor, list, delete', async ({ page
 test('bot page: a viewer is read-only, a member can add but not manage others\' bots', async ({ browser }) => {
   test.skip(!!tokenBSkip, tokenBSkip);
   const userB = await tokenOwner(cfg.tokenB);
-  const bot = await createBot(`E2E UI 只读机器人 ${stamp()}`);
+  const bot = await createBot(`E2E UI Read-only Bot ${stamp()}`);
 
   const asRole = async role => {
     const restore = await withProjectMember(userB.id, role);
@@ -348,7 +348,7 @@ test('bot page: a viewer is read-only, a member can add but not manage others\' 
       await row.locator(`[data-bot-edit="${bot.id}"]`).click();
       await expect(page.locator('#botForm input[name="name"]')).toBeDisabled();
       await expect(page.locator('#botForm button[type="submit"]')).toBeDisabled();
-      await expect(page.locator('#botsContent')).toContainText('仅创建者或项目管理员可修改凭据和接收目标');
+      await expect(page.locator('#botsContent')).toContainText('Only the creator or a project admin can edit credentials and target chats.');
       await expect(page.locator('#botDelete')).toHaveCount(0);
       expect(errors).toEqual([]);
     } finally {

@@ -26,14 +26,14 @@ assert.equal(visibility.issueCanClose({id:'settled',closureAllowed:true}),true);
 assert.equal(visibility.issueCanClose({id:'active',closureAllowed:false}),false);
 assert.equal(visibility.issueCanClose({id:'busy',closureAllowed:true}),false);
 async function run({confirm=true, busy=false, fail=false, batch=false, force=false, historyChanged=false}={}) {
- const issue={id:'issue/1',title:'测试需求',source:'tapd',deletionAllowed:true,deletionRequiresForce:force};
+ const issue={id:'issue/1',title:'Test requirement',source:'tapd',deletionAllowed:true,deletionRequiresForce:force};
  const calls=[];
  const state={data:{issues:[issue,{id:'other'}]},issueDetailData:{issue},selectedIssue:issue.id,issueBulkDeleting:batch,issueSelection:new Set([issue.id,'other'])};
- const context={state,issueCanDelete:()=>!busy,issueDeletionBlock:()=>({reason:'正在澄清'}),toast:()=>{},refreshRuns:async()=>{},refreshIssues:async()=>calls.push('refresh issues'),renderIssues:()=>calls.push('render'),closeIssueDrawer:()=>calls.push('close'),
+ const context={state,issueCanDelete:()=>!busy,issueDeletionBlock:()=>({reason:'Clarifying'}),toast:()=>{},refreshRuns:async()=>{},refreshIssues:async()=>calls.push('refresh issues'),renderIssues:()=>calls.push('render'),closeIssueDrawer:()=>calls.push('close'),
   afConfirm:async opts=>{
-   assert(opts.message.includes('后续同步可能重新导入'));
-   assert.equal(opts.message.includes('任务、运行记录、日志、产物和执行工作区'),force);
-   assert.equal(opts.confirmText,force?'确认强制删除':'确认删除');
+   assert(opts.message.includes('a later sync may import it again'));
+   assert.equal(opts.message.includes('Linked tasks, runs, logs, outputs, and workspaces will be removed as well'),force);
+   assert.equal(opts.confirmText,force?"Force delete":"Delete");
    if(historyChanged)issue.deletionRequiresForce=true;
    return confirm;
   },

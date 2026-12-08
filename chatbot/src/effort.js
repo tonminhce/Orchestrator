@@ -1,14 +1,14 @@
 const levels = {
-  none: { label: "关闭", icon: "sparkles", detail: "不使用额外推理。" },
-  thinking: { label: "开启", icon: "brain", detail: "开启思考模式。" },
-  minimal: { label: "最低", icon: "effort-low", detail: "只做最少推理，优先尽快返回。" },
-  low: { label: "低", icon: "effort-low", detail: "优先响应速度，适合简单问题。" },
-  medium: { label: "中", icon: "effort-medium", detail: "兼顾响应速度与推理深度。" },
-  high: { label: "高", icon: "brain", detail: "更充分地推理，适合复杂问题。" },
-  xhigh: { label: "更高", icon: "search", detail: "投入更多推理时间，适合困难任务。" },
-  max: { label: "最高", icon: "effort-max", detail: "使用模型支持的最高思考强度，耗时可能更长。" },
-  ultra: { label: "极致", icon: "effort-max", detail: "使用极致推理强度，耗时可能更长。" },
-  ultracode: { label: "极致", icon: "effort-max", detail: "使用模型的 ultracode 思考强度，耗时可能更长。" },
+  none: { label: "Close", icon: "sparkles", detail: "No extra reasoning." },
+  thinking: { label: "Enable", icon: "brain", detail: "Turn thinking on." },
+  minimal: { label: "Lowest", icon: "effort-low", detail: "Reason as little as possible and answer quickly." },
+  low: { label: "Low", icon: "effort-low", detail: "Favor speed. Suited to simple questions." },
+  medium: { label: "Medium", icon: "effort-medium", detail: "Balance speed and depth." },
+  high: { label: "High", icon: "brain", detail: "Reason more thoroughly. Suited to hard questions." },
+  xhigh: { label: "Higher", icon: "search", detail: "Spend more time reasoning. Suited to difficult tasks." },
+  max: { label: "Highest", icon: "effort-max", detail: "Use the highest thinking effort this model supports. It can take longer." },
+  ultra: { label: "Max", icon: "effort-max", detail: "Use maximum reasoning. It can take longer." },
+  ultracode: { label: "Max", icon: "effort-max", detail: "Use this model's ultracode thinking effort. It can take longer." },
 };
 
 export function modelEffort(model, value) {
@@ -21,7 +21,7 @@ export function knownEffort(value) {
 
 export function effortOptions(model) {
   return [
-    { id: "", label: "默认", icon: "sparkles", detail: "使用当前模型的默认思考强度。" },
+    { id: "", label: "Default", icon: "sparkles", detail: "Use this model's default thinking effort." },
     ...(model?.efforts || []).filter(knownEffort).map((id) => ({ id, ...levels[id] })),
   ];
 }

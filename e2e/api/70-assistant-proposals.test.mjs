@@ -12,8 +12,8 @@ function proposalSession(draft) {
     projectId: cfg.projectId,
     title: 'LOOP proposal',
     messages: [
-      {role: 'user', content: '做一个积分排行榜'},
-      {role: 'assistant', content: JSON.stringify({message: '建议走 LOOP', drafts: [draft]})},
+      {role: 'user', content: 'Build a points leaderboard'},
+      {role: 'assistant', content: JSON.stringify({message: 'Recommend running a LOOP', drafts: [draft]})},
     ],
   };
 }
@@ -21,7 +21,7 @@ function proposalSession(draft) {
 const startProposal = {
   tool: 'issues_dispatch',
   path: {id: 'issue-1'},
-  proposal: {reason: '整件需求走 LOOP', timing: 'start'},
+  proposal: {reason: 'Handle the whole requirement with a LOOP', timing: 'start'},
 };
 
 test('assistant preferences persist and reject an oversized rule', async () => {
@@ -31,19 +31,19 @@ test('assistant preferences persist and reject an oversized rule', async () => {
   const saved = await put('/api/assistant/preferences', {
     proactiveRoles: true,
     proactiveSops: false,
-    instructions: '回复先给结论',
+    instructions: 'Lead with the conclusion',
   });
   assert.equal(saved.proactiveRoles, true);
   assert.equal(saved.proactiveSops, false);
-  assert.equal(saved.instructions, '回复先给结论');
+  assert.equal(saved.instructions, 'Lead with the conclusion');
   const again = await get('/api/assistant/preferences');
   assert.deepEqual(
     {proactiveRoles: again.proactiveRoles, proactiveSops: again.proactiveSops, instructions: again.instructions},
-    {proactiveRoles: true, proactiveSops: false, instructions: '回复先给结论'},
+    {proactiveRoles: true, proactiveSops: false, instructions: 'Lead with the conclusion'},
   );
-  await api('PUT', '/api/assistant/preferences', {proactiveRoles: false, proactiveSops: false, instructions: '字'.repeat(4001)}, {expect: 400});
+  await api('PUT', '/api/assistant/preferences', {proactiveRoles: false, proactiveSops: false, instructions: 'a'.repeat(4001)}, {expect: 400});
   const kept = await get('/api/assistant/preferences');
-  assert.equal(kept.instructions, '回复先给结论');
+  assert.equal(kept.instructions, 'Lead with the conclusion');
   await put('/api/assistant/preferences', {proactiveRoles: false, proactiveSops: false, instructions: ''});
 });
 
@@ -56,7 +56,7 @@ test('declining a start proposal returns one follow-up and then stays closed', a
     draftIndex: 0,
     decision: 'declined',
   });
-  assert.equal(declined.followUp.text, '不走 LOOP，这件事由你直接完成。');
+  assert.equal(declined.followUp.text, "No LOOP. You finish this directly.");
   assert.equal(JSON.parse(declined.session.messages[1].content).drafts[0].decision, 'declined');
   await api('POST', `/api/assistant/sessions/${id}/proposals`, {
     messageIndex: 1,
@@ -83,8 +83,8 @@ test('muting an optional proposal does not continue the turn, and a plain draft 
   track(`session ${id}`, () => del(`/api/assistant/sessions/${id}`));
   await put(`/api/assistant/sessions/${id}`, proposalSession({
     tool: 'issues_save',
-    body: {projectId: cfg.projectId, title: '积分排行榜', kind: 'requirement', workflowId: 'delivery'},
-    proposal: {reason: '可选的后续工作', timing: 'end'},
+    body: {projectId: cfg.projectId, title: 'Points leaderboard', kind: 'requirement', workflowId: 'delivery'},
+    proposal: {reason: "Optional follow-up work", timing: 'end'},
   }));
   const muted = await post(`/api/assistant/sessions/${id}/proposals`, {
     messageIndex: 1,

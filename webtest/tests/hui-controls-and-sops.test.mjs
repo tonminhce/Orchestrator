@@ -21,7 +21,7 @@ test('issue dispatch preflight works before its workflow is loaded into the cata
           workflowId: 'refund-audit',
           target: 'cloud',
           responsibleUser: 'auditor',
-          steps: [{ id: 'check', type: 'script', name: '核对退款' }],
+          steps: [{ id: 'check', type: 'script', name: 'Verify refund' }],
           edges: [],
         };
       },
@@ -32,7 +32,7 @@ test('issue dispatch preflight works before its workflow is loaded into the cata
 
   assert.equal(preview.checks, 1);
   assert.deepEqual(Array.from(preview.readiness), [false, true]);
-  assert.match(preview.steps, /核对退款/);
+  assert.match(preview.steps, /Verify refund/);
 });
 
 test('HuiUpload enhances file inputs, validates drag/drop, lists files, and cleans up', async (t) => {
@@ -41,7 +41,7 @@ test('HuiUpload enhances file inputs, validates drag/drop, lists files, and clea
 
   const form = app.document.createElement('form');
   const label = app.document.createElement('label');
-  label.textContent = '附件上传';
+  label.textContent = 'Attachment upload';
   const input = app.document.createElement('input');
   input.type = 'file';
   input.accept = '.json, image/*, text/plain';
@@ -67,11 +67,11 @@ test('HuiUpload enhances file inputs, validates drag/drop, lists files, and clea
 
   // Reject multiple files on single file input
   assert.equal(api.take([{ name: '1.json', size: 10 }, { name: '2.json', size: 20 }]), false);
-  assert.match(api.zone.querySelector('.hui-upload-error').textContent, /只能选择一个文件/);
+  assert.match(api.zone.querySelector('.hui-upload-error').textContent, /Only one file can be selected/);
 
   // Reject bad file type
   assert.equal(api.take([{ name: 'bad.exe', size: 100, type: 'application/x-msdownload' }]), false);
-  assert.match(api.zone.querySelector('.hui-upload-error').textContent, /不支持的文件类型/);
+  assert.match(api.zone.querySelector('.hui-upload-error').textContent, /Unsupported file type/);
 
   // Provide DataTransfer stub so take() succeeds and renders file sizes (B, KB, MB) and >5 items
   input.multiple = true;
@@ -93,7 +93,7 @@ test('HuiUpload enhances file inputs, validates drag/drop, lists files, and clea
   Object.defineProperty(input, 'files', { configurable: true, writable: true, value: [] });
   assert.equal(api.take(sixFiles), true);
   assert.match(api.zone.querySelector('.hui-upload-files').textContent, /MB/);
-  assert.match(api.zone.querySelector('.hui-upload-files').textContent, /等 6 个文件/);
+  assert.match(api.zone.querySelector('.hui-upload-files').textContent, /6 files total/);
 
   // Folder mode rejects drop
   const folderInput = app.document.createElement('input');
@@ -102,7 +102,7 @@ test('HuiUpload enhances file inputs, validates drag/drop, lists files, and clea
   app.document.body.append(folderInput);
   const folderApi = app.window.HuiUpload.enhance(folderInput);
   assert.equal(folderApi.take([{ name: 'a.json', size: 10 }]), false);
-  assert.match(folderApi.zone.textContent, /选择文件夹/);
+  assert.match(folderApi.zone.textContent, /Select folder/);
 
   // Reset and destroy
   form.dispatchEvent(new app.window.Event('reset'));
@@ -116,7 +116,7 @@ test('HuiDate opens calendar, navigates months and keyboard grid, selects today/
   t.after(app.close);
 
   const label = app.document.createElement('label');
-  label.textContent = '截止日期';
+  label.textContent = 'Due date';
   const input = app.document.createElement('input');
   input.type = 'date';
   input.min = '2026-01-01';
@@ -134,14 +134,14 @@ test('HuiDate opens calendar, navigates months and keyboard grid, selects today/
   // Open via trigger click
   api.trigger.click();
   assert.equal(api.isOpen(), true);
-  assert.match(api.panel.textContent, /2026 年 10 月/);
+  assert.match(api.panel.textContent, /Oct 2026/);
 
   // Navigate prev / next month
   const [prevBtn, nextBtn] = api.panel.querySelectorAll('.hui-date-nav');
   prevBtn.click();
-  assert.match(api.panel.textContent, /2026 年 9 月/);
+  assert.match(api.panel.textContent, /Sep 2026/);
   nextBtn.click();
-  assert.match(api.panel.textContent, /2026 年 10 月/);
+  assert.match(api.panel.textContent, /Oct 2026/);
 
   // Keyboard navigation on day cell
   const focusedDay = api.panel.querySelector('.hui-date-day[tabindex="0"]');
@@ -181,14 +181,14 @@ test('HuiSelect supports trigger mode, inline mode, search filter, keyboard navi
   // Trigger mode select with >5 options and optgroup
   const select = app.document.createElement('select');
   select.setAttribute('data-icon', 'folder');
-  select.setAttribute('aria-label', '模型选择');
+  select.setAttribute('aria-label', 'Select model');
   select.innerHTML = `
-    <optgroup label="主力模型">
-      <option value="m1" data-meta="推荐" data-search="deepseek">DeepSeek V4</option>
+    <optgroup label="Primary models">
+      <option value="m1" data-meta="Recommended" data-search="deepseek">DeepSeek V4</option>
       <option value="m2">GLM 5</option>
       <option value="m3">Claude Sonnet</option>
     </optgroup>
-    <optgroup label="其他模型">
+    <optgroup label="Other models">
       <option value="m4">GPT 5</option>
       <option value="m5">Kimi K2</option>
       <option value="m6">Qwen Max</option>

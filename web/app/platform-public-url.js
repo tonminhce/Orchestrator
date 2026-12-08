@@ -1,21 +1,20 @@
 const platformPublicURLEndpoint = '/api/platform/public-url';
 
-// 平台管理 → 外部访问地址。这个地址会被平台写进发到站外的链接里：IM 的账号
-// 绑定链接、写操作确认链接，以及通知里的运行详情链接。没有它，Bot 只能回复
-// 「生成不了绑定链接」。
+// Platform management -> Public URL. This URL is embedded in outbound links sent
+// by the platform: IM account binding links, write confirmation links, and run
+// detail links in notifications. Without it, the bot can only reply that it
+// cannot generate a binding link.
 //
-// 「填入当前访问地址」取的是浏览器自己的 location.origin，不读也不信任服务端
-// 的 Host 头：这个值会被拼进带一次性 token 的绑定链接，可被伪造就是钓鱼面。
+// "Use the address I opened" reads the browser's own location.origin rather than
+// reading or trusting the server Host header: this value is embedded into
+// single-use tokenized binding links, so a spoofable value would be a phishing vector.
 function platformPublicURLHTML() {
   return `
     <section class="platform-admin-main-card" id="platformPublicURLCard">
       <div class="platform-admin-head">
         <div class="platform-admin-head-meta">
-          <h2>${lfT('平台外部访问地址', 'Platform public address')}</h2>
-          <p>${lfT(
-            '用户打开平台用的地址。平台会把它写进发到站外的链接：IM 账号绑定链接、写操作确认链接，以及通知里的运行详情链接。',
-            'The address users open this platform on. It goes into the links the platform sends elsewhere: chat account binding, write confirmation, and the run detail link in notifications.',
-          )}</p>
+          <h2>${'Platform public address'}</h2>
+          <p>${'The address users open this platform on. It goes into the links the platform sends elsewhere: chat account binding, write confirmation, and the run detail link in notifications.'}</p>
         </div>
       </div>
       <div class="platform-admin-row" data-public-url-current>
@@ -23,17 +22,14 @@ function platformPublicURLHTML() {
       </div>
       <form class="platform-shared-key-form" autocomplete="off">
         <label class="platform-field">
-          <span>${lfT('访问地址', 'Public address')}</span>
+          <span>${'Public address'}</span>
           <input name="value" type="url" placeholder="https://orqestra.example.com" maxlength="512" spellcheck="false" autocapitalize="off" required>
-          <small class="platform-field-hint">${lfT(
-            '只填到主机和端口，例如 https://orqestra.example.com 或 http://203.0.113.10:8090。必须是用户手机上的 IM 能打开的地址。',
-            'Host and port only, e.g. https://orqestra.example.com or http://203.0.113.10:8090. It must be reachable from the phone that opens the chat link.',
-          )}</small>
+          <small class="platform-field-hint">${'Host and port only, e.g. https://orqestra.example.com or http://203.0.113.10:8090. It must be reachable from the phone that opens the chat link.'}</small>
         </label>
         <div class="platform-shared-key-actions">
-          <button type="button" class="button ghost" data-public-url-fill>${lfT('填入当前访问地址', 'Use the address I opened')}</button>
-          <button type="button" class="button ghost danger" data-public-url-clear hidden>${lfT('清除', 'Clear')}</button>
-          <button type="submit" class="button primary">${lfT('保存', 'Save')}</button>
+          <button type="button" class="button ghost" data-public-url-fill>${'Use the address I opened'}</button>
+          <button type="button" class="button ghost danger" data-public-url-clear hidden>${'Clear'}</button>
+          <button type="submit" class="button primary">${'Save'}</button>
         </div>
       </form>
     </section>`;
@@ -51,22 +47,22 @@ async function loadPlatformPublicURL(host) {
   let busy = false;
 
   function sourceBadge(view) {
-    if (view.source === 'settings') return `<span class="platform-source-badge source-default">${lfT('平台设置', 'Platform setting')}</span>`;
-    if (view.source === 'env') return `<span class="platform-source-badge source-env">${lfT('环境变量', 'Environment')}</span>`;
-    return `<span class="platform-source-badge source-builtin">${lfT('未配置', 'Not configured')}</span>`;
+    if (view.source === 'settings') return `<span class="platform-source-badge source-default">${'Platform setting'}</span>`;
+    if (view.source === 'env') return `<span class="platform-source-badge source-env">${'Environment'}</span>`;
+    return `<span class="platform-source-badge source-builtin">${'Not configured'}</span>`;
   }
 
   function render(view) {
-    const lines = [`<strong>${view.value ? escapeHTML(view.value) : lfT('未配置，IM 绑定链接和确认链接都生成不了', 'Not configured: chat binding and confirmation links cannot be built')}</strong>`, sourceBadge(view)];
-    // 页面设置优先于环境变量，所以被盖掉的那个要讲清楚，不然运维会以为改了没生效。
+    const lines = [`<strong>${view.value ? escapeHTML(view.value) : 'Not configured: chat binding and confirmation links cannot be built'}</strong>`, sourceBadge(view)];
+    // The page setting takes precedence over the environment variable, so explain what is overridden to avoid confusion.
     if (view.source === 'settings' && view.envValue && view.envValue !== view.value) {
-      lines.push(`<small>${lfT('环境变量 AGENTFLOW_PUBLIC_URL 当前是', 'AGENTFLOW_PUBLIC_URL is currently')} <code>${escapeHTML(view.envValue)}</code>${lfT('，已被这里的设置覆盖。', ', overridden by this setting.')}</small>`);
+      lines.push(`<small>${'AGENTFLOW_PUBLIC_URL is currently'} <code>${escapeHTML(view.envValue)}</code>${', overridden by this setting.'}</small>`);
     }
     if (view.source === 'env') {
-      lines.push(`<small>${lfT('来自部署时的环境变量；在这里保存会覆盖它。', 'From the deployment environment; saving here overrides it.')}</small>`);
+      lines.push(`<small>${'From the deployment environment; saving here overrides it.'}</small>`);
     }
     if (view.warning) lines.push(`<small class="bot-record-error">${escapeHTML(view.warning)}</small>`);
-    if (view.updatedBy) lines.push(`<small>${lfT('最后修改', 'Last changed by')}：${escapeHTML(view.updatedBy)}${view.updatedAt ? ` · ${escapeHTML(new Date(view.updatedAt).toLocaleString())}` : ''}</small>`);
+    if (view.updatedBy) lines.push(`<small>${'Last changed by'}: ${escapeHTML(view.updatedBy)}${view.updatedAt ? ` · ${escapeHTML(new Date(view.updatedAt).toLocaleString())}` : ''}</small>`);
     current.innerHTML = lines.join('');
     field.value = view.stored || '';
     field.placeholder = view.envValue || 'https://orqestra.example.com';
@@ -92,25 +88,22 @@ async function loadPlatformPublicURL(host) {
     event.preventDefault();
     change(async () => {
       const view = await api(platformPublicURLEndpoint, {method: 'PUT', body: JSON.stringify({value: field.value.trim()})});
-      toast(view.warning || lfT('外部访问地址已保存', 'Public address saved'), view.warning ? 'err' : 'ok');
+      toast(view.warning || 'Public address saved', view.warning ? 'err' : 'ok');
       return view;
     });
   };
   clear.onclick = async () => {
     if (busy || !await afConfirm({
-      title: lfT('清除外部访问地址', 'Clear public address'),
-      message: lfT(
-        '清除后将使用部署环境变量中的地址。如果环境变量未配置，平台将无法生成 IM 绑定和确认链接。',
-        'Clearing the setting uses the deployment environment address. If it is unset, the platform cannot generate chat binding or confirmation links.',
-      ),
-      confirmText: lfT('清除', 'Clear'),
+      title: 'Clear public address',
+      message: 'Clearing the setting uses the deployment environment address. If it is unset, the platform cannot generate chat binding or confirmation links.',
+      confirmText: 'Clear',
       danger: true,
     }) || !card.isConnected || clear.hidden) return;
     return change(async () => {
       const view = await api(platformPublicURLEndpoint, {method: 'DELETE'});
       toast(view.source === 'env'
-        ? lfT('已清除，改回使用环境变量', 'Cleared. The environment address now applies')
-        : lfT('已清除，外部访问地址未配置', 'Cleared. No public address is configured'), 'ok');
+        ? 'Cleared. The environment address now applies'
+        : 'Cleared. No public address is configured', 'ok');
       return view;
     });
   };

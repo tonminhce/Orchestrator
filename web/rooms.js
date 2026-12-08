@@ -11,7 +11,7 @@ function roomWorkflowChoices() {
 }
 
 function roomWorkflowLabel(w) {
-  return (w.name || w.id) + (catalogGeneric(w) ? '（通用）' : '');
+  return (w.name || w.id) + (catalogGeneric(w) ? " (starter)" : '');
 }
 
 function activeRoom() {
@@ -21,10 +21,10 @@ function activeRoom() {
 
 function roomGreeting() {
   const hour = new Date().getHours();
-  const part = hour < 6 ? '凌晨好' : hour < 11 ? '早上好' : hour < 14 ? '中午好' : hour < 18 ? '下午好' : '晚上好';
+  const part = hour < 6 ? "Good evening" : hour < 11 ? "Good morning" : hour < 14 ? "Good afternoon" : hour < 18 ? "Good afternoon" : "Good evening";
   const user = state.currentUser;
   const name = user && !user.isGuest ? (user.chineseName || user.loginName || '') : '';
-  return name ? part + '，' + name : part;
+  return name ? part + ', ' + name : part;
 }
 
 function roomState() {
@@ -92,7 +92,7 @@ function toggleRoomSOP(id, force) {
   const has = rs.sops.includes(id);
   const want = force === undefined ? !has : force;
   if (want && !has) {
-    if (rs.sops.length >= 5) return toast('一次最多派给 5 条 LOOP');
+    if (rs.sops.length >= 5) return toast("Dispatch to at most 5 LOOPs at a time");
     rs.sops.push(id);
   }
   if (!want && has) rs.sops = rs.sops.filter(item => item !== id);
@@ -111,7 +111,7 @@ function syncRoomComposer() {
   rs.sops = rs.sops.filter(id => names.has(id));
   const picks = $('#roomSOPPicks');
   if (picks) {
-    picks.innerHTML = rs.sops.map(id => `<button type="button" class="room-pick" data-unpick="${escapeHTML(id)}" title="移除">${escapeHTML(names.get(id))}<i>×</i></button>`).join('');
+    picks.innerHTML = rs.sops.map(id => `<button type="button" class="room-pick" data-unpick="${escapeHTML(id)}" title="Remove">${escapeHTML(names.get(id))}<i>×</i></button>`).join('');
     picks.querySelectorAll('[data-unpick]').forEach(button => { button.onclick = () => toggleRoomSOP(button.dataset.unpick, false); });
   }
   $('#roomSOP')?.closest('.room-chip')?.classList.toggle('on', rs.sops.length > 0);
@@ -119,18 +119,18 @@ function syncRoomComposer() {
   $('#roomModeChat')?.classList.toggle('on', !issue);
   $('#roomModeIssue')?.classList.toggle('on', issue);
   const input = $('#roomInput');
-  if (input) input.placeholder = issue ? '第一行写 Issue 标题，下面写描述。输入 @ 选择 LOOP' : '发消息，输入 @ 提醒同事';
+  if (input) input.placeholder = issue ? "First line is the Issue title, followed by the description. Type @ to pick a LOOP" : "Send a message, type @ to mention someone";
   const picked = roomTargetPicked();
   const dispatch = $('#roomDispatch');
   if (dispatch) {
-    dispatch.textContent = !picked ? '建单并派发' : rs.sops.length > 1 ? `建单并派发 ${rs.sops.length} 条 LOOP` : '建单并派发';
-    dispatch.title = picked ? '第一行作为 Issue 标题，其余作为描述' : '先选一条 LOOP';
+    dispatch.textContent = !picked ? "Create & dispatch" : rs.sops.length > 1 ? `Create & dispatch ${rs.sops.length} LOOPs` : "Create & dispatch";
+    dispatch.title = picked ? "First line is the Issue title; the rest is the description" : "Pick a LOOP first";
   }
   const hint = $('#roomTargetHint');
   if (hint) {
     hint.textContent = !picked
-      ? '选择一条或多条 LOOP。第一行是标题，回车建单。'
-      : (rs.sops.length > 1 ? `回车将并行派给 ${rs.sops.length} 条 LOOP。` : `回车将建单并派给 LOOP「${names.get(rs.sops[0])}」。`);
+      ? "Pick one or more LOOPs. First line is the title; press Enter to create."
+      : (rs.sops.length > 1 ? `Press Enter to dispatch to ${rs.sops.length} LOOPs in parallel.` : `Press Enter to create an Issue and dispatch to LOOP "${names.get(rs.sops[0])}".`);
   }
   $('#roomSend')?.classList.toggle('ready', !!input?.value.trim());
   document.querySelectorAll('[data-room-pick]').forEach(button => {
@@ -174,7 +174,7 @@ function scheduleRoomPoll() {
 function fillRoomTargets() {
   const sop = $('#roomSOP');
   if (!sop) return;
-  sop.innerHTML = '<option value="">添加 LOOP…</option>' + roomWorkflowChoices().map(item => `<option value="${escapeHTML(item.id)}">${escapeHTML(roomWorkflowLabel(item))}</option>`).join('');
+  sop.innerHTML = '<option value="">Add LOOP…</option>' + roomWorkflowChoices().map(item => `<option value="${escapeHTML(item.id)}">${escapeHTML(roomWorkflowLabel(item))}</option>`).join('');
   syncRoomComposer();
 }
 
@@ -184,10 +184,10 @@ function renderRoomList(rooms) {
   if (count) count.textContent = String(rooms.length);
   if (!host) return;
   if (!rooms.length) {
-    host.innerHTML = '<div class="room-empty"><b>还没有群</b><p>点右上角 ＋ 建一个群</p></div>';
+    host.innerHTML = '<div class="room-empty"><b>No rooms yet</b><p>Click + in the top right to create a room</p></div>';
     return;
   }
-  host.innerHTML = rooms.map(room => `<button type="button" class="room-item ${room.id === roomState().activeId ? 'active' : ''}" data-room="${escapeHTML(room.id)}"><i>#</i><span>${escapeHTML(room.name)}</span><small title="群成员（即项目成员）">${lfT(`${(room.members || []).length} 人`, `${(room.members || []).length}`)}</small></button>`).join('');
+  host.innerHTML = rooms.map(room => `<button type="button" class="room-item ${room.id === roomState().activeId ? 'active' : ''}" data-room="${escapeHTML(room.id)}"><i>#</i><span>${escapeHTML(room.name)}</span><small title="Room members (project members)">${`${(room.members || []).length}`}</small></button>`).join('');
   host.querySelectorAll('[data-room]').forEach(button => {
     button.onclick = () => openRoom(button.dataset.room);
   });
@@ -202,8 +202,8 @@ async function openRoom(id, keepScroll) {
   const title = $('#roomTitle');
   const subtitle = $('#roomSubtitle');
   const rename = $('#renameRoom');
-  if (title) title.textContent = room?.name || '选择一个群';
-  if (subtitle) subtitle.textContent = room ? `${(room.members || []).length} 位项目成员` : '先在左侧选择或新建一个群';
+  if (title) title.textContent = room?.name || "Select a room";
+  if (subtitle) subtitle.textContent = room ? `${(room.members || []).length} project members` : "Select or create a room on the left first";
   if (rename) rename.hidden = !room;
   if (!id) {
     renderRoomThread(null, []);
@@ -242,17 +242,17 @@ async function refreshRoomMessages() {
 }
 
 function roomResGroup(title, count, body) {
-  return `<section class="room-res-group"><div class="room-res-head"><span>${escapeHTML(title)}</span><em>${count}</em></div>${body || '<div class="room-res-more">暂无</div>'}</section>`;
+  return `<section class="room-res-group"><div class="room-res-head"><span>${escapeHTML(title)}</span><em>${count}</em></div>${body || '<div class="room-res-more">None</div>'}</section>`;
 }
 
-const ROOM_MEMBER_ROLE_LABELS = {owner: '群主', maintainer: '维护者', member: '成员', viewer: '只读'};
+const ROOM_MEMBER_ROLE_LABELS = {owner: "Owner", maintainer: "Maintainer", member: "Member", viewer: "Read-only"};
 function roomMemberRoleLabel(role) {
   const key = String(role || '').trim().toLowerCase();
-  return ROOM_MEMBER_ROLE_LABELS[key] || role || '成员';
+  return ROOM_MEMBER_ROLE_LABELS[key] || role || "Member";
 }
 function roomResItem(icon, iconClass, name, sub, pick) {
   const tag = pick ? 'button' : 'div';
-  const attrs = pick ? ` type="button" data-room-pick="${escapeHTML(pick)}" title="点击选为派发对象"` : '';
+  const attrs = pick ? ` type="button" data-room-pick="${escapeHTML(pick)}" title="Click to select as dispatch target"` : '';
   return `<${tag} class="room-res-item ${pick ? '' : 'static'}"${attrs}><span class="room-res-icon ${iconClass}">${escapeHTML(icon)}</span><span class="room-res-text"><b>${escapeHTML(name)}</b>${sub ? `<small>${escapeHTML(sub)}</small>` : ''}</span></${tag}>`;
 }
 
@@ -260,17 +260,17 @@ function renderRoomResources(room) {
   const host = $('#roomResources');
   if (!host) return;
   if (!roomProjectId()) {
-    host.innerHTML = '<div class="room-empty"><b>先选择项目</b><p>选好项目后，这里会列出群成员，LOOP 可以搜索后派发。</p></div>';
+    host.innerHTML = '<div class="room-empty"><b>Select a project first</b><p>Once selected, room members will appear here and you can search LOOPs to dispatch.</p></div>';
     return;
   }
   const members = room?.members || [];
   const workflows = roomWorkflowChoices();
   host.innerHTML = [
-    roomResGroup('成员', members.length, members.length
-      ? members.map(m => `<div class="room-res-item static"><span class="room-res-text"><b>${escapeHTML(m.name || ('用户 ' + m.userId))}<span class="room-member-tag">${escapeHTML(roomMemberRoleLabel(m.role))}</span></b></span></div>`).join('')
-      : '<div class="room-res-more">这个项目还没有其他成员</div>'),
+    roomResGroup("Member", members.length, members.length
+      ? members.map(m => `<div class="room-res-item static"><span class="room-res-text"><b>${escapeHTML(m.name || ("User " + m.userId))}<span class="room-member-tag">${escapeHTML(roomMemberRoleLabel(m.role))}</span></b></span></div>`).join('')
+      : '<div class="room-res-more">No other members in this project yet</div>'),
     roomResGroup('LOOP', workflows.length, workflows.length
-      ? `<input id="roomSOPSearch" class="room-sop-search" type="search" placeholder="搜索要派发的 LOOP" value="${escapeHTML(roomState().sopQuery || '')}"><div id="roomSOPList"></div>`
+      ? `<input id="roomSOPSearch" class="room-sop-search" type="search" placeholder="Search LOOPs to dispatch" value="${escapeHTML(roomState().sopQuery || '')}"><div id="roomSOPList"></div>`
       : roomNoSOPHint())
   ].join('');
   const search = $('#roomSOPSearch');
@@ -297,11 +297,11 @@ function fillRoomSOPList() {
     : (rs.sopExpanded ? all : all.filter(w => picked.has(w.id)).concat(rest.slice(0, 4)));
   const hidden = query || rs.sopExpanded ? 0 : Math.max(0, rest.length - 4);
   const toggle = !query && rest.length > 4
-    ? `<button type="button" class="room-res-more room-res-expand" data-room-sop-expand="${rs.sopExpanded ? 'collapse' : 'expand'}">${rs.sopExpanded ? '收起' : '展开其余 ' + hidden + ' 条'}</button>`
+    ? `<button type="button" class="room-res-more room-res-expand" data-room-sop-expand="${rs.sopExpanded ? 'collapse' : 'expand'}">${rs.sopExpanded ? "Show less" : "Show " + hidden + " more"}</button>`
     : '';
   list.innerHTML = (shown.length
-    ? shown.map(w => roomResItem('≡', 'sop', roomWorkflowLabel(w), (w.nodes || []).length ? (w.nodes.length + ' 个节点') : '点选后进入建单', w.id)).join('')
-    : '<div class="room-res-more">没有匹配的 LOOP</div>')
+    ? shown.map(w => roomResItem('≡', 'sop', roomWorkflowLabel(w), (w.nodes || []).length ? (w.nodes.length + " steps") : "Click to create an issue", w.id)).join('')
+    : '<div class="room-res-more">No matching LOOPs</div>')
     + toggle;
   list.querySelectorAll('[data-room-pick]').forEach(button => {
     button.onclick = () => {
@@ -322,13 +322,13 @@ function renderRoomThread(room, messages, keepScroll) {
   const previous = log.scrollTop;
   const rs = roomState();
   rs.active = messages.some(m => m.kind === 'dispatch' && m.runId && !m.runFinal && !roomRunTerminal(m.runStatus || ''));
-  // Polls usually return the same thread; skip the rebuild so open 产出摘要,
+  // Polls usually return the same thread; skip the rebuild so open artifact summaries,
   // text selection and scroll position survive.
   const signature = (room?.id || '') + '|' + JSON.stringify(messages);
   if (signature === rs.threadSignature && log.childElementCount) return;
   rs.threadSignature = signature;
   if (!room) {
-    log.innerHTML = `<div class="room-hero"><h2>${escapeHTML(roomGreeting())}</h2><p>${roomProjectId() ? '在左侧新建或选择一个群开始协作' : '先在顶栏选择项目'}</p></div>`;
+    log.innerHTML = `<div class="room-hero"><h2>${escapeHTML(roomGreeting())}</h2><p>${roomProjectId() ? "Create or select a room on the left to start collaborating" : "Select a project in the top bar first"}</p></div>`;
     return;
   }
   const mine = Number(state.currentUser?.id) || 0;
@@ -365,7 +365,7 @@ function renderRoomThread(room, messages, keepScroll) {
 }
 
 function roomRunStatusLabel(status) {
-  return {running: '运行中', waiting: '等待处理', succeeded: '已完成', failed: '失败', cancelled: '已取消', queued: '排队中'}[status] || status || '排队中';
+  return {running: "Running", waiting: "Waiting", succeeded: "done", failed: "Failed", cancelled: "Cancelled", queued: "Pending"}[status] || status || "Pending";
 }
 
 // Messages saved before the LOOP rename still carry SOP「…」 authors.
@@ -386,7 +386,7 @@ function roomAvatar(name) {
 }
 
 function roomDispatchHTML(message, author) {
-  const failed = message.dispatchError ? `<p class="room-card-error">派发未成功：${escapeHTML(message.dispatchError)}</p>` : '';
+  const failed = message.dispatchError ? `<p class="room-card-error">Dispatch failed: ${escapeHTML(message.dispatchError)}</p>` : '';
   const key = message.issueNumber ? '#' + message.issueNumber + ' ' : '';
   let run = '';
   if (message.runId) {
@@ -394,14 +394,14 @@ function roomDispatchHTML(message, author) {
     const done = message.runCompleted || 0;
     const pct = total ? Math.round(done * 100 / total) : 0;
     const status = message.runStatus || message.runFinal || 'queued';
-    const current = (message.runCurrent || []).length ? '正在：' + message.runCurrent.join('、') : '';
-    run = `<div class="room-run ${escapeHTML(status)}"><div class="room-run-head"><b>${escapeHTML(message.workflowName || 'LOOP')}</b><span>${escapeHTML(roomRunStatusLabel(status))}${total ? ` · ${done}/${total} 步` : ''}</span></div><div class="room-run-track"><i style="width:${pct}%"></i></div>${current ? `<small>${escapeHTML(current)}</small>` : ''}</div>`;
+    const current = (message.runCurrent || []).length ? "Now: " + message.runCurrent.join(', ') : '';
+    run = `<div class="room-run ${escapeHTML(status)}"><div class="room-run-head"><b>${escapeHTML(message.workflowName || 'LOOP')}</b><span>${escapeHTML(roomRunStatusLabel(status))}${total ? ` · ${done}/${total} steps` : ''}</span></div><div class="room-run-track"><i style="width:${pct}%"></i></div>${current ? `<small>${escapeHTML(current)}</small>` : ''}</div>`;
   } else if (!message.dispatchError && !message.workflowId) {
-    run = '<small class="room-card-note">当时只指定了角色，没有启动 LOOP</small>';
+    run = '<small class="room-card-note">Only a role was assigned; no LOOP was started</small>';
   }
-  const head = message.lane ? `${author} 并行派发` : `${author} 建了 Issue`;
-  const actions = `<div class="room-card-actions"><button type="button" class="button ghost small" data-open-issue="${escapeHTML(message.issueId)}">打开 Issue</button>${message.runId ? `<button type="button" class="button ghost small" data-open-run="${escapeHTML(message.runId)}">查看运行</button>` : ''}</div>`;
-  return `<article class="room-message room-card ${message.dispatchError ? 'failed' : ''}"><header>${head}</header><b>${escapeHTML(key + (message.issueTitle || 'Issue'))}</b>${message.lane ? '' : `<p>派给 ${escapeHTML(message.targetName || '未指定')}</p>`}${message.body ? `<p>${escapeHTML(message.body)}</p>` : ''}${failed}${run}${actions}</article>`;
+  const head = message.lane ? `${author} dispatched in parallel` : `${author} created an Issue`;
+  const actions = `<div class="room-card-actions"><button type="button" class="button ghost small" data-open-issue="${escapeHTML(message.issueId)}">Open Issue</button>${message.runId ? `<button type="button" class="button ghost small" data-open-run="${escapeHTML(message.runId)}">View run</button>` : ''}</div>`;
+  return `<article class="room-message room-card ${message.dispatchError ? 'failed' : ''}"><header>${head}</header><b>${escapeHTML(key + (message.issueTitle || 'Issue'))}</b>${message.lane ? '' : `<p>Assigned to ${escapeHTML(message.targetName || "Unassigned")}</p>`}${message.body ? `<p>${escapeHTML(message.body)}</p>` : ''}${failed}${run}${actions}</article>`;
 }
 
 function roomProgressHTML(message, prev) {
@@ -410,7 +410,7 @@ function roomProgressHTML(message, prev) {
   const lines = String(message.body || '').split('\n');
   const head = lines.shift();
   const rest = lines.join('\n').trim();
-  const detail = rest ? `<details><summary>产出摘要</summary><p>${escapeHTML(rest)}</p></details>` : '';
+  const detail = rest ? `<details><summary>Output summary</summary><p>${escapeHTML(rest)}</p></details>` : '';
   const final = !message.nodeId;
   // Consecutive steps of one run already sit under its card; repeat the
   // issue / LOOP only when the thread switches to another run or chat.
@@ -423,16 +423,16 @@ function roomProgressHTML(message, prev) {
 function roomApprovalHTML(message) {
   const attrs = `data-run="${escapeHTML(message.runId)}" data-node="${escapeHTML(message.nodeId)}" data-name="${escapeHTML(message.nodeName || message.nodeId)}"`;
   if (message.resolved) {
-    return `<div class="room-decision">${escapeHTML(message.nodeName || '审批')} 已处理 · <button type="button" class="room-link" data-open-run="${escapeHTML(message.runId)}">看运行</button></div>`;
+    return `<div class="room-decision">${escapeHTML(message.nodeName || "Approval")} resolved · <button type="button" class="room-link" data-open-run="${escapeHTML(message.runId)}">View run</button></div>`;
   }
-  const actions = `<div class="room-card-actions"><button type="button" class="button primary small" data-decide="approve" ${attrs}>批准</button>${message.canReject ? `<button type="button" class="button ghost small" data-decide="reject" ${attrs}>打回</button>` : ''}<button type="button" class="button ghost small" data-open-run="${escapeHTML(message.runId)}">看运行</button></div>`;
+  const actions = `<div class="room-card-actions"><button type="button" class="button primary small" data-decide="approve" ${attrs}>Approve</button>${message.canReject ? `<button type="button" class="button ghost small" data-decide="reject" ${attrs}>Send back</button>` : ''}<button type="button" class="button ghost small" data-open-run="${escapeHTML(message.runId)}">View run</button></div>`;
   const where = [message.issueNumber ? '#' + message.issueNumber : '', message.issueTitle || ''].filter(Boolean).join(' ');
-  return `<article class="room-message room-card room-approval ${message.resolved ? 'resolved' : ''}"><header>${escapeHTML(roomAuthorName(message.author) || 'LOOP')} · ${escapeHTML(where)}</header><b>${message.resolved ? '✓' : '⏸'} ${escapeHTML(message.nodeName || '')} ${message.resolved ? '确认已处理' : '待确认'}</b>${message.resolved ? '' : `<p>${escapeHTML(message.body || '')}</p>`}${actions}</article>`;
+  return `<article class="room-message room-card room-approval ${message.resolved ? 'resolved' : ''}"><header>${escapeHTML(roomAuthorName(message.author) || 'LOOP')} · ${escapeHTML(where)}</header><b>${message.resolved ? '✓' : '⏸'} ${escapeHTML(message.nodeName || '')} ${message.resolved ? 'Confirmed' : "Needs review"}</b>${message.resolved ? '' : `<p>${escapeHTML(message.body || '')}</p>`}${actions}</article>`;
 }
 
 function roomMessageHTML(message, mine, prev) {
   const own = mine > 0 && Number(message.userId) === mine;
-  const author = escapeHTML(message.author || '群成员');
+  const author = escapeHTML(message.author || "Room members");
   switch (message.kind) {
     case 'dispatch': return roomDispatchHTML(message, author);
     case 'progress': return roomProgressHTML(message, prev);
@@ -457,7 +457,7 @@ function roomTextHTML(text) {
 }
 
 function roomNoSOPHint() {
-  return '<div class="room-res-more">当前项目还没有可派发的 LOOP。<button type="button" class="room-link" data-room-go-sops>去「LOOP 流程」新建或复制一条</button></div>';
+  return '<div class="room-res-more">No dispatchable LOOPs in this project yet. <button type="button" class="room-link" data-room-go-sops>Go to LOOP Templates to create or copy one</button></div>';
 }
 
 function bindRoomGoSOPs(host) {
@@ -470,12 +470,12 @@ function roomGuideHTML() {
   const noSOP = !roomWorkflowChoices().length;
   return `<div class="room-guide">
     <h2>${escapeHTML(roomGreeting())}</h2>
-    <p class="room-guide-lead">在这里聊天，或者把一条需求派给 LOOP。角色写在流程里，不用再选。</p>
+    <p class="room-guide-lead">Chat here, or dispatch a requirement to a LOOP. Roles are configured inside the flow, so you don't need to pick them again.</p>
     <ol>
-      <li><b>聊天</b><span>回车发送，Shift+Enter 换行。<code>@</code> 用来提醒同事。</span></li>
-      <li><b>建单</b><span>切到「建单」，选一条或多条 LOOP，第一行写标题，回车就派发。</span></li>
+      <li><b>Chat</b><span>Press Enter to send, Shift+Enter for a newline. Use <code>@</code> to mention teammates.</span></li>
+      <li><b>Create Issue</b><span>Switch to Create Issue, pick one or more LOOPs, write the title on the first line, and press Enter to dispatch.</span></li>
     </ol>
-    <div class="room-guide-actions"><button type="button" class="button ghost small" data-room-try-chat>发一条消息</button><button type="button" class="button primary small" data-room-try-issue>建一张单</button>${noSOP ? '<button type="button" class="button ghost small" data-room-go-sops>当前项目还没有 LOOP，去流程模板</button>' : ''}</div>
+    <div class="room-guide-actions"><button type="button" class="button ghost small" data-room-try-chat>Send a message</button><button type="button" class="button primary small" data-room-try-issue>Create an Issue</button>${noSOP ? '<button type="button" class="button ghost small" data-room-go-sops>No LOOPs in this project yet — go to Templates</button>' : ''}</div>
   </div>`;
 }
 
@@ -498,12 +498,12 @@ function roomMentionItems(query, targetsOnly) {
   const wantSOP = targetsOnly || roomState().mode === 'issue';
   if (wantSOP) {
     roomWorkflowChoices().forEach(w => {
-      if (hit(w.name, w.id)) items.push({kind: 'sop', id: w.id, name: roomWorkflowLabel(w), sub: (w.nodes || []).length ? w.nodes.length + ' 个步骤，派发后立即运行' : '派发后立即运行'});
+      if (hit(w.name, w.id)) items.push({kind: 'sop', id: w.id, name: roomWorkflowLabel(w), sub: (w.nodes || []).length ? w.nodes.length + "  steps, runs immediately after dispatch" : "Runs immediately after dispatch"});
     });
   }
   if (!targetsOnly) {
     (activeRoom()?.members || []).forEach(m => {
-      if (hit(m.name)) items.push({kind: 'member', id: String(m.userId), name: m.name || '用户 ' + m.userId, sub: roomMemberRoleLabel(m.role)});
+      if (hit(m.name)) items.push({kind: 'member', id: String(m.userId), name: m.name || "User " + m.userId, sub: roomMemberRoleLabel(m.role)});
     });
   }
   return items.slice(0, 40);
@@ -540,8 +540,8 @@ function renderRoomMention(query) {
   const box = $('#roomMention');
   const ms = roomMentionState();
   if (!box) return;
-  const groups = [['sop', 'LOOP · 建单并运行'], ['member', '成员 · 提醒']];
-  let html = ms.targetsOnly ? '<div class="room-mention-title">选这条 Issue 要跑的 LOOP</div>' : '';
+  const groups = [['sop', 'LOOP · Create & run'], ['member', "Members · mention"]];
+  let html = ms.targetsOnly ? '<div class="room-mention-title">Pick the LOOP to run for this Issue</div>' : '';
   groups.forEach(([kind, label]) => {
     const rows = ms.items.map((item, index) => ({item, index})).filter(row => row.item.kind === kind);
     if (!rows.length && !(kind === 'sop' && !query && !roomWorkflowChoices().length)) return;
@@ -549,7 +549,7 @@ function renderRoomMention(query) {
     if (!rows.length) html += roomNoSOPHint();
     html += rows.map(({item, index}) => `<button type="button" class="room-mention-item ${index === ms.index ? 'active' : ''}" data-mention="${index}"><span class="room-res-icon ${item.kind === 'member' ? '' : item.kind}">${escapeHTML(item.kind === 'sop' ? '≡' : (item.name || '?').slice(0, 1))}</span><span><b>${escapeHTML(item.name)}</b><small>${escapeHTML(item.sub || '')}</small></span></button>`).join('');
   });
-  if (!ms.items.length && !html.includes('room-mention-group')) html += `<div class="room-mention-empty">${lfT(`没有匹配「${escapeHTML(query)}」的${roomState().mode === 'issue' || ms.targetsOnly ? ' LOOP 或成员' : '成员'}`, `No ${roomState().mode === 'issue' || ms.targetsOnly ? 'LOOPs or members' : 'members'} matching “${escapeHTML(query)}”`)}</div>`;
+  if (!ms.items.length && !html.includes('room-mention-group')) html += `<div class="room-mention-empty">${`No ${roomState().mode === 'issue' || ms.targetsOnly ? 'LOOPs or members' : 'members'} matching “${escapeHTML(query)}”`}</div>`;
   box.innerHTML = html;
   box.hidden = false;
   box.querySelectorAll('[data-mention]').forEach(button => {
@@ -603,7 +603,7 @@ function pickRoomMention(item) {
   closeRoomMention();
   syncRoomComposer();
   input.focus();
-  if (item.kind === 'sop' && !input.value.trim()) toast('已选好 LOOP，第一行写 Issue 标题，回车建单');
+  if (item.kind === 'sop' && !input.value.trim()) toast("LOOP selected. Write the Issue title on the first line and press Enter to create");
 }
 
 async function decideRoomStep(action, runId, nodeId, name) {
@@ -611,12 +611,12 @@ async function decideRoomStep(action, runId, nodeId, name) {
   if (!id) return;
   let reason = '';
   if (action === 'reject') {
-    reason = await afPrompt({title: '打回「' + name + '」', message: '说明要改什么，会带给被打回的步骤。', label: '打回原因', placeholder: '例如：边界情况没覆盖', confirmText: '打回'});
+    reason = await afPrompt({title: `Send back "${name}"`, message: "Describe what to change. This is passed to the step being sent back.", label: "Reason", placeholder: "e.g. Edge cases not covered", confirmText: "Send back"});
     if (reason == null) return;
   }
   try {
     await api('/api/rooms/' + encodeURIComponent(id) + '/decisions', {method: 'POST', body: JSON.stringify({runId, nodeId, action, reason: String(reason || '').trim()})});
-    toast(action === 'approve' ? '已批准' : '已打回');
+    toast(action === 'approve' ? "Approved" : "Sent back");
     await refreshRoomMessages();
   } catch (error) {
     toast(error.message);
@@ -625,8 +625,8 @@ async function decideRoomStep(action, runId, nodeId, name) {
 
 async function renameRoom() {
   const room = activeRoom();
-  if (!room) return toast('先选择一个群');
-  const name = await afPrompt({title: '重命名协作群', message: '新名称会显示在左侧群列表和顶栏。', label: '群名称', placeholder: '例如：需求值班群', defaultValue: room.name, confirmText: '保存'});
+  if (!room) return toast("Select a room first");
+  const name = await afPrompt({title: "Rename room", message: "The new name appears in the room list and top bar.", label: "Room name", placeholder: "e.g. Requirements on-call", defaultValue: room.name, confirmText: "Save"});
   if (name == null) return;
   const next = String(name).trim();
   if (!next || next === room.name) return;
@@ -636,7 +636,7 @@ async function renameRoom() {
     renderRoomList(roomState().items || []);
     const title = $('#roomTitle');
     if (title) title.textContent = room.name;
-    toast('已重命名');
+    toast("Renamed");
   } catch (error) {
     toast(error.message);
   }
@@ -644,14 +644,14 @@ async function renameRoom() {
 
 async function createRoom() {
   const projectId = roomProjectId();
-  if (!projectId) return toast('先在顶栏选择项目');
-  const name = await afPrompt({title: '新建协作群', message: '群名称会显示在当前项目的群列表里。', label: '群名称', placeholder: '例如：需求值班群', confirmText: '创建'});
+  if (!projectId) return toast("Select a project in the top bar first");
+  const name = await afPrompt({title: "New room", message: "The room name appears in this project's room list.", label: "Room name", placeholder: "e.g. Requirements on-call", confirmText: "Create"});
   if (!name || !String(name).trim()) return;
   try {
     const room = await api('/api/rooms', {method: 'POST', body: JSON.stringify({projectId, name: String(name).trim()})});
     roomState().activeId = room.id;
     await loadRooms();
-    toast('已创建协作群');
+    toast("Room created");
   } catch (error) {
     toast(error.message);
   }
@@ -666,7 +666,7 @@ async function sendRoomMessage() {
   const id = roomState().activeId;
   const input = $('#roomInput');
   const body = input?.value.trim();
-  if (!id) return toast('先选择一个群');
+  if (!id) return toast("Select a room first");
   if (!body) return;
   try {
     await api('/api/rooms/' + encodeURIComponent(id) + '/messages', {method: 'POST', body: JSON.stringify({body})});
@@ -688,11 +688,11 @@ function splitRoomIssueText(text) {
 async function dispatchRoomIssue() {
   const rs = roomState();
   const id = rs.activeId;
-  if (!id) return toast('先选择一个群');
+  if (!id) return toast("Select a room first");
   const {title, description} = splitRoomIssueText($('#roomInput')?.value);
   const workflowIds = rs.sops.slice();
-  if (!title) return toast('第一行写 Issue 标题');
-  if (!workflowIds.length) return toast('请选择要派发的 LOOP');
+  if (!title) return toast("Write the Issue title on the first line");
+  if (!workflowIds.length) return toast("Select a LOOP to dispatch");
   const button = $('#roomDispatch');
   button.disabled = true;
   try {
@@ -711,7 +711,7 @@ async function dispatchRoomIssue() {
     }
     await openRoom(id);
     const started = (result.tasks || []).length;
-    toast(result.dispatchError ? 'Issue 已创建，部分派发未成功：' + result.dispatchError : (started ? `已建单并启动 ${started} 条 LOOP，进度会显示在卡片上` : 'Issue 已创建，但没有启动 LOOP'));
+    toast(result.dispatchError ? 'Issue created, but some dispatches failed: ' + result.dispatchError : (started ? `Issue created and started ${started} LOOP(s); progress will appear on the card` : 'Issue created, but no LOOP was started'));
   } catch (error) {
     toast(error.message);
   } finally {

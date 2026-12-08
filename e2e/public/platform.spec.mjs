@@ -34,49 +34,40 @@ for (const failure of ['server error', 'network error']) {
     await page.goto('/login.html#register');
     const contact = page.locator('#loginContact');
     await expect(contact).toBeVisible();
-    await expect(contact).toHaveText('请联系部署管理员创建账号。');
+    await expect(contact).toHaveText("Ask your deployment administrator to create an account.");
     await expect(page.locator('#loginSwitch')).toBeHidden();
     await expect(page.locator('#setupNotice')).toBeHidden();
-    await expect(page.locator('#loginSubmit')).toHaveText('登录');
+    await expect(page.locator('#loginSubmit')).toHaveText("Sign in");
   });
 }
 
-test('Chinese/English and light/dark preferences persist across reloads',async({page},info)=>{
+test('English default and light/dark preferences persist across reloads',async({page},info)=>{
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   await signIn(page);
   await page.locator('.nav[data-view="issues"]').click();
-  await expect(page.locator('html')).toHaveAttribute('lang','zh-CN');
-  await page.screenshot({path:info.outputPath('light-zh.png'),fullPage:true});
+  await expect(page.locator('html')).toHaveAttribute('lang','en');
+  await expect(page.locator('.nav[data-view="issues"]')).toHaveAttribute('aria-label','Requirements');
+  await expect(page.locator('.nav[data-view="issues"]')).toHaveAttribute('data-tooltip','Requirements');
+  await page.screenshot({path:info.outputPath('light-en.png'),fullPage:true});
   await page.locator('#userBadge').click();
   await page.locator('#userProfilePopover [data-theme-pref="dark"]').click();
   await expect(page.locator('html')).toHaveAttribute('data-theme','dark');
   await expect(page.locator('#userProfilePopover [data-theme-pref="dark"]')).toHaveAttribute('aria-checked','true');
   await page.keyboard.press('Escape');
   await page.mouse.move(800,500);
-  // first-run installs the published image, which still has one toggle button.
-  // This checkout replaces it with a segmented 中 / EN control.
-  const english = page.locator('#langToggle [data-lang-value="en"]');
-  if (await english.count()) await english.click();
-  else await page.locator('#langToggle').click();
-  await expect(page.locator('html')).toHaveAttribute('lang','en');
-  await expect(page.locator('.nav[data-view="issues"]')).toHaveAttribute('aria-label','Requirements');
-  await expect(page.locator('.nav[data-view="issues"]')).toHaveAttribute('data-tooltip','Requirements');
+  await expect(page.locator('#langToggle')).toHaveCount(0);
   await page.screenshot({path:info.outputPath('dark-en.png'),fullPage:true});
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('data-theme','dark');
   await expect(page.locator('html')).toHaveAttribute('lang','en');
-  if (await english.count()) {
-    await expect(page.locator('#langToggle').getByRole('radio',{name:/^(EN|English)$/})).toBeChecked();
-    await expect(page.locator('#langToggle').getByRole('radio',{name:/^(中|Chinese)$/})).not.toBeChecked();
-  }
   // Translation must leave source code, editable content and user-marked text intact.
   await page.evaluate(()=>{
-    for(const tag of ['pre','textarea']){const el=document.createElement(tag);el.id='test-'+tag;el.textContent='需求列表';document.body.append(el)}
-    const el=document.createElement('div');el.id='test-user-text';el.dataset.i18nSkip='';el.textContent='需求列表';document.body.append(el);
+    for(const tag of ['pre','textarea']){const el=document.createElement(tag);el.id='test-'+tag;el.textContent="Requirements";document.body.append(el)}
+    const el=document.createElement('div');el.id='test-user-text';el.dataset.i18nSkip='';el.textContent="Requirements";document.body.append(el);
   });
-  await expect(page.locator('#test-pre')).toHaveText('需求列表');
-  await expect(page.locator('#test-textarea')).toHaveValue('需求列表');
-  await expect(page.locator('#test-user-text')).toHaveText('需求列表');
+  await expect(page.locator('#test-pre')).toHaveText("Requirements");
+  await expect(page.locator('#test-textarea')).toHaveValue("Requirements");
+  await expect(page.locator('#test-user-text')).toHaveText("Requirements");
   expect(errors).toEqual([]);
 });
 

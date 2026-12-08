@@ -56,7 +56,7 @@ cfg.modelSandbox = process.env.AGENTFLOW_E2E_MODEL_SANDBOX || cfg.sandbox;
 
 export function requireToken() {
   if (!cfg.token) {
-    throw new Error('no API token: export AGENTFLOW_E2E_TOKEN=afp_... (create one under 个人配置 → API Token)');
+    throw new Error('no API token: export AGENTFLOW_E2E_TOKEN=afp_... (create one under Personal settings -> API Token)');
   }
   return cfg.token;
 }

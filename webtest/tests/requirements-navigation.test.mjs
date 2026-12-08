@@ -16,7 +16,7 @@ test('requirements show loading, retry and a preserved snapshot instead of false
   t.after(app.close);
   const status = app.document.querySelector('#issueLoadStatus');
   const board = app.document.querySelector('#issueBoard');
-  assert.match(status.textContent, /正在加载需求/);
+  assert.match(status.textContent, /Loading requirements/);
   assert.equal(board.getAttribute('aria-busy'), 'true');
   assert.equal(board.childElementCount, 0);
   assert.match(app.document.querySelector('#projectContextMetrics').textContent, /—/);
@@ -25,20 +25,20 @@ test('requirements show loading, retry and a preserved snapshot instead of false
   await settle();
   const retry = status.querySelector('[data-issue-retry]');
   assert.equal(retry.hidden, false);
-  assert.match(status.textContent, /无法加载需求/);
+  assert.match(status.textContent, /Could not load requirements/);
   assert.equal(board.childElementCount, 0);
 
   app.router.get('/api/issues', issues);
   retry.click();
   await settle();
   assert.equal(status.hidden, true);
-  assert.match(board.querySelector('.issue-status-cell').textContent, /待规划/);
+  assert.match(board.querySelector('.issue-status-cell').textContent, /Backlog/);
   assert.ok(board.querySelector('.issue-stage-cell'));
   chooseOption(app.document.querySelector('#issueStatusFilter'), 'backlog');
   app.router.get('/api/issues', { error: 'Temporary failure' }, 503);
   app.document.querySelector('#refreshIssues').click();
   await settle();
-  assert.match(status.textContent, /显示上次加载的需求/);
+  assert.match(status.textContent, /Showing the last loaded requirements/);
   assert.match(board.textContent, /Improve dashboard/);
   assert.equal(app.document.querySelector('#issueStatusFilter').value, 'backlog');
 
@@ -47,7 +47,7 @@ test('requirements show loading, retry and a preserved snapshot instead of false
   await settle();
   chooseOption(app.document.querySelector('#issueStatusFilter'), '');
   assert.equal(status.hidden, true);
-  assert.match(board.textContent, /当前项目还没有需求/);
+  assert.match(board.textContent, /This project has no requirements yet/);
 });
 
 test('return from settings restores the originating project and requirement searches', async t => {
@@ -66,7 +66,7 @@ test('return from settings restores the originating project and requirement sear
   chooseOption(doc.querySelector('#issueStatusFilter'), 'backlog');
   doc.querySelector('#issuesView button[data-jump="settings"]').click();
   assert.equal(app.evaluate('activeViewName()'), 'settings');
-  assert.equal(doc.querySelector('.management-back .nav-label').textContent, '返回需求列表');
+  assert.equal(doc.querySelector('.management-back .nav-label').textContent, 'Back to requirements');
 
   await app.evaluate("selectProject('project-2')");
   app.evaluate("state.issueStatusFilter='todo';state.issueQuery='another';");
@@ -99,7 +99,7 @@ test('return to workbench keeps the project chosen after an earlier visit to set
   await app.evaluate("selectProject('project-2')");
   doc.querySelector('#railSettingsEntry').click();
   await settle();
-  assert.equal(doc.querySelector('.management-back .nav-label').textContent, '返回工作台');
+  assert.equal(doc.querySelector('.management-back .nav-label').textContent, 'Back to workbench');
 
   app.evaluate('window.chatProjectMessages.length=0');
   doc.querySelector('.management-back').click();
@@ -130,7 +130,7 @@ test('SOP search returns authorized workflows and opens the owning project', asy
   search.dispatchEvent(new app.window.Event('input', { bubbles: true }));
   const names = () => [...doc.querySelectorAll('#commandResults button[data-command-index] b')].map(node => node.textContent);
   assert.deepEqual(names().slice(0, 4), ['Delivery Flow', 'Another flow', 'Shared flow', 'Built-in flow']);
-  assert.ok(names().includes('新建 LOOP'));
+  assert.ok(names().includes("New LOOP"));
   assert.ok(!names().includes('Hidden workflow'));
   assert.match(doc.querySelector('#commandResults').textContent, /another-flow.*Project Two/);
   chooseOption(doc.querySelector('#commandScopeFilter'), 'project');
@@ -155,7 +155,7 @@ test('global conversation search opens in the workbench after the chat frame is 
     openCommandPalette();
   }`);
   const search = app.document.querySelector('#commandSearch');
-  search.value = '搜索会话';
+  search.value = "Search conversations";
   search.dispatchEvent(new app.window.Event('input', { bubbles: true }));
   app.document.querySelector('#commandResults button[data-command-index="0"]').click();
   assert.equal(app.evaluate('activeViewName()'), 'collaboration');
@@ -171,7 +171,7 @@ test('the selected workflow previews declared artifacts and asks the server abou
   shell.workflows[0].nodes[0].artifactOutputs = [{ name: 'Delivery notes', required: true }];
   const app = await loadApp({ hash: '/issues', routes: [
     { path: '/api/bootstrap', body: shell },
-    { method: 'POST', path: '/api/runs/preflight', body: { workflowId: 'flow-1', target: 'cloud', sandbox: 'Native', repositories: ['atlas-web'], blocker: '当前缺少执行器配置' } },
+    { method: 'POST', path: '/api/runs/preflight', body: { workflowId: 'flow-1', target: 'cloud', sandbox: 'Native', repositories: ['atlas-web'], blocker: 'Missing executor configuration' } },
   ] });
   t.after(app.close);
   app.document.querySelector('#newIssue').click();
@@ -181,7 +181,7 @@ test('the selected workflow previews declared artifacts and asks the server abou
   await settle();
   assert.match(preview.textContent, /Implement/);
   assert.match(preview.textContent, /Delivery notes/);
-  assert.match(preview.textContent, /当前缺少执行器配置/);
+  assert.match(preview.textContent, /Missing executor configuration/);
   assert.deepEqual(app.router.calls.find(call => call.path === '/api/runs/preflight').body,
     { workflowId: 'flow-1', projectId: 'project-1', repositoryId: 'repo-1' });
   assert.equal(app.router.calls.some(call => call.method === 'POST' && call.path === '/api/runs'), false);
@@ -198,16 +198,16 @@ test('an independent requirement title survives the draft and is sent with its o
   doc.querySelector('#newIssue').click();
   const title = doc.querySelector('#reqTitle');
   const desc = doc.querySelector('#chatInput');
-  title.value = '发布复盘';
+  title.value = 'Release retrospective';
   title.dispatchEvent(new app.window.Event('input', { bubbles: true }));
-  desc.value = '### 详情的第一行\n明确验收条件';
+  desc.value = '### First line of details\nClarify acceptance criteria';
   desc.dispatchEvent(new app.window.Event('input', { bubbles: true }));
   const raw = JSON.parse(app.window.sessionStorage.getItem('agentflow.requirementComposer'));
-  assert.equal(raw.title, '发布复盘');
+  assert.equal(raw.title, 'Release retrospective');
   assert.equal(raw.projectId, 'project-2');
   title.value = '';
   app.evaluate('restoreRequirementComposer()');
-  assert.equal(title.value, '发布复盘');
+  assert.equal(title.value, 'Release retrospective');
   await app.evaluate("createIssueFromChat(undefined,'chat')");
   assert.deepEqual(app.router.calls.find(call => call.path === '/api/issues' && call.method === 'POST').body, {
     projectId: 'project-2',
@@ -220,13 +220,13 @@ test('an independent requirement title survives the draft and is sent with its o
     repositoryIds: [],
     baseBranch: '',
     assigneeUserId: 0,
-    title: '发布复盘',
-    description: '### 详情的第一行\n明确验收条件',
+    title: 'Release retrospective',
+    description: '### First line of details\nClarify acceptance criteria',
     priority: 'medium',
   });
 
-  const legacy = JSON.stringify({ input: '\n## 旧版草稿首行\n保留内容' });
+  const legacy = JSON.stringify({ input: '\n## Legacy draft first line\nKeep content' });
   app.evaluate(`applyRequirementComposerDraft(${legacy})`);
   assert.equal(title.value, '');
-  assert.equal(app.evaluate('collectRequirementDraft().title'), '旧版草稿首行');
+  assert.equal(app.evaluate('collectRequirementDraft().title'), 'Legacy draft first line');
 });

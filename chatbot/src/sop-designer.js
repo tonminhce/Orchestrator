@@ -23,14 +23,14 @@ export const PLACE = "agentflow-sop-designer-place"; // {draft}
 export const RESET = "agentflow-sop-designer-reset";
 
 export const SCENARIOS = [
-  ["需求交付 · 澄清到放行", "搭一条需求交付流程：需求澄清、方案设计、编码实现、代码评审、人工放行，按顺序连起来"],
-  ["缺陷修复 · 定位到确认", "搭一条缺陷修复流程：定位问题、修改代码、跑单测和 lint、人工确认"],
-  ["发布前检查 · 变更清单", "搭一条发布前检查：整理变更说明、回归检查、人工批准发布"],
-  ["PR 评审 · 自动预审", "搭一条 PR 评审流程：读取变更、AI 预审给出问题清单、人工复核"],
-  ["前后端并行开发", "搭一条流程：需求拆解后，前端实现和后端实现并行，再汇合做联调测试和人工验收"],
-  ["技术方案评审", "搭一条技术方案流程：调研现状、输出方案文档、架构评审、人工拍板"],
-  ["线上问题复盘", "搭一条复盘流程：收集日志与时间线、根因分析、改进项整理、人工确认"],
-  ["文档与测试补齐", "搭一条流程：阅读代码、补充单元测试、补充接口文档、评审"],
+  ["Requirement delivery · clarify to release", "Build a requirement delivery LOOP: clarification, solution design, implementation, code review, and human release, in sequence"],
+  ["Bug fix · locate to confirm", "Build a bug fix LOOP: locate the issue, change the code, run unit tests and lint, then human approval"],
+  ["Pre-release check · changelog", "Build a pre-release check: compile release notes, run regression checks, then human approval to release"],
+  ["PR review · AI pre-review", "Build a PR review LOOP: read the changes, AI pre-review produces an issue list, then human review"],
+  ["Parallel frontend & backend", "Build a LOOP: after breaking down the requirement, implement frontend and backend in parallel, then merge for integration testing and human acceptance"],
+  ["Design review", "Build a technical design LOOP: research current state, write the design doc, architecture review, then human sign-off"],
+  ["Incident postmortem", "Build a postmortem LOOP: collect logs and timeline, root-cause analysis, compile action items, then human approval"],
+  ["Docs & test backfill", "Build a LOOP: read the code, add unit tests, add API docs, then review"],
 ];
 
 export function scenarioPage(page, size = 4) {
@@ -76,11 +76,11 @@ export function replyDraft(message) {
 }
 
 export function draftSummary(draft) {
-  if (draft.tool === "agents_save") return uiText("角色草稿 · " + draft.body.name, "Role draft · " + draft.body.name);
+  if (draft.tool === "agents_save") return uiText("Role draft ·  " + draft.body.name, "Role draft · " + draft.body.name);
   const nodes = Array.isArray(draft?.body?.nodes) ? draft.body.nodes.length : 0;
   const edges = Array.isArray(draft?.body?.edges) ? draft.body.edges.length : 0;
   return uiText(
-    `${draft?.body?.name || "LOOP 草稿"} · ${nodes} 个节点 · ${edges} 条连线`,
+    `${draft?.body?.name || "LOOP draft"} · ${nodes} ${nodes === 1 ? "step" : "steps"} · ${edges} ${edges === 1 ? "edge" : "edges"}`,
     `${draft?.body?.name || "LOOP draft"} · ${nodes} ${nodes === 1 ? "step" : "steps"} · ${edges} ${edges === 1 ? "edge" : "edges"}`,
   );
 }
@@ -104,7 +104,7 @@ export function beginOnCanvas(target, self = window, timeout = 3000) {
       if (event.source !== target || event.origin !== self.location.origin) return;
       if (event.data?.type === BEGUN && event.data.requestId === id) done(event.data);
     };
-    const timer = setTimeout(() => done({ ok: false, error: "画布没有响应，请刷新页面后重试" }), timeout);
+    const timer = setTimeout(() => done({ ok: false, error: "The canvas did not respond. Refresh the page and try again." }), timeout);
     self.addEventListener("message", onMessage);
     target.postMessage({ type: BEGIN, requestId: id }, self.location.origin);
   });

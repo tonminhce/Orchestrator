@@ -20,19 +20,19 @@ describe("turn-navigator model", () => {
       {
         role: "assistant",
         content: JSON.stringify({
-          message: "## 表格进度\n\n已更新 **4 行** 并标记 [PR #12](https://example.com/12) [[knowledge:doc-1]]。",
+          message: "## Sheet progress\n\nUpdated **4 rows** and tagged [PR #12](https://example.com/12) [[knowledge:doc-1]].",
           drafts: [],
         }),
       },
       {
         role: "user",
         content:
-          "已确认并执行 agents_save。请核对这条草稿的保存回执，继续完成原始请求；不要重复刚才的写入，下一项需要确认时提交草稿，全部完成时总结实际结果。",
+          "Confirmed and executed agents_save.",
       },
       {
         role: "assistant",
         content: JSON.stringify({
-          message: "保存完成，已继续更新第 12.03 行。",
+          message: "Saved; continued updating row 12.03.",
           drafts: [],
         }),
       },
@@ -40,25 +40,25 @@ describe("turn-navigator model", () => {
         role: "assistant",
         content: JSON.stringify({
           message: "",
-          drafts: [{ tool: "issues_dispatch", proposal: { reason: "走 LOOP" }, decision: "expired" }],
+          drafts: [{ tool: "issues_dispatch", proposal: { reason: "Run LOOP" }, decision: "expired" }],
         }),
       },
       {
         role: "user",
         trigger: "proposal_timeout",
-        content: "LOOP 建议超时未确认，这件事由你直接完成。",
+        content: "The LOOP suggestion timed out without confirmation. You finish this directly.",
       },
-      { role: "user", content: "看看现在的PR情况，来修改一下表格" },
+      { role: "user", content: "Check the current PR status and update the sheet" },
       {
         role: "assistant",
-        content: "对照了最新 PR 状态，表格已改了 4 行。",
+        content: "Checked the latest PR status and updated 4 rows in the sheet.",
       },
     ];
     // Simulate a saved receipt before the internal confirmation message so confirmationCaption matches.
     messages[1] = {
       role: "assistant",
       content: JSON.stringify({
-        message: "已准备保存角色。",
+        message: "Ready to save role.",
         drafts: [{ tool: "agents_save", saved: true }],
       }),
     };
@@ -70,59 +70,59 @@ describe("turn-navigator model", () => {
       localIndex: 0,
       promptText: "https://doc.weixin.qq.com/sheet/e3_ATAATA",
       promptFallback: false,
-      replyPreview: "保存完成，已继续更新第 12.03 行。",
+      replyPreview: "Saved; continued updating row 12.03.",
     });
     expect(turns[1]).toMatchObject({
       turnNumber: 2,
       localIndex: 6,
-      promptText: "看看现在的PR情况，来修改一下表格",
-      replyPreview: "对照了最新 PR 状态，表格已改了 4 行。",
+      promptText: "Check the current PR status and update the sheet",
+      replyPreview: "Checked the latest PR status and updated 4 rows in the sheet.",
     });
   });
 
   test("strips markdown syntax cleanly and handles attachments, references, and live streaming", () => {
     expect(
       stripMarkdownForPreview(
-        "# 标题\n> 引用\n- 第一项 `foo_bar` 与 **加粗** 和 [链接](https://a.b) [[knowledge:k1]]",
+        "# Heading\n> Quote\n- First item `foo_bar` with **bold** and [link](https://a.b) [[knowledge:k1]]",
       ),
-    ).toBe("标题 引用 第一项 foo_bar 与 加粗 和 链接");
+    ).toBe("Heading Quote First item foo_bar with bold and link");
 
     const turns = extractConversationTurns(
       [
         { role: "user", content: "", attachments: [{ id: "a1", name: "report.png" }] },
         { role: "assistant", content: "" },
-        { role: "user", content: "", references: [{ type: "issue", id: "i1", name: "修复登录" }] },
-        { role: "user", content: "正在问的新问题" },
+        { role: "user", content: "", references: [{ type: "issue", id: "i1", name: "Fix login" }] },
+        { role: "user", content: "New question being asked" },
       ],
-      { busy: true, live: { answer: "", thinking: "思考中", activity: [] } },
+      { busy: true, live: { answer: "", thinking: "Thinking", activity: [] } },
     );
 
     expect(turns[0].promptText).toBe("report.png");
     expect(turns[0].promptFallback).toBe(false);
-    expect(turns[1].promptText).toBe("@修复登录");
+    expect(turns[1].promptText).toBe("@Fix login");
     expect(turns[2].replyPreview).toBe("");
     expect(turns[2].replyPending).toBe(true);
 
     const streamingTurns = extractConversationTurns(
-      [{ role: "user", content: "实时回复测试" }],
-      { busy: true, live: { answer: "已经输出了 **一半** 内容", activity: [] } },
+      [{ role: "user", content: "Live reply test" }],
+      { busy: true, live: { answer: "Output **half** of content", activity: [] } },
     );
     expect(streamingTurns[0].replyPending).toBe(false);
-    expect(streamingTurns[0].replyPreview).toBe("已经输出了 一半 内容");
+    expect(streamingTurns[0].replyPreview).toBe("Output half of content");
   });
 
   test("never leaks raw JSON without a message field and marks pending when last turn is still running without text", () => {
     const messages = [
-      { role: "user", content: "第A轮：正常回复" },
-      { role: "assistant", content: "登录报错已修复。" },
-      { role: "user", content: "第B轮：只出草稿的问题" },
+      { role: "user", content: "Turn A: normal reply" },
+      { role: "assistant", content: "Login error fixed." },
+      { role: "user", content: "Turn B: draft-only reply" },
       {
         role: "assistant",
         content: JSON.stringify({
           drafts: [{ tool: "update_issue", content: "draft body" }],
         }),
       },
-      { role: "user", content: "第C轮：只有空JSON和计划" },
+      { role: "user", content: "Turn C: empty JSON and plan only" },
       {
         role: "assistant",
         content: JSON.stringify({
@@ -130,7 +130,7 @@ describe("turn-navigator model", () => {
           plan: "x",
         }),
       },
-      { role: "user", content: "第D轮：刚插入空助手占位且仍在生成" },
+      { role: "user", content: "Turn D: empty assistant placeholder still generating" },
       {
         role: "assistant",
         content: JSON.stringify({ drafts: [] }),
@@ -144,8 +144,8 @@ describe("turn-navigator model", () => {
     });
 
     expect(turns).toHaveLength(4);
-    expect(turns[0].replyPreview).toBe("登录报错已修复。");
-    expect(turns[1].replyPreview).toBe("执行 update_issue");
+    expect(turns[0].replyPreview).toBe("Login error fixed.");
+    expect(turns[1].replyPreview).toBe("Run update_issue");
     expect(turns[1].replyPreview).not.toContain("{");
     expect(turns[2].replyPreview).toBe("");
     expect(turns[2].replyPending).toBe(false);
@@ -155,7 +155,7 @@ describe("turn-navigator model", () => {
     // Also treats generation.status === "running" as streaming when busy is false.
     const refreshedTurns = extractConversationTurns(
       [
-        { role: "user", content: "刷新后仍在跑" },
+        { role: "user", content: "Still running after refresh" },
         { role: "assistant", content: JSON.stringify({ drafts: [] }) },
       ],
       { busy: false, generation: { status: "running" } },
@@ -201,9 +201,9 @@ describe("TurnNavigator component", () => {
       id: "turn-0",
       turnNumber: 1,
       localIndex: 0,
-      promptText: "第一轮问题：检查表格",
+      promptText: "Turn 1 prompt: check spreadsheet",
       promptFallback: false,
-      replyPreview: "第一轮回复：已检查完成，共有 3 处异常。",
+      replyPreview: "Turn 1 reply: inspection complete, found 3 anomalies.",
       replyFallback: false,
       replyPending: false,
     },
@@ -211,9 +211,9 @@ describe("TurnNavigator component", () => {
       id: "turn-2",
       turnNumber: 2,
       localIndex: 2,
-      promptText: "第二轮问题：修改 PR 状态",
+      promptText: "Turn 2 prompt: update PR status",
       promptFallback: false,
-      replyPreview: "第二轮回复：对照了最新 PR 状态，表格已改了 4 行。",
+      replyPreview: "Turn 2 reply: compared latest PR status, updated 4 rows.",
       replyFallback: false,
       replyPending: false,
     },
@@ -231,7 +231,7 @@ describe("TurnNavigator component", () => {
       <TurnNavigator turns={sampleTurns} activeIndex={1} onJump={onJump} />,
     );
 
-    const railBtn = screen.getByRole("button", { name: "对话目录" });
+    const railBtn = screen.getByRole("button", { name: "Conversation outline" });
     expect(container.querySelectorAll(".turn-nav-tick")).toHaveLength(2);
     expect(container.querySelector(".turn-nav-popover")).toBeNull();
 
@@ -242,15 +242,15 @@ describe("TurnNavigator component", () => {
 
     const popover = container.querySelector(".turn-nav-popover");
     expect(popover).not.toBeNull();
-    expect(within(popover).getByText("第二轮回复：对照了最新 PR 状态，表格已改了 4 行。")).toBeInTheDocument();
+    expect(within(popover).getByText("Turn 2 reply: compared latest PR status, updated 4 rows.")).toBeInTheDocument();
 
-    const firstRow = within(popover).getByRole("button", { name: "第一轮问题：检查表格" });
-    const secondRow = within(popover).getByRole("button", { name: "第二轮问题：修改 PR 状态" });
+    const firstRow = within(popover).getByRole("button", { name: "Turn 1 prompt: check spreadsheet" });
+    const secondRow = within(popover).getByRole("button", { name: "Turn 2 prompt: update PR status" });
     expect(secondRow).toHaveAttribute("aria-current", "true");
     expect(firstRow).not.toHaveAttribute("aria-current");
 
     fireEvent.pointerEnter(firstRow);
-    expect(within(popover).getByText("第一轮回复：已检查完成，共有 3 处异常。")).toBeInTheDocument();
+    expect(within(popover).getByText("Turn 1 reply: inspection complete, found 3 anomalies.")).toBeInTheDocument();
     // Current turn keeps aria-current="true" while hovering another row.
     expect(secondRow).toHaveAttribute("aria-current", "true");
 
@@ -264,24 +264,24 @@ describe("TurnNavigator component", () => {
     const onJump = vi.fn();
     render(<TurnNavigator turns={sampleTurns} activeIndex={1} onJump={onJump} />);
 
-    const railBtn = screen.getByRole("button", { name: "对话目录" });
+    const railBtn = screen.getByRole("button", { name: "Conversation outline" });
     railBtn.focus();
     fireEvent.keyDown(railBtn, { key: "ArrowDown" });
 
-    const secondRow = await screen.findByRole("button", { name: "第二轮问题：修改 PR 状态" });
+    const secondRow = await screen.findByRole("button", { name: "Turn 2 prompt: update PR status" });
     await waitFor(() => expect(secondRow).toHaveFocus());
 
     fireEvent.keyDown(secondRow, { key: "ArrowUp" });
-    const firstRow = screen.getByRole("button", { name: "第一轮问题：检查表格" });
+    const firstRow = screen.getByRole("button", { name: "Turn 1 prompt: check spreadsheet" });
     expect(firstRow).toHaveFocus();
-    expect(screen.getByText("第一轮回复：已检查完成，共有 3 处异常。")).toBeInTheDocument();
+    expect(screen.getByText("Turn 1 reply: inspection complete, found 3 anomalies.")).toBeInTheDocument();
 
     fireEvent.keyDown(firstRow, { key: "Escape" });
     expect(railBtn).toHaveAttribute("aria-expanded", "false");
     expect(railBtn).toHaveFocus();
 
     fireEvent.keyDown(railBtn, { key: "Home" });
-    const homeRow = await screen.findByRole("button", { name: "第一轮问题：检查表格" });
+    const homeRow = await screen.findByRole("button", { name: "Turn 1 prompt: check spreadsheet" });
     await waitFor(() => expect(homeRow).toHaveFocus());
     fireEvent.click(homeRow, { detail: 0 });
     expect(onJump).toHaveBeenCalledWith(sampleTurns[0], 0, { fromKeyboard: true });
@@ -292,8 +292,8 @@ describe("MessageHistory integration", () => {
   test("reveals and scrolls to an earlier turn beyond the initial 40-message tail", async () => {
     const messages = [];
     for (let i = 0; i < 30; i += 1) {
-      messages.push({ role: "user", content: `问题 ${i + 1}` });
-      messages.push({ role: "assistant", content: `回答 ${i + 1}` });
+      messages.push({ role: "user", content: `Question ${i + 1}` });
+      messages.push({ role: "assistant", content: `Reply ${i + 1}` });
     }
     const scrollRef = createRef();
     const followRef = { current: true };
@@ -321,10 +321,10 @@ describe("MessageHistory integration", () => {
     scrollRef.current.getBoundingClientRect = () => ({ top: 100, height: 600 });
     scrollRef.current.scrollTo = scrollToSpy;
 
-    const railBtn = screen.getByRole("button", { name: "对话目录" });
+    const railBtn = screen.getByRole("button", { name: "Conversation outline" });
     fireEvent.click(railBtn, { detail: 0 });
 
-    const firstTurnBtn = await screen.findByRole("button", { name: "问题 1" });
+    const firstTurnBtn = await screen.findByRole("button", { name: "Question 1" });
     fireEvent.click(firstTurnBtn, { detail: 1 });
 
     await waitFor(() => {
@@ -340,10 +340,10 @@ describe("MessageHistory integration", () => {
 
   test("keeps follow=false when scrolling up from bottom or mid-smooth-jump", async () => {
     const messages = [
-      { role: "user", content: "第一轮" },
-      { role: "assistant", content: "第一轮回复" },
-      { role: "user", content: "第二轮" },
-      { role: "assistant", content: "第二轮回复" },
+      { role: "user", content: "First turn" },
+      { role: "assistant", content: "First reply" },
+      { role: "user", content: "Second turn" },
+      { role: "assistant", content: "Second reply" },
     ];
     const scrollRef = createRef();
     const followRef = { current: true };
@@ -385,8 +385,8 @@ describe("MessageHistory integration", () => {
     const firstArticle = container.querySelector('[data-message-index="0"]');
     firstArticle.getBoundingClientRect = () => ({ top: -1000, height: 48 });
 
-    fireEvent.click(screen.getByRole("button", { name: "对话目录" }), { detail: 0 });
-    fireEvent.click(await screen.findByRole("button", { name: "第一轮" }), { detail: 1 });
+    fireEvent.click(screen.getByRole("button", { name: "Conversation outline" }), { detail: 0 });
+    fireEvent.click(await screen.findByRole("button", { name: "First turn" }), { detail: 1 });
     expect(followRef.current).toBe(false);
 
     scroller.scrollTop = 1150;
@@ -396,10 +396,10 @@ describe("MessageHistory integration", () => {
 
   test("scrolls smoothly to an already-mounted turn using relative viewport offsets", async () => {
     const messages = [
-      { role: "user", content: "第一轮" },
-      { role: "assistant", content: "第一轮回复" },
-      { role: "user", content: "第二轮" },
-      { role: "assistant", content: "第二轮回复" },
+      { role: "user", content: "First turn" },
+      { role: "assistant", content: "First reply" },
+      { role: "user", content: "Second turn" },
+      { role: "assistant", content: "Second reply" },
     ];
     const scrollRef = createRef();
     const followRef = { current: true };
@@ -425,8 +425,8 @@ describe("MessageHistory integration", () => {
     const firstArticle = container.querySelector('[data-message-index="0"]');
     firstArticle.getBoundingClientRect = () => ({ top: -720, height: 48 });
 
-    fireEvent.click(screen.getByRole("button", { name: "对话目录" }), { detail: 0 });
-    fireEvent.click(await screen.findByRole("button", { name: "第一轮" }), { detail: 1 });
+    fireEvent.click(screen.getByRole("button", { name: "Conversation outline" }), { detail: 0 });
+    fireEvent.click(await screen.findByRole("button", { name: "First turn" }), { detail: 1 });
 
     expect(scrollToSpy).toHaveBeenCalledWith({ top: 96, behavior: "smooth" });
     expect(followRef.current).toBe(false);
@@ -445,9 +445,9 @@ describe("MessageHistory integration", () => {
           id: "turn-0",
           turnNumber: 1,
           localIndex: 0,
-          promptText: "取消",
+          promptText: "Cancel",
           promptFallback: false,
-          replyPreview: "保存",
+          replyPreview: "Save",
           replyFallback: false,
           replyPending: false,
         },
@@ -455,7 +455,7 @@ describe("MessageHistory integration", () => {
           id: "turn-2",
           turnNumber: 2,
           localIndex: 2,
-          promptText: "第二问",
+          promptText: "Second question",
           promptFallback: false,
           replyPreview: "",
           replyFallback: false,
@@ -470,8 +470,8 @@ describe("MessageHistory integration", () => {
       await new Promise((resolve) => setTimeout(resolve, 0));
 
       expect(container.querySelector(".turn-nav").getAttribute("aria-label")).toBe("Conversation outline");
-      expect(container.querySelector(".turn-nav-item-text").textContent).toBe("取消");
-      expect(container.querySelector(".turn-nav-preview-text").textContent).toBe("保存");
+      expect(container.querySelector(".turn-nav-item-text").textContent).toBe("Cancel");
+      expect(container.querySelector(".turn-nav-preview-text").textContent).toBe("Save");
 
       fireEvent.pointerEnter(container.querySelector('[data-turn-nav-item="1"]'));
       await new Promise((resolve) => setTimeout(resolve, 0));
@@ -498,7 +498,7 @@ test("the confirmation receipt caption is English in English mode", async () => 
     const message = {
       role: "user",
       content:
-        "已确认并执行 runs_approve。请核对这条草稿的保存回执，继续完成原始请求；不要重复刚才的写入，下一项需要确认时提交草稿，全部完成时总结实际结果。",
+        "Confirmed and executed runs_approve.",
     };
     expect(confirmationCaption(message, previous)).toBe(
       'Confirmed “Approve step”. Continuing.',
@@ -513,7 +513,7 @@ test("the confirmation receipt caption is English in English mode", async () => 
     const saveMessage = {
       role: "user",
       content:
-        "已确认并执行 issues_save。请核对这条草稿的保存回执，继续完成原始请求；不要重复刚才的写入，下一项需要确认时提交草稿，全部完成时总结实际结果。",
+        "Confirmed and executed issues_save.",
     };
     expect(confirmationCaption(saveMessage, savePrevious)).toBe(
       'Confirmed “Save requirement”. Continuing.',

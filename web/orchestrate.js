@@ -62,14 +62,14 @@ function normalizeAIWorkflow(raw) {
 
 function normalizeAINode(node, index) {
   const pos = node.position && Number.isFinite(node.position.x) && Number.isFinite(node.position.y) ? {x: node.position.x, y: node.position.y} : undefined;
-  return {...node, id: node.id || uid('node'), name: node.name || node.type || ('步骤 ' + (index + 1)), type: node.type || 'agent', position: pos};
+  return {...node, id: node.id || uid('node'), name: node.name || node.type || ("Steps " + (index + 1)), type: node.type || 'agent', position: pos};
 }
 
 function normalizeAIEdge(edge) {
   return {...edge, id: edge.id || uid('edge'), when: edge.when || 'success'};
 }
 
-// ---- 流式草稿解析：从 submit_assistant_reply 的参数增量里挑出已完整的节点/连线 ----
+// ---- Streaming draft parser: extract completed nodes/edges from submit_assistant_reply argument deltas ----
 
 function aiDecodePartialString(text, start) {
   let out = '';
@@ -158,7 +158,7 @@ function parseStreamingOperations(buffer) {
   };
 }
 
-// ---- 面板：嵌入对话，转发画布上下文 ----
+// ---- Panel: embed chat and forward canvas context ----
 
 function shellForAIWorkflow(raw) {
   const existing = (state.data?.workflows || []).find(item => item.id && item.id === raw.id);
@@ -178,7 +178,7 @@ function shellForAIWorkflow(raw) {
   const sandboxProfileId = autoSelectSandbox ? '' : (chosenSandbox || fallbackSandbox || 'generic-docker');
   const shell = existing ? clone(existing) : {
     id: raw.id || uid('sop'),
-    name: raw.name || 'AI 编排 LOOP',
+    name: raw.name || 'AI-orchestrated LOOP',
     version: Number.isFinite(raw.version) ? raw.version : 1,
     revision,
     status: 'draft',
@@ -288,17 +288,17 @@ function syncCanvasAIEntry() {
 // over the graph it shows, so the server edits exactly what the user sees.
 async function beginAIOrchestratorTurn(requestId) {
   const reply = (payload) => postToAIOrchestrator(AI_MESSAGES.begun, {requestId, ...payload});
-  if (!state.projectFilter) return reply({ok: false, error: '先在顶栏选择项目'});
-  if (aiBuild) return reply({ok: false, error: '画布还在生成上一轮的流程，请稍候'});
+  if (!state.projectFilter) return reply({ok: false, error: "Select a project in the top bar first"});
+  if (aiBuild) return reply({ok: false, error: "The canvas is still generating the previous flow; please wait"});
   const context = aiOrchestratorContext();
   await refreshWorkflowAgents().catch(() => {});
   const current = aiOrchestratorContext();
   if (aiBuild || context.projectId !== current.projectId || context.workflowId !== current.workflowId) {
-    return reply({ok: false, error: '画布已切换，请重试'});
+    return reply({ok: false, error: "The canvas switched; retry"});
   }
   const canvas = state.workflow ? aiClone(state.workflow) : null;
   const build = await beginAIOrchestration();
-  if (!build) return reply({ok: false, error: '画布暂时不能编排'});
+  if (!build) return reply({ok: false, error: "The canvas cannot orchestrate right now"});
   reply({ok: true, projectId: state.projectFilter, workflowId: canvas?.id || state.workflow?.id || '', canvas});
 }
 
@@ -369,7 +369,7 @@ function bindOrchestrator() {
   syncCanvasAIEntry();
 }
 
-// ---- 画布构建：队列逐个放节点、画连线，镜头跟随 ----
+// ---- Canvas builder: place nodes and draw edges sequentially from queue with camera follow ----
 
 function aiSleep(ms) {
   return new Promise(resolve => setTimeout(resolve, ms));
@@ -399,7 +399,7 @@ function placeAIGhost() {
   ghost.className = 'ai-ghost-node';
   ghost.style.left = pos.x + 'px';
   ghost.style.top = pos.y + 'px';
-  ghost.innerHTML = `<i></i><i></i><span>${escapeHTML(aiBuild.ghostText || 'AI 正在构思…')}</span>`;
+  ghost.innerHTML = `<i></i><i></i><span>${escapeHTML(aiBuild.ghostText || 'AI is drafting…')}</span>`;
   host.append(ghost);
 }
 
@@ -412,9 +412,9 @@ async function startAIBuild(raw, opts = {}) {
   const occupied = !!state.workflow && ((state.workflow.nodes || []).length > 0 || state.workflowDirty);
   if (occupied && !opts.confirmed) {
     const ok = await afConfirm({
-      title: '换成一条新流程',
-      message: '当前画布会被整条替换。只想改其中几步时，直接说改哪里，不用清空。',
-      confirmText: '替换当前画布',
+      title: "Replace with a new LOOP",
+      message: "The whole canvas will be replaced. To change just a few steps, say what to change. No need to clear.",
+      confirmText: "Replace canvas",
       danger: !!state.workflowDirty
     });
     if (!ok) return null;
@@ -427,7 +427,7 @@ async function startAIBuild(raw, opts = {}) {
   aiBuild = {
     token, projectId: state.projectFilter, workflowId: state.workflow.id, selectedNode,
     buffer: '', thought: '', placed: new Map(), wired: new Set(), pendingEdges: [], queue: [], draining: null,
-    ghostText: opts.ghost || 'AI 正在理解你的需求…', ghostHidden: false, freePositions: true,
+    ghostText: opts.ghost || 'AI is understanding your request…', ghostHidden: false, freePositions: true,
     mode: 'create', previous
   };
   state.selectedNode = null;
@@ -497,8 +497,8 @@ async function aiPlaceNode(build, node) {
   const el = document.querySelector('.flow-node[data-id="' + (CSS.escape ? CSS.escape(node.id) : node.id) + '"]');
   el?.classList.add('ai-just-built');
   aiCanvasFollow(node.position.x, node.position.y);
-  setAIBuildStatus('已建 ' + build.placed.size + ' 个节点：' + node.name);
-  setAIGhostText('AI 正在写下一个节点…');
+  setAIBuildStatus("Created  " + build.placed.size + "  steps: " + node.name);
+  setAIGhostText('AI is writing the next node…');
   await aiSleep(420);
 }
 
@@ -522,7 +522,7 @@ async function aiWireEdge(build, edge, key) {
   aiDrawEdge(edge.id);
   const from = build.placed.get(edge.source);
   const to = build.placed.get(edge.target);
-  setAIBuildStatus('连线 ' + (from?.name || edge.source) + ' → ' + (to?.name || edge.target));
+  setAIBuildStatus("Connect " + (from?.name || edge.source) + ' → ' + (to?.name || edge.target));
   await aiSleep(280);
 }
 
@@ -595,7 +595,7 @@ async function completeAIBuild(build, finalRaw) {
     syncCanvasAIEntry();
     return false;
   }
-  setAIBuildStatus('整理布局…');
+  setAIBuildStatus("Tidying layout…");
   await aiRelayout(build);
   if (!isCurrentAIBuild(build)) return false;
   const canvas = $('#canvas');
@@ -608,7 +608,7 @@ async function completeAIBuild(build, finalRaw) {
   renderCanvas();
   renderProperties();
   aiOverview();
-  setAIBuildStatus(state.workflow.edges.length ? '节点和连线都已放好，确认后点保存' : '节点已放好，确认后点保存');
+  setAIBuildStatus(state.workflow.edges.length ? "Steps and connections are in place. Review, then click Save" : "Steps are in place. Review, then click Save");
   return true;
 }
 
@@ -623,16 +623,16 @@ async function validateAIBuildRoles(build) {
   if (!isCurrentAIBuild(build)) return false;
   const missing = unavailable();
   if (!missing.length) return true;
-  const names = missing.map(node => node.name + lfT('（' + (node.agentId || '未绑定') + '）', ' (' + (node.agentId || 'unbound') + ')'));
+  const names = missing.map(node => node.name + (' (' + (node.agentId || 'unbound') + ')'));
   abortAIBuild();
-  setAIBuildStatus(lfT('草稿引用了当前流程不可用的角色：' + names.join('、') + '。请先创建角色，或选择已有角色。', 'Draft references unavailable roles: ' + names.join(', ') + '. Create them first or pick existing roles.'));
+  setAIBuildStatus(('Draft references unavailable roles: ' + names.join(', ') + '. Create them first or pick existing roles.'));
   return false;
 }
 
 function configureAIRoleDraft(role) {
   if (!role?.name || catalogGeneric(state.workflow)) return;
   const {id, name, description, prompt, executorId, model} = role;
-  if (id && agentIdTaken(id)) return toast('这个角色标识已存在，请使用已保存的角色继续编排');
+  if (id && agentIdTaken(id)) return toast("This agent identifier already exists; continue orchestrating with the saved agent");
   openAgentWizard({id: '', name, description, prompt, executorId, model, projectId: state.projectFilter});
   if (id) {
     state.agentIdAuto = false;
@@ -712,13 +712,13 @@ async function beginAIOrchestration() {
     if ((state.currentView || activeViewName()) !== 'flow') switchView('flow');
     openAIOrchestrator();
     $('#canvas')?.classList.add('ai-building');
-    setAIBuildStatus('正在按当前流程修改，画布先保持原样');
+    setAIBuildStatus("Editing the current LOOP. The canvas stays as-is for now");
     return aiBuild;
   }
   const current = state.workflow;
   const build = await startAIBuild({
     id: current?.id,
-    name: current?.name || 'AI 编排中…',
+    name: current?.name || 'AI orchestrating…',
     projectId: current?.projectId,
     sandboxProfileId: current?.sandboxProfileId,
     autoSelectSandbox: current?.autoSelectSandbox,
@@ -728,8 +728,8 @@ async function beginAIOrchestration() {
     tags: current?.tags,
     description: current?.description,
     preview: current?.preview
-  }, {confirmed: true, ghost: 'AI 正在理解你的需求…'});
-  setAIBuildStatus('正在连接 AI…');
+  }, {confirmed: true, ghost: 'AI is understanding your request…'});
+  setAIBuildStatus("Connecting to AI…");
   placeAIGhost();
   return build;
 }
@@ -761,7 +761,7 @@ async function completeAIEdit(build, finalRaw) {
   renderCanvas();
   renderProperties();
   if (newcomers.length || laterEdges.length) {
-    setAIBuildStatus('补上新的步骤…');
+    setAIBuildStatus("Adding new steps…");
     ingestStreamingWorkflow({name: merged.name, nodes: newcomers, edges: laterEdges});
     await drainAIBuild();
   }
@@ -774,7 +774,7 @@ async function completeAIEdit(build, finalRaw) {
   renderWorkflowMeta();
   renderCanvas();
   renderProperties();
-  setAIBuildStatus('已改在当前流程上，确认后点保存');
+  setAIBuildStatus("Applied to the current LOOP. Review, then click Save");
   return (state.workflow.nodes || []).length > 0;
 }
 
@@ -810,11 +810,11 @@ async function finishAIOrchestration(raw) {
     return playWorkflowOnCanvas(body, {confirmed: false});
   }
   const ok = await completeAIBuild(build, body);
-  if (!ok && build.token === aiBuildToken) setAIBuildStatus(build.mode === 'edit' ? '这轮没有改动画布，当前流程还在' : '这轮没有生成可放置的 LOOP，可以换个说法再试');
+  if (!ok && build.token === aiBuildToken) setAIBuildStatus(build.mode === 'edit' ? "No changes to the canvas this round; the current LOOP is unchanged" : "No placeable LOOP was generated this round. Try rephrasing");
   return ok;
 }
 
-// "重新放到画布" on an earlier reply.
+// "Place on canvas again" on an earlier reply.
 async function playAIDraft(raw) {
   const body = aiDraftObject(raw);
   if (!body) return false;
@@ -829,13 +829,13 @@ async function playAIDraft(raw) {
 async function playWorkflowOnCanvas(raw, opts = {}) {
   const graph = normalizeAIWorkflow(raw || {});
   if (!graph.nodes.length) {
-    toast('AI 没有给出可放置的节点');
+    toast('AI did not return any placeable nodes');
     return false;
   }
-  const build = await startAIBuild(raw || {}, {confirmed: opts.confirmed, ghost: 'AI 正在放置节点…'});
+  const build = await startAIBuild(raw || {}, {confirmed: opts.confirmed, ghost: 'AI is placing nodes…'});
   if (!build) return false;
   const ok = await completeAIBuild(build, raw);
-  if (ok && opts.source === 'assistant') toast('AI 已在画布上逐个放好节点');
+  if (ok && opts.source === 'assistant') toast('AI placed the nodes on the canvas one by one');
   return ok;
 }
 

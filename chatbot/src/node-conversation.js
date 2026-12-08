@@ -100,13 +100,13 @@ function isToolCompletion(result, name) {
   // Older Codex runs store the entire shell command in the tool name.
   return (
     result.length >= name.length &&
-    /^\s*(?:完成|done)?$/i.test(result.slice(name.length)) &&
+    /^\s*(?:done)?$/i.test(result.slice(name.length)) &&
     result.slice(0, name.length).toLowerCase() === name.toLowerCase()
   );
 }
 
 // Adapt one executor event to the chatbot's activity step so LOOP nodes share
-// the Codex-style rows ("已运行 pwd", "已读取 SKILL.md", "已思考 …").
+// the Codex-style rows ("Ran pwd", "Read SKILL.md", "Thought …").
 export function nodeActivityStep(event) {
   const id = `event-${event.id || event.sequence}`;
   const failed = event.tool?.success === false || event.level === "error";

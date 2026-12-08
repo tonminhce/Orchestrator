@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from "react";
 import HarnessIcon from "./HarnessIcon";
-import { uiText } from "./display-copy.js";
 import "./native-approval.css";
 
 // The text the speaker is asked to approve, kept byte-for-byte as the server
@@ -18,24 +17,24 @@ export function hasHiddenFields(text) {
 }
 
 const repoWrites = {
-  "GitHub CLI 写操作": "GitHub CLI write",
-  "GitHub API 写请求": "GitHub API write",
-  "GitLab CLI 写操作": "GitLab CLI write",
-  "GitLab API 写请求": "GitLab API write",
-  "Gitea CLI 写操作": "Gitea CLI write",
+  "GitHub CLI \u5199\u64cd\u4f5c": "GitHub CLI write",
+  "GitHub API \u5199\u8bf7\u6c42": "GitHub API write",
+  "GitLab CLI \u5199\u64cd\u4f5c": "GitLab CLI write",
+  "GitLab API \u5199\u8bf7\u6c42": "GitLab API write",
+  "Gitea CLI \u5199\u64cd\u4f5c": "Gitea CLI write",
 };
-const releases = { "发布软件包": "Publish package", "推送镜像": "Push container image" };
-// The server words every label of an external write in Chinese and appends a
-// hidden-fields note to MCP write summaries. English mode rewords both; the
-// names the user configured (MCP server and tool) stay as they were named.
+const releases = { "\u53d1\u5e03\u8f6f\u4ef6\u5305": "Publish package", "\u63a8\u9001\u955c\u50cf": "Push container image" };
+// Legacy servers may emit Chinese external-write labels and append a
+// hidden-fields note to MCP write summaries. Normalize both to English while
+// preserving the user-configured MCP server and tool names.
 const summaryLabels = {
   ...repoWrites,
-  "HTTP 写请求": "HTTP write request",
+  "HTTP \u5199\u8bf7\u6c42": "HTTP write request",
   ...releases,
-  "集群或基础设施变更": "Cluster or infrastructure change",
-  "知识库写入操作：": "Knowledge base write: ",
+  "\u96c6\u7fa4\u6216\u57fa\u7840\u8bbe\u65bd\u53d8\u66f4": "Cluster or infrastructure change",
+  "\u77e5\u8bc6\u5e93\u5199\u5165\u64cd\u4f5c\uff1a": "Knowledge base write: ",
 };
-const hiddenFieldsNote = /（(\d+) 个字段已隐藏：(.*)）$/;
+const hiddenFieldsNote = /\uff08(\d+) \u4e2a\u5b57\u6bb5\u5df2\u9690\u85cf\uff1a(.*)\uff09$/;
 
 export function localizedSummary(summary) {
   const text = String(summary || "").trim();
@@ -43,9 +42,8 @@ export function localizedSummary(summary) {
   const body = note ? text.slice(0, note.index) : text;
   const prefix = body.includes(" · ") ? undefined : Object.keys(summaryLabels).find((key) => body.startsWith(key));
   const count = note ? Number(note[1]) : 0;
-  const translated = (prefix ? summaryLabels[prefix] + body.slice(prefix.length) : body)
-    + (note ? ` (${count} hidden field${count === 1 ? "" : "s"}: ${note[2].split("、").join(", ")})` : "");
-  return uiText(text, translated);
+  return (prefix ? summaryLabels[prefix] + body.slice(prefix.length) : body)
+    + (note ? ` (${count} hidden field${count === 1 ? "" : "s"}: ${note[2].split("\u3001").join(", ")})` : "");
 }
 
 // The summary the server sends names the kind of external write; this only
@@ -54,22 +52,22 @@ export function approvalKind(summary) {
   const text = String(summary || "").trim();
   const display = localizedSummary(text);
   if (text.includes(" · "))
-    return { kind: uiText("外部 MCP 写入", "External MCP write"), risk: uiText("会通过平台网关写入第三方系统，影响该 MCP 服务中的数据。", "Writes to a third-party system through the platform gateway.") };
+    return { kind: "External MCP write", risk: "Writes to a third-party system through the platform gateway." };
   if (text.startsWith("git push"))
-    return { kind: "git push", risk: uiText("会把本地提交推送到远端仓库，推送后无法在平台侧撤销。", "Pushes the local commits to the remote repository. Orqestra cannot undo the push.") };
-  if (Object.keys(repoWrites).some((prefix) => text.startsWith(prefix)))
+    return { kind: "git push", risk: "Pushes the local commits to the remote repository. Orqestra cannot undo the push." };
+  if (Object.entries(repoWrites).some(([k, v]) => text.startsWith(k) || display.startsWith(v)))
     return {
       kind: display,
       summary: display,
-      risk: uiText("会创建或修改远端仓库记录（PR、Issue、评论、Release 等），对他人可见。", "Creates or modifies records in the remote repository, where other people with access can see them."),
+      risk: "Creates or modifies records in the remote repository, where other people with access can see them.",
     };
-  if (text.startsWith("HTTP 写请求"))
-    return { kind: display, summary: display, risk: uiText("会向外部服务发起写请求，可能修改远端数据。", "Sends a write request to an external service and may change its data.") };
-  if (Object.keys(releases).some((prefix) => text.startsWith(prefix)))
-    return { kind: display, summary: display, risk: uiText("会把产物发布到外部仓库或镜像库，通常不可回收。", "Publishes the artifact to an external package or container registry.") };
-  if (text.startsWith("集群或基础设施变更"))
-    return { kind: display, summary: display, risk: uiText("会改动外部集群或基础设施资源。", "Changes resources in an external cluster or infrastructure service.") };
-  return { kind: uiText("外部写入", "External write"), risk: uiText("会写入本会话沙箱之外的系统。", "Writes to a system outside this conversation's sandbox.") };
+  if (display.startsWith("HTTP write"))
+    return { kind: display, summary: display, risk: "Sends a write request to an external service and may change its data." };
+  if (Object.entries(releases).some(([k, v]) => text.startsWith(k) || display.startsWith(v)))
+    return { kind: display, summary: display, risk: "Publishes the artifact to an external package or container registry." };
+  if (display.startsWith("Cluster or infrastructure change"))
+    return { kind: display, summary: display, risk: "Changes resources in an external cluster or infrastructure service." };
+  return { kind: "External write", risk: "Writes to a system outside this conversation's sandbox." };
 }
 
 function waitedSeconds(item, now) {
@@ -102,7 +100,7 @@ export default function NativeApprovalPanel({ approvals, onChange }) {
   return (
     <section
       className="native-approvals"
-      aria-label={uiText("待审批的外部写入", "External writes awaiting approval")}
+      aria-label="External writes awaiting approval"
       aria-live="polite"
       data-count={items.length}
     >
@@ -113,8 +111,8 @@ export default function NativeApprovalPanel({ approvals, onChange }) {
         return (
           <div className="native-approval" key={item.id} data-approval-id={item.id} data-tool={item.tool}>
             <div className="native-approval-head">
-              <span className="native-approval-badge">{uiText("待审批", "Awaiting approval")}</span>
-              <strong className="native-approval-summary" data-i18n-skip="">{summary || localizedSummary(item.summary) || uiText("外部写入", "External write")}</strong>
+              <span className="native-approval-badge">Awaiting approval</span>
+              <strong className="native-approval-summary" data-i18n-skip="">{summary || localizedSummary(item.summary) || "External write"}</strong>
               <span className="native-approval-kind" data-i18n-skip="">{kind}</span>
             </div>
             <div className="native-approval-meta">
@@ -122,12 +120,12 @@ export default function NativeApprovalPanel({ approvals, onChange }) {
                 {item.tool}
               </span>
               {waited !== null ? (
-                <span className="native-approval-wait">{uiText(`已等待 ${waited} 秒`, `Waiting ${waited} ${waited === 1 ? "second" : "seconds"}`)}</span>
+                <span className="native-approval-wait">{`Waiting ${waited} ${waited === 1 ? "second" : "seconds"}`}</span>
               ) : null}
             </div>
             <pre className="native-approval-input" data-i18n-skip="">{text}</pre>
             {hasHiddenFields(text) ? (
-              <p className="native-approval-hidden">{uiText("包含已隐藏的敏感字段", "Contains redacted sensitive fields")}</p>
+              <p className="native-approval-hidden">Contains redacted sensitive fields</p>
             ) : null}
             <p className="native-approval-risk">
               <HarnessIcon name="warning" size={13} aria-hidden="true" />
@@ -140,7 +138,7 @@ export default function NativeApprovalPanel({ approvals, onChange }) {
                 disabled={saving === item.id}
                 onClick={() => decide?.(item, "deny")}
               >
-                {uiText("拒绝", "Reject")}
+                Reject
               </button>
               <button
                 type="button"
@@ -148,11 +146,11 @@ export default function NativeApprovalPanel({ approvals, onChange }) {
                 disabled={saving === item.id}
                 onClick={() => decide?.(item, "allow")}
               >
-                {uiText("批准本次操作", "Approve this action")}
+                Approve this action
               </button>
             </div>
             <p className="native-approval-expiry">
-              {uiText("停止回复、调用取消或等待超时后，本次审批会失效。", "This approval expires when the reply stops, the call is cancelled, or the wait times out.")}
+              This approval expires when the reply stops, the call is cancelled, or the wait times out.
             </p>
           </div>
         );

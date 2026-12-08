@@ -4,21 +4,21 @@
 (() => {
   const MODE_KEY = 'agentflow.assistantApprovalMode';
   const MODES = [
-    { id: 'confirm', name: '先问我', desc: '执行前先让你确认' },
-    { id: 'assisted', name: '帮我批准', desc: 'AI 独立审查并直接放行或拒绝，无需人工确认' },
-    { id: 'auto', name: '完全访问', desc: '在你的权限内直接执行' },
+    { id: 'confirm', name: "Ask me first", desc: "Confirms with you before executing" },
+    { id: 'assisted', name: "Approve for me", desc: "AI reviews independently and approves or rejects directly, with no human confirmation" },
+    { id: 'auto', name: "Full access", desc: "Executes directly within your permissions" },
   ];
-  const KIND = { doc: '文档', prototype: '页面', api: '接口', diff: '变更', report: '报告', ppt: '幻灯片', browser: '浏览器', file: '文件', sop: 'LOOP' };
-  const STATUS = { backlog: '待规划', todo: '待处理', in_progress: '进行中', in_review: '评审中', blocked: '受阻', done: '已完成', closed: '已关闭', cancelled: '已取消' };
-  const LANE = { queued: '排队', running: '执行中', waiting: '待确认', done: '已完成', failed: '失败' };
-  const NODE = { pending: '待开始', queued: '排队', running: '执行中', waiting_approval: '待确认', succeeded: '已完成', done: '已完成', failed: '失败', skipped: '跳过', cancelled: '已取消' };
+  const KIND = { doc: "Document", prototype: "Pages", api: "Endpoint", diff: "Changes", report: "Report", ppt: "Slides", browser: "Browser", file: "Files", sop: 'LOOP' };
+  const STATUS = { backlog: "Backlog", todo: "Todo", in_progress: "In progress", in_review: "In review", blocked: "Blocked", done: "done", closed: "Closed", cancelled: "Cancelled" };
+  const LANE = { queued: "Queue", running: "Running", waiting: "Needs review", done: "done", failed: "Failed" };
+  const NODE = { pending: "Not started", queued: "Queue", running: "Running", waiting_approval: "Needs review", succeeded: "done", done: "done", failed: "Failed", skipped: "Skip", cancelled: "Cancelled" };
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const pid = id => `u:${id || 0}`;
-  const displayName = raw => { const s = String(raw || '').trim(); const m = s.match(/^[^()（）]+[(（]([^()（）]+)[)）]$/); return m ? m[1] : (s || '成员'); };
+  const displayName = raw => { const s = String(raw || '').trim(); const m = s.match(/^[^()（）]+[(（]([^()（）]+)[)）]$/); return m ? m[1] : (s || "Member"); };
   const statusLabel = s => STATUS[s] || s || '';
   const closed = s => s === 'done' || s === 'closed' || s === 'cancelled';
   const tone = s => s === 'in_progress' ? 'live' : (s === 'in_review' || s === 'blocked' ? 'wait' : (s === 'done' ? 'done' : (s === 'closed' || s === 'cancelled' ? 'stop' : 'idle')));
-  const timeLabel = at => { const d = new Date(at); if (Number.isNaN(d.getTime())) return ''; const diff = Date.now() - d.getTime(); if (diff < 60000) return '刚刚'; if (diff < 3600000) return Math.floor(diff / 60000) + ' 分钟前'; if (diff < 86400000) return Math.floor(diff / 3600000) + ' 小时前'; return (d.getMonth() + 1) + '/' + d.getDate(); };
+  const timeLabel = at => { const d = new Date(at); if (Number.isNaN(d.getTime())) return ''; const diff = Date.now() - d.getTime(); if (diff < 60000) return "just now"; if (diff < 3600000) return Math.floor(diff / 60000) + " m ago"; if (diff < 86400000) return Math.floor(diff / 3600000) + " h ago"; return (d.getMonth() + 1) + '/' + d.getDate(); };
   const sessionKey = id => 'lf.space.ai.' + id;
   const draftKey = id => 'lf.draft.' + id;
 
@@ -35,7 +35,7 @@
   const send = (method, path, body) => req(path, { method, body: body === undefined ? undefined : JSON.stringify(body) });
 
   const S = {
-    spaces: [], people: {}, me: 'u:0', meName: '我', projects: [], activeId: '',
+    spaces: [], people: {}, me: 'u:0', meName: 'Me', projects: [], activeId: '',
     sidebar: true, panel: false, panelView: { type: 'overview' }, slide: 0,
     booting: true, error: '', toast: '', dialog: null, catalog: null,
     model: localStorage.getItem('lf.workbench.model') || '',
@@ -81,7 +81,7 @@
     try {
       const me = await req('/api/auth/current');
       const u = me.user || {};
-      S.me = pid(u.id); S.meName = u.chineseName || u.loginName || '我';
+      S.me = pid(u.id); S.meName = u.chineseName || u.loginName || 'Me';
       S.people[S.me] = { id: S.me, name: S.meName };
       S.projects = await req('/api/projects');
       const lists = await Promise.all(S.projects.slice(0, 20).map(async p => {
@@ -122,10 +122,10 @@
 
   function newDraft() {
     const project = S.projects.find(p => p.id === currentProject()) || S.projects[0];
-    if (!project) { toast('还没有可访问的项目'); return; }
+    if (!project) { toast("No accessible projects yet"); return; }
     let d = S.spaces.find(s => s.draft && s.projectId === project.id);
     if (!d) {
-      d = { id: 'draft-' + Date.now(), draft: true, title: '新会话', projectId: project.id, project: project.name, messages: [], members: [S.me], lanes: [], artifacts: [], updatedAt: new Date().toISOString(), pinned: false, loaded: true };
+      d = { id: 'draft-' + Date.now(), draft: true, title: "New session", projectId: project.id, project: project.name, messages: [], members: [S.me], lanes: [], artifacts: [], updatedAt: new Date().toISOString(), pinned: false, loaded: true };
       S.spaces.unshift(d);
     }
     S.activeId = d.id; S.panelView = { type: 'overview' }; S.text = localStorage.getItem(draftKey(d.id)) || '';
@@ -152,21 +152,21 @@
     const q = S.query.trim().toLowerCase();
     const list = S.spaces.filter(s => !q || `${s.title} ${s.requirement ? s.requirement.title : ''} ${s.project}`.toLowerCase().includes(q));
     const groups = [
-      ['置顶', list.filter(s => s.pinned && !closed(s.requirement?.status))],
-      ['最近', list.filter(s => !s.pinned && !closed(s.requirement?.status))],
-      ['需求已完成', list.filter(s => closed(s.requirement?.status))],
+      ["Pinned", list.filter(s => s.pinned && !closed(s.requirement?.status))],
+      ["Last", list.filter(s => !s.pinned && !closed(s.requirement?.status))],
+      ["Requirement complete", list.filter(s => closed(s.requirement?.status))],
     ].filter(g => g[1].length);
     slots.sidebar.innerHTML = `
-      <div class="sb-top"><span class="sb-heading">会话</span><button class="icon-btn" data-act="sidebar" title="收起侧栏" type="button">${icon('panel')}</button></div>
-      <button class="new-space" data-act="new" type="button">${icon('plus')}新会话</button>
-      <label class="sb-search">${icon('search')}<input data-search placeholder="搜索会话" value="${esc(S.query)}"></label>
+      <div class="sb-top"><span class="sb-heading">Sessions</span><button class="icon-btn" data-act="sidebar" title="Collapse sidebar" type="button">${icon('panel')}</button></div>
+      <button class="new-space" data-act="new" type="button">${icon('plus')}New session</button>
+      <label class="sb-search">${icon('search')}<input data-search placeholder="Search sessions" value="${esc(S.query)}"></label>
       <nav class="sb-list">${groups.map(([name, items]) => `<section><h6>${name}</h6>${items.map(s => {
         const active = s.id === S.activeId ? ' active' : '';
-        const meta = [s.requirement && ('#' + s.requirement.number + ' ' + statusLabel(s.requirement.status)), s.lanes.length ? s.lanes.length + ' 条 LOOP' : '', S.projects.length > 1 ? s.project : ''].filter(Boolean).join(' · ');
-        const side = s.live ? '<span class="live" title="LOOP 执行中"></span>' : `<time>${esc(s.draft ? '' : timeLabel(s.updatedAt))}</time>`;
+        const meta = [s.requirement && ('#' + s.requirement.number + ' ' + statusLabel(s.requirement.status)), s.lanes.length ? s.lanes.length + " LOOPs" : '', S.projects.length > 1 ? s.project : ''].filter(Boolean).join(' · ');
+        const side = s.live ? '<span class="live" title="LOOP running"></span>' : `<time>${esc(s.draft ? '' : timeLabel(s.updatedAt))}</time>`;
         return `<button type="button" class="sb-item${active}" data-space="${esc(s.id)}"><span class="sb-glyph ${s.requirement ? 'req tone-' + tone(s.requirement.status) : 'chat'}"></span><span class="sb-item-main"><span class="sb-item-title">${esc(s.title)}</span>${meta ? `<span class="sb-item-meta">${esc(meta)}</span>` : ''}</span><span class="sb-item-side">${side}</span></button>`;
-      }).join('')}</section>`).join('') || '<p class="sb-empty">没有匹配的会话</p>'}</nav>
-      <div class="sb-foot"><button class="sb-link" data-act="classic" type="button" title="之前在 AI 助手里的会话和任务对话">${icon('history')}旧版会话<small>之前的对话</small></button></div>`;
+      }).join('')}</section>`).join('') || '<p class="sb-empty">No matching sessions</p>'}</nav>
+      <div class="sb-foot"><button class="sb-link" data-act="classic" type="button" title="Previous sessions and task chats in AI assistant">${icon('history')}Classic sessions<small>Previous chats</small></button></div>`;
     const input = slots.sidebar.querySelector('[data-search]');
     if (input && document.activeElement !== input) input.value = S.query;
   }
@@ -177,16 +177,16 @@
     const req = s.requirement;
     slots.header.innerHTML = `
       <div class="sh-left">
-        ${S.sidebar ? '' : `<button class="icon-btn" data-act="sidebar" type="button" title="${typeof lfT === 'function' ? lfT('展开侧栏', 'Expand sidebar') : '展开侧栏'}">${icon('panel')}</button>`}
-        <div class="sh-title"><h1 data-act="rename" title="重命名">${esc(s.title)}</h1><span>${esc(s.draft ? '新会话 · ' + s.project : s.project)}</span></div>
-        ${s.draft ? '' : `<button class="icon-btn sm${s.pinned ? ' on' : ''}" data-act="pin" type="button" title="${s.pinned ? '取消置顶' : '置顶'}">${icon('pin')}</button>`}
+        ${S.sidebar ? '' : `<button class="icon-btn" data-act="sidebar" type="button" title="Expand sidebar">${icon('panel')}</button>`}
+        <div class="sh-title"><h1 data-act="rename" title="Rename">${esc(s.title)}</h1><span>${esc(s.draft ? "New conversation · " + s.project : s.project)}</span></div>
+        ${s.draft ? '' : `<button class="icon-btn sm${s.pinned ? ' on' : ''}" data-act="pin" type="button" title="${s.pinned ? "Unpin" : "Pinned"}">${icon('pin')}</button>`}
       </div>
       ${req ? `<button class="req-chip tone-${tone(req.status)}" data-issue="${esc(req.id)}" type="button"><b>#${esc(req.number)}</b><span>${esc(req.title)}</span><em>${esc(statusLabel(req.status))}</em></button>` : ''}
       <div class="sh-right">
-        ${!req && s.messages.length ? `<button class="ghost-btn" data-act="requirement" type="button">建需求</button>` : ''}
-        ${s.draft ? '' : `<button class="ghost-btn" data-act="sop" type="button">跑 LOOP</button>`}
-        ${s.lanes && s.lanes.length ? `<button class="ghost-btn" data-act="progress" type="button">进度</button>` : ''}
-        ${s.draft ? '' : `<button class="icon-btn${S.panel ? ' on' : ''}" data-act="panel-toggle" type="button" title="产物和进度">${icon('right')}</button>`}
+        ${!req && s.messages.length ? `<button class="ghost-btn" data-act="requirement" type="button">New requirement</button>` : ''}
+        ${s.draft ? '' : `<button class="ghost-btn" data-act="sop" type="button">Run LOOP</button>`}
+        ${s.lanes && s.lanes.length ? `<button class="ghost-btn" data-act="progress" type="button">Progress</button>` : ''}
+        ${s.draft ? '' : `<button class="icon-btn${S.panel ? ' on' : ''}" data-act="panel-toggle" type="button" title="Artifacts and progress">${icon('right')}</button>`}
       </div>`;
   }
 
@@ -199,12 +199,12 @@
   function paintTimeline() {
     const s = space();
     const near = slots.timeline.scrollHeight - slots.timeline.scrollTop - slots.timeline.clientHeight < 80;
-    if (S.booting) { slots.timeline.innerHTML = '<div class="empty-main">正在读取会话…</div>'; return; }
+    if (S.booting) { slots.timeline.innerHTML = '<div class="empty-main">Loading session…</div>'; return; }
     if (S.error) { slots.timeline.innerHTML = `<div class="empty-main"><h2>Could not connect to Orqestra backend</h2><p class="muted">${esc(S.error)}</p></div>`; return; }
-    if (!s) { slots.timeline.innerHTML = '<div class="empty-main"><h2>还没有可访问的项目</h2></div>'; return; }
+    if (!s) { slots.timeline.innerHTML = '<div class="empty-main"><h2>No accessible projects yet</h2></div>'; return; }
     if (!s.messages.length) {
-      const prompts = ['帮我做一个能在侧边栏打开的页面 demo', '做一页产品介绍 PPT', '跑一个 LOOP，并在旁边看进度', '先帮我把这件事理清楚'];
-      slots.timeline.innerHTML = `<div class="timeline-inner"><div class="cx-welcome"><h2>${s.draft ? '要做什么？' : '这个会话还没有消息'}</h2><p>直接说。页面、图片和 PPT 会在旁边打开，不会只给你一个云端路径。</p><div class="wl-prompts">${prompts.map((p, i) => `<button type="button" data-prompt="${i}"><span>${esc(p)}</span></button>`).join('')}</div></div></div>`;
+      const prompts = ["Build a page demo that opens in the sidebar", "Make a one-page product introduction deck", "Run a LOOP and watch progress beside it", "Help me think this through first"];
+      slots.timeline.innerHTML = `<div class="timeline-inner"><div class="cx-welcome"><h2>${s.draft ? "What should we do?" : "This conversation has no messages yet"}</h2><p>Just ask. Pages, images, and slides open right beside you instead of giving you a remote cloud path.</p><div class="wl-prompts">${prompts.map((p, i) => `<button type="button" data-prompt="${i}"><span>${esc(p)}</span></button>`).join('')}</div></div></div>`;
       return;
     }
     slots.timeline.innerHTML = `<div class="timeline-inner">${s.messages.map(renderMessage).join('')}</div>`;
@@ -215,7 +215,7 @@
   function rawURL(id) { return '/api/spaces/' + encodeURIComponent(space().id) + '/artifacts/' + encodeURIComponent(id) + '/raw'; }
   function isImage(format) { return format === 'png' || format === 'jpeg' || format === 'gif' || format === 'webp'; }
   function scrubPaths(text) {
-    return String(text || '').replace(/(^|[\s`（(])((?:\/(?:tmp|data|home|var|root|Users|workspace|opt)|~)(?:\/[^\s`'"）)]+)+)/g, '$1（云端路径打不开，产物在旁边打开）');
+    return String(text || '').replace(/(^|[\s`（(])((?:\/(?:tmp|data|home|var|root|Users|workspace|opt)|~)(?:\/[^\s`'"）)]+)+)/g, '$1(cloud path cannot be opened; artifacts open on the side)');
   }
   function attachmentHTML(m) {
     const s = space();
@@ -241,7 +241,7 @@
       if (tool === 'submit_assistant_reply') return;
       if (d.kind === 'answer' && d.text) answer = d.full ? d.text : answer + d.text;
       else if (d.kind === 'tool') {
-        const line = { kind: 'tool', id: d.id || '', text: d.text || tool || '正在执行' };
+        const line = { kind: 'tool', id: d.id || '', text: d.text || tool || "Running" };
         if (d.id) open[d.id] = line;
         activity.push(line);
       } else if (d.kind === 'toolDone' && open[d.id]) open[d.id].done = true;
@@ -253,7 +253,7 @@
   function activityHTML() {
     const lines = S.activity.map(ev => `<div class="${ev.done ? 'done' : 'on'}">${esc(ev.text || '')}</div>`).join('');
     const answer = S.answer ? (typeof renderMarkdown === 'function' ? renderMarkdown(scrubPaths(S.answer)) : esc(S.answer)) : '';
-    return `<div class="cx-activity">${lines || '<div class="on">正在回复…</div>'}</div>${answer ? `<div class="msg-body">${answer}</div>` : ''}`;
+    return `<div class="cx-activity">${lines || '<div class="on">Replying…</div>'}</div>${answer ? `<div class="msg-body">${answer}</div>` : ''}`;
   }
   function liveNode(id) {
     if (!id) return null;
@@ -262,35 +262,35 @@
 
   function renderMessage(m) {
     if (m.kind === 'milestone') return `<div class="cx-quiet">${esc(m.body || '')} · ${esc(timeLabel(m.at))}</div>`;
-    if (m.kind === 'decision' || m.kind === 'note') return `<div class="cx-quiet">${esc(person(m.author).name)}：${esc(m.body)} · ${esc(timeLabel(m.at))}</div>`;
-    if (m.kind === 'dispatch' || m.kind === 'sop') return `<div class="msg-card"><button class="cx-card" type="button" data-lane="${esc(m.runId || '')}"><b>${esc(m.workflowName || 'LOOP')}</b><small>查看进度</small></button></div>`;
-    if (m.kind === 'approval') return `<div class="msg-card"><div class="cx-card${m.resolved ? '' : ' pending'}"><b>${esc(m.nodeName || '待确认')}</b><p>${esc(m.body || '')}</p>${m.resolved ? '<small>已处理</small>' : `<div class="card-actions"><button class="btn btn-primary sm" type="button" data-decide="approve" data-run="${esc(m.runId)}" data-node="${esc(m.nodeId)}">批准</button><button class="btn sm" type="button" data-decide="reject" data-run="${esc(m.runId)}" data-node="${esc(m.nodeId)}">打回</button></div>`}</div></div>`;
+    if (m.kind === 'decision' || m.kind === 'note') return `<div class="cx-quiet">${esc(person(m.author).name)}: ${esc(m.body)} · ${esc(timeLabel(m.at))}</div>`;
+    if (m.kind === 'dispatch' || m.kind === 'sop') return `<div class="msg-card"><button class="cx-card" type="button" data-lane="${esc(m.runId || '')}"><b>${esc(m.workflowName || 'LOOP')}</b><small>View progress</small></button></div>`;
+    if (m.kind === 'approval') return `<div class="msg-card"><div class="cx-card${m.resolved ? '' : ' pending'}"><b>${esc(m.nodeName || "Needs review")}</b><p>${esc(m.body || '')}</p>${m.resolved ? '<small>Resolved</small>' : `<div class="card-actions"><button class="btn btn-primary sm" type="button" data-decide="approve" data-run="${esc(m.runId)}" data-node="${esc(m.nodeId)}">Approve</button><button class="btn sm" type="button" data-decide="reject" data-run="${esc(m.runId)}" data-node="${esc(m.nodeId)}">Send back</button></div>`}</div></div>`;
     if (m.kind === 'artifact' && m.artifactId) {
-      const a = artOf(m.artifactId) || { id: m.artifactId, title: m.body || '产物', kind: 'file' };
+      const a = artOf(m.artifactId) || { id: m.artifactId, title: m.body || "Artifacts", kind: 'file' };
       if (isImage(a.format)) return `<figure class="cx-figure"><img class="cx-shot" alt="${esc(a.title)}" src="${rawURL(a.id)}"><figcaption><button type="button" data-artifact="${esc(a.id)}">${esc(a.title)}</button></figcaption></figure>`;
-      return `<div class="msg-card"><button class="cx-card" type="button" data-artifact="${esc(m.artifactId)}"><b>${esc(a.title || m.body || '产物')}</b><small>${esc(KIND[a.kind] || '产物')} · ${typeof lfT === 'function' ? lfT('在侧边栏打开', 'Open in sidebar') : '在侧边栏打开'}</small></button></div>`;
+      return `<div class="msg-card"><button class="cx-card" type="button" data-artifact="${esc(m.artifactId)}"><b>${esc(a.title || m.body || "Artifacts")}</b><small>${esc(KIND[a.kind] || "Artifacts")} · Open in sidebar</small></button></div>`;
     }
     if (m.kind === 'progress') return `<div class="cx-quiet${m.nodeStatus === 'failed' ? ' bad' : ''}">${esc(m.body)} · ${esc(timeLabel(m.at))}</div>`;
     if (m.author !== 'ai') {
       const mine = m.author === S.me;
-      return `<div class="${mine ? 'cx-user' : 'cx-other'}"><div class="cx-meta">${esc(mine ? '你' : person(m.author).name)} · ${esc(timeLabel(m.at))}</div><div>${esc(m.body).replace(/\n/g, '<br>')}</div>${attachmentHTML(m)}</div>`;
+      return `<div class="${mine ? 'cx-user' : 'cx-other'}"><div class="cx-meta">${esc(mine ? 'You' : person(m.author).name)} · ${esc(timeLabel(m.at))}</div><div>${esc(m.body).replace(/\n/g, '<br>')}</div>${attachmentHTML(m)}</div>`;
     }
     const parsed = aiBody(m);
     const body = m.aiStatus === 'failed'
-      ? `<div class="msg-body">${esc(m.aiError || '回复失败')}</div>`
+      ? `<div class="msg-body">${esc(m.aiError || "Reply failed")}</div>`
       : m.aiStatus === 'running'
         ? `<div data-live="${esc(m.aiSessionId || '')}">${activityHTML()}</div>`
         : `<div class="msg-body">${typeof renderMarkdown === 'function' ? renderMarkdown(scrubPaths(parsed.message || '')) : esc(parsed.message).replace(/\n/g, '<br>')}</div>`;
     const drafts = (parsed.drafts || []).map((d, i) => draftCard(d, i, m.id)).join('');
-    const copy = m.aiStatus === 'running' ? '' : `<button type="button" class="cx-copy" data-copy="${esc(m.id)}">复制</button>`;
+    const copy = m.aiStatus === 'running' ? '' : `<button type="button" class="cx-copy" data-copy="${esc(m.id)}">Copy</button>`;
     return `<div class="cx-agent"><div class="cx-meta"><span>Orqestra</span>${copy}<time>${esc(timeLabel(m.at))}</time></div>${body}${attachmentHTML(m)}${drafts}</div>`;
   }
 
   function draftCard(d, index, messageId) {
     const kind = window.AgentFlowAssistant?.draftLabel?.(d.tool) || d.tool;
     const title = window.AgentFlowAssistant?.draftTitle?.(d) || d.body?.name || d.body?.title || d.tool;
-    if (d.saved || d.auto) return `<section class="ai-draft ai-draft-auto"><strong>${d.saved ? '已执行' : '待执行'} · ${esc(kind)} · ${esc(title)}</strong></section>`;
-    return `<section class="ai-draft"><strong>${esc(kind)} · ${esc(title)}</strong><p>${esc(d.body?.description || d.body?.prompt || '')}</p><button class="button primary small" type="button" data-draft="${index}" data-mid="${esc(messageId)}">确认执行</button></section>`;
+    if (d.saved || d.auto) return `<section class="ai-draft ai-draft-auto"><strong>${d.saved ? "Executed" : "Pending"} · ${esc(kind)} · ${esc(title)}</strong></section>`;
+    return `<section class="ai-draft"><strong>${esc(kind)} · ${esc(title)}</strong><p>${esc(d.body?.description || d.body?.prompt || '')}</p><button class="button primary small" type="button" data-draft="${index}" data-mid="${esc(messageId)}">Confirm & run</button></section>`;
   }
 
   function paintPanel() {
@@ -300,29 +300,29 @@
     let body = '';
     if (view.type === 'artifact') {
       const a = s.artifacts.find(x => x.id === view.id);
-      body = a ? artifactPreview(a) : '<p class="muted">产物不存在</p>';
+      body = a ? artifactPreview(a) : '<p class="muted">Artifact does not exist</p>';
     } else if (view.type === 'lane') {
       const lane = s.lanes.find(l => l.runId === view.id || l.id === view.id);
-      body = lane ? lanePreview(lane) : '<p class="muted">没有这条 LOOP</p>';
+      body = lane ? lanePreview(lane) : '<p class="muted">LOOP not found</p>';
     } else {
       const req = s.requirement;
       body = `
-        ${req ? `<button class="req-block tone-${tone(req.status)}" type="button" data-issue="${esc(req.id)}"><b>#${esc(req.number)} ${esc(req.title)}</b><em>${esc(statusLabel(req.status))}</em></button>` : `<p class="muted small">还没有关联需求。</p><button class="btn sm" data-act="requirement" type="button">建需求</button>`}
+        ${req ? `<button class="req-block tone-${tone(req.status)}" type="button" data-issue="${esc(req.id)}"><b>#${esc(req.number)} ${esc(req.title)}</b><em>${esc(statusLabel(req.status))}</em></button>` : `<p class="muted small">No linked requirement yet.</p><button class="btn sm" data-act="requirement" type="button">New requirement</button>`}
         <h5>LOOP <span class="grow"></span></h5>
-        ${s.lanes.length ? s.lanes.map(l => `<button class="lane-row" type="button" data-lane="${esc(l.runId || l.id)}"><div class="lr-head"><b>${esc(l.name)}</b><span class="muted">${esc(LANE[l.status] || l.status)}</span></div></button>`).join('') : '<p class="muted small">还没有跑 LOOP。</p><button class="btn sm" data-act="sop" type="button">跑一个 LOOP</button>'}
-        <h5>产物</h5>
-        ${s.artifacts.length ? s.artifacts.map(a => `<button class="artifact-row" type="button" data-artifact="${esc(a.id)}"><b>${esc(a.title)}</b><small class="muted">${esc(a.kind)} · v${a.version}</small></button>`).join('') : '<p class="muted small">还没有产物。</p>'}
-        <h5>成员</h5>
+        ${s.lanes.length ? s.lanes.map(l => `<button class="lane-row" type="button" data-lane="${esc(l.runId || l.id)}"><div class="lr-head"><b>${esc(l.name)}</b><span class="muted">${esc(LANE[l.status] || l.status)}</span></div></button>`).join('') : '<p class="muted small">No LOOP runs yet.</p><button class="btn sm" data-act="sop" type="button">Run a LOOP</button>'}
+        <h5>Artifacts</h5>
+        ${s.artifacts.length ? s.artifacts.map(a => `<button class="artifact-row" type="button" data-artifact="${esc(a.id)}"><b>${esc(a.title)}</b><small class="muted">${esc(a.kind)} · v${a.version}</small></button>`).join('') : '<p class="muted small">No artifacts yet.</p>'}
+        <h5>Members</h5>
         <ul class="member-list">${s.members.map(id => `<li>${esc(person(id).name)}</li>`).join('')}</ul>`;
     }
-    const title = view.type === 'overview' ? '产物和进度' : view.type === 'lane' ? 'LOOP 进度' : '预览';
-    slots.panel.innerHTML = `<div class="panel-head"><b>${title}</b><span class="grow"></span>${view.type !== 'overview' ? `<button class="icon-btn" type="button" data-act="panel-home" title="${typeof lfT === 'function' ? lfT('返回', 'Back') : '返回'}">←</button>` : ''}<button class="icon-btn" type="button" data-act="panel-toggle" title="关闭">×</button></div><div class="panel-body">${body}</div>`;
+    const title = view.type === 'overview' ? "Artifacts and progress" : view.type === 'lane' ? 'LOOP progress' : "Preview";
+    slots.panel.innerHTML = `<div class="panel-head"><b>${title}</b><span class="grow"></span>${view.type !== 'overview' ? `<button class="icon-btn" type="button" data-act="panel-home" title="Back">←</button>` : ''}<button class="icon-btn" type="button" data-act="panel-toggle" title="Close">×</button></div><div class="panel-body">${body}</div>`;
   }
 
   function lanePreview(lane) {
     const done = lane.nodes.filter(n => n.status === 'succeeded' || n.status === 'done' || n.status === 'skipped').length;
     const pct = lane.nodes.length ? Math.round(done / lane.nodes.length * 100) : (lane.status === 'done' ? 100 : 0);
-    return `<h3>${esc(lane.name)}</h3><p class="muted small">${esc(LANE[lane.status] || lane.status)} · ${pct}%</p><div class="cx-bar"><span style="width:${pct}%"></span></div><ul class="lane-nodes">${lane.nodes.map(n => `<li><b>${esc(n.name)}</b> <span class="muted">${esc(NODE[n.status] || n.status)}</span>${n.agent ? ` · ${esc(n.agent)}` : ''}</li>`).join('')}</ul><button class="btn sm" type="button" data-open-run="${esc(lane.runId || '')}">在运行记录里打开</button>`;
+    return `<h3>${esc(lane.name)}</h3><p class="muted small">${esc(LANE[lane.status] || lane.status)} · ${pct}%</p><div class="cx-bar"><span style="width:${pct}%"></span></div><ul class="lane-nodes">${lane.nodes.map(n => `<li><b>${esc(n.name)}</b> <span class="muted">${esc(NODE[n.status] || n.status)}</span>${n.agent ? ` · ${esc(n.agent)}` : ''}</li>`).join('')}</ul><button class="btn sm" type="button" data-open-run="${esc(lane.runId || '')}">Open in Runs</button>`;
   }
 
   function slidesOf(a) {
@@ -345,7 +345,7 @@
     if (a.format === 'html' || a.kind === 'prototype') return `${head}<div class="live-frame"><iframe sandbox="allow-scripts allow-forms" src="${rawURL(a.id)}" title="${esc(a.title)}"></iframe></div>`;
     if (a.kind === 'browser' && a.url) {
       const internal = a.url.startsWith('/');
-      return `${head}<div class="browser"><div class="browser-bar"><span class="url">${esc(a.url)}</span>${internal ? '' : `<a href="${esc(a.url)}" target="_blank" rel="noopener">新窗口打开</a>`}</div>${internal ? `<div class="live-frame"><iframe sandbox="allow-scripts allow-forms" src="${esc(a.url)}" title="${esc(a.title)}"></iframe></div>` : '<p class="muted small">外部页面在新窗口打开，避免带上平台登录态。</p>'}</div>`;
+      return `${head}<div class="browser"><div class="browser-bar"><span class="url">${esc(a.url)}</span>${internal ? '' : `<a href="${esc(a.url)}" target="_blank" rel="noopener">Open in new window</a>`}</div>${internal ? `<div class="live-frame"><iframe sandbox="allow-scripts allow-forms" src="${esc(a.url)}" title="${esc(a.title)}"></iframe></div>` : '<p class="muted small">External pages open in a new window to avoid carrying platform sign-in state.</p>'}</div>`;
     }
     if (a.kind === 'ppt') {
       const slides = slidesOf(a);
@@ -370,33 +370,33 @@
     if (!d) { slots.dialog.innerHTML = ''; return; }
     const s = space();
     if (d.type === 'requirement') {
-      slots.dialog.innerHTML = modal('建需求', '写清楚要做什么，之后跑的 LOOP 都挂在这个需求下', `
-        <label class="field">标题<input data-field="title" value="${esc(s?.title === '新会话' ? '' : s?.title || '')}"></label>
-        <label class="field">描述<textarea data-field="description" rows="5">${esc(s?.summary || '')}</textarea></label>
-        <label class="field">优先级<select data-field="priority"><option value="medium">中</option><option value="high">高</option><option value="urgent">紧急</option><option value="low">低</option></select></label>
-        <div class="modal-foot"><button class="btn" type="button" data-act="close">取消</button><button class="btn btn-primary" type="button" data-act="save-req">创建</button></div>`);
+      slots.dialog.innerHTML = modal("Create issue", "Describe what to do. Later LOOPs will be attached to this requirement.", `
+        <label class="field">Title<input data-field="title" value="${esc(s?.title === "New session" ? '' : s?.title || '')}"></label>
+        <label class="field">Description<textarea data-field="description" rows="5">${esc(s?.summary || '')}</textarea></label>
+        <label class="field">Priority<select data-field="priority"><option value="medium">Medium</option><option value="high">High</option><option value="urgent">Urgent</option><option value="low">Low</option></select></label>
+        <div class="modal-foot"><button class="btn" type="button" data-act="close">Cancel</button><button class="btn btn-primary" type="button" data-act="save-req">Create</button></div>`);
     } else if (d.type === 'invite') {
-      slots.dialog.innerHTML = modal('邀请成员', '从项目里选一个人', `<div data-roster>正在读取…</div><div class="modal-foot"><button class="btn" type="button" data-act="close">关闭</button></div>`);
+      slots.dialog.innerHTML = modal("Invite members", "Pick someone from the project", `<div data-roster>Loading…</div><div class="modal-foot"><button class="btn" type="button" data-act="close">Close</button></div>`);
       req('/api/spaces/' + s.id + '/members').then(r => {
         const box = slots.dialog.querySelector('[data-roster]');
         if (!box) return;
         const have = new Set(s.members);
-        box.innerHTML = (r.roster || []).filter(u => !have.has(pid(u.userId))).map(u => `<button class="btn block" type="button" data-invite="${u.userId}">${esc(u.name)}</button>`).join('') || '<p class="muted">没有可邀请的人</p>';
+        box.innerHTML = (r.roster || []).filter(u => !have.has(pid(u.userId))).map(u => `<button class="btn block" type="button" data-invite="${u.userId}">${esc(u.name)}</button>`).join('') || '<p class="muted">No one available to invite</p>';
       }).catch(err => { const box = slots.dialog.querySelector('[data-roster]'); if (box) box.textContent = err.message; });
     } else if (d.type === 'sop') {
-      slots.dialog.innerHTML = modal('跑 LOOP', '选择已发布的流程', `<div data-catalog>正在读取…</div><div class="modal-foot"><button class="btn" type="button" data-act="close">取消</button><button class="btn btn-primary" type="button" data-act="save-sop">启动</button></div>`);
+      slots.dialog.innerHTML = modal("Run LOOP", "Choose a published flow", `<div data-catalog>Loading…</div><div class="modal-foot"><button class="btn" type="button" data-act="close">Cancel</button><button class="btn btn-primary" type="button" data-act="save-sop">Start</button></div>`);
       req('/api/spaces/' + s.id + '/catalog').then(c => {
         S.catalog = c;
         const box = slots.dialog.querySelector('[data-catalog]');
         if (!box) return;
-        box.innerHTML = (c.workflows || []).map(w => `<label class="check-row"><input type="checkbox" value="${esc(w.id)}"> <b>${esc(w.name)}</b> <small class="muted">${w.nodes || 0} 个步骤</small></label>`).join('') || '<p class="muted">这个项目还没有 LOOP</p>';
+        box.innerHTML = (c.workflows || []).map(w => `<label class="check-row"><input type="checkbox" value="${esc(w.id)}"> <b>${esc(w.name)}</b> <small class="muted">${w.nodes || 0} steps</small></label>`).join('') || '<p class="muted">No LOOPs in this project yet</p>';
       }).catch(err => { const box = slots.dialog.querySelector('[data-catalog]'); if (box) box.textContent = err.message; });
     } else if (d.type === 'artifact') {
-      slots.dialog.innerHTML = modal('新建产物', '', `
-        <label class="field">标题<input data-field="title"></label>
-        <label class="field">类型<select data-field="kind"><option value="doc">文档</option><option value="api">接口</option><option value="prototype">原型</option><option value="report">报告</option></select></label>
-        <label class="field">正文<textarea data-field="body" rows="6"></textarea></label>
-        <div class="modal-foot"><button class="btn" type="button" data-act="close">取消</button><button class="btn btn-primary" type="button" data-act="save-art">保存</button></div>`);
+      slots.dialog.innerHTML = modal("New artifact", '', `
+        <label class="field">Title<input data-field="title"></label>
+        <label class="field">Type<select data-field="kind"><option value="doc">Document</option><option value="api">Endpoint</option><option value="prototype">Prototype</option><option value="report">Report</option></select></label>
+        <label class="field">Content<textarea data-field="body" rows="6"></textarea></label>
+        <div class="modal-foot"><button class="btn" type="button" data-act="close">Cancel</button><button class="btn btn-primary" type="button" data-act="save-art">Save</button></div>`);
     }
   }
 
@@ -422,14 +422,14 @@
     if (sendBtn) {
       sendBtn.dataset.act = running ? 'stop' : 'send';
       sendBtn.textContent = running ? '■' : '↑';
-      sendBtn.title = running ? '停止' : '发送';
+      sendBtn.title = running ? "Stop" : "Send";
     }
     const ta = slots.composer.querySelector('textarea');
     if (ta && document.activeElement !== ta) ta.placeholder = running ? 'Sending will interrupt the current reply' : 'Message Orqestra, or paste an image';
     bar.querySelector('.target-toggle')?.classList.toggle('ai', S.toAi);
     bar.querySelector('.target-toggle')?.classList.toggle('people', !S.toAi);
     const t = bar.querySelector('.target-toggle');
-    if (t) t.innerHTML = S.toAi ? '✦ AI 回复' : '仅成员';
+    if (t) t.innerHTML = S.toAi ? '✦ AI reply' : "Members only";
   }
 
   function buildComposer() {
@@ -439,21 +439,21 @@
         <textarea rows="1" placeholder="Message Orqestra, or paste an image"></textarea>
         <input class="wb-file" type="file" multiple hidden>
         <div class="composer-bar">
-          <button class="icon-btn" type="button" data-act="file" title="添加图片或文件">+</button>
-          <button class="icon-btn" type="button" data-act="mention" title="提及">@</button>
+          <button class="icon-btn" type="button" data-act="file" title="Add image or file">+</button>
+          <button class="icon-btn" type="button" data-act="mention" title="Mention">@</button>
           <div class="ai-compose-model">
-            <button type="button" class="ai-model-toggle" data-model-toggle aria-haspopup="listbox"><span class="ai-model-icon" data-family="glm">智</span><span data-model-label>模型</span></button>
+            <button type="button" class="ai-model-toggle" data-model-toggle aria-haspopup="listbox"><span class="ai-model-icon" data-family="glm">AI</span><span data-model-label>Model</span></button>
             <div class="ai-model-menu" hidden role="listbox"></div>
           </div>
           <div class="ai-compose-mode">
-            <button type="button" class="ai-model-toggle ai-mode-toggle" data-mode-toggle title="审批模式"><span data-mode-label>请求批准</span></button>
+            <button type="button" class="ai-model-toggle ai-mode-toggle" data-mode-toggle title="Approval mode"><span data-mode-label>Ask me first</span></button>
             <div class="ai-model-menu ai-mode-menu" hidden role="listbox"></div>
           </div>
-          <button class="target-toggle ai" type="button" data-act="target">✦ AI 回复</button>
+          <button class="target-toggle ai" type="button" data-act="target">✦ AI reply</button>
           <span class="grow"></span>
-          <button class="send ready" type="button" data-act="send" title="发送">↑</button>
+          <button class="send ready" type="button" data-act="send" title="Send">↑</button>
         </div>
-      </div><p class="composer-hint">页面、图片和 PPT 会在右侧打开</p></div>`;
+      </div><p class="composer-hint">Pages, images, and slides open on the right</p></div>`;
     const ta = slots.composer.querySelector('textarea');
     ta.addEventListener('compositionstart', () => { composing = true; });
     ta.addEventListener('compositionend', () => { composing = false; });
@@ -496,14 +496,14 @@
     const body = (text ?? slots.composer.querySelector('textarea').value).trim();
     if (!s || (!body && !S.files.length) || S.uploading) return;
     if (!opts?.steered && !s.draft && s.messages.some(m => m.aiStatus === 'running')) { await steer(body); return; }
-    if (body.startsWith('/建需求')) { S.dialog = { type: 'requirement' }; paintDialog(); return; }
-    if (body.startsWith('/跑') || body === '/loop' || body === '/sop') { if (s.draft) await promote(s, '跑 LOOP'); S.dialog = { type: 'sop' }; paintDialog(); return; }
+    if (body.startsWith("/new issue")) { S.dialog = { type: 'requirement' }; paintDialog(); return; }
+    if (body.startsWith("/run") || body === '/loop' || body === '/sop') { if (s.draft) await promote(s, "Run LOOP"); S.dialog = { type: 'sop' }; paintDialog(); return; }
     const toAi = opts?.toAi ?? (S.toAi || /@AI/i.test(body));
     slots.composer.querySelector('textarea').value = '';
     S.text = '';
     if (s) localStorage.removeItem(draftKey(s.id));
     try {
-      const id = s.draft ? await promote(s, body.slice(0, 36) || '新会话') : s.id;
+      const id = s.draft ? await promote(s, body.slice(0, 36) || "New session") : s.id;
       const target = S.spaces.find(x => x.id === id);
       const posted = await send('POST', '/api/spaces/' + id + '/messages', {
         body, toAi, model: S.model, approvalMode: S.approvalMode,
@@ -515,13 +515,13 @@
       await openSpace(id);
       refreshActive().catch(() => {});
       if (target) schedule();
-    } catch (err) { toast(err.message || '没有发出去'); }
+    } catch (err) { toast(err.message || "Not sent"); }
   }
 
   async function stopTurn(quiet) {
     const s = space();
     const live = s?.messages.find(m => m.aiStatus === 'running' && m.aiSessionId);
-    if (!live || !S.generationId) { if (!quiet) toast('这一轮还没开始，稍后再停'); return false; }
+    if (!live || !S.generationId) { if (!quiet) toast("This round has not started; stop it later"); return false; }
     await send('POST', '/api/assistant/sessions/' + encodeURIComponent(live.aiSessionId) + '/generation/cancel?generationId=' + encodeURIComponent(S.generationId));
     return true;
   }
@@ -584,17 +584,17 @@
     const m = s?.messages.find(x => x.id === messageId);
     const d = m && aiBody(m).drafts[index];
     if (!d) return;
-    if (!(await afConfirm({ title: '执行平台操作', message: '将通过平台接口执行 ' + d.tool + '。', confirmText: '执行' }))) return;
+    if (!(await afConfirm({ title: "Execute platform operation", message: "Runs through the platform API " + d.tool + '.', confirmText: "Run" }))) return;
     try {
       const args = {};
       if (d.path && Object.keys(d.path).length) args.path = d.path;
       if (d.query && Object.keys(d.query).length) args.query = d.query;
       if (d.body !== undefined && d.body !== null) args.body = d.body;
       const res = await send('POST', '/mcp', { jsonrpc: '2.0', id: Date.now(), method: 'tools/call', params: { name: d.tool, arguments: args } });
-      if (res.error || res.result?.isError) throw new Error(res.error?.message || res.result?.content?.[0]?.text || '提交失败');
-      toast('已执行');
-      await submit('已确认刚才的草稿，请继续下一步。如果计划已完成，直接总结，不要再提交新草稿。', { toAi: true });
-    } catch (err) { toast(err.message || '执行失败'); }
+      if (res.error || res.result?.isError) throw new Error(res.error?.message || res.result?.content?.[0]?.text || "Submit failed");
+      toast("Executed");
+      await submit("The previous draft is confirmed; continue to the next step. If the plan is complete, summarize directly and do not submit a new draft.", { toAi: true });
+    } catch (err) { toast(err.message || "Run failed"); }
   }
 
   function icon(name) {
@@ -655,7 +655,7 @@
       const text = copyBtn.classList.contains('md-code-copy')
         ? (copyBtn.closest('.md-code-block')?.querySelector('code')?.textContent || '')
         : scrubPaths(aiBody(space()?.messages.find(m => m.id === copyBtn.dataset.copy) || {}).message || '');
-      navigator.clipboard.writeText(text).then(() => toast('已复制')).catch(() => toast('没有复制成功'));
+      navigator.clipboard.writeText(text).then(() => toast("Copied")).catch(() => toast("Copy failed"));
       return;
     }
     const slide = e.target.closest('[data-slide]');
@@ -664,13 +664,13 @@
     if (!t || !host.contains(t)) return;
     if (t.dataset.space) { S.panelView = { type: 'overview' }; openSpace(t.dataset.space).catch(err => toast(err.message)); return; }
     if (t.dataset.prompt !== undefined) {
-      const text = ['帮我做一个能在侧边栏打开的页面 demo', '做一页产品介绍 PPT', '跑一个 LOOP，并在旁边看进度', '先帮我把这件事理清楚'][Number(t.dataset.prompt)];
+      const text = ["Build a page demo that opens in the sidebar", "Make a one-page product introduction deck", "Run a LOOP and watch progress beside it", "Help me think this through first"][Number(t.dataset.prompt)];
       if (!text) return;
-      if (t.dataset.prompt === '2') { const s = space(); const run = async () => { if (s?.draft) await promote(s, '跑 LOOP'); S.dialog = { type: 'sop' }; paintDialog(); }; run().catch(err => toast(err.message)); return; }
+      if (t.dataset.prompt === '2') { const s = space(); const run = async () => { if (s?.draft) await promote(s, "Run LOOP"); S.dialog = { type: 'sop' }; paintDialog(); }; run().catch(err => toast(err.message)); return; }
       S.toAi = true; submit(text); return;
     }
     if (t.dataset.mode) { S.approvalMode = t.dataset.mode; localStorage.setItem(MODE_KEY, S.approvalMode); closeMenus(); paintComposerChrome(); return; }
-    if (t.dataset.decide) { const decide = async () => { const reason = t.dataset.decide === 'reject' ? await afPrompt({ title: '打回', label: '打回原因', multiline: true, confirmText: '打回' }) : ''; if (t.dataset.decide === 'reject' && reason === null) return; await send('POST', '/api/spaces/' + space().id + '/decisions', { runId: t.dataset.run, nodeId: t.dataset.node, action: t.dataset.decide, reason: reason || '' }); await openSpace(space().id); }; decide().catch(err => toast(err.message)); return; }
+    if (t.dataset.decide) { const decide = async () => { const reason = t.dataset.decide === 'reject' ? await afPrompt({ title: "Send back", label: "Reason", multiline: true, confirmText: "Send back" }) : ''; if (t.dataset.decide === 'reject' && reason === null) return; await send('POST', '/api/spaces/' + space().id + '/decisions', { runId: t.dataset.run, nodeId: t.dataset.node, action: t.dataset.decide, reason: reason || '' }); await openSpace(space().id); }; decide().catch(err => toast(err.message)); return; }
     if (t.dataset.draft !== undefined) { confirmDraft(t.dataset.mid, Number(t.dataset.draft)); return; }
     if (t.dataset.lane) { S.panel = true; S.panelView = { type: 'lane', id: t.dataset.lane }; paint(); return; }
     if (t.dataset.artifact) { showArtifact(t.dataset.artifact).catch(err => toast(err.message)); return; }
@@ -683,13 +683,13 @@
     else if (act === 'classic') { localStorage.setItem('agentflow.chat.classic', '1'); location.reload(); }
     else if (act === 'pin') { const s = space(); send('PATCH', '/api/spaces/' + s.id, { pinned: !s.pinned }).then(() => openSpace(s.id)).catch(err => toast(err.message)); }
     else if (act === 'rename') beginRename(t);
-    else if (act === 'stop') stopTurn().then(ok => { if (ok) toast('已停止'); }).catch(err => toast(err.message));
+    else if (act === 'stop') stopTurn().then(ok => { if (ok) toast("Stopped"); }).catch(err => toast(err.message));
     else if (act === 'progress') { const s = space(); const lane = s?.lanes.find(l => l.status === 'running' || l.status === 'waiting' || l.status === 'queued') || s?.lanes[0]; S.panel = true; S.panelView = lane ? { type: 'lane', id: lane.runId || lane.id } : { type: 'overview' }; paint(); }
     else if (act === 'panel' || act === 'panel-home') { S.panel = true; S.panelView = { type: 'overview' }; paint(); }
     else if (act === 'panel-toggle') { S.panel = !S.panel; paint(); }
     else if (act === 'requirement') { S.dialog = { type: 'requirement' }; paintDialog(); }
     else if (act === 'invite') { S.dialog = { type: 'invite' }; paintDialog(); }
-    else if (act === 'sop') { const s = space(); const run = async () => { if (s?.draft) await promote(s, '跑 LOOP'); S.dialog = { type: 'sop' }; paintDialog(); }; run().catch(err => toast(err.message)); }
+    else if (act === 'sop') { const s = space(); const run = async () => { if (s?.draft) await promote(s, "Run LOOP"); S.dialog = { type: 'sop' }; paintDialog(); }; run().catch(err => toast(err.message)); }
     else if (act === 'close') { S.dialog = null; paintDialog(); }
     else if (act === 'file') slots.composer.querySelector('.wb-file').click();
     else if (act === 'mention') { const ta = slots.composer.querySelector('textarea'); ta.value += (ta.value && !ta.value.endsWith(' ') ? ' ' : '') + '@'; ta.focus(); S.text = ta.value; }
@@ -705,7 +705,7 @@
     const title = slots.dialog.querySelector('[data-field="title"]').value.trim();
     const description = slots.dialog.querySelector('[data-field="description"]').value.trim();
     const priority = slots.dialog.querySelector('[data-field="priority"]').value;
-    if (!title) return toast('写一个标题');
+    if (!title) return toast("Write a title");
     try {
       const id = s.draft ? await promote(s, title) : s.id;
       await send('POST', '/api/spaces/' + id + '/requirement', { title, description, priority });
@@ -715,7 +715,7 @@
   }
   async function saveSop() {
     const ids = [...slots.dialog.querySelectorAll('input:checked')].map(el => el.value);
-    if (!ids.length) return toast('先选一个 LOOP');
+    if (!ids.length) return toast("Select a LOOP first");
     try {
       const r = await send('POST', '/api/spaces/' + space().id + '/sops', { workflowIds: ids, inputs: [] });
       S.dialog = null;
@@ -731,7 +731,7 @@
     const title = slots.dialog.querySelector('[data-field="title"]').value.trim();
     const kind = slots.dialog.querySelector('[data-field="kind"]').value;
     const body = slots.dialog.querySelector('[data-field="body"]').value;
-    if (!title) return toast('写一个标题');
+    if (!title) return toast("Write a title");
     try {
       await send('POST', '/api/spaces/' + space().id + '/artifacts', { kind, title, body, format: 'markdown', announce: true });
       S.dialog = null;
@@ -750,7 +750,7 @@
         form.append('file', file, file.name || 'image.png');
         const res = await fetch('/api/assistant/attachments', { method: 'POST', credentials: 'include', body: form });
         const text = await res.text();
-        if (!res.ok) throw new Error((JSON.parse(text).error) || '上传失败');
+        if (!res.ok) throw new Error((JSON.parse(text).error) || "Upload failed");
         S.files.push(JSON.parse(text));
       }
       const box = slots.composer.querySelector('.wb-files');

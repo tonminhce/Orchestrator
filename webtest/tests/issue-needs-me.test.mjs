@@ -2,14 +2,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { loadApp, settle } from '../lib/load-app.mjs';
 
-// Issue #1: 需要介入 means the same set everywhere — the dashboard card, the
+// Issue #1: "Needs attention" means the same set everywhere — the dashboard card, the
 // list under it, the project metric and the issue filter — and it includes
 // gates waiting for approval; a cancelled run is not a to-do.
 const FIXTURE = `
   state.projectFilter='project-1';
-  state.data.workflows=[{id:'wf',name:'交付',nodes:[{id:'n1',name:'实现'},{id:'g1',name:'人工门禁'}],edges:[]}];
+  state.data.workflows=[{id:'wf',name:'Delivery',nodes:[{id:'n1',name:'Implement'},{id:'g1',name:'Human gate'}],edges:[]}];
   state.data.projects=[{...state.data.projects[0],workflowId:'wf'}];
-  const mk=(id,extra={})=>({id,projectId:'project-1',kind:'requirement',source:'local',status:'in_progress',title:'需求 '+id,workflowId:'wf',...extra});
+  const mk=(id,extra={})=>({id,projectId:'project-1',kind:'requirement',source:'local',status:'in_progress',title:'Requirement '+id,workflowId:'wf',...extra});
   state.data.issues=[mk('gate'),mk('failed'),mk('running'),mk('cancelled'),
     mk('confirm',{source:'tapd',status:'backlog',externalRef:{externalId:'T-1'},clarification:{status:'ready',writeBackStatus:'pending'}})];
   state.data.tasks=[];
@@ -22,20 +22,20 @@ const FIXTURE = `
   ];
 `;
 
-test('需要介入 counts gates waiting for approval and agrees with its filter and list', async (t) => {
+test('Needs attention counts gates waiting for approval and agrees with its filter and list', async (t) => {
   const app = await loadApp();
   t.after(app.close);
   const parallel = app.evaluate(`(() => {${FIXTURE}
-    state.data.workflows[0].nodes.push({id:'n2',name:'并行实现'});
+    state.data.workflows[0].nodes.push({id:'n2',name:'Parallel implementation'});
     state.data.issues.push(mk('parallel'));
     state.data.runs.push(run('r-parallel','parallel','waiting',{n1:{status:'failed',error:'boom'},n2:{status:'succeeded'},g1:{status:'waiting_approval'}}));
     const issue=state.data.issues.at(-1);
     return {stage:issueCurrentStage(issue).key,needMe:issueNeedsMe(issue),active:issueMatchesRunFilter(issue,'active'),approvals:approvalItems().some(r=>r.id==='r-parallel')};
   })()`);
   assert.equal(parallel.stage, 'attention', 'the stage shows the failed parallel node');
-  assert.ok(parallel.approvals, 'the run is in 待我确认');
-  assert.ok(parallel.needMe, 'a failed parallel node does not hide the gate from 需要介入');
-  assert.ok(!parallel.active, 'nor is it 正在推进');
+  assert.ok(parallel.approvals, 'the run is in Pending approval');
+  assert.ok(parallel.needMe, 'a failed parallel node does not hide the gate from Needs attention');
+  assert.ok(!parallel.active, 'nor is it In progress');
 
   const sets = app.evaluate(`(() => {${FIXTURE}
     const ids=f=>state.data.issues.filter(i=>issueMatchesRunFilter(i,f)).map(i=>i.id).sort();
@@ -44,14 +44,14 @@ test('需要介入 counts gates waiting for approval and agrees with its filter 
   })()`);
   assert.deepEqual([...sets.needMe], ['confirm', 'failed', 'gate']);
   assert.deepEqual([...sets.attention], [...sets.needMe], 'the filter uses the same rule');
-  assert.deepEqual([...sets.active], ['running'], 'a gate waiting for approval is not 正在推进');
+  assert.deepEqual([...sets.active], ['running'], 'a gate waiting for approval is not In progress');
   assert.equal(sets.cancelledHealth, 'not_started', 'a cancelled run is not a to-do');
   assert.equal(sets.cancelledOutcome, 'idle');
 
   app.evaluate(`renderDashboard()`);
-  const card = [...app.document.querySelectorAll('#dashStats .stat-card')].find(c => c.textContent.includes('需要介入'));
+  const card = [...app.document.querySelectorAll('#dashStats .stat-card')].find(c => c.textContent.includes("Needs attention"));
   assert.equal(card.querySelector('.value').textContent, '3');
-  assert.match(card.textContent, /待审批/);
+  assert.match(card.textContent, /Pending approval/);
   assert.equal(app.document.querySelectorAll('#dashAttention [data-issue]').length, 3, 'the list under the card has the same items');
   assert.equal(app.document.querySelector('#dashAttention [data-issue]').dataset.issue, 'gate', 'approvals come first');
 
@@ -61,7 +61,7 @@ test('需要介入 counts gates waiting for approval and agrees with its filter 
   app.evaluate(`(() => {${FIXTURE}})();renderIssues()`);
   assert.equal(app.evaluate(`state.issueRunFilter`), 'attention');
   const shown = app.evaluate(`filteredIssues().map(i=>i.id).sort()`);
-  assert.deepEqual([...shown], ['confirm', 'failed', 'gate'], 'clicking 需要介入 keeps the gate waiting for approval');
+  assert.deepEqual([...shown], ['confirm', 'failed', 'gate'], 'clicking Needs attention keeps the gate waiting for approval');
   const metric = app.document.querySelector('#projectContextMetrics [data-issue-filter="attention"] b');
   assert.equal(metric?.textContent, '3', 'the project metric agrees');
 });

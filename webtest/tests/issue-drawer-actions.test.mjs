@@ -60,16 +60,16 @@ test('drawer clarification, activity, delivery, and operation helpers render mea
   assert.equal(result.visible, 'prefix');
   assert.equal(result.hidden, true);
   assert.equal(result.recovered.questions[0].question, 'OS?');
-  assert.doesNotMatch(result.pane, /信息完整度|准入线|clarify-score/);
-  assert.match(result.pane, /只围绕这张单本身/);
-  assert.match(result.overview, /继续/);
-  assert.match(result.operations, /编辑需求|changed title/);
+  assert.doesNotMatch(result.pane, /completeness|threshold|clarify-score/);
+  assert.match(result.pane, /only about this item/);
+  assert.match(result.overview, /Continue/);
+  assert.match(result.operations, /Edit requirement|changed title/);
   assert.match(result.activity, /Automated note/);
-  assert.match(result.activity, /节点失败/);
+  assert.match(result.activity, /Step failed/);
   assert.match(result.artifacts, /Report/);
   assert.match(result.delivery, /feature\/chart/);
-  assert.match(result.acceptance, /门禁失败/);
-  assert.deepEqual(result.labels, ['节点失败','运行 · custom','重新打开']);
+  assert.match(result.acceptance, /Gate failed/);
+  assert.deepEqual(result.labels, ["Step failed",'Run ·  custom',"Reopen"]);
   assert.equal(result.badTime, '—');
 });
 
@@ -80,9 +80,9 @@ test('acceptance gates follow the LOOP edges, so a node inserted by a LOOP updat
     // LOOP v2 inserted "preview" between "test" and "accept"; the editor appended
     // it to the nodes array, and refresh-sop keeps that array order.
     const wf={id:'flow-1',
-      nodes:[{id:'design',name:'方案设计',type:'agent'},{id:'test',name:'测试验证',type:'agent'},
-        {id:'accept',name:'人工验收',type:'approval'},{id:'summary',name:'交付汇总',type:'agent'},
-        {id:'preview',name:'构建静态站点',type:'agent'}],
+      nodes:[{id:'design',name:'Design the approach',type:'agent'},{id:'test',name:'Test',type:'agent'},
+        {id:'accept',name:'Human acceptance',type:'approval'},{id:'summary',name:'Summarize the delivery',type:'agent'},
+        {id:'preview',name:'Build static site',type:'agent'}],
       edges:[{source:'design',target:'test'},{source:'test',target:'preview'},
         {source:'preview',target:'accept'},{source:'accept',target:'summary'}]};
     const run={id:'run-v2',status:'waiting',workflowId:'flow-1',workflowSnapshot:wf,
@@ -96,7 +96,7 @@ test('acceptance gates follow the LOOP edges, so a node inserted by a LOOP updat
       unordered:nodesInExecutionOrder({nodes:wf.nodes}).map(n=>n.id),
       cyclic:nodesInExecutionOrder(cyclic).map(n=>n.id)};
   })()`));
-  assert.deepEqual(result.names, ['方案设计','测试验证','构建静态站点','人工验收','交付汇总']);
+  assert.deepEqual(result.names, ["Design the approach","Test","Build static site","Human acceptance","Summarize the delivery"]);
   assert.deepEqual(result.unordered, ['design','test','accept','summary','preview']);
   assert.equal(result.cyclic.length, 5);
   assert.deepEqual([...result.cyclic].sort(), ['accept','design','preview','summary','test']);

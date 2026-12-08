@@ -2,9 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { loadApp, settle } from '../lib/load-app.mjs';
 
-const reason = '仍有未结束的运行，请先处理或停止后再删除';
+const reason = "A run is still open. Finish or stop it before deleting.";
 const blockedIssue = {
-  id: 'delete-feedback', projectId: 'project-1', title: '国际站套餐支持升级',
+  id: 'delete-feedback', projectId: 'project-1', title: 'International site plan upgrade',
   status: 'closed', closeSource: 'manual', source: 'local', priority: 'medium',
   deletionAllowed: false, closureAllowed: false,
   deletionBlock: { code: 'active', reason, runId: 'active-run' },
@@ -25,13 +25,13 @@ test('closed issue with active work shows the reason and links to the active run
   const app = await loadApp();
   t.after(app.close);
   app.evaluate(`openRunFromId=(id,opts)=>window.deletionDestination={id,opts}`);
-  app.evaluate(`state.issueDetailData={issue:${JSON.stringify({ ...blockedIssue, deletionBlock: { code:'active', reason:'旧抽屉数据', runId:'stale-run' } })}}`);
+  app.evaluate(`state.issueDetailData={issue:${JSON.stringify({ ...blockedIssue, deletionBlock: { code:'active', reason:'Stale drawer data', runId:'stale-run' } })}}`);
   const menu = showMenu(app, blockedIssue);
   const deletion = menu.querySelector('[data-action="delete"]');
   assert.equal(deletion.disabled, true);
   assert.equal(app.document.getElementById(deletion.getAttribute('aria-describedby')).textContent, reason);
-  assert.match(menu.textContent, /重新打开/);
-  assert.match(menu.textContent, /查看相关运行/);
+  assert.match(menu.textContent, /Reopen/);
+  assert.match(menu.textContent, /View the related run/);
   assert.equal(menu.querySelector('[data-action="edit"]'), null);
   assert.equal(app.document.activeElement, menu.querySelector('[data-action="reopen"]'));
   app.document.dispatchEvent(new app.window.KeyboardEvent('keydown', { key: 'End', bubbles: true }));
@@ -49,24 +49,24 @@ test('ordinary, forced, clarifying, and unknown deletion states are shown in the
   t.after(app.close);
   let menu = showMenu(app, { ...blockedIssue, deletionAllowed: true, deletionBlock: undefined });
   assert.equal(menu.querySelector('[data-action="delete"]').disabled, false);
-  assert.equal(menu.querySelector('[data-action="delete"]').textContent, '删除需求');
+  assert.equal(menu.querySelector('[data-action="delete"]').textContent, "Delete requirement");
   assert.equal(menu.querySelector('.issue-delete-reason'), null);
   menu = showMenu(app, { ...blockedIssue, deletionAllowed: true, clarification: { status: 'analyzing' } });
   assert.equal(menu.querySelector('[data-action="delete"]').disabled, true);
-  assert.match(menu.querySelector('.issue-delete-reason').textContent, /正在澄清/);
-  assert.match(menu.querySelector('[data-issue-deletion-context]').textContent, /查看澄清/);
+  assert.match(menu.querySelector('.issue-delete-reason').textContent, /Clarification is running/);
+  assert.match(menu.querySelector('[data-issue-deletion-context]').textContent, /View clarification/);
   menu = showMenu(app, { ...blockedIssue, status: 'done', deletionAllowed: true, deletionRequiresForce: true, deletionBlock: undefined });
-  assert.equal(menu.querySelector('[data-action="delete"]').textContent, '强制删除');
+  assert.equal(menu.querySelector('[data-action="delete"]').textContent, "Force delete");
   assert.equal(menu.querySelector('[data-action="delete"]').disabled, false);
   menu = showMenu(app, { ...blockedIssue, deletionAllowed: undefined, deletionBlock: undefined });
-  assert.match(menu.querySelector('.issue-delete-reason').textContent, /刷新后重试/);
-  assert.doesNotMatch(menu.querySelector('.issue-delete-reason').textContent, /成功/);
+  assert.match(menu.querySelector('.issue-delete-reason').textContent, /Refresh and try again/);
+  assert.doesNotMatch(menu.querySelector('.issue-delete-reason').textContent, /succeeded/);
 });
 
 test('drawer uses fresh server restrictions and displays the task that prevents deletion', async t => {
   const app = await loadApp();
   t.after(app.close);
-  const taskReason = '仍有未结束的任务，请先处理或停止后再删除';
+  const taskReason = "A task is still open. Finish or stop it before deleting.";
   const issue = { ...blockedIssue, deletionBlock: { code: 'active', reason: taskReason, taskId: 'queued-task' } };
   app.router.get('/api/issues/delete-feedback', { issue, comments: [] });
   app.router.get('/api/issues/delete-feedback/requirement', {});
@@ -83,9 +83,9 @@ test('drawer uses fresh server restrictions and displays the task that prevents 
   drawer.querySelector('[data-issue-deletion-context]').click();
   await settle(4);
   assert.equal(app.evaluate('state.issueDetailTab'), 'activity');
-  assert.match(drawer.textContent, /阻止删除的任务/);
+  assert.match(drawer.textContent, /Task blocking deletion/);
   assert.match(drawer.textContent, /queued-task/);
-  assert.match(drawer.textContent, /排队中/);
+  assert.match(drawer.textContent, /Pending/);
   await app.evaluate(`deleteIssueById('delete-feedback')`);
   assert.equal(app.router.calls.some(c => c.method === 'DELETE'), false);
 
@@ -94,12 +94,12 @@ test('drawer uses fresh server restrictions and displays the task that prevents 
   assert.equal(app.evaluate('state.issueDetailData.issue.deletionAllowed'), true);
   const force = drawer.querySelector('[data-delete-issue]');
   assert.equal(force.disabled, false);
-  assert.equal(force.textContent, '强制删除');
+  assert.equal(force.textContent, "Force delete");
   assert.equal(drawer.querySelector('.issue-delete-reason'), null);
   force.click();
-  assert.equal(app.document.querySelector('#confirmTitle').textContent, '强制删除需求');
-  assert.match(app.document.querySelector('#confirmMessage').textContent, /日志、产物和执行工作区.*无法恢复/);
-  assert.doesNotMatch(app.document.querySelector('#confirmMessage').textContent, /TAPD|工蜂/);
+  assert.equal(app.document.querySelector('#confirmTitle').textContent, "Force-delete requirement");
+  assert.match(app.document.querySelector('#confirmMessage').textContent, /logs, outputs, and workspaces.*cannot be undone/);
+  assert.doesNotMatch(app.document.querySelector('#confirmMessage').textContent, /TAPD|Gongfeng/);
   app.document.querySelector('#confirmCancelBtn').click();
   await settle(4);
   assert.equal(app.router.calls.some(c => c.method === 'DELETE'), false);
@@ -125,7 +125,7 @@ test('bulk selection explains protected rows and escapes server-provided reasons
   const blocked = app.document.querySelector('[data-issue-select="delete-feedback"]');
   assert.equal(blocked.disabled, true);
   assert.match(blocked.getAttribute('aria-label'), /onerror/);
-  assert.match(host.querySelector('.issue-bulk-blocked summary').textContent, /1 项不可删除/);
+  assert.match(host.querySelector('.issue-bulk-blocked summary').textContent, /1 items cannot be deleted/);
   assert.equal(host.querySelector('.issue-bulk-blocked p').textContent, malicious);
   assert.equal(host.querySelector('img'), null);
   assert.equal(app.document.querySelector('[data-issue-select="allowed"]').disabled, false);

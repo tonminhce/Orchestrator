@@ -20,7 +20,7 @@ after(cleanup);
 test('project is readable and updatable', async () => {
   const project = await get(`/api/projects/${P}`);
   assert.equal(project.id, P);
-  const description = `e2e 实测套件专用项目（最近一次运行 ${cfg.runTag}）`;
+  const description = `Dedicated project for e2e acceptance suite (latest run ${cfg.runTag})`;
   const saved = await put('/api/projects', { ...project, description });
   assert.equal(saved.description ?? description, description);
   assert.equal((await get(`/api/projects/${P}`)).description, description);
@@ -29,9 +29,9 @@ test('project is readable and updatable', async () => {
 test('rule CRUD', async () => {
   const id = ids.rule = uid('rule');
   track(`rule ${id}`, () => del(`/api/rules?id=${id}`));
-  await put('/api/rules', { id, name: 'E2E 规则', projectId: P, description: 'e2e', content: '回答必须以 E2E-OK 结尾。', priority: 50 });
+  await put('/api/rules', { id, name: 'E2E Rule', projectId: P, description: 'e2e', content: 'Replies must end with E2E-OK.', priority: 50 });
   let rule = list(await get('/api/rules')).find(r => r.id === id);
-  assert.equal(rule?.content, '回答必须以 E2E-OK 结尾。');
+  assert.equal(rule?.content, 'Replies must end with E2E-OK.');
   await put('/api/rules', { ...rule, priority: 60 });
   rule = list(await get('/api/rules')).find(r => r.id === id);
   assert.equal(rule.priority, 60);
@@ -40,7 +40,7 @@ test('rule CRUD', async () => {
 test('skill CRUD with attached files', async () => {
   const id = ids.skill = uid('skill');
   track(`skill ${id}`, () => del(`/api/skills?id=${id}`));
-  await put('/api/skills', { id, name: 'E2E 技能', projectId: P, description: 'e2e', content: '# E2E skill\n\n输出 hello。' });
+  await put('/api/skills', { id, name: 'E2E Skill', projectId: P, description: 'e2e', content: '# E2E skill\n\nOutput hello.' });
   assert.ok(list(await get('/api/skills')).some(s => s.id === id));
 
   // Two files at different depths: a single nested file would be treated as a
@@ -100,9 +100,9 @@ test('sandbox CRUD stores its own Dockerfile, or only environment variables for 
   track(`sandbox ${sandbox}`, () => del(`/api/sandboxes?id=${sandbox}`));
   track(`sandbox ${native}`, () => del(`/api/sandboxes?id=${native}`));
 
-  await put('/api/sandboxes', { id: sandbox, name: 'E2E 沙箱', projectId: P, driver: 'docker', dockerfile: { content: 'FROM alpine:3.20\n' }, readOnlyRootFS: false });
+  await put('/api/sandboxes', { id: sandbox, name: 'E2E Sandbox', projectId: P, driver: 'docker', dockerfile: { content: 'FROM alpine:3.20\n' }, readOnlyRootFS: false });
   await api('PUT', '/api/sandboxes', { id: uid('sbx-bad'), name: 'bad', projectId: P, driver: 'docker', dockerfile: { content: '' } }, { expect: 400 });
-  await put('/api/sandboxes', { id: native, name: 'E2E 环境', projectId: P, driver: 'native', environment: { E2E_FLAG: '1' }, install: { script: 'echo ignored' } });
+  await put('/api/sandboxes', { id: native, name: 'E2E Environment', projectId: P, driver: 'native', environment: { E2E_FLAG: '1' }, install: { script: 'echo ignored' } });
   await api('PUT', '/api/sandboxes', { id: uid('sbx-bad'), name: 'bad', projectId: P, driver: 'native', environment: { 'A=B': '1' } }, { expect: 400 });
   await api('PUT', '/api/sandboxes', { id: uid('sbx-bad'), name: 'bad', projectId: P, driver: 'local' }, { expect: 400 });
 
@@ -120,7 +120,7 @@ test('sandbox CRUD stores its own Dockerfile, or only environment variables for 
 test('agent CRUD, revisions, restore and clone', async () => {
   const id = ids.agent = uid('agent');
   track(`agent ${id}`, () => del(`/api/agents/${id}`));
-  const base = { id, name: 'E2E 角色', projectId: P, description: 'e2e', executorId: cfg.executor, prompt: 'v1', rules: [ids.rule].filter(Boolean), skills: [ids.skill].filter(Boolean) };
+  const base = { id, name: 'E2E Role', projectId: P, description: 'e2e', executorId: cfg.executor, prompt: 'v1', rules: [ids.rule].filter(Boolean), skills: [ids.skill].filter(Boolean) };
   const v1 = await put('/api/agents', base);
   assert.equal(v1.prompt, 'v1');
   await put('/api/agents', { ...v1, prompt: 'v2' });
@@ -140,7 +140,7 @@ test('agent CRUD, revisions, restore and clone', async () => {
 
   const cloneId = uid('agent-clone');
   track(`agent ${cloneId}`, () => del(`/api/agents/${cloneId}`));
-  const clone = await post(`/api/agents/${id}/clone`, { id: cloneId, name: 'E2E 角色副本', projectId: P });
+  const clone = await post(`/api/agents/${id}/clone`, { id: cloneId, name: 'E2E Role Copy', projectId: P });
   assert.equal(clone.id ?? cloneId, cloneId);
   assert.equal((await get(`/api/agents/${cloneId}`)).projectId, P);
 });
@@ -154,11 +154,11 @@ test('LOOP CRUD, validation, publish, revisions, restore and clone', async () =>
   const id = ids.workflow = uid('sop');
   track(`workflow ${id}`, () => del(`/api/workflows/${id}`));
   const def = {
-    id, name: 'E2E LOOP（目录用例）', projectId: P, description: 'e2e', status: 'draft', revision: 0,
+    id, name: 'E2E LOOP (Catalog Test)', projectId: P, description: 'e2e', status: 'draft', revision: 0,
     sandboxProfileId: cfg.sandbox,
     nodes: [
-      { id: 'a', name: '脚本', type: 'script', scriptLanguage: 'shell', script: 'echo a', maxAttempts: 1, maxReworks: 0, position: { x: 0, y: 0 } },
-      { id: 'b', name: '角色', type: 'agent', agentId: ids.agent, executorId: cfg.executor, maxAttempts: 1, maxReworks: 0, position: { x: 200, y: 0 } },
+      { id: 'a', name: "Script", type: 'script', scriptLanguage: 'shell', script: 'echo a', maxAttempts: 1, maxReworks: 0, position: { x: 0, y: 0 } },
+      { id: 'b', name: "Roles", type: 'agent', agentId: ids.agent, executorId: cfg.executor, maxAttempts: 1, maxReworks: 0, position: { x: 200, y: 0 } },
     ],
     edges: [{ id: 'e1', source: 'a', target: 'b', when: 'success' }],
   };
@@ -187,7 +187,7 @@ test('LOOP CRUD, validation, publish, revisions, restore and clone', async () =>
 
   const cloneId = uid('sop-clone');
   track(`workflow ${cloneId}`, () => del(`/api/workflows/${cloneId}`));
-  const clone = await post(`/api/workflows/${id}/clone`, { id: cloneId, name: 'E2E LOOP 副本', projectId: P });
+  const clone = await post(`/api/workflows/${id}/clone`, { id: cloneId, name: 'E2E LOOP Copy', projectId: P });
   assert.equal(clone.id ?? cloneId, cloneId);
   // Cloning onto a built-in template's id must conflict. A fresh database
   // (local.sh) has no templates, and the clone would then create that id.
@@ -206,7 +206,7 @@ test('generic templates are read-only and can be adopted into a project', async 
 
   const cloneId = uid('adopt');
   track(`adopted template ${cloneId}`, () => del(`/api/workflows/${cloneId}`));
-  const adopted = await post(`/api/workflows/${template.id}/clone`, { id: cloneId, name: 'E2E 采用模板', projectId: P });
+  const adopted = await post(`/api/workflows/${template.id}/clone`, { id: cloneId, name: 'E2E Adopted Template', projectId: P });
   assert.equal(adopted.projectId, P);
   assert.ok(!adopted.generic, 'adopted copy must not stay generic');
   assert.equal(adopted.status, 'draft');

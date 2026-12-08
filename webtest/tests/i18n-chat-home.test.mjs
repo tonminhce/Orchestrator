@@ -6,112 +6,101 @@ import vm from 'node:vm';
 import { JSDOM } from 'jsdom';
 import { WEB_ROOT } from '../lib/load-app.mjs';
 
-const HAN = /[㐀-鿿]/;
+const HAN = /[\u3400-\u9fff]/;
 
 async function englishPage() {
-  const dom = new JSDOM('<html data-lang="en"><body></body></html>', { runScripts: 'outside-only', url: 'http://127.0.0.1/' });
-  for (const file of ['i18n-en.js', 'i18n.js']) {
+  const dom = new JSDOM('<!doctype html><html lang="en" data-lang="en"><body></body></html>', {
+    runScripts: 'outside-only',
+    url: 'http://127.0.0.1/',
+  });
+  for (const file of ['boot.js', 'i18n-en.js', 'i18n.js']) {
     new vm.Script(await readFile(path.join(WEB_ROOT, file), 'utf8'), { filename: file }).runInContext(dom.getInternalVMContext());
   }
   return dom.window;
 }
 
-const HOME = [
-  '从需求到分步交付。',
-  '聊聊你的想法，或交给我一件事',
-  '告诉我接下来想做点什么',
-  '可以这样开始',
-  '项目快速接入',
-  '检查运行环境',
-  '选用交付流程（LOOP）',
-  '填入环境检查问题',
-  '填入流程选择问题',
-  '新对话',
-  '个人',
-  '定时任务',
-  '展开其余 142 条',
-  '3 条未读',
-  '2 个运行中',
-  'LoopForge 云端',
-  '默认',
-  '思考强度',
-  '请求批准',
-  '添加一个执行器即可开始对话',
-  '隐藏会话侧边栏',
-  '显示会话侧边栏',
-  '正在回复',
-  '回复失败',
-  '有新回复未读',
-  '排队中的消息',
-  '打断当前回复，立即发送这条',
-  '图片与文件',
-];
-
-test('the chat frame loads the same English rewrite as the shell', async () => {
+test('the chat frame loads the English-only shim scripts and contains no Han characters', async () => {
   const html = await readFile(path.join(WEB_ROOT, '../chatbot/index.html'), 'utf8');
+  assert.match(html, /<html lang="en">/);
   assert.match(html, /<script src="\/boot\.js"><\/script>/);
   assert.match(html, /<script src="\/i18n-en\.js"><\/script>/);
   assert.match(html, /<script src="\/i18n\.js"><\/script>/);
+  assert.doesNotMatch(html, HAN);
 });
 
-test('English mode translates the chat home, including counts and named controls', async (t) => {
+test('i18n shim in the chat frame reports English mode and passes through strings unchanged', async (t) => {
   const window = await englishPage();
   t.after(() => window.close());
-  for (const text of HOME) assert.doesNotMatch(window.lfTranslate(text), HAN, text);
-  assert.equal(window.lfTranslate('从需求到分步交付。'), 'From a requirement to step-by-step delivery.');
-  assert.equal(window.lfTranslate('展开其余 142 条'), 'Show 142 more');
-  assert.equal(window.lfTranslate('执行机器：Orqestra 云端'), 'Runner: Orqestra cloud');
-  const project = window.lfTranslate('当前项目：规划边，切换项目');
-  assert.match(project, /规划边/);
-  assert.doesNotMatch(project, /切换项目|当前项目/);
-  const member = window.lfTranslate('你不是「规划边」的成员，只能查看这个会话。加入项目后可以继续聊。');
-  assert.match(member, /规划边/);
-  assert.doesNotMatch(member, /成员|只能查看/);
+  assert.equal(window.lfLang(), 'en');
+  assert.equal(window.document.documentElement.dataset.lang, 'en');
+  assert.equal(window.lfT('ignored', 'From a requirement to step-by-step delivery.'), 'From a requirement to step-by-step delivery.');
+  const userText = '\u89c4\u5212\u8fb9';
+  assert.equal(window.lfTranslate(userText), userText);
+  assert.equal(window.lfTranslate('Runner: Orqestra cloud'), 'Runner: Orqestra cloud');
 });
 
-// Each value below is a dictionary key, so only the chat's own markup keeps it as typed.
-test('English mode leaves names and messages people typed as written, even when they match the dictionary', async (t) => {
+test('chat home source components use idiomatic English copy with zero Han characters', async () => {
+  const chatRoot = path.join(WEB_ROOT, '../chatbot/src');
+  const checks = [
+    ['HomeWelcome.jsx', /From a requirement to step-by-step delivery\./],
+    ['ExecutionMachinePicker.jsx', /Orqestra cloud/],
+    ['SandboxPicker.jsx', /Let the agent choose/],
+    ['App.jsx', /New chat/],
+    ['App.jsx', /Scheduled task/],
+  ];
+  for (const [file, pattern] of checks) {
+    const code = await readFile(path.join(chatRoot, file), 'utf8');
+    assert.doesNotMatch(code, HAN, `${file} contains Han characters`);
+    assert.match(code, pattern, `${file} missing expected English copy ${pattern}`);
+  }
+});
+
+test('chat DOM markup preserves user-supplied names and non-ASCII text verbatim', async (t) => {
   const window = await englishPage();
   t.after(() => window.close());
-  for (const text of ['保存', '取消', '个人']) assert.notEqual(window.lfTranslate(text), text);
+  const savedLabel = '\u4fdd\u5b58';
+  const personalLabel = '\u4e2a\u4eba';
+  const cancelLabel = '\u53d6\u6d88';
   window.document.body.innerHTML = `
-    <button class="session-link" data-i18n-skip-attrs="title" title="保存 · 个人 · Reply finished">
-      <span data-i18n-skip="">保存</span>
-      <span class="session-project-tag" data-i18n-skip="">取消</span>
-      <span class="session-project-tag session-source-tag">定时</span>
+    <button class="session-link" data-i18n-skip-attrs="title" title="${savedLabel} · ${personalLabel} · Reply finished">
+      <span data-i18n-skip="">${savedLabel}</span>
+      <span class="session-project-tag" data-i18n-skip="">${cancelLabel}</span>
+      <span class="session-project-tag session-source-tag">Scheduled</span>
     </button>
-    <button class="session-link"><span>新对话</span></button>
-    <div class="conversation-title"><button data-i18n-skip="" title="保存" aria-label="保存">保存</button></div>
-    <div class="message-column"><div class="user-bubble" data-i18n-skip="">取消</div><div class="markdown" data-i18n-skip=""><p>保存</p></div><span class="live-elapsed">待审批</span></div>
-    <section aria-label="个人的会话"><button class="sidebar-section-heading"><span data-i18n-skip="" title="个人">个人</span></button></section>
-    <section aria-label="个人对话的会话"><button class="sidebar-section-heading"><span title="个人对话">个人对话</span></button></section>`;
+    <button class="session-link"><span>New chat</span></button>
+    <div class="conversation-title"><button data-i18n-skip="" title="${savedLabel}" aria-label="${savedLabel}">${savedLabel}</button></div>
+    <div class="message-column"><div class="user-bubble" data-i18n-skip="">${cancelLabel}</div><div class="markdown" data-i18n-skip=""><p>${savedLabel}</p></div><span class="live-elapsed">Awaiting approval</span></div>
+    <section aria-label="${personalLabel} conversations"><button class="sidebar-section-heading"><span data-i18n-skip="" title="${personalLabel}">${personalLabel}</span></button></section>`;
   await new Promise((resolve) => window.setTimeout(resolve, 0));
   const $ = (selector) => window.document.querySelector(selector);
   const rows = window.document.querySelectorAll('.session-link');
-  assert.equal(rows[0].querySelector('span').textContent, '保存');
-  assert.equal(rows[0].getAttribute('title'), '保存 · 个人 · Reply finished');
-  assert.equal(rows[0].querySelectorAll('.session-project-tag')[0].textContent, '取消');
+  assert.equal(rows[0].querySelector('span').textContent, savedLabel);
+  assert.equal(rows[0].getAttribute('title'), `${savedLabel} · ${personalLabel} · Reply finished`);
+  assert.equal(rows[0].querySelectorAll('.session-project-tag')[0].textContent, cancelLabel);
   assert.equal(rows[0].querySelectorAll('.session-project-tag')[1].textContent, 'Scheduled');
   assert.equal(rows[1].textContent, 'New chat');
-  assert.equal($('.conversation-title button').textContent, '保存');
-  assert.equal($('.conversation-title button').getAttribute('aria-label'), '保存');
-  assert.equal($('.user-bubble').textContent, '取消');
-  assert.equal($('.markdown').textContent, '保存');
+  assert.equal($('.conversation-title button').textContent, savedLabel);
+  assert.equal($('.conversation-title button').getAttribute('aria-label'), savedLabel);
+  assert.equal($('.user-bubble').textContent, cancelLabel);
+  assert.equal($('.markdown').textContent, savedLabel);
   assert.doesNotMatch($('.live-elapsed').textContent, HAN);
-  const sections = window.document.querySelectorAll('section');
-  assert.equal(sections[0].querySelector('span').textContent, '个人');
-  assert.equal(sections[0].getAttribute('aria-label'), '个人 conversations');
-  assert.doesNotMatch(sections[1].textContent, HAN);
-  assert.doesNotMatch(sections[1].getAttribute('aria-label'), HAN);
+  const section = $('section');
+  assert.equal(section.querySelector('span').textContent, personalLabel);
+  assert.equal(section.getAttribute('aria-label'), `${personalLabel} conversations`);
 });
 
-test('English mode translates the placeholder in a chat sentence but not a name in the same slot', async (t) => {
+test('display-copy helpers resolve English UI text when data-lang is en', async (t) => {
   const window = await englishPage();
   t.after(() => window.close());
-  assert.equal(window.lfTranslate('执行机器：Orqestra 云端'), 'Runner: Orqestra cloud');
-  assert.equal(window.lfTranslate('执行机器：在线'), 'Runner: 在线');
-  assert.equal(window.lfTranslate('运行环境：由 Agent 选择'), 'Environment: Let the agent choose');
-  assert.equal(window.lfTranslate('运行环境：取消'), 'Environment: 取消');
-  assert.equal(window.lfTranslate('移除引用 保存'), 'Remove reference 保存');
-  assert.equal(window.lfTranslate('2 人发过言：张三、保存'), '2 people spoke: 张三、保存');
+  const code = await readFile(path.join(WEB_ROOT, '../chatbot/src/display-copy.js'), 'utf8');
+  const commonJs = code
+    .replace(/export function /g, 'function ')
+    + '\nwindow.__dc = { isEnglishUI, uiText, displayCopy, displayProjectName };';
+  new vm.Script(commonJs, { filename: 'display-copy.js' }).runInContext(
+    vm.createContext(window),
+  );
+  assert.equal(window.__dc.isEnglishUI(), true);
+  assert.equal(window.__dc.uiText('ignored', 'English text'), 'English text');
+  assert.equal(window.__dc.displayCopy('Line 1\nLine 2'), 'Line 1\nLine 2');
+  assert.equal(window.__dc.displayProjectName('welcome', 'Orqestra Demo Project'), 'Orqestra Demo Project');
 });

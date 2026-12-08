@@ -39,11 +39,11 @@ test('runner card offers the short authentication labels with a separate explana
   t.after(app.close);
   renderCodeBuddyRow(app, {});
   const select = app.document.querySelector('[data-runner-auth="runner-cb|codex"]');
-  assert.deepEqual([...select.options].map(option=>option.textContent), ['账号登录', 'API Key']);
+  assert.deepEqual([...select.options].map(option=>option.textContent), ["Account login", 'API Key']);
   app.document.querySelector('[data-runner-auth-help]').click();
-  assert.match(app.document.querySelector('#confirmMessage').textContent, /Claude Code、Codex 和 Antigravity.*已有登录.*native、Docker 沙箱/);
-  assert.match(app.document.querySelector('#confirmMessage').textContent, /当前发言人的 Key/);
-  assert.match(app.document.querySelector('#confirmMessage').textContent, /Gemini API Key 按 API 单独计费/);
+  assert.match(app.document.querySelector('#confirmMessage').textContent, /Claude Code, Codex and Antigravity.*reuse the login.*native and Docker sandboxes/);
+  assert.match(app.document.querySelector('#confirmMessage').textContent, /current speaker's key/);
+  assert.match(app.document.querySelector('#confirmMessage').textContent, /Gemini API Key is billed separately per API call/);
 });
 
 test('runner card indicates a missing CodeBuddy key on its single-line label', async (t) => {
@@ -51,7 +51,7 @@ test('runner card indicates a missing CodeBuddy key on its single-line label', a
   t.after(app.close);
   const el = renderCodeBuddyRow(app, { codeBuddyApiKeyConfigured: false, codeBuddyInternetEnvironment: 'ioa' });
   assert.equal(el.firstElementChild.textContent, 'API Key');
-  assert.match(el.getAttribute('title'), /个人配置/);
+  assert.match(el.getAttribute('title'), /Personal settings/);
   assert.equal(el.classList.contains('missing'), false);
 });
 
@@ -72,13 +72,13 @@ test('Claude Code, Codex and Antigravity offer account login and API Key rows ex
   assert.deepEqual(choices.map(select => select.dataset.runnerAuth), ['runner-cb|codex', 'runner-cb|claude-code', 'runner-cb|agy']);
   assert.equal(app.document.querySelector('.runner-runtime-icon.agy img')?.getAttribute('src'), '/images/credentials/antigravity.svg');
   for (const select of choices) {
-    assert.deepEqual([...select.options].map(option => option.textContent), ['账号登录', 'API Key']);
+    assert.deepEqual([...select.options].map(option => option.textContent), ["Account login", 'API Key']);
   }
   const help = [...app.document.querySelectorAll('[data-runner-key-help]')];
   assert.deepEqual(help.map(button => button.dataset.runnerKeyHelp), ['codebuddy', 'cursor', 'zcode']);
-  const commonHelp = /支持 API Key.*订阅套餐.*计入对应的套餐额度.*个人配置/;
+  const commonHelp = /supports API keys.*provider's subscription.*allowance.*Personal Settings/;
   const providerHelp = {
-    zcode: /GLM Coding Plan.*订阅额度.*Start Plan.*无法通过 API Key 使用/,
+    zcode: /GLM Coding Plan.*subscription allowance.*Start Plan allowance requires signing in to ZCode/,
   };
   for (const button of help) {
     assert.equal(button.parentElement.firstElementChild.textContent, 'API Key');
@@ -100,7 +100,7 @@ test('testing a CLI sends its machine and provider and shows the result', async 
   const trigger = () => app.document.querySelector('[data-runner-runtime-menu="runner-cb|codex"]');
   trigger().click();
   const items = [...app.document.querySelectorAll('.runner-runtime-menu [role="menuitem"]')];
-  assert.deepEqual(items.map(item => item.textContent.trim()), ['测试', '更新', '模型列表']);
+  assert.deepEqual(items.map(item => item.textContent.trim()), ['Test', 'Update', 'Models']);
   assert.equal(items[0], app.document.activeElement);
   items[0].click();
   assert.equal(trigger().getAttribute('aria-busy'), 'true');
@@ -110,7 +110,7 @@ test('testing a CLI sends its machine and provider and shows the result', async 
   finish({ ok: true });
   await settle();
   assert.equal(trigger().getAttribute('aria-busy'), 'false');
-  assert.match(app.document.querySelector('#toastContainer').textContent, /Codex 测试通过/);
+  assert.match(app.document.querySelector('#toastContainer').textContent, /Codex test passed/);
 });
 
 test('Runner update checks first and applies after the user chooses to update', async t => {
@@ -123,7 +123,7 @@ test('Runner update checks first and applies after the user chooses to update', 
   app.document.querySelector('[data-runner-check-update]').click();
   await settle();
   assert.equal(app.router.calls.filter(c => c.method === 'POST' && c.path.endsWith('/maintenance')).length, 0);
-  assert.equal(app.document.querySelector('#confirmOkBtn').textContent, '立即更新');
+  assert.equal(app.document.querySelector('#confirmOkBtn').textContent, 'Update now');
   app.document.querySelector('#confirmOkBtn').click();
   await settle();
   assert.equal(app.router.calls.filter(c => c.method === 'POST' && c.path.endsWith('/maintenance')).length, 1);
@@ -149,12 +149,12 @@ test('CLI model editor keeps machine account and personal API Key catalogs indep
   });
   const show = provider => {
     app.document.querySelector(`[data-runner-runtime-menu="runner-cb|${provider}"]`).click();
-    [...app.document.querySelectorAll('.runner-runtime-menu button')].find(b => b.textContent.trim()==='模型列表').click();
+    [...app.document.querySelectorAll('.runner-runtime-menu button')].find(b => b.textContent.trim()==='Models').click();
   };
   const picker = action => app.document.querySelector(`.runner-model-editor [data-catalog-act="${action}"]`);
   const modelIDs = () => [...app.document.querySelectorAll('.runner-model-editor [data-catalog-field="id"]')].map(input => input.value);
   show('codex');
-  assert.match(app.document.querySelector('#confirmMessage').textContent, /这台机器的账号登录/);
+  assert.match(app.document.querySelector('#confirmMessage').textContent, /this machine's account login/);
   assert.deepEqual(modelIDs(), []);
   picker('probe').click();
   await settle();
@@ -183,11 +183,11 @@ test('CLI model editor keeps machine account and personal API Key catalogs indep
   app.document.querySelector('#confirmCancelBtn').click();
 
   show('codebuddy');
-  assert.match(app.document.querySelector('#confirmMessage').textContent, /个人配置共用.*API Key/);
+  assert.match(app.document.querySelector('#confirmMessage').textContent, /Shares the model list with Personal settings.*API Key/);
   assert.deepEqual(modelIDs(), [model.id]);
   picker('probe').click();
   await settle();
-  assert.match(app.document.querySelector('.runner-model-editor').textContent, /来自官方服务/);
+  assert.match(app.document.querySelector('.runner-model-editor').textContent, /From the official service/);
   assert.deepEqual(app.router.calls.find(c => c.path.endsWith('/cli-models/probe')).body, {engine:'codebuddy',apiKey:''});
   app.document.querySelector('#confirmCancelBtn').click();
 });
@@ -198,10 +198,10 @@ test('CLI update runs the Runner action for native updates and guides unsupporte
   renderCodeBuddyRow(app, {});
   const update = () => {
     app.document.querySelector('[data-runner-runtime-menu="runner-cb|codex"]').click();
-    [...app.document.querySelectorAll('.runner-runtime-menu button')].find(b => b.textContent.trim()==='更新').click();
+    [...app.document.querySelectorAll('.runner-runtime-menu button')].find(b => b.textContent.trim()==="Update").click();
   };
   update();
-  assert.match(app.document.querySelector('#confirmMessage').textContent,/原来的安装方式/);
+  assert.match(app.document.querySelector('#confirmMessage').textContent,/the way it was installed/);
   assert.equal(app.router.calls.filter(c => c.path.endsWith('/maintenance')).length,0);
   app.document.querySelector('#confirmOkBtn').click();
   app.evaluate(`state.runners[0].runtimes[1].capabilities=['native_update'];renderRunnersView();followRunnerUpdate=async()=>{}`);

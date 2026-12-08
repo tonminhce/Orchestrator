@@ -22,15 +22,15 @@ func TestAssistantSettingsPageIsWired(t *testing.T) {
 		}
 	}
 	if strings.Index(index, `data-view="assistant"`) > strings.Index(index, `data-view="bots"`) || strings.Index(index, `data-view="assistant"`) < strings.Index(index, `data-view="settings"`) {
-		t.Fatal("AI 助手 belongs with personal settings, ahead of the project section")
+		t.Fatal("AI assistant belongs with personal settings, ahead of the project section")
 	}
-	for _, want := range []string{"'settings','assistant'", "assistant:'AI 助手'", "if(name==='assistant')loadAssistantSettings();"} {
+	for _, want := range []string{"'settings','assistant'", `assistant:"AI assistant"`, "if(name==='assistant')loadAssistantSettings();"} {
 		if !strings.Contains(app, want) {
 			t.Fatalf("app.js is missing %q", want)
 		}
 	}
 	if !strings.Contains(motion, `assistant: "sparkles"`) {
-		t.Fatal("the AI 助手 nav entry needs its Harness icon")
+		t.Fatal("the AI assistant nav entry needs its Harness icon")
 	}
 	if got, want := strings.Count(ui, "#assistantView"), strings.Count(ui, "#botsView"); got != want {
 		t.Fatalf("#assistantView must join every Harness scope #botsView is in: %d vs %d", got, want)

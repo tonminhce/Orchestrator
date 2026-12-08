@@ -1,7 +1,7 @@
 import { createContext } from "react";
 
 // Provided by the conversation when it has a workspace: opens a URL in the
-// Agent browser of that workspace (the side panel's 浏览器 tab).
+// Agent browser of that workspace (the side panel's Browser tab).
 export const AgentBrowserLinks = createContext(null);
 
 const localHost = /^(localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\])$/i;
@@ -52,7 +52,7 @@ export function agentBrowserTarget(raw) {
   return "";
 }
 
-const workspaceFileURL = /file:\/\/\/workspace\/[^\s<>()[\]{}"'`，。；、）]+/g;
+const workspaceFileURL = /file:\/\/\/workspace\/[^\s<>()[\]{}"'`\uff0c\u3002\uff1b\u3001\uff09]+/g;
 
 // GFM autolinks http://localhost addresses but not file:// ones; this turns a
 // file:///workspace/... address written in plain text into a link too.
@@ -113,7 +113,7 @@ const devFile = "file";
 export const devServerOrigin = (port) => (port === devFile ? "file://" : `http://localhost:${port}`);
 
 // devServerLabel names the target in the panel.
-export const devServerLabel = (port) => (port === devFile ? "工作区文件" : `localhost:${port}`);
+export const devServerLabel = (port) => (port === devFile ? "Workspace files" : `localhost:${port}`);
 
 export const devServerPrefix = (runId, port) =>
   `/devpreview/${encodeURIComponent(runId)}/${port}`;

@@ -10,8 +10,8 @@ test('execution metrics fit the content area at 1040px and smaller widths', asyn
   const template = await readFile(new URL('../../web/app/schedule-executions.js', import.meta.url), 'utf8');
   // schedule-executions.js renders its labels through the page's lfT i18n
   // helper (index.html loads it ahead of the app scripts). Stub it with the
-  // default Chinese text, like the harness stubs in the groups layout test.
-  const context = vm.createContext({ lfT: zh => zh });
+  // default text, like the harness stubs in the groups layout test.
+  const context = vm.createContext({ lfT: text => text });
   vm.runInContext(template, context, { filename: 'schedule-executions.js' });
   const css = await readFile(new URL('../../web/sync.css', import.meta.url), 'utf8');
   const browser = await chromium.launch({ headless: true });
@@ -34,7 +34,7 @@ test('execution metrics fit the content area at 1040px and smaller widths', asyn
       body { margin: 0; }
       #aiSchedulesView { width: ${scenario.content}px; margin: 24px; }
       ${css}
-    </style><main id="aiSchedulesView"><section class="sched-exec-card"><div class="sched-exec-overview-main"><h3 class="sched-exec-card-title">执行概览 <span class="muted">最近 7 天</span></h3><div class="sched-exec-metrics">${metrics}</div></div></section></main>`);
+    </style><main id="aiSchedulesView"><section class="sched-exec-card"><div class="sched-exec-overview-main"><h3 class="sched-exec-card-title">Execution overview <span class="muted">Last 7 days</span></h3><div class="sched-exec-metrics">${metrics}</div></div></section></main>`);
     const geometry = await page.evaluate(() => {
       const grid = document.querySelector('.sched-exec-metrics');
       const cards = [...grid.querySelectorAll('.sched-exec-metric')];
@@ -50,6 +50,6 @@ test('execution metrics fit the content area at 1040px and smaller widths', asyn
     });
     assert.equal(geometry.columns, scenario.columns, JSON.stringify(scenario));
     assert.deepEqual(geometry.overflow, [], JSON.stringify(scenario));
-    assert.match(await page.locator('.sched-exec-metric').last().innerText(), /最近 7 天/);
+    assert.match(await page.locator('.sched-exec-metric').last().innerText(), /Last 7 days/);
   }
 });

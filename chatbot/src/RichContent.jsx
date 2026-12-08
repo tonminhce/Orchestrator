@@ -16,7 +16,6 @@ import KnowledgeSources from "./KnowledgeSources";
 import SlidingTabs from "./SlidingTabs";
 import { attachmentURL, attachmentThumbnailURL, visibleText } from "./api";
 import { definitionTarget } from "./platform.js";
-import { uiText } from "./display-copy.js";
 import {
   AgentBrowserLinks,
   agentBrowserTarget,
@@ -77,7 +76,7 @@ export function download(name, content, type = "text/plain") {
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
-export function CopyButton({ value, label = uiText("复制", "Copy"), className = "" }) {
+export function CopyButton({ value, label = "Copy", className = "" }) {
   const [copied, setCopied] = useState(false);
   async function copy() {
     try {
@@ -101,8 +100,8 @@ export function CopyButton({ value, label = uiText("复制", "Copy"), className 
     <button
       className={`icon-button ${className}`}
       type="button"
-      aria-label={copied ? uiText("已复制", "Copied") : label}
-      title={copied ? uiText("已复制", "Copied") : label}
+      aria-label={copied ? "Copied" : label}
+      title={copied ? "Copied" : label}
       onClick={copy}
     >
       {copied ? <Check size={15} /> : <Copy size={15} />}
@@ -141,7 +140,7 @@ export function Diagram({ source }) {
         if (current)
           setResult({
             svg: "",
-            error: uiText("图表语法需要调整，原始定义保留在下方。", "The diagram syntax needs fixing. The original definition is below."),
+            error: "The diagram syntax needs fixing. The original definition is below.",
           });
       }
     })();
@@ -153,7 +152,7 @@ export function Diagram({ source }) {
     <div className="diagram" data-i18n-skip="" dangerouslySetInnerHTML={{ __html: result.svg }} />
   ) : (
     <div className="diagram-loading">
-      {result.error || uiText("正在绘制图表…", "Rendering diagram…")}
+      {result.error || "Rendering diagram…"}
       {result.error ? <pre data-i18n-skip="">{source}</pre> : null}
     </div>
   );
@@ -168,7 +167,7 @@ export function Slides({ source }) {
     <div className="slides">
       <div
         className={`slide ${currentPage === 0 ? "slide-cover" : ""}`}
-        aria-label={uiText(`幻灯片 ${currentPage + 1}`, `Slide ${currentPage + 1}`)}
+        aria-label={`Slide ${currentPage + 1}`}
       >
         <div data-i18n-skip="">
           <div className="slide-eyebrow">{presentationTitle(source)}</div>
@@ -183,7 +182,7 @@ export function Slides({ source }) {
           disabled={!currentPage}
           onClick={() => setPage(currentPage - 1)}
         >
-          {uiText("上一页", "Previous slide")}
+          Previous slide
         </button>
         <span>
           {currentPage + 1} / {slides.length}
@@ -192,7 +191,7 @@ export function Slides({ source }) {
           disabled={currentPage === slides.length - 1}
           onClick={() => setPage(currentPage + 1)}
         >
-          {uiText("下一页", "Next slide")}
+          Next slide
         </button>
         <button
           className="slide-export"
@@ -203,14 +202,14 @@ export function Slides({ source }) {
             try {
               await exportPresentation(source);
             } catch {
-              setError(uiText("PPT 导出失败，请重试；内容已保留。", "PowerPoint export failed. Your content is still available. Try again."));
+              setError("PowerPoint export failed. Your content is still available. Try again.");
             } finally {
               setExporting(false);
             }
           }}
         >
           <Download size={14} />
-          {exporting ? uiText("正在导出…", "Exporting…") : uiText("下载 PowerPoint", "Download PowerPoint")}
+          {exporting ? "Exporting…" : "Download PowerPoint"}
         </button>
       </div>
       {error ? (
@@ -263,7 +262,7 @@ export function CodeBlock({
 
   const lineRange = formatLineRange(meta.startLine, meta.endLine);
   const pathParts = meta.filePath ? splitPathParts(meta.filePath) : null;
-  const languageLabel = meta.language || uiText("文本", "Text");
+  const languageLabel = meta.language || "Text";
   const fullTitle = meta.filePath
     ? `${meta.rawPath || meta.filePath}${lineRange ? `:${lineRange}` : ""}`
     : languageLabel;
@@ -295,10 +294,10 @@ export function CodeBlock({
           ) : null}
           {meta.visual ? (
             <button type="button" onClick={() => setPreview(!preview)}>
-              {preview ? uiText("查看源码", "View source") : uiText("预览", "Preview")}
+              {preview ? "View source" : "Preview"}
             </button>
           ) : null}
-          <CopyButton value={source} label={uiText("复制代码", "Copy code")} />
+          <CopyButton value={source} label="Copy code" />
         </div>
       </div>
       {preview && meta.language === "svg" ? (
@@ -310,7 +309,7 @@ export function CodeBlock({
         <Diagram source={source} />
       ) : preview && meta.language === "html" ? (
         <iframe
-          title={uiText("HTML 产物预览", "HTML artifact preview")}
+          title="HTML artifact preview"
           className="html-preview"
           sandbox="allow-scripts"
           key={source}
@@ -362,7 +361,7 @@ function AgentBrowserLink({ target, open, children }) {
       <button
         type="button"
         className="agent-browser-link"
-        title={uiText(`在 Agent 浏览器中打开 ${target}`, `Open ${target} in the agent browser`)}
+        title={`Open ${target} in the agent browser`}
         onClick={() => open(target)}
       >
         {children}
@@ -377,7 +376,7 @@ function AgentBrowserLink({ target, open, children }) {
 }
 function ExampleAddress({ children }) {
   return <InsideLink.Provider value><span className="example-address">
-    {children} <small>{uiText("示例地址", "Example address")}</small>
+    {children} <small>Example address</small>
   </span></InsideLink.Provider>;
 }
 const markdownComponents = {
@@ -409,7 +408,7 @@ const markdownComponents = {
         </AgentBrowserLink>
       );
     if (!insideLink && !hasFenceInfo && !source.includes("\n") && /^file:\/\//i.test(source))
-      return <code title={uiText("请在对话产物里打开已发布的文件", "Open published files in conversation artifacts")}>{source}</code>;
+      return <code title="Open published files in conversation artifacts">{source}</code>;
     const target =
       !hasFenceInfo && !source.includes("\n")
         ? assets
@@ -461,7 +460,7 @@ const markdownComponents = {
           return (
             <sup
               className="knowledge-cite-sup is-unresolved"
-              title={uiText("未匹配到有效知识库证据", "No matching knowledge source")}
+              title="No matching knowledge source"
             >
               ?
             </sup>
@@ -481,7 +480,7 @@ const markdownComponents = {
               className="knowledge-cite-sup"
               data-cite-index={entry.citeIndex}
               title={tooltip || entry.doc.label}
-              aria-label={uiText(`引用 [${entry.citeIndex}] ${entry.doc.label}`, `Citation [${entry.citeIndex}] ${entry.doc.label}`)}
+              aria-label={`Citation [${entry.citeIndex}] ${entry.doc.label}`}
               onClick={() => onCitationClick?.(entry.citeIndex)}
             >
               {entry.citeIndex}
@@ -493,7 +492,7 @@ const markdownComponents = {
       return (
         <sup
           className="knowledge-cite-sup is-streaming"
-          title={uiText("知识库引用（生成完成后显示文档详情）", "Knowledge citation. Document details appear after the reply finishes.")}
+          title="Knowledge citation. Document details appear after the reply finishes."
         >
           {streamNum}
         </sup>
@@ -508,7 +507,7 @@ const markdownComponents = {
       );
     if (reservedExampleAddress(href)) return <ExampleAddress>{children}</ExampleAddress>;
     if (/^file:/i.test(href || ""))
-      return <span title={uiText("请在对话产物里打开已发布的文件", "Open published files in conversation artifacts")}>{children}</span>;
+      return <span title="Open published files in conversation artifacts">{children}</span>;
     return (
       <InsideLink.Provider value>
         <a href={href} target="_blank" rel="noopener noreferrer">
@@ -519,10 +518,10 @@ const markdownComponents = {
   },
   img: ({ src, alt }) =>
     src?.startsWith("/api/assistant/attachments/") ? (
-      <ZoomableImage src={src} alt={alt || uiText("图片", "Image")} />
+      <ZoomableImage src={src} alt={alt || "Image"} />
     ) : (
       <span className="unavailable-image">
-        {alt || uiText("图片", "Image")} · {uiText("请在产物中查看", "View in artifacts")}
+        {alt || "Image"} · View in artifacts
       </span>
     ),
   table: ({ children }) => (
@@ -638,14 +637,14 @@ export function ImageLightbox({ src, alt, onClose }) {
       className="image-lightbox"
       role="dialog"
       aria-modal="true"
-      aria-label={uiText(`查看大图 ${alt || ""}`, `View full image ${alt || ""}`)}
+      aria-label={`View full image ${alt || ""}`}
       onClick={onClose}
     >
       <img src={src} alt={alt} onClick={(e) => e.stopPropagation()} />
       <button
         type="button"
         className="icon-button image-lightbox-close"
-        aria-label="关闭大图"
+        aria-label="Close enlarged image"
         onClick={onClose}
       >
         <X size={18} />
@@ -663,7 +662,7 @@ export function ZoomableImage({ src, fullSrc = src, alt, className }) {
         className={className}
         src={src}
         alt={alt}
-        title="双击查看大图"
+        title="Double-click to enlarge"
         onDoubleClick={() => setZoom(true)}
       />
       {zoom ? (
@@ -721,7 +720,7 @@ export function Attachment({ attachment, sessionId, onOpen, localPreviewURL }) {
         // The card shows no caption, so the hover title names the file.
         title={
           image
-            ? `${attachment.name}\n${failed ? "单击在产物栏打开" : "单击查看大图"}`
+            ? `${attachment.name}\n${failed ? "Click to open in artifacts" : "Click to enlarge"}`
             : undefined
         }
         onClick={(e) => {
@@ -734,7 +733,7 @@ export function Attachment({ attachment, sessionId, onOpen, localPreviewURL }) {
             ...attachment,
             url,
             kind: "attachment",
-            source: "会话附件",
+            source: "Conversation attachment",
           });
         }}
       >
@@ -762,18 +761,18 @@ export function Attachment({ attachment, sessionId, onOpen, localPreviewURL }) {
             {shown === "loading" ? (
               <span className="message-image-placeholder">
                 <Spinner size={22} motion="busy" />
-                <span className="message-image-hidden-label">图片加载中</span>
+                <span className="message-image-hidden-label">Loading image</span>
               </span>
             ) : null}
             {failed ? (
               <span className="message-image-placeholder">
                 <ImageOff size={22} />
-                <span>图片加载失败</span>
+                <span>Could not load the image</span>
                 <span
                   className="message-image-retry"
                   role="button"
                   tabIndex={0}
-                  aria-label="重试加载图片"
+                  aria-label="Retry loading the image"
                   onClick={retry}
                   onDoubleClick={(e) => e.stopPropagation()}
                   onKeyDown={(e) => {
@@ -781,7 +780,7 @@ export function Attachment({ attachment, sessionId, onOpen, localPreviewURL }) {
                   }}
                 >
                   <Refresh size={14} />
-                  <span>重试</span>
+                  <span>Retry</span>
                 </span>
               </span>
             ) : null}
@@ -859,7 +858,7 @@ export function ArtifactPreview({ artifact, knowledgeReads = [], attempt }) {
         );
         setText(new TextDecoder().decode(bytes));
       } catch {
-        setError("文件读取失败");
+        setError("Could not read the file");
       }
       return () => {
         current = false;
@@ -868,7 +867,7 @@ export function ArtifactPreview({ artifact, knowledgeReads = [], attempt }) {
     if (artifact?.url && readable && !oversized)
       fetch(artifact.url)
         .then((r) => {
-          if (!r.ok) throw Error("文件读取失败");
+          if (!r.ok) throw Error("Could not read the file");
           return r.text();
         })
         .then((value) => {
@@ -925,11 +924,11 @@ export function ArtifactPreview({ artifact, knowledgeReads = [], attempt }) {
             ) : null}
           </div>
         </div>
-        <div className="artifact-preview-toolbar" aria-label="产物工具栏">
+        <div className="artifact-preview-toolbar" aria-label="Artifact toolbar">
           {canPreview ? (
             <SlidingTabs
               className="artifact-preview-view-options"
-              aria-label="产物显示方式"
+              aria-label="Artifact view"
             >
               <button
                 type="button"
@@ -938,7 +937,7 @@ export function ArtifactPreview({ artifact, knowledgeReads = [], attempt }) {
                 aria-selected={mode === "preview"}
                 onClick={() => setMode("preview")}
               >
-                预览
+                Preview
               </button>
               <button
                 type="button"
@@ -947,27 +946,27 @@ export function ArtifactPreview({ artifact, knowledgeReads = [], attempt }) {
                 aria-selected={mode === "source"}
                 onClick={() => setMode("source")}
               >
-                源码
+                Source
               </button>
             </SlidingTabs>
           ) : null}
           <div
             className="artifact-preview-actions"
             role="group"
-            aria-label="产物操作"
+            aria-label="Artifact actions"
           >
             {hasSource ? (
               <CopyButton
                 className="artifact-preview-icon-action"
                 value={copyValue}
-                label="复制正文"
+                label="Copy text"
               />
             ) : null}
             {artifact.url ? (
               <a
                 className="icon-button artifact-preview-icon-action"
-                aria-label="下载文件"
-                title="下载文件"
+                aria-label="Download file"
+                title="Download file"
                 href={artifact.url}
                 download={artifact.name}
               >
@@ -977,8 +976,8 @@ export function ArtifactPreview({ artifact, knowledgeReads = [], attempt }) {
               <button
                 type="button"
                 className="icon-button artifact-preview-icon-action"
-                aria-label="下载文件"
-                title="下载文件"
+                aria-label="Download file"
+                title="Download file"
                 onClick={() =>
                   ["slides", "ppt"].includes(artifact.kind)
                     ? exportPresentation(source)
@@ -1006,13 +1005,13 @@ export function ArtifactPreview({ artifact, knowledgeReads = [], attempt }) {
             alt={artifact.name}
           />
         ) : oversized ? (
-          <p className="muted">文件较大，不在页面内预览，可通过右上角下载查看。</p>
+          <p className="muted">This file is too large to preview here. Use Download to view it.</p>
         ) : binary || (artifact.url && !readable) ? (
-          <p className="muted">此类型文件可通过右上角下载查看。</p>
+          <p className="muted">Download this file to view it.</p>
         ) : source === null && (artifact.url || artifact.localDataUrl) ? (
-          <p className="muted" role="status">{uiText("正在加载预览…", "Loading preview…")}</p>
+          <p className="muted" role="status">Loading preview…</p>
         ) : !hasSource ? (
-          <p className="muted">{uiText("此文件为空。", "This file is empty.")}</p>
+          <p className="muted">This file is empty.</p>
         ) : mode === "source" && canPreview ? (
           <pre className="artifact-source" data-i18n-skip="">
             <code>{source}</code>
@@ -1027,7 +1026,7 @@ export function ArtifactPreview({ artifact, knowledgeReads = [], attempt }) {
           <Diagram source={source} />
         ) : kind === "html" ? (
           <iframe
-            title="HTML 产物预览"
+            title="HTML artifact preview"
             className="html-preview"
             sandbox="allow-scripts"
             key={source}
@@ -1055,8 +1054,8 @@ export function ArtifactPreview({ artifact, knowledgeReads = [], attempt }) {
                 summary={artSummary}
                 highlightedIndex={highlightedCite}
                 containerRef={sourcesRef}
-                title="产物引用来源"
-                usedLabel="实际用于产出"
+                title="Artifact knowledge sources"
+                usedLabel="Sources used to produce this artifact"
               />
             ) : null}
           </>

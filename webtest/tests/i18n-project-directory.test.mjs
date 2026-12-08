@@ -2,9 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { loadApp, settle } from '../lib/load-app.mjs';
 
-const HAN = /[㐀-鿿「」，。：（）、；！？]/;
-const SECRET = '机密研发项目';
-const JOINED = '支付网关重构';
+const HAN = /[\u3400-\u9fff\u3000-\u303f\uff01\uff08\uff09\uff0c\uff1a\uff1b\uff1f]/;
+const SECRET = '\u673a\u5bc6\u7814\u53d1\u9879\u76ee';
+const JOINED = '\u652f\u4ed8\u7f51\u5173\u91cd\u6784';
 
 // A non-member browsing the project list in English: the directory holds a
 // project they have not joined (a restricted card) next to one they are in.
@@ -32,71 +32,49 @@ async function renderList(app, filter, query = '') {
   return app.document.querySelector('#projectAdminList');
 }
 
-// What the English page shows once i18n.js has rewritten the rendered text
-// (its MutationObserver is stubbed out in these tests). Names people typed stay
-// as written in either language, so they are left out before the check.
-function englishText(window, root) {
-  const out = [];
-  for (const el of [root, ...root.querySelectorAll('*')]) {
-    for (const node of el.childNodes) if (node.nodeType === 3) out.push(window.lfTranslate(node.nodeValue));
-  }
-  return out.join(' ').replace(/\s+/g, ' ');
-}
 const uiText = text => text.replaceAll(SECRET, '').replaceAll(JOINED, '');
 
-test('English mode translates the restricted card of a project the user has not joined', async t => {
+test('English mode renders the restricted card of a project the user has not joined', async t => {
   const app = await directoryApp(t);
+  assert.equal(app.window.lfLang(), 'en');
+  assert.equal(app.document.documentElement.dataset.lang, 'en');
+  assert.equal(app.window.lfT('ignored', 'English'), 'English');
+
   const host = await renderList(app, 'all');
   const card = host.querySelector('[data-project-restricted="secret"]');
   assert.ok(card, 'the unjoined project is shown as a restricted card');
-  const text = englishText(app.window, card);
+  const text = card.textContent.replace(/\s+/g, ' ');
   assert.doesNotMatch(uiText(text), HAN, text);
-  assert.match(text, /Only project members can see the details/);
-  assert.match(text, /Not joined · Details appear once your request is approved/);
+  assert.match(text, /Project details are visible to project members only/);
+  assert.match(text, /Not joined · Details visible after approval/);
   assert.equal(card.getAttribute('aria-label'), `Project you have not joined: ${SECRET}`);
   const open = host.querySelector('[data-project-open="joined"]');
   assert.equal(open.getAttribute('aria-label'), `Open project ${JOINED}`);
 });
 
-test('English mode translates the empty project list states', async t => {
+test('English mode renders the empty project list states', async t => {
   const app = await directoryApp(t);
-  app.evaluate("state.data.projects=[]");
-  let text = englishText(app.window, await renderList(app, 'mine'));
+  app.evaluate('state.data.projects=[]');
+  let text = (await renderList(app, 'mine')).textContent.replace(/\s+/g, ' ');
   assert.doesNotMatch(text, HAN, text);
   assert.match(text, /You haven't joined any projects yet/);
   assert.match(text, /Browse all projects/);
-  text = englishText(app.window, await renderList(app, 'all', 'zzzz-no-match'));
+  text = (await renderList(app, 'all', 'zzzz-no-match')).textContent.replace(/\s+/g, ' ');
   assert.doesNotMatch(text, HAN, text);
   assert.match(text, /No matching projects/);
   assert.match(text, /Clear filters/);
 });
 
-test('English mode translates the project read-permission error', async t => {
-  const app = await directoryApp(t);
-  assert.equal(app.window.lfTranslate('只有项目成员、项目 Owner 或平台管理员可以查看该项目的内容'),
-    "Only project members, the project owner or a platform administrator can view this project's content");
-});
-
-test('English mode translates the project list search box and filter labels', async t => {
+test('English mode renders the project list search box and filter labels without Han characters', async t => {
   const app = await directoryApp(t);
   const search = app.document.querySelector('#projectAdminSearch');
   assert.ok(search, 'the project list has a search box');
-  for (const value of [search.getAttribute('placeholder'), search.getAttribute('aria-label'),
-    app.document.querySelector('#projectAdminFilters').getAttribute('aria-label')]) {
+  for (const value of [
+    search.getAttribute('placeholder'),
+    search.getAttribute('aria-label'),
+    app.document.querySelector('#projectAdminFilters').getAttribute('aria-label'),
+  ]) {
     assert.ok(value, 'label present');
-    assert.doesNotMatch(app.window.lfTranslate(value), HAN, value);
+    assert.doesNotMatch(value, HAN, value);
   }
-});
-
-test('Chinese mode keeps the project card labels in Chinese', async t => {
-  const app = await loadApp();
-  t.after(app.close);
-  app.evaluate(`state.authRequired=true;state.currentUser={id:3,loginName:'applicant'};
-    state.projectAdminDetailId=null;state.projectJoinLoadedAt=Date.now();activeViewName=()=> 'projects';
-    state.projectDirectory=[{id:'secret',key:'SEC',name:${JSON.stringify(SECRET)},ownerId:1,restricted:true}];
-    state.projectDirectoryLoadedAt=Date.now();state.projectAdminFilter='all';renderProjectList()`);
-  await settle();
-  const card = app.document.querySelector('[data-project-restricted="secret"]');
-  assert.equal(card.getAttribute('aria-label'), `未加入的项目 ${SECRET}`);
-  assert.match(card.textContent, /仅项目成员可见项目详情/);
 });

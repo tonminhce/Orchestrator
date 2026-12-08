@@ -7,7 +7,7 @@
   document.documentElement.lang = 'en';
   document.addEventListener('DOMContentLoaded', () => {
     const build = document.querySelector('.orqestra-build');
-    if (build) build.title = build.title.replace(/^镜像版本 /, 'Build commit ');
+    if (build) build.title = build.title.replace(/^Build commit /, 'Build commit ');
   });
   const t = (zh, en) => english ? en : zh;
   const workspaceURL = `/api/runs/${encodeURIComponent(runId)}/workspace`;
@@ -27,12 +27,12 @@
     popout:svg('<path d="M9 2.5h4.5V7M13.5 2.5L7.5 8.5M11.5 9.5v3a1 1 0 0 1-1 1h-7a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1h3"/>')
   };
   function toolbarAction(icon,label,title){const b=document.createElement('button');b.type='button';b.className='vscode-action';b.title=title;b.setAttribute('aria-label',title);b.innerHTML=ICONS[icon]+'<span>'+label+'</span>';return b}
-  const status=document.createElement('span');status.className='vscode-toolbar-status';status.textContent=t('任务 IDE','Task IDE');status.setAttribute('aria-live','polite');
+  const status=document.createElement('span');status.className='vscode-toolbar-status';status.textContent=t('Task IDE','Task IDE');status.setAttribute('aria-live','polite');
   const actions=document.createElement('div');actions.className='vscode-toolbar-actions';
-  const terminal=toolbarAction('terminal',t('终端','Terminal'),t('新建终端','New terminal'));terminal.disabled=true;actions.append(terminal);
+  const terminal=toolbarAction('terminal',t("Terminal",'Terminal'),t("New terminal",'New terminal'));terminal.disabled=true;actions.append(terminal);
   // Opening the IDE in its own window used to hide behind the status bar
   // corner; embedded views now offer it right in the toolbar.
-  if(embedded){const popout=toolbarAction('popout',t('新窗口打开','Open in new window'),t('在新窗口打开 VS Code','Open VS Code in a new window'));popout.onclick=()=>postParent('popout');actions.append(popout)}
+  if(embedded){const popout=toolbarAction('popout',t("Open in new window",'Open in new window'),t('Open VS Code in a new window','Open VS Code in a new window'));popout.onclick=()=>postParent('popout');actions.append(popout)}
   toolbar.append(status,actions);host.before(toolbar);
   const locationBar = document.createElement('div');
   locationBar.className = 'vscode-location';
@@ -40,7 +40,7 @@
   const machineName = document.createElement('span');
   machineName.className = 'vscode-location-machine';
   const hostPath = document.createElement('code');
-  const copyLabel = english ? 'Copy workspace path' : '复制工作区路径';
+  const copyLabel = english ? 'Copy workspace path' : "Copy workspace path";
   const copyPath = toolbarAction('copy', '', copyLabel);
   const copyStatus = document.createElement('span');
   copyStatus.className = 'vscode-location-copy-status';
@@ -51,8 +51,8 @@
   function paintWorkspaceLocation(info) {
     const name = info.location?.machineName || '';
     const path = info.available ? info.location?.hostPath || '' : '';
-    machineName.textContent = info.location?.kind === 'platform' || name === '平台执行机器（云端）'
-      ? t('平台执行机器（云端）','Platform runner (cloud)') : name;
+    machineName.textContent = info.location?.kind === 'platform' || name === "Platform executor machines (cloud)"
+      ? t("Platform executor machines (cloud)",'Platform runner (cloud)') : name;
     machineName.title = machineName.textContent;
     hostPath.textContent = hostPath.title = path;
     hostPath.hidden = copyPath.hidden = !path;
@@ -76,7 +76,7 @@
         if (copied) selection.removeAllRanges();
       }
     }
-    copyStatus.textContent = copied ? (english ? 'Copied' : '已复制') : (english ? 'Copy the selected path' : '请手动复制路径');
+    copyStatus.textContent = copied ? (english ? 'Copied' : "Copied") : (english ? 'Copy the selected path' : "Copy the path manually");
   };
 
   const environment=document.createElement('section');environment.className='vscode-environment';environment.setAttribute('aria-live','polite');environment.hidden=true;locationBar.after(environment);
@@ -86,9 +86,9 @@
     paintToolbar();
     if(environment.hidden)return;
     const copy=document.createElement('div'),heading=document.createElement('b'),detail=document.createElement('span');
-    heading.textContent=t('工作区准备失败','Workspace preparation failed');detail.textContent=info.error||t('可以继续查看已有文件，或重试准备终端。','Browse the existing files or retry terminal setup.');
+    heading.textContent=t("Workspace preparation failed",'Workspace preparation failed');detail.textContent=info.error||t("You can keep browsing existing files, or retry preparing the terminal.",'Browse the existing files or retry terminal setup.');
     copy.append(heading,detail);environment.append(copy);
-    const retry=workspaceButton(t('重试','Retry'),prepareEnvironment);
+    const retry=workspaceButton(t("Retry",'Retry'),prepareEnvironment);
     retry.disabled=!editing||preparingEnvironment;environment.append(retry);
   }
   async function refreshEnvironment(){
@@ -127,17 +127,17 @@
     const busy = environmentState?.status === 'busy';
     const preparing = preparingEnvironment || environmentState?.status === 'preparing';
     terminal.disabled = !editing || !window.agentflowIDEWorkbench || busy || preparing;
-    const details = [t('任务 IDE','Task IDE')];
-    if (currentInfo?.available) details.push(editing && !editor.hidden ? t('可编辑','Editable') : t('只读','Read-only'));
-    if (globalThis.navigator?.onLine === false) details.push(t('浏览器已离线','Browser offline'));
-    if (editing && busy) details.push(t('等待工作区空闲…','Waiting for the workspace…'));
-    else if (editing && preparing) details.push(t('正在准备终端环境…','Preparing the terminal…'));
+    const details = [t('Task IDE','Task IDE')];
+    if (currentInfo?.available) details.push(editing && !editor.hidden ? t("Editable",'Editable') : t("Read-only",'Read-only'));
+    if (globalThis.navigator?.onLine === false) details.push(t("The browser is offline",'Browser offline'));
+    if (editing && busy) details.push(t("Waiting for the workspace to be idle…",'Waiting for the workspace…'));
+    else if (editing && preparing) details.push(t("Preparing the terminal environment…",'Preparing the terminal…'));
     const seconds = Number(currentInfo?.idleTimeoutSeconds);
     if (seconds > 0) {
       const [amount, unit] = seconds % 3600 === 0 ? [seconds / 3600, 'hour']
         : seconds % 60 === 0 ? [seconds / 60, 'minute'] : [seconds, 'second'];
       const idle = new Intl.NumberFormat(english ? 'en' : 'zh', { style: 'unit', unit, unitDisplay: 'long' }).format(amount);
-      details.push(english ? `Reclaimed after ${idle} idle` : `空闲 ${idle}后回收`);
+      details.push(english ? `Reclaimed after ${idle} idle` : `Reclaimed after ${idle} idle`);
     }
     if (currentInfo?.checkpointWarning) details.push(currentInfo.checkpointWarning);
     const summary = details.join(' · ');
@@ -214,12 +214,12 @@
     }
   }
   function retryButton() {
-    return workspaceButton(t('重试','Retry'),()=>location.reload());
+    return workspaceButton(t("Retry",'Retry'),()=>location.reload());
   }
   function showError(title, message) {
     editor.hidden = true;
     const buttons = runId ? [retryButton()] : [];
-    if (currentInfo?.available) buttons.push(workspaceButton(t('只读浏览文件','Browse files read-only'),()=>void browseFiles()));
+    if (currentInfo?.available) buttons.push(workspaceButton(t("Browse files read-only",'Browse files read-only'),()=>void browseFiles()));
     showStatus(title,message,false,buttons);
     paintToolbar();
   }
@@ -234,7 +234,7 @@
         if (res.ok || signal?.aborted) throw err;
         return {};
       });
-      if (res.status === 401) throw new Error(t('请先登录平台后再打开工作区','Sign in to open the workspace.'));
+      if (res.status === 401) throw new Error(t("Log in to the platform before opening the workspace",'Sign in to open the workspace.'));
       if (!res.ok) {
         const err = new Error(body.error || `HTTP ${res.status}`);
         err.code = body.code;
@@ -243,7 +243,7 @@
       }
       return body;
     } catch (err) {
-      if (signal?.aborted) throw new Error(t('等待工作区响应超时，请重试。','The workspace timed out. Please retry.'));
+      if (signal?.aborted) throw new Error(t("Waiting for the workspace timed out; retry.",'The workspace timed out. Please retry.'));
       throw err;
     }
   }
@@ -251,24 +251,24 @@
   let browserRequest = 0;
   async function browseFiles(dir='') {
     const request = ++browserRequest;
-    const back = workspaceButton(t('重试打开 IDE','Retry IDE'),()=>location.reload());
-    showStatus(t('正在加载文件…','Loading files…'),'',true,[back]);
+    const back = workspaceButton(t("Retry opening the IDE",'Retry IDE'),()=>location.reload());
+    showStatus(t("Loading file…",'Loading files…'),'',true,[back]);
     try {
       const {entries,truncated} = await workspaceRequest('/tree?path='+encodeURIComponent(dir));
       if (request !== browserRequest) return;
       screen.className = 'vscode-files';
       screen.removeAttribute('role');
       const sidebar = document.createElement('nav');
-      sidebar.setAttribute('aria-label',t('工作区文件','Workspace files'));
+      sidebar.setAttribute('aria-label',t("Workspace files",'Workspace files'));
       const heading = document.createElement('b');
-      heading.textContent = dir || t('工作区文件','Workspace files');
+      heading.textContent = dir || t("Workspace files",'Workspace files');
       sidebar.append(heading,back);
-      if (dir) sidebar.append(workspaceButton(t('上一级','Parent folder'),()=>void browseFiles(dir.split('/').slice(0,-1).join('/'))));
+      if (dir) sidebar.append(workspaceButton(t("Up one level",'Parent folder'),()=>void browseFiles(dir.split('/').slice(0,-1).join('/'))));
       const list = document.createElement('ul');
       const prefix = dir ? dir+'/' : '';
       const preview = document.createElement('pre');
       preview.setAttribute('aria-live','polite');
-      preview.textContent = t('选择文件查看内容。','Select a file to read its contents.');
+      preview.textContent = t("Select a file to view its content.",'Select a file to read its contents.');
       for (const entry of Array.isArray(entries) ? entries : []) {
         const path = String(entry.path || '');
         const relative = path.startsWith(prefix) ? path.slice(prefix.length) : '';
@@ -282,20 +282,20 @@
       sidebar.append(list);
       if (truncated || !list.children.length) {
         const tip = document.createElement('p');
-        tip.textContent = truncated ? t('部分文件未列出，可打开子目录查看。','Some files are omitted. Open a folder to browse its contents.')
-          : t('没有可浏览的文件。','No files to browse.');
+        tip.textContent = truncated ? t("Some files are not listed; open subdirectories to view them.",'Some files are omitted. Open a folder to browse its contents.')
+          : t("No files to browse.",'No files to browse.');
         sidebar.append(tip);
       }
       screen.replaceChildren(sidebar,preview);
     } catch (err) {
       if (request !== browserRequest) return;
-      const retry = workspaceButton(t('重试加载文件','Retry loading files'),()=>void browseFiles(dir));
-      showStatus(t('无法加载文件','Could not load files'),err.message,false,[retry,back]);
+      const retry = workspaceButton(t("Retry loading the file",'Retry loading files'),()=>void browseFiles(dir));
+      showStatus(t("Cannot load the file",'Could not load files'),err.message,false,[retry,back]);
     }
   }
   async function previewFile(path,preview) {
     const request = ++browserRequest;
-    preview.textContent=t('正在读取文件…','Reading the file…');
+    preview.textContent=t("Reading the file…",'Reading the file…');
     try {
       const file = await workspaceRequest('/file?path='+encodeURIComponent(path));
       if (request === browserRequest) preview.textContent = file.content || '';
@@ -315,7 +315,7 @@
       const failure = () => {
         clearTimeout(timer);
         el.remove();
-        reject(new Error(t('无法加载编辑器资源','Could not load editor assets')+' · '+path.split('/').pop()));
+        reject(new Error(t("Cannot load editor resources",'Could not load editor assets')+' · '+path.split('/').pop()));
       };
       const timer = setTimeout(failure,workbenchTimeLimit);
       el.onload = () => { clearTimeout(timer); resolve(); };
@@ -325,7 +325,7 @@
   }
 
   async function restoreWorkspace() {
-    showStatus(t('正在恢复工作区…','Restoring the workspace…'),'',true);
+    showStatus(t("Restoring the workspace…",'Restoring the workspace…'),'',true);
     const response = await workspaceRequest('/restore',{
       method:'POST',headers:{'Content-Type':'application/json',Prefer:'respond-async'},body:'{}'
     });
@@ -335,8 +335,8 @@
       await new Promise(resolve=>setTimeout(resolve,1000));
       state = await workspaceRequest('/restore');
     }
-    if (state?.status === 'failed') throw new Error(state.error || t('工作区恢复失败。','Workspace restore failed.'));
-    if (state?.status === 'restoring') throw new Error(t('仍在后台恢复，请稍后重试。','Restore is still running. Retry in a moment.'));
+    if (state?.status === 'failed') throw new Error(state.error || t("Workspace restore failed.",'Workspace restore failed.'));
+    if (state?.status === 'restoring') throw new Error(t("Still restoring in the background; retry later.",'Restore is still running. Retry in a moment.'));
   }
 
   window.vscodeWorkbenchURL = vscodeWorkbenchURL;
@@ -344,11 +344,11 @@
   window.openVSCodeWindow = openVSCodeWindow;
 
   if (!runId) {
-    showError(t('缺少 Run ID','Run ID missing'),t('请从 LOOP 运行详情打开工作区。','Open the workspace from the LOOP run details.'));
+    showError(t("Missing run ID",'Run ID missing'),t("Open the workspace from the LOOP run details.",'Open the workspace from the LOOP run details.'));
     return;
   }
 
-  showStatus(t('正在连接工作区…','Connecting to the workspace…'),'',true);
+  showStatus(t("Connecting to the workspace…",'Connecting to the workspace…'),'',true);
 
   const baseUrl = `${location.origin}/vscode-web`;
 
@@ -365,7 +365,7 @@
         paintWorkspaceLocation(info);
       }
       if (!info.available) {
-        showError(t('当前无法浏览工作区','Workspace unavailable'),info.reason || '');
+        showError(t("Workspace can't be browsed right now",'Workspace unavailable'),info.reason || '');
         return;
       }
       currentInfo = info;
@@ -393,10 +393,10 @@
       }
       repositories = [...names];
     } catch (err) {
-      showError(t('无法连接工作区','Could not connect to the workspace'),err.message);
+      showError(t("Cannot connect to the workspace",'Could not connect to the workspace'),err.message);
       return;
     }
-    showStatus(t('正在启动 VS Code…','Starting VS Code…'),'',true);
+    showStatus(t('Starting VS Code…','Starting VS Code…'),'',true);
     // Keep the loading layer above the editor until its file system provider
     // has listed the workspace. The editor shell can render before that.
     await Promise.all([
@@ -432,7 +432,7 @@
         reject(err);
         disposable?.dispose?.();
       };
-      const timer = setTimeout(()=>fail(new Error(t('编辑器启动超时。','The editor did not start in time.'))),workbenchTimeLimit);
+      const timer = setTimeout(()=>fail(new Error(t("Editor startup timed out.",'The editor did not start in time.'))),workbenchTimeLimit);
       window.require(['vs/workbench/workbench.web.main','vs/base/common/uri'],async (workbench,uriMod)=>{
         if (!pending) return;
         try {
@@ -449,7 +449,7 @@
     screen.hidden = true;
     paintToolbar();
   })().catch(err => {
-    showError(t('VS Code 启动失败','Could not start VS Code'),err?.message || String(err));
+    showError(t("VS Code failed to start",'Could not start VS Code'),err?.message || String(err));
   });
 
   function createWorkbench(workbench,uriMod,workspaceReadOnly,repositories,workspaceChanges) {
@@ -509,13 +509,13 @@
         },
         windowIndicator: {
           label: `$(remote) LOOP ${runId.slice(-12)}`,
-          tooltip: workspaceReadOnly ? t('任务工作区 · 只读','Task workspace · Read-only') : t('任务工作区 · 可读写及交互式终端','Task workspace · Editable with interactive terminals'),
+          tooltip: workspaceReadOnly ? t("Task workspace · Read-only",'Task workspace · Read-only') : t("Task workspace · Read-write with interactive terminal",'Task workspace · Editable with interactive terminals'),
           command: embedded ? 'agentflow.popout' : undefined
         },
         commands: [
           {
             id: 'agentflow.popout',
-            label: t('在新窗口打开 VS Code','Open VS Code in a new window'),
+            label: t('Open VS Code in a new window','Open VS Code in a new window'),
             menu: 1,
             handler: () => {
               if (embedded) postParent('popout');
@@ -524,7 +524,7 @@
           },
           {
             id: 'agentflow.maximize',
-            label: t('沉浸模式','Focus mode'),
+            label: t("Immersive mode",'Focus mode'),
             menu: 1,
             handler: () => postParent('maximize')
           }

@@ -1,4 +1,4 @@
-/* 顶栏 · Harness UI 站点头部（MIT，见 harness-ui-LICENSE.txt）。
+/* Topbar - Harness UI site header (MIT, see harness-ui-LICENSE.txt).
  * Loaded after every other stylesheet; all rules are scoped to .topbar so the
  * platform / v3 / v4 / collaboration layers are overridden only here.
  * Narrow-screen visibility (search hidden ≤1000px, theme button hidden >1000px)

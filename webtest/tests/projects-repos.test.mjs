@@ -13,9 +13,9 @@ test('current-project shortcut reveals read-only permissions and separates direc
   }`);
   app.document.querySelector('#currentProjectSettings').click();
   const head = app.document.querySelector('#projectAdminHead');
-  assert.match(head.textContent, /项目配置只读/);
-  assert.match(head.textContent, /0 个需求.*1 次 LOOP 运行/);
-  assert.match(head.textContent, /平台需求和已同步的 Issue/);
+  assert.match(head.textContent, /Read-only project settings/);
+  assert.match(head.textContent, /0 requirements.*1 LOOP run/);
+  assert.match(head.textContent, /visible local work items and synced issues/);
   assert.equal(head.querySelector('[data-project-metric="issues"]').getAttribute('href'), '?projectId=project-1#/issues');
   assert.equal(head.querySelector('[data-project-metric="runs"]').getAttribute('href'), '?projectId=project-1#/runs');
   assert.equal(app.document.querySelector('#projectAdminForm [name="name"]').disabled, true);
@@ -29,7 +29,7 @@ test('project identity, filtering, payload validation, and project form behavior
   app.router.put('/api/projects', (call) => call.body);
   const values = app.evaluate(`({
     identity:generateProjectIdentity('Web Console',[{id:'web-console',key:'WC'}],'seed'),
-    chinese:generateProjectIdentity('控制台',[],'a1b2'),
+    fallback:generateProjectIdentity('***',[],'a1b2'),
     route:parseProjectAdminRoute('#/projects/project%201/members'),
     hash:projectAdminHash('project 1','repos'),
     people:projectPeopleIds({ownerId:1,members:[{userId:1},{userId:2},{userId:2}]}),
@@ -38,7 +38,7 @@ test('project identity, filtering, payload validation, and project form behavior
       [{id:'r1',projectId:'p1',name:'frontend'}],'front','all',1).map(p=>p.id)
   })`);
   assert.equal(JSON.stringify(values.identity), JSON.stringify({ id: 'web-console-2', key: 'WCA' }));
-  assert.equal(JSON.stringify(values.chinese), JSON.stringify({ id: 'proj-a1b2', key: 'PRJ' }));
+  assert.equal(JSON.stringify(values.fallback), JSON.stringify({ id: 'proj-a1b2', key: 'PRJ' }));
   assert.equal(JSON.stringify(values.route), JSON.stringify({ id: 'project 1', tab: 'members' }));
   assert.equal(values.hash, '#/projects/project%201/repos');
   assert.equal(JSON.stringify(values.people), JSON.stringify([1, 2]));
@@ -80,9 +80,9 @@ test('project identity, filtering, payload validation, and project form behavior
   assert.equal(payloadResult.payload.key, 'PAY');
   assert.equal(payloadResult.payload.members.length, 1);
   assert.equal(payloadResult.valid, null);
-  assert.match(payloadResult.duplicate.message, /不能重复/);
+  assert.match(payloadResult.duplicate.message, /can't be duplicated/);
   assert.equal(payloadResult.slash.field, 'id');
-  assert.match(payloadResult.slash.message, /不能包含空格/);
+  assert.match(payloadResult.slash.message, /cannot contain spaces/);
   assert.match(payloadResult.long.message, /64/);
   assert.equal(payloadResult.legacy, null);
   assert.ok(payloadResult.longName.length <= 56 && !payloadResult.longName.endsWith('-'), payloadResult.longName);
@@ -148,7 +148,7 @@ test('Back after switching the project on the settings page stays consistent', a
   await settle(2);
   assert.equal(app.window.location.hash, '#/projects/second/members');
   assert.equal(app.evaluate('state.projectAdminDetailId'), 'second');
-  // 按浏览器「返回」后不允许出现表单/删除按钮仍指旧项目、切换器却显示新项目的错位。
+  // Going Back in the browser must not leave the form or delete button pointing at the old project while the switcher shows the new one.
   app.window.history.back();
   await settle(6);
   const detail = app.evaluate('state.projectAdminDetailId');
@@ -202,7 +202,7 @@ test('repository drawer detects Git SSH URLs and persists a default repository',
   form.elements.repoUrl.dispatchEvent(new app.window.Event('input', { bubbles: true }));
   await settle(6);
   assert.equal(app.document.querySelector('#repoDrawerSSHMissing').hidden, false);
-  assert.match(app.document.querySelector('#repoDrawerSSHMissing').textContent, /可稍后/);
+  assert.match(app.document.querySelector('#repoDrawerSSHMissing').textContent, /add one later/);
   assert.equal(app.document.querySelector('#repoDrawerSave').disabled, false, 'a missing key is advisory and does not block saving');
   assert.equal(app.document.querySelector('#repoDrawerDetect').hidden, false);
   assert.equal(form.elements.name.value, 'payments');
@@ -284,7 +284,7 @@ test('repository drawer saves AI and prefix naming settings', async (t) => {
   assert.equal(form.querySelector('[data-work-branch-prefix]').hidden, false);
   assert.equal(form.querySelector('[data-work-branch-prompt]').hidden, true);
   assert.deepEqual(Array.from(fields.workBranchPrefix.options, option => [option.value, option.text]), [
-    ['feature/', 'feature/'], ['custom', '自定义'], ['', '无前缀'],
+    ['feature/', 'feature/'], ['custom', "Custom"], ['', "No prefix"],
   ]);
   assert.equal(fields.workBranchPrefix.value, 'feature/');
   fields.workBranchPrefix.value = '';
@@ -340,7 +340,7 @@ test('AI branch naming offers only CLIs configured for the user', async (t) => {
   fields.workBranchNamingMode.value = 'ai';
   fields.workBranchNamingMode.dispatchEvent(new app.window.Event('change', { bubbles: true }));
   await settle(6);
-  assert.deepEqual(options(), [['', '选择 CLI', false], ['codebuddy', 'CodeBuddy', false]],
+  assert.deepEqual(options(), [['', "Choose a CLI", false], ['codebuddy', 'CodeBuddy', false]],
     'CLIs the user cannot run are not offered, as in the role editor');
 
   // A CLI that is not usable cannot be saved as a new choice.
@@ -351,7 +351,7 @@ test('AI branch naming offers only CLIs configured for the user', async (t) => {
   form.dispatchEvent(new app.window.Event('submit', { bubbles: true, cancelable: true }));
   await settle(8);
   assert.equal(updates().length, 0, 'an unconfigured CLI is rejected before saving');
-  assert.match(app.document.body.textContent, /请选用已配置的 CLI/);
+  assert.match(app.document.body.textContent, /Choose a configured CLI/);
 
   // A stored CLI the current editor has not configured stays visible but
   // disabled, and saving other fields keeps it.
@@ -360,7 +360,7 @@ test('AI branch naming offers only CLIs configured for the user', async (t) => {
     openRepoDrawer('branch-repo');
   `);
   await settle(6);
-  assert.deepEqual(options(), [['', '选择 CLI', false], ['codex', 'Codex（未配置）', true], ['codebuddy', 'CodeBuddy', false]]);
+  assert.deepEqual(options(), [['', "Choose a CLI", false], ['codex', 'Codex (not configured)', true], ['codebuddy', 'CodeBuddy', false]]);
   assert.equal(fields.workBranchExecutorId.value, 'codex');
   fields.defaultBranch.value = 'trunk';
   form.dispatchEvent(new app.window.Event('submit', { bubbles: true, cancelable: true }));
@@ -397,12 +397,12 @@ test('AI branch naming says the CLI list is loading instead of not configured', 
   const fields = app.document.querySelector('#repoDrawerForm').elements;
   const options = () => Array.from(fields.workBranchExecutorId.options, option => [option.value, option.text, option.disabled]);
   await settle(2);
-  assert.deepEqual(options(), [['', '选择 CLI', false], ['codebuddy', 'CodeBuddy（检查配置中）', true]],
+  assert.deepEqual(options(), [['', "Choose a CLI", false], ['codebuddy', 'CodeBuddy (checking)', true]],
     'a saved CLI is not reported as unconfigured before the catalog answers');
   assert.equal(fields.workBranchExecutorId.value, 'codebuddy');
   release();
   await settle(6);
-  assert.deepEqual(options(), [['', '选择 CLI', false], ['codebuddy', 'CodeBuddy', false]]);
+  assert.deepEqual(options(), [['', "Choose a CLI", false], ['codebuddy', 'CodeBuddy', false]]);
   assert.equal(fields.workBranchExecutorId.value, 'codebuddy');
 
   // Switching a prefix repository to AI while the catalog reloads shows the
@@ -411,10 +411,10 @@ test('AI branch naming says the CLI list is loading instead of not configured', 
   fields.workBranchNamingMode.value = 'ai';
   fields.workBranchNamingMode.dispatchEvent(new app.window.Event('change', { bubbles: true }));
   await settle(2);
-  assert.deepEqual(options(), [['', '检查配置中…', false]]);
+  assert.deepEqual(options(), [['', "Checking configuration…", false]]);
   release();
   await settle(6);
-  assert.deepEqual(options(), [['', '选择 CLI', false], ['codebuddy', 'CodeBuddy', false]]);
+  assert.deepEqual(options(), [['', "Choose a CLI", false], ['codebuddy', 'CodeBuddy', false]]);
 });
 
 test('project owner deletes a project from its danger zone and the list moves on', async (t) => {
@@ -426,7 +426,7 @@ test('project owner deletes a project from its danger zone and the list moves on
     state.authRequired=true;
     state.currentUser={id:7,loginName:'owner'};
     state.data.users=[state.currentUser];
-    state.data.projects=[...state.data.projects,{id:'okr-system',name:'OKR系统',ownerId:7,members:[]}];
+    state.data.projects=[...state.data.projects,{id:'okr-system',name:'OKR System',ownerId:7,members:[]}];
     state.projectFilter='okr-system';
   `);
   const values = app.evaluate(`({
@@ -458,11 +458,11 @@ test('switching the top-bar project moves an open project detail page to that pr
   await settle(2);
   assert.equal(app.evaluate(`state.projectAdminDetailId`), 'project-1');
   const before = app.evaluate(`state.projectFilter`);
-  app.evaluate(`state.projectDraft.name='改了一半'; afConfirm=async()=>false`);
+  app.evaluate(`state.projectDraft.name='Half edited'; afConfirm=async()=>false`);
   assert.equal(await app.evaluate(`selectProject('project-2')`), false, 'declining the unsaved-edit prompt stays put');
   assert.equal(app.evaluate(`state.projectAdminDetailId`), 'project-1');
   assert.equal(app.evaluate(`state.projectFilter`), before);
-  assert.equal(app.evaluate(`state.projectDraft.name`), '改了一半', 'the unsaved name is kept');
+  assert.equal(app.evaluate(`state.projectDraft.name`), 'Half edited', 'the unsaved name is kept');
   app.evaluate(`afConfirm=async()=>true`);
   assert.equal(await app.evaluate(`selectProject('project-2')`), true);
   await settle(2);
@@ -472,7 +472,7 @@ test('switching the top-bar project moves an open project detail page to that pr
   assert.equal(app.evaluate(`parseProjectAdminRoute('#/projects/project-2/tapd').tab`), 'tapd', 'existing bookmarks still select Advanced settings');
   const deleteButton = app.document.querySelector('#projectAdminForm [data-project-delete]');
   assert.equal(deleteButton?.dataset.projectDelete, 'project-2', 'the danger zone targets the new project');
-  assert.equal(app.window.history.state?.paDetail, true, '返回 still pops the detail entry instead of pushing another');
+  assert.equal(app.window.history.state?.paDetail, true, 'Back still pops the detail entry instead of pushing another');
 
   assert.equal(await app.evaluate(`selectProject('')`), true);
   await settle(2);

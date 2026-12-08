@@ -15,7 +15,7 @@ import {
   openCredentialSettings,
 } from "./credentials";
 import { openLoopRun, runProblems } from "./runs.js";
-import { displayCopy, uiText } from "./display-copy.js";
+import { displayCopy } from "./display-copy.js";
 import { IconButton } from "./ui";
 import "./run-alerts.css";
 
@@ -96,7 +96,7 @@ export default function RunAlerts({
     if (!settled.current.has(item.key) && !slots.current.has(item.key))
       slots.current.set(item.key, entering++);
   return (
-    <div className="run-alerts" aria-label="运行提醒">
+    <div className="run-alerts" aria-label="Run update">
       {items.map((item) => {
         const isSettled = settled.current.has(item.key);
         const order = isSettled ? 0 : (slots.current.get(item.key) ?? 0);
@@ -165,21 +165,22 @@ function RunAlert({
       )
     : null;
   const ownerName =
-    owner?.chineseName || owner?.name || owner?.loginName || uiText("运行责任人", "run owner");
+    owner?.chineseName || owner?.name || owner?.loginName || "run owner";
   const configured = mine && hint && credentialFieldConfigured(users.find((u) => u.id === user?.id) || user, hint.field);
-  // The engine says 未配置 when the token was absent at failure time; a token
-  // present now was then added afterwards and a retry is all that is left.
-  const fixedSince = configured && /未配置/.test(item.reason);
+  // The engine reports missing/unconfigured credentials when the token was absent
+  // at failure time; a token present now was added afterwards and a retry is all
+  // that is left.
+  const fixedSince = configured && /\b(?:not configured|missing|unconfigured)\b|\u672a\u914d\u7f6e/i.test(item.reason);
   const showFix = !!(hint && guide);
   // At most one filled button per card: fixing the credential comes first.
   const retryPrimary = !showFix || fixedSince;
   const tag = busy
-    ? "重试中"
+    ? "Retrying"
     : failed
-      ? "执行失败"
+      ? "Run failed"
       : item.gate === "approval"
-        ? "人工门禁"
-        : "待确认";
+        ? "Human gate"
+        : "Needs review";
   async function retry() {
     setBusy(true);
     setError("");
@@ -215,15 +216,15 @@ function RunAlert({
         <span className="run-alert-lamp" aria-hidden="true" />
         <div className="run-alert-title">
           <div className="run-alert-title-row">
-            <strong>「<span data-i18n-skip="">{item.nodeName}</span>」</strong>
+            <strong><span data-i18n-skip="">{item.nodeName}</span></strong>
             <span className="run-alert-tag">{tag}</span>
           </div>
           <span className="run-alert-meta">
-            <span data-i18n-skip={run.workflowSnapshot?.name ? "" : undefined}>{run.workflowSnapshot?.name || "LOOP 运行"}</span> · <code>{run.id}</code>
+            <span data-i18n-skip={run.workflowSnapshot?.name ? "" : undefined}>{run.workflowSnapshot?.name || "LOOP runs"}</span> · <code>{run.id}</code>
           </span>
         </div>
         <IconButton
-          label={uiText("不再提醒", "Dismiss")}
+          label="Dismiss"
           className="run-alert-close"
           onClick={onDismiss}
         >
@@ -233,7 +234,7 @@ function RunAlert({
       <div className="run-alert-body">
         <RunAlertReason text={item.reason} />
         {item.recovery ? <p className="muted">{item.recovery.next}</p> : null}
-        {item.technicalDetail ? <details><summary>技术诊断</summary><pre data-i18n-skip="">{item.technicalDetail}</pre></details> : null}
+        {item.technicalDetail ? <details><summary>Technical diagnostics</summary><pre data-i18n-skip="">{item.technicalDetail}</pre></details> : null}
         {showFix ? (
           <div className={`run-alert-fix${fixedSince ? " is-ok" : ""}`}>
             <div className="run-alert-fix-title">
@@ -245,12 +246,12 @@ function RunAlert({
               />
               <span>
                 {fixedSince
-                  ? uiText(`已检测到你配置了${hint.label}，点「重试节点」继续`, `Detected your ${displayCopy(hint.label)} configuration. Click “Retry step” to continue.`)
+                  ? `Detected your ${displayCopy(hint.label)} configuration. Click "Retry step" to continue.`
                   : configured
-                    ? uiText(`你的${hint.label}已配置。如果是失败之后才配的，直接点「重试节点」；否则它可能无效、已过期或权限不足，请按下面步骤重新生成`, `Your ${displayCopy(hint.label)} is configured. If you added it after this failure, click “Retry step”; otherwise it may be invalid, expired, or missing permissions — regenerate it using the steps below.`)
+                    ? `Your ${displayCopy(hint.label)} is configured. If you added it after this failure, click "Retry step"; otherwise it may be invalid, expired, or missing permissions — regenerate it using the steps below.`
                     : mine
-                      ? uiText(`原因：你的${hint.label}未配置或无效`, `Cause: your ${displayCopy(hint.label)} is missing or invalid`)
-                      : uiText(`原因：${ownerName}的${hint.label}未配置或无效`, `Cause: ${ownerName}’s ${displayCopy(hint.label)} is missing or invalid`)}
+                      ? `Cause: your ${displayCopy(hint.label)} is missing or invalid`
+                      : `Cause: ${ownerName}'s ${displayCopy(hint.label)} is missing or invalid`}
               </span>
             </div>
             {!fixedSince ? (
@@ -262,10 +263,7 @@ function RunAlert({
             ) : null}
             {!mine ? (
               <small>
-                {uiText(
-                  `这个运行使用责任人 ${ownerName} 的个人凭证，你配置自己的不会生效；请把上面的步骤发给 TA。`,
-                  `This run uses ${ownerName}’s personal credentials, so configuring your own will not take effect. Please share the steps above with them.`,
-                )}
+                {`This run uses ${ownerName}'s personal credentials, so configuring your own will not take effect. Please share the steps above with them.`}
               </small>
             ) : null}
             {!fixedSince && (mine || guide.url) ? (
@@ -277,7 +275,7 @@ function RunAlert({
                     onClick={() => openCredentialSettings(hint.field)}
                   >
                     <HarnessIcon name="key" size={14} aria-hidden="true" />
-                    {uiText(`去配置 ${hint.label}`, `Configure ${displayCopy(hint.label)}`)}
+                    {`Configure ${displayCopy(hint.label)}`}
                   </button>
                 ) : null}
                 {guide.url ? (
@@ -308,7 +306,7 @@ function RunAlert({
               onClick={retry}
             >
               <HarnessIcon name="refresh" size={14} aria-hidden="true" />
-              {busy ? "正在重试…" : "重试节点"}
+              {busy ? "Retrying…" : "Retry step"}
             </button>
           ) : null}
           {!failed || newRun ? (
@@ -318,7 +316,7 @@ function RunAlert({
               onClick={() => openLoopRun(run.id)}
             >
               <HarnessIcon name="arrow-right" size={14} aria-hidden="true" />
-              {newRun ? "查看恢复方式" : "去确认"}
+              {newRun ? "See how to recover" : "Review"}
             </button>
           ) : null}
           <button
@@ -327,7 +325,7 @@ function RunAlert({
             onClick={() => onOpenNode(run, item.nodeId)}
           >
             <HarnessIcon name="chat-artifacts" size={14} aria-hidden="true" />
-            查看节点
+            View step
           </button>
           {!readOnly ? (
             <button
@@ -335,7 +333,7 @@ function RunAlert({
               className="run-alert-btn"
               onClick={() => onAsk(item)}
             >
-              <HarnessIcon name="chat" size={14} aria-hidden="true" />让 AI 分析
+              <HarnessIcon name="chat" size={14} aria-hidden="true" />Ask AI to analyze
             </button>
           ) : null}
         </div>
@@ -401,7 +399,7 @@ function RunAlertReason({ text }) {
             aria-controls={id}
             onClick={() => setOpen((v) => !v)}
           >
-            <span>{open ? "收起" : "展开完整原因"}</span>
+            <span>{open ? "Show less" : "Show the full reason"}</span>
             <HarnessIcon
               name="chevron-down"
               size={12}

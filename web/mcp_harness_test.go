@@ -68,7 +68,7 @@ func TestMCPViewUsesScopeSelect(t *testing.T) {
 	if section == "" {
 		t.Fatal("#mcpView section not found")
 	}
-	for _, want := range []string{`<select id="mcpScopeSelect"`, `aria-label="范围"`, `<option value="project"`, `<option value="personal"`, `id="mcpInstalledCount"`, `data-asset-type-tab="mcp"`, `data-asset-type-tab="rules"`, `data-asset-type-tab="skills"`} {
+	for _, want := range []string{`<select id="mcpScopeSelect"`, `aria-label="Scope"`, `<option value="project"`, `<option value="personal"`, `id="mcpInstalledCount"`, `data-asset-type-tab="mcp"`, `data-asset-type-tab="rules"`, `data-asset-type-tab="skills"`} {
 		if !strings.Contains(section, want) {
 			t.Fatalf("#mcpView is missing %q", want)
 		}

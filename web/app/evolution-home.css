@@ -1,4 +1,4 @@
-/* 首页沿用 Harness UI（MIT）令牌；状态仅表达真实进度和结果。 */
+/* Home page uses Harness UI (MIT) tokens; statuses only express real progress and outcomes. */
 #evolutionView.page-view.active > .evo-page{max-width:1240px!important}
 #evolutionView .evo-page{container-type:inline-size}
 #evoMetrics:empty{display:none}

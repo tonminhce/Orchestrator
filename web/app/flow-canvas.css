@@ -1,4 +1,4 @@
-/* Flow designer (流程设计). Scoped under #flowView; overrides legacy .flow-node/.canvas/.properties rules. */
+/* Flow designer. Scoped under #flowView; overrides legacy .flow-node/.canvas/.properties rules. */
 #flowView{
   --fd-bg:#f6f7fb;--fd-canvas:#f3f5f9;--fd-surface:#fff;--fd-soft:#f2f4f8;--fd-hover:rgba(15,23,42,.045);
   --fd-line:rgba(15,23,42,.09);--fd-line-2:rgba(15,23,42,.16);
@@ -306,7 +306,7 @@ html[data-theme="dark"] #flowView{
 #flowView .fd-mm-view{fill:rgb(var(--fd-accent) / .07);stroke:rgb(var(--fd-accent) / .75);stroke-width:1.2}
 #flowView .fd-stagewrap.check-mode .fd-bl,#flowView .fd-stagewrap.check-mode .fd-minimap{display:none}
 #flowView .flow-check-panel{position:absolute;inset:0;overflow:auto;padding:64px 24px 24px;background:var(--fd-canvas)}
-/* 属性抽屉打开时让出右侧宽度，检查卡片按剩余宽度自适应列数，长文字换行 */
+/* Reserve right width when the properties drawer is open; adapt check card columns to remaining width and wrap long text */
 #flowView .fd-stagewrap.has-drawer .flow-check-panel{right:var(--fd-drawer-width)}
 #flowView .flow-check-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr))}
 #flowView .flow-check-item{min-width:0;overflow-wrap:anywhere}

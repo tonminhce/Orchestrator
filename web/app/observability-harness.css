@@ -1,5 +1,5 @@
-/* 统计页 · Harness UI 设计语言（MIT，见 harness-ui-LICENSE.txt）。
- * 令牌与 Selector 来自 app/harness-ui.css，统一页头、筛选栏、卡片、KPI、表格与弹窗外观。
+/* Analytics / Observability page - Harness UI design language (MIT, see harness-ui-LICENSE.txt).
+ * Tokens and selectors from app/harness-ui.css, unifying page header, filter bar, cards, KPIs, tables, and dialog styling.
  */
 #observabilityView,
 #obsExpand { font-family: inherit; color: inherit; }
@@ -273,7 +273,7 @@
 #observabilityView input.obs-period-input::-webkit-calendar-picker-indicator { opacity: .55; cursor: pointer; }
 html[data-theme="dark"] #observabilityView input.obs-period-input { color-scheme: dark; }
 
-/* Scope line: chips and the 口径说明 popover. */
+/* Scope line: chips and the metric definitions popover. */
 #observabilityView .obs-scopeline { gap: 6px; color: var(--hui-tertiary); font: 400 12px/1.4 var(--hui-sans); }
 #observabilityView .obs-scopeline .obs-chip {
   box-sizing: border-box;
@@ -338,7 +338,7 @@ html[data-theme="dark"] #observabilityView input.obs-period-input { color-scheme
   transition: opacity .18s var(--hui-ease-flow), transform .18s var(--hui-ease-flow), visibility 0s;
 }
 
-/* ---------- 图表放大窗口 ---------- */
+/* ---------- Expanded chart modal ---------- */
 #obsExpand.obs-expand { background: rgba(24, 24, 27, .32); }
 html[data-theme="dark"] #obsExpand.obs-expand { background: rgba(0, 0, 0, .55); }
 #obsExpand .obs-expand-box > :is(.obs-card2.is-expanded, .obs-expand-extra) {
@@ -347,7 +347,7 @@ html[data-theme="dark"] #obsExpand.obs-expand { background: rgba(0, 0, 0, .55); 
   box-shadow: var(--hui-popover-shadow);
 }
 
-/* ---------- 外部数据源弹窗 ---------- */
+/* ---------- External data sources modal ---------- */
 .obs-source-dialog {
   box-sizing: border-box;
   width: min(640px, 92vw);

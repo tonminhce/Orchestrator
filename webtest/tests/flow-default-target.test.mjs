@@ -42,7 +42,7 @@ for (const [name, edit] of edits) {
     assert.equal(app.evaluate(`state.workflow.nodes[0].defaultTarget`), '');
     const defaultTarget=app.document.querySelector('[data-p="defaultTarget"]');
     if(defaultTarget)assert.equal(defaultTarget.value, '');
-    assert.doesNotMatch(app.document.querySelector('#edges').textContent, /默认/);
+    assert.doesNotMatch(app.document.querySelector('#edges').textContent, /Default/);
 
     assert.equal(app.evaluate(`flowHistory.undo()`), true);
     assert.equal(app.evaluate(`JSON.stringify({nodes:state.workflow.nodes,edges:state.workflow.edges})`), before);

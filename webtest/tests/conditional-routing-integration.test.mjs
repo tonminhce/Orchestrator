@@ -21,7 +21,7 @@ test('conditional routing designer and real engine', { skip: !process.env.ORQEST
   app.window.fetch = (path, options) => /^\/api\/(workflows|runs)(\/|\?|$)/.test(String(path))
     ? fetch(new URL(path, base), options) : app.router.fetch(path, options);
   const workflowID = `issue354-ui-smoke-${Date.now()}`;
-  app.evaluate(`switchView('flow');state.projectFilter='platform';state.data.projects=[{id:'platform',name:'Test'}];state.data.sandboxes=[{id:'test-native',projectId:'platform',driver:'native',name:'测试轻量沙箱'}];
+  app.evaluate(`switchView('flow');state.projectFilter='platform';state.data.projects=[{id:'platform',name:'Test'}];state.data.sandboxes=[{id:'test-native',projectId:'platform',driver:'native',name:'Test lightweight sandbox'}];
     state.workflow={id:${JSON.stringify(workflowID)},projectId:'platform',name:'Conditional routing simulation',status:'draft',sandboxProfileId:'test-native',nodes:[
       {id:'route',name:'Classify',type:'script',script:${JSON.stringify(`printf '%s' '{"route":"small"}' > "$ORQESTRA_ROUTE_FILE"`)},maxAttempts:1,position:{x:20,y:30}},
       {id:'small',name:'Small branch',type:'script',script:'echo small',maxAttempts:1,position:{x:300,y:30}},
@@ -37,7 +37,7 @@ test('conditional routing designer and real engine', { skip: !process.env.ORQEST
   }
   assert.match(app.document.querySelector('#edges').textContent, /route: small/);
   app.evaluate(`state.selectedNode='join';renderProperties()`);
-  assert.match(app.document.querySelector('#properties').textContent, /汇合条件分支/);
+  assert.match(app.document.querySelector('#properties').textContent, /joins conditional branches/);
   const join = app.document.querySelector('#properties [data-p="joinRule"]');
   join.value = 'none_failed_min_one_success'; join.dispatchEvent(new app.window.Event('input'));
   const saved = await app.evaluate('saveWorkflow()');
@@ -67,7 +67,7 @@ test('conditional routing designer and real engine', { skip: !process.env.ORQEST
     await new Promise(resolve => setTimeout(resolve, 400));
     const reason = app.document.querySelector('#runDetail .node-skip-reason');
     assert.ok(reason, 'skipped node reason appears in run detail');
-    assert.match(reason.textContent, new RegExp(`路由.*${route}.*未选择此分支`));
+    assert.match(reason.textContent, new RegExp(`route.*${route}.*branch not selected`));
     console.log(`route=${route}: ${route}=succeeded, ${skipped}=skipped, join=succeeded; UI: ${reason.textContent.trim()}`);
   }
 });

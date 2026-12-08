@@ -30,7 +30,7 @@ test('setup: a repository-bound run waits at the gate with a written file', { sk
     // "three" when user B also edited, "two" otherwise.
     repoScript('check', 'grep -qx -e two -e three edit.txt && test "$(cat added.txt)" = "new" && grep -q human README.md && echo HUMAN_EDIT_SEEN'),
   ]);
-  runId = await dispatchWithRepository(wf, repositoryId, '人工编辑工作区');
+  runId = await dispatchWithRepository(wf, repositoryId, 'Manual workspace edit');
   const run = await waitRun(runId, r => r.nodes?.hold?.status === 'waiting_approval', { label: 'run at the gate' });
   const repo = run.repositories?.[0] || run.repository;
   dir = repo?.workspaceDir ? `${repo.workspaceDir}/` : '';

@@ -8,7 +8,7 @@ test('schedule helpers and job list describe timing, status, blockers, and proje
   app.evaluate(`
     state.data.runs=[{id:'align-1',status:'waiting',nodes:{resolve:{output:'resolved package.json'}}}];
     state.data.scheduleJobs=[
-      {id:'job-dispatch',projectId:'project-1',name:'Hourly dispatch',intervalSec:3600,enabled:true,maxDispatch:4,source:'gongfeng',issueStatuses:['todo','blocked'],lastStatus:'waiting',lastError:'基线冲突',blockers:[{repositoryName:'atlas-web',defaultBranch:'main',integrateBranch:'develop',since:'2026-10-30T08:00:00Z',alignRunId:'align-1',conflictFiles:['package.json'],conflictBlocks:[{file:'package.json',ours:'"a": 1',theirs:'"a": 2'}]}]},
+      {id:'job-dispatch',projectId:'project-1',name:'Hourly dispatch',intervalSec:3600,enabled:true,maxDispatch:4,source:'gongfeng',issueStatuses:['todo','blocked'],lastStatus:'waiting',lastError:'Baseline conflict',blockers:[{repositoryName:'atlas-web',defaultBranch:'main',integrateBranch:'develop',since:'2026-10-30T08:00:00Z',alignRunId:'align-1',conflictFiles:['package.json'],conflictBlocks:[{file:'package.json',ours:'"a": 1',theirs:'"a": 2'}]}]},
       {id:'job-ai',projectId:'project-1',name:'Daily summary',cron:'0 9 * * 1-5',skipDispatch:true,assistantPrompt:'summarize',enabled:true,lastStatus:'running',lastRunAt:'2026-10-30T08:00:00Z'},
       {id:'other',projectId:'other-project',name:'Hidden',intervalSec:60,enabled:true}
     ];
@@ -16,19 +16,19 @@ test('schedule helpers and job list describe timing, status, blockers, and proje
     renderScheduleJobs();
   `);
   const text = app.document.querySelector('#scheduleJobList').textContent;
-  assert.match(text, /每小时|只同步工蜂|待对齐基线/);
-  assert.match(text, /package\.json|集成分支侧|默认分支侧|一键重新对齐/);
+  assert.match(text, /Hourly|Sync Gongfeng only|Waiting for baseline alignment/);
+  assert.match(text, /package\.json|Integration branch \(ours\)|Default branch \(theirs\)|Realign now/);
   assert.doesNotMatch(text, /Daily summary/);
-  assert.match(app.document.querySelector('#aiScheduleJobList').textContent, /Daily summary.*运行中/s);
+  assert.match(app.document.querySelector('#aiScheduleJobList').textContent, /Daily summary.*Running/s);
   assert.doesNotMatch(app.document.querySelector('#aiScheduleJobList').textContent, /Hourly dispatch|Hidden/);
   assert.doesNotMatch(text, /Hidden/);
-  assert.equal(app.document.querySelector('#scheduleJobCount').textContent, '已启用');
-  assert.equal(app.evaluate(`scheduleIntervalLabel(172800)`), '每 2 天');
-  assert.equal(app.evaluate(`scheduleIntervalLabel(120)`), '每 2 分钟');
+  assert.equal(app.document.querySelector('#scheduleJobCount').textContent, "Enabled");
+  assert.equal(app.evaluate(`scheduleIntervalLabel(172800)`), 'Every 2 days');
+  assert.equal(app.evaluate(`scheduleIntervalLabel(120)`), 'Every 2 minutes');
   assert.equal(app.evaluate(`scheduleJobTimingLabel({cron:'0 8 * * *'})`), '0 8 * * *');
-  assert.equal(app.evaluate(`scheduleSourceLabel({source:'tapd'})`), '只同步 TAPD');
+  assert.equal(app.evaluate(`scheduleSourceLabel({source:'tapd'})`), "Sync TAPD only");
   assert.equal(JSON.stringify(app.evaluate(`scheduleIssueStatusValues({id:'old'})`)), JSON.stringify(['backlog', 'todo', 'in_progress', 'in_review', 'blocked']));
-  assert.match(app.evaluate(`alignConflictPanelHTML(state.data.runs[0])`), /resolved package\.json|让 Agent 重新对齐/);
+  assert.match(app.evaluate(`alignConflictPanelHTML(state.data.runs[0])`), /resolved package\.json|Have Agent realign/);
 });
 
 test('AI jobs with the same name fold into a collapsed group that keeps its expanded state', async (t) => {
@@ -38,10 +38,10 @@ test('AI jobs with the same name fold into a collapsed group that keeps its expa
     state.projectFilter='project-1';
     state.data.schedulerEnabled=true;
     state.data.scheduleJobs=[
-      {id:'a1',projectId:'project-1',name:'巡检',skipDispatch:true,assistantPrompt:'x',enabled:true,intervalSec:3600,lastStatus:'running',lastRunAt:'2026-11-20T08:00:00Z'},
-      {id:'solo',projectId:'project-1',name:'日报',skipDispatch:true,assistantPrompt:'y',enabled:true,cron:'0 9 * * *'},
-      {id:'a2',projectId:'project-1',name:' 巡检 ',skipDispatch:true,assistantPrompt:'x',enabled:false,cron:'0 8 * * *',lastStatus:'failed',lastRunAt:'2026-11-21T08:00:00Z'},
-      {id:'a3',projectId:'project-1',name:'巡检',skipDispatch:true,assistantPrompt:'x',enabled:true,intervalSec:3600}
+      {id:'a1',projectId:'project-1',name:'Inspection',skipDispatch:true,assistantPrompt:'x',enabled:true,intervalSec:3600,lastStatus:'running',lastRunAt:'2026-11-20T08:00:00Z'},
+      {id:'solo',projectId:'project-1',name:'Daily report',skipDispatch:true,assistantPrompt:'y',enabled:true,cron:'0 9 * * *'},
+      {id:'a2',projectId:'project-1',name:' Inspection ',skipDispatch:true,assistantPrompt:'x',enabled:false,cron:'0 8 * * *',lastStatus:'failed',lastRunAt:'2026-11-21T08:00:00Z'},
+      {id:'a3',projectId:'project-1',name:'Inspection',skipDispatch:true,assistantPrompt:'x',enabled:true,intervalSec:3600}
     ];
     renderScheduleJobs();
   `);
@@ -52,8 +52,8 @@ test('AI jobs with the same name fold into a collapsed group that keeps its expa
   assert.ok(list.children[1].querySelector('[data-edit-schedule="solo"]'));
   let head = groups[0].querySelector('[data-schedule-group]');
   assert.equal(head.getAttribute('aria-expanded'), 'false');
-  assert.match(head.textContent, /巡检.*3 个/s);
-  assert.match(head.textContent, /每小时、0 8 \* \* \* · 已启用 2\/3 · 1 个运行中 · 1 个失败/);
+  assert.match(head.textContent, /Inspection.*3/s);
+  assert.match(head.textContent, /Hourly, 0 8 \* \* \* · Enabled 2\/3 · 1 running · 1 failed/);
   assert.ok(groups[0].classList.contains('is-running'));
   assert.equal(groups[0].querySelector('.schedule-job-group-body').hidden, true);
 
@@ -74,25 +74,25 @@ test('collapsed AI groups show only subscriptions with an available newer versio
   const app = await loadApp();
   t.after(app.close);
   const jobs = [1, 2, 3, 4].map(version => ({
-    id: `subscription-${version}`, projectId: 'project-1', name: '巡检', skipDispatch: true,
+    id: `subscription-${version}`, projectId: 'project-1', name: 'Inspection', skipDispatch: true,
     sharedTaskId: 'shared-check', sharedTaskVersion: version, enabled: true, intervalSec: 3600,
   }));
   jobs.push({ ...jobs[0], id: 'unavailable', sharedTaskId: 'missing' });
   jobs.push({ ...jobs[0], id: 'standalone', sharedTaskId: '' });
   app.evaluate(`state.data.scheduleJobs=${JSON.stringify(jobs)};renderScheduleJobs()`);
   const list = app.document.querySelector('#aiScheduleJobList');
-  assert.doesNotMatch(list.querySelector('[data-schedule-group]').textContent, /待升级/);
+  assert.doesNotMatch(list.querySelector('[data-schedule-group]').textContent, /updates/);
 
   app.evaluate(`sharedScheduleCatalog=[{id:'shared-check',version:3}];renderScheduleJobs()`);
   let head = list.querySelector('[data-schedule-group]');
   assert.equal(head.getAttribute('aria-expanded'), 'false');
-  assert.match(head.textContent, /2 个待升级/);
+  assert.match(head.textContent, /2 updates/);
   head.click();
   assert.deepEqual([...list.querySelectorAll('.schedule-job-row > [data-shared-versions]')].map(b => b.dataset.sharedVersions), ['subscription-1', 'subscription-2']);
 
   app.evaluate(`state.data.scheduleJobs.forEach(j=>{if(j.sharedTaskId==='shared-check'&&j.sharedTaskVersion<3)j.sharedTaskVersion=3});renderScheduleJobs()`);
   head = list.querySelector('[data-schedule-group]');
-  assert.doesNotMatch(head.textContent, /待升级/);
+  assert.doesNotMatch(head.textContent, /updates/);
   assert.equal(list.querySelector('.schedule-job-row > [data-shared-versions]'), null);
 });
 
@@ -141,7 +141,7 @@ test('schedule form switches job kind and timing and sends validated assistant a
   assert.equal(form.elements.assistantPrompt.required, true);
   assert.equal(form.elements.intervalSec.hidden, true);
   assert.equal(form.elements.cron.hidden, false);
-  assert.match(form.querySelector('[data-schedule-hint]').textContent, /分、时、日、月、周/);
+  assert.match(form.querySelector('[data-schedule-hint]').textContent, /minute, hour, day, month, weekday/);
 
   form.elements.name.value = 'Morning summary';
   form.elements.assistantPrompt.value = 'Summarize failures';
@@ -183,27 +183,27 @@ test('schedule form switches job kind and timing and sends validated assistant a
   assert.equal(calls[1].body.maxDispatch, 3);
   assert.equal(form.elements.timeoutMinutes.disabled, true);
   assert.equal(calls[1].body.timeoutMinutes, undefined);
-  assert.match(app.document.querySelector('#scheduleJobList').textContent, /每小时/);
+  assert.match(app.document.querySelector('#scheduleJobList').textContent, /Hourly/);
 });
 
 test('an AI job is started and stopped from its row, not the editor', async (t) => {
   const app = await loadApp();
   t.after(app.close);
   let fail = false;
-  app.router.post('/api/schedule-jobs/job-ai/enabled', call => (fail ? { status: 403, body: { error: '没有该项目的定时任务访问权限' } } : { ...app.evaluate('state.data.scheduleJobs[0]'), enabled: call.body.enabled }));
+  app.router.post('/api/schedule-jobs/job-ai/enabled', call => (fail ? { status: 403, body: { error: 'No permission to access scheduled tasks for this project' } } : { ...app.evaluate('state.data.scheduleJobs[0]'), enabled: call.body.enabled }));
   app.router.put('/api/schedule-jobs', call => ({ ...call.body }));
   app.router.get('/api/schedule-jobs', () => app.evaluate('state.data.scheduleJobs'));
   app.evaluate(`
     state.projectFilter='project-1';
     state.data.schedulerEnabled=true;
-    state.data.scheduleJobs=[{id:'job-ai',projectId:'project-1',name:'巡检',skipDispatch:true,assistantPrompt:'x',enabled:true,intervalSec:3600}];
+    state.data.scheduleJobs=[{id:'job-ai',projectId:'project-1',name:'Inspection',skipDispatch:true,assistantPrompt:'x',enabled:true,intervalSec:3600}];
     renderScheduleJobs();
   `);
   const list = app.document.querySelector('#aiScheduleJobList');
   let toggle = list.querySelector('[data-toggle-schedule="job-ai"]');
   assert.equal(toggle.getAttribute('role'), 'switch');
   assert.equal(toggle.checked, true);
-  assert.match(toggle.closest('label').textContent, /已启用/);
+  assert.match(toggle.closest('label').textContent, /Enabled/);
   toggle.checked = false;
   toggle.dispatchEvent(new app.window.Event('change', { bubbles: true }));
   await settle(4);
@@ -212,7 +212,7 @@ test('an AI job is started and stopped from its row, not the editor', async (t) 
   assert.equal(app.evaluate('state.data.scheduleJobs[0].enabled'), false);
   toggle = list.querySelector('[data-toggle-schedule="job-ai"]');
   assert.equal(toggle.checked, false);
-  assert.match(toggle.closest('label').textContent, /已停用/);
+  assert.match(toggle.closest('label').textContent, /Disabled/);
   assert.ok(list.querySelector('.schedule-job-item.is-paused'));
 
   // A refused toggle snaps back.
@@ -236,28 +236,28 @@ test('an AI job is started and stopped from its row, not the editor', async (t) 
   assert.equal(form.elements.enabled.closest('label').hidden, false, 'the trigger config keeps its switch');
 });
 
-test('AI job rows keep 立即运行 visible and move the rest into a ⋯ menu', async (t) => {
+test('AI job rows keep Run now visible and move the rest into a ⋯ menu', async (t) => {
   const app = await loadApp();
   t.after(app.close);
   app.evaluate(`
     state.projectFilter='project-1';
     state.data.schedulerEnabled=true;
-    state.data.scheduleJobs=[{id:'job-ai',projectId:'project-1',name:'巡检',skipDispatch:true,assistantPrompt:'x',enabled:true,intervalSec:3600,sessionMode:'fixed',fixedSessionId:'chat-pinned'}];
+    state.data.scheduleJobs=[{id:'job-ai',projectId:'project-1',name:'Inspection',skipDispatch:true,assistantPrompt:'x',enabled:true,intervalSec:3600,sessionMode:'fixed',fixedSessionId:'chat-pinned'}];
     window.__history=[];openScheduleExecutions=(id)=>{window.__history.push(id)};
     renderScheduleJobs();
   `);
   const list = app.document.querySelector('#aiScheduleJobList');
   const row = list.querySelector('.schedule-job-row');
   const visible = [...row.querySelectorAll(':scope > button')].map(b => b.textContent.trim());
-  assert.deepEqual(visible, [visible[0], '立即运行'], 'only the row main and 立即运行 stay as row buttons');
-  assert.match(row.textContent, /同一会话/);
+  assert.deepEqual(visible, [visible[0], "Run now"], 'only the row main and Run now stay as row buttons');
+  assert.match(row.textContent, /Same session/);
   const trigger = row.querySelector('[data-schedule-menu="job-ai"]');
   const menu = row.querySelector('.schedule-row-menu');
   assert.equal(menu.hidden, true);
   trigger.click();
   assert.equal(menu.hidden, false);
   assert.equal(trigger.getAttribute('aria-expanded'), 'true');
-  assert.deepEqual([...menu.querySelectorAll('[role="menuitem"]')].map(b => b.textContent.trim()), ['编辑', '执行记录', '发布共享', '删除']);
+  assert.deepEqual([...menu.querySelectorAll('[role="menuitem"]')].map(b => b.textContent.trim()), ["Edit", "Run history", "Publish as shared", "Delete"]);
   assert.equal(app.document.activeElement, menu.querySelector('[data-edit-schedule]'));
   menu.dispatchEvent(new app.window.KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
   assert.equal(app.document.activeElement, menu.querySelector('[data-schedule-history]'));
@@ -290,12 +290,12 @@ test('an AI job can keep running in one conversation', async (t) => {
   const form = app.document.querySelector('#scheduleJobForm');
   const hint = app.document.querySelector('#scheduleSessionHint');
   assert.equal(form.elements.sessionMode.value, '', 'new jobs open a conversation per execution');
-  assert.match(hint.textContent, /每次执行各开一个会话/);
+  assert.match(hint.textContent, /Each run opens its own conversation/);
   form.elements.sessionMode.value = 'fixed';
   form.elements.sessionMode.dispatchEvent(new app.window.Event('change'));
-  assert.match(hint.textContent, /首次执行时创建/);
+  assert.match(hint.textContent, /The first run creates it/);
 
-  app.evaluate(`fillScheduleJobForm({id:'job-ai',projectId:'project-1',name:'巡检',skipDispatch:true,assistantPrompt:'x',intervalSec:3600,enabled:true,sessionMode:'fixed',fixedSessionId:'chat-pinned'})`);
+  app.evaluate(`fillScheduleJobForm({id:'job-ai',projectId:'project-1',name:'Inspection',skipDispatch:true,assistantPrompt:'x',intervalSec:3600,enabled:true,sessionMode:'fixed',fixedSessionId:'chat-pinned'})`);
   assert.equal(form.elements.sessionMode.value, 'fixed');
   const link = hint.querySelector('[data-open-fixed-session]');
   assert.ok(link, 'a pinned conversation can be opened from the form');
@@ -319,7 +319,7 @@ test('a job that opens a conversation per execution chooses how many to keep', a
   })()`);
   const form = app.document.querySelector('#scheduleJobForm');
   const field = app.document.querySelector('#scheduleSessionKeepField');
-  assert.deepEqual([...form.elements.sessionKeep.options].map(o => o.textContent), ['最近 10 个', '最近 50 个', '最近 100 个', '不限']);
+  assert.deepEqual([...form.elements.sessionKeep.options].map(o => o.textContent), ["Latest 10", "Latest 50", "Latest 100", "Unlimited"]);
   assert.equal(form.elements.sessionKeep.value, '50', 'new jobs keep 50 by default');
   assert.equal(field.hidden, false);
   form.elements.sessionMode.value = 'fixed';
@@ -329,9 +329,9 @@ test('a job that opens a conversation per execution chooses how many to keep', a
   form.elements.sessionMode.dispatchEvent(new app.window.Event('change'));
   assert.equal(field.hidden, false);
 
-  app.evaluate(`fillScheduleJobForm({id:'job-ai',projectId:'project-1',name:'巡检',skipDispatch:true,assistantPrompt:'x',intervalSec:300,enabled:true,sessionKeep:-1})`);
+  app.evaluate(`fillScheduleJobForm({id:'job-ai',projectId:'project-1',name:'Inspection',skipDispatch:true,assistantPrompt:'x',intervalSec:300,enabled:true,sessionKeep:-1})`);
   assert.equal(form.elements.sessionKeep.value, '-1');
-  app.evaluate(`fillScheduleJobForm({id:'job-ai',projectId:'project-1',name:'巡检',skipDispatch:true,assistantPrompt:'x',intervalSec:300,enabled:true})`);
+  app.evaluate(`fillScheduleJobForm({id:'job-ai',projectId:'project-1',name:'Inspection',skipDispatch:true,assistantPrompt:'x',intervalSec:300,enabled:true})`);
   assert.equal(form.elements.sessionKeep.value, '50', 'a job saved before the setting shows the default');
   form.elements.sessionKeep.value = '10';
   form.dispatchEvent(new app.window.Event('submit', { bubbles: true, cancelable: true }));
@@ -343,7 +343,7 @@ test('a job that opens a conversation per execution chooses how many to keep', a
 test('an AI job runs with the saver\'s key without asking whose key to use', async (t) => {
   const app = await loadApp();
   t.after(app.close);
-  const missing = '你还没有配置 CodeBuddy API Key，平台也没有配置共享 Key，定时任务无法执行';
+  const missing = 'You have not configured a CodeBuddy API Key and the platform has no shared Key configured, so the scheduled task cannot run';
   let reject = true;
   app.router.post('/api/schedule-jobs', call => reject ? { status: 400, body: { error: missing } } : ({ ...call.body, id: 'new-ai', runAsUserId: 7, runAsName: 'alice' }));
   app.evaluate(`(() => {
@@ -357,13 +357,13 @@ test('an AI job runs with the saver\'s key without asking whose key to use', asy
   const form = app.document.querySelector('#scheduleJobForm');
   assert.equal(form.elements.runAs, undefined, 'there is no run-as picker');
   assert.equal(app.document.querySelector('#scheduleRunAsHint'), null);
-  assert.match(app.document.querySelector('#scheduleModalHint').textContent, /保存人的身份/);
+  assert.match(app.document.querySelector('#scheduleModalHint').textContent, /as the person who saved it/);
   form.elements.name.value = 'Mine';
   form.elements.assistantPrompt.value = 'check';
   form.dispatchEvent(new app.window.Event('submit', { bubbles: true, cancelable: true }));
   await settle(4);
   const messages = [...app.document.querySelectorAll('.toast-item-msg')].map(x => x.textContent).join('|');
-  assert.match(messages, /平台也没有配置共享 Key/, 'a saver with no key and no shared key is told why');
+  assert.match(messages, /no shared Key configured/, 'a saver with no key and no shared key is told why');
   assert.equal(app.evaluate(`state.data.scheduleJobs.length`), 0);
 
   reject = false;
@@ -373,7 +373,7 @@ test('an AI job runs with the saver\'s key without asking whose key to use', asy
   assert.ok(!('runAs' in call.body), 'the binding is decided by the server');
   const row = app.document.querySelector('#aiScheduleJobList').textContent;
   assert.match(row, /Mine/);
-  assert.doesNotMatch(row, /的 Key/, 'the row no longer says whose key runs the job');
+  assert.doesNotMatch(row, /'s Key/, 'the row no longer says whose key runs the job');
 });
 
 test('running a schedule job updates the UI immediately and persists the server outcome', async (t) => {
@@ -385,7 +385,7 @@ test('running a schedule job updates the UI immediately and persists the server 
   const call = app.router.calls.find(c => c.method === 'POST' && c.path === '/api/schedule-jobs/job-1/run');
   assert.deepEqual(call.body, {});
   assert.equal(app.evaluate(`state.data.scheduleJobs[0].lastStatus`), 'succeeded');
-  assert.match(app.document.querySelector('#scheduleJobList').textContent, /候选 4|启动 2/);
+  assert.match(app.document.querySelector('#scheduleJobList').textContent, /Candidates 4|started 2/);
   app.evaluate(`
     scheduleJobOutcomeToast({skipDispatch:true,lastStatus:'failed',lastError:'model unavailable'});
     scheduleJobOutcomeToast({lastStatus:'waiting',lastError:'merge main'});
@@ -393,7 +393,7 @@ test('running a schedule job updates the UI immediately and persists the server 
     scheduleJobOutcomeToast({lastStatus:'succeeded',lastPulled:5,lastDispatched:3});
   `);
   const messages = [...app.document.querySelectorAll('.toast-item-msg')].map(x => x.textContent).join('|');
-  assert.match(messages, /model unavailable|待对齐基线|sync failed|候选 5，启动 3/);
+  assert.match(messages, /model unavailable|Waiting for baseline alignment|sync failed|5 candidates, 3 started/);
   assert.match(app.evaluate(`scheduleJobPollSignature([{id:'a',lastStatus:'running',lastPulled:2}], '')`), /a:running/);
 });
 
@@ -466,8 +466,8 @@ test('external sync controls are platform-admin only because they sync every pro
   assert.equal(app.document.querySelector('#importGitHubIssues').title, '');
   app.evaluate(`state.authRequired=true;state.currentUser.isGuest=false;renderSync()`);
   assert.deepEqual(disabled(), controls.map(() => true), 'POST /api/sync/now and PUT /api/sync/config answer 403 for everyone else');
-  assert.match(app.document.querySelector('#importGitHubIssues').title, /只有平台管理员/);
-  assert.match(app.document.querySelector('#syncScopeHint').textContent, /项目 Owner/);
+  assert.match(app.document.querySelector('#importGitHubIssues').title, /Only a platform administrator/);
+  assert.match(app.document.querySelector('#syncScopeHint').textContent, /project Owner/);
   app.evaluate(`state.currentUser.isPlatformAdmin=true;state.data.syncing=true;renderSync()`);
   assert.equal(app.document.querySelector('#importGitHubIssues').disabled, true, 'a running sync still blocks a second one');
   assert.equal(app.document.querySelector('#syncNowBtn').disabled, true);
@@ -482,7 +482,7 @@ test('AI schedule navigation separates existing tasks and preserves editor kind 
     { id: 'ai-other', projectId: 'other-project', name: 'Other AI job', skipDispatch: true, assistantPrompt: 'Other project', intervalSec: 3600 }
   ];
   app.router.get('/api/schedule-jobs', tasks);
-  assert.equal(app.document.querySelector('.rail-btn[data-view="aiSchedules"]'), null, '定时任务 lives in the settings sidebar, not the rail');
+  assert.equal(app.document.querySelector('.rail-btn[data-view="aiSchedules"]'), null, 'AI schedules lives in the settings sidebar, not the rail');
   app.document.querySelector('#configurationNav .nav[data-view="aiSchedules"]').click();
   await settle(4);
   assert.equal(app.evaluate('state.currentView'), 'aiSchedules');
@@ -491,13 +491,13 @@ test('AI schedule navigation separates existing tasks and preserves editor kind 
   assert.equal(app.document.body.classList.contains('management-mode'), true);
   assert.match(app.document.querySelector('#aiScheduleJobList').textContent, /Existing AI job/);
   assert.doesNotMatch(app.document.querySelector('#aiScheduleJobList').textContent, /Existing trigger|Other AI job/);
-  assert.equal(app.document.querySelector('#scheduleJobCount').textContent, '已启用');
-  assert.equal(app.document.querySelector('#issueHeadingMenu #newScheduleJob'), null, 'LOOP 触发 moved out of the issue list menu');
+  assert.equal(app.document.querySelector('#scheduleJobCount').textContent, "Enabled");
+  assert.equal(app.document.querySelector('#issueHeadingMenu #newScheduleJob'), null, 'LOOP triggers moved out of the issue list menu');
   app.document.querySelector('#aiScheduleTriggerTab').click();
   await settle(2);
   assert.equal(app.document.querySelector('#aiScheduleTriggerPanel').hidden, false);
   assert.equal(app.document.querySelector('#aiScheduleProjectPanel').hidden, true);
-  assert.match(app.document.querySelector('#aiScheduleTriggerList').textContent, /已启用/);
+  assert.match(app.document.querySelector('#aiScheduleTriggerList').textContent, /Enabled/);
   assert.ok(app.document.querySelector('#aiScheduleTriggerList [data-run-schedule="trigger-old"]'));
   assert.equal(app.document.querySelector('#aiScheduleTriggerList [data-run-schedule="ai-old"]'), null);
   app.document.querySelector('#aiScheduleProjectTab').click();
@@ -510,10 +510,10 @@ test('AI schedule navigation separates existing tasks and preserves editor kind 
   assert.equal(form.elements.id.value, 'ai-old');
   assert.equal(form.elements.assistantPrompt.value, 'Review issues');
   assert.equal(form.elements.jobKind.value, 'assistant');
-  assert.equal(app.document.querySelector('#scheduleModalTitle').textContent, 'AI 定时任务');
-  assert.match(app.document.querySelector('#scheduleModalHint').textContent, /完全权限/);
-  assert.match(app.document.querySelector('#scheduleModalHint').textContent, /保存人的身份/);
-  assert.doesNotMatch(app.document.querySelector('#aiScheduleRuntimeHint').textContent, /不直接运行|不会派发/);
+  assert.equal(app.document.querySelector('#scheduleModalTitle').textContent, "AI scheduled task");
+  assert.match(app.document.querySelector('#scheduleModalHint').textContent, /with full permissions/);
+  assert.match(app.document.querySelector('#scheduleModalHint').textContent, /as the person who saved it/);
+  assert.doesNotMatch(app.document.querySelector('#aiScheduleRuntimeHint').textContent, /does not run directly|will not dispatch/);
   assert.equal(app.document.querySelector('#scheduleJobList').hidden, true);
   app.evaluate('resetScheduleJobForm()');
   assert.equal(form.elements.id.value, '');
@@ -527,7 +527,7 @@ test('AI schedule navigation separates existing tasks and preserves editor kind 
   assert.equal(form.elements.jobKind.value, 'dispatch');
   assert.equal(form.elements.workflowId.required, true);
   assert.equal(app.document.querySelector('#scheduleJobList').hidden, false);
-  assert.equal(app.document.querySelector('#scheduleModalTitle').textContent, '触发配置');
+  assert.equal(app.document.querySelector('#scheduleModalTitle').textContent, "Trigger");
   assert.equal(app.document.querySelector('#scheduleKindTabs'), null);
   assert.ok(app.document.querySelector('#issueHeadingMenu #importTAPDIssue[data-legacy-tracker][hidden]'));
   assert.equal(app.document.querySelectorAll('#importTAPDIssue').length, 1);
@@ -538,7 +538,7 @@ test('AI schedule navigation separates existing tasks and preserves editor kind 
   assert.equal(app.document.querySelector('#scheduleModal').classList.contains('open'), false);
   assert.match(app.document.querySelector('#aiScheduleJobList').textContent, /Other AI job/);
   assert.doesNotMatch(app.document.querySelector('#aiScheduleJobList').textContent, /Existing AI job/);
-  assert.equal(app.document.querySelector('#scheduleJobCount').textContent, '未配置');
+  assert.equal(app.document.querySelector('#scheduleJobCount').textContent, "Not configured");
 });
 
 test('AI schedule actions retain task ids, notifications, scheduler availability and failed status', async (t) => {
@@ -552,7 +552,7 @@ test('AI schedule actions retain task ids, notifications, scheduler availability
   await app.evaluate('refreshAISchedules()');
   app.evaluate('state.data.schedulerEnabled=false;renderScheduleJobs()');
   assert.equal(app.document.querySelector('#aiScheduleJobList [data-run-schedule]').disabled, true);
-  assert.match(app.document.querySelector('#aiScheduleRuntimeHint').textContent, /本实例不执行/);
+  assert.match(app.document.querySelector('#aiScheduleRuntimeHint').textContent, /doesn't run scheduled tasks/);
   app.evaluate('state.data.schedulerEnabled=true;renderScheduleJobs()');
   app.document.querySelector('#aiScheduleJobList [data-edit-schedule]').click();
   await settle(4);
@@ -572,8 +572,8 @@ test('AI schedule actions retain task ids, notifications, scheduler availability
   app.document.querySelector('#aiScheduleJobList [data-delete-schedule]').click();
   app.document.querySelector('#confirmOkBtn').click();
   await settle(4);
-  assert.match(app.document.querySelector('#aiScheduleJobList').textContent, /还没有 AI 定时任务/);
-  assert.equal(app.document.querySelector('#aiScheduleCount').textContent, '0 个任务');
+  assert.match(app.document.querySelector('#aiScheduleJobList').textContent, /No AI scheduled tasks in this project yet/);
+  assert.equal(app.document.querySelector('#aiScheduleCount').textContent, '0 tasks');
 });
 
 test('project trigger config loads and updates the one saved configuration without a new action', async (t) => {
@@ -585,7 +585,7 @@ test('project trigger config loads and updates the one saved configuration witho
   await app.evaluate("openScheduleJobModal('dispatch')");
   const f=app.document.querySelector('#scheduleJobForm');
   assert.equal(app.document.querySelector('#scheduleJobReset'),null);
-  assert.doesNotMatch(app.document.querySelector('#scheduleModal').textContent,/新建配置|点击「新建/);
+  assert.doesNotMatch(app.document.querySelector('#scheduleModal').textContent,/New config|Click "New/);
   assert.equal(f.elements.id.value,'trigger-existing');
   assert.equal(f.elements.cron.value,'0 9 * * 1-5');
   assert.equal(f.elements.enabled.checked,false);
@@ -612,7 +612,7 @@ test('first trigger save reuses its id on reopen while AI schedules retain indep
   await app.evaluate("openScheduleJobModal('dispatch')");
   const f=app.document.querySelector('#scheduleJobForm');
   assert.equal(app.document.querySelector('#scheduleJobList').innerHTML,'');
-  assert.equal(f.elements.name.value,'触发配置');
+  assert.equal(f.elements.name.value,"LOOP trigger");
   f.dispatchEvent(new app.window.Event('submit',{bubbles:true,cancelable:true}));
   await settle(4);
   assert.equal(f.elements.id.value,'single-trigger');
@@ -630,20 +630,20 @@ test('save closes its own editor after success, retains input after failure and 
  const app=await loadApp();t.after(app.close);
  let resolveSave;app.router.post('/api/schedule-jobs',call=>new Promise(resolve=>{resolveSave=()=>resolve({...call.body,id:'saved-local'})}));
  await app.evaluate("openScheduleJobModal('assistant')");
- const form=app.document.querySelector('#scheduleJobForm');form.elements.name.value='检查需求';form.elements.assistantPrompt.value='inspect';
+ const form=app.document.querySelector('#scheduleJobForm');form.elements.name.value='Check requirements';form.elements.assistantPrompt.value='inspect';
  form.dispatchEvent(new app.window.Event('submit',{bubbles:true,cancelable:true}));await settle();
  assert.equal(form.querySelector('[type=submit]').disabled,true);assert.equal(app.document.querySelector('#scheduleModal').classList.contains('open'),true);
  form.dispatchEvent(new app.window.Event('submit',{bubbles:true,cancelable:true}));await settle();
  assert.equal(app.router.calls.filter(c=>c.path==='/api/schedule-jobs'&&c.method==='POST').length,1);
  resolveSave();await settle(4);
  assert.equal(app.document.querySelector('#scheduleModal').classList.contains('open'),false);
- assert.match(app.document.querySelector('#aiScheduleJobList').textContent,/检查需求/);
+ assert.match(app.document.querySelector('#aiScheduleJobList').textContent,/Check requirements/);
  app.router.post('/api/schedule-jobs',{status:400,body:{error:'save failed'}});
- await app.evaluate("openScheduleJobModal('assistant')");form.elements.name.value='保留输入';form.elements.assistantPrompt.value='keep me';
+ await app.evaluate("openScheduleJobModal('assistant')");form.elements.name.value='Keep input';form.elements.assistantPrompt.value='keep me';
  form.dispatchEvent(new app.window.Event('submit',{bubbles:true,cancelable:true}));await settle(4);
  assert.equal(app.document.querySelector('#scheduleModal').classList.contains('open'),true);
  assert.equal(form.elements.assistantPrompt.value,'keep me');assert.equal(form.querySelector('[type=submit]').disabled,false);
- assert.equal(form.querySelector('[type=submit]').textContent,'仅保存');
+ assert.equal(form.querySelector('[type=submit]').textContent,"Save only");
  assert.equal(form.querySelector('#scheduleSaveAndRun').hidden,false);
 });
 
@@ -651,12 +651,12 @@ test('late save responses cannot close a newly opened editor',async t=>{
  const app=await loadApp();t.after(app.close);
  let resolveSave;app.router.post('/api/schedule-jobs',call=>new Promise(resolve=>{resolveSave=()=>resolve({...call.body,id:'old-save'})}));
  await app.evaluate("openScheduleJobModal('assistant')");
- const form=app.document.querySelector('#scheduleJobForm');form.elements.name.value='旧任务';form.elements.assistantPrompt.value='old';
+ const form=app.document.querySelector('#scheduleJobForm');form.elements.name.value='Old task';form.elements.assistantPrompt.value='old';
  form.dispatchEvent(new app.window.Event('submit',{bubbles:true,cancelable:true}));await settle();
  app.evaluate('closeScheduleJobModal()');await app.evaluate("openScheduleJobModal('assistant')");
- form.elements.name.value='正在编辑的新任务';form.elements.assistantPrompt.value='new';resolveSave();await settle(4);
+ form.elements.name.value='New task being edited';form.elements.assistantPrompt.value='new';resolveSave();await settle(4);
  assert.equal(app.document.querySelector('#scheduleModal').classList.contains('open'),true);
- assert.equal(form.elements.name.value,'正在编辑的新任务');assert.equal(form.elements.assistantPrompt.value,'new');
+ assert.equal(form.elements.name.value,'New task being edited');assert.equal(form.elements.assistantPrompt.value,'new');
  assert.equal(form.querySelector('[type=submit]').disabled,false);
 });
 
@@ -748,7 +748,7 @@ test('Escape closes the AI job model menu first and keeps the editor and its dra
   await settle(4);
   const form = $('#scheduleJobForm');
   assert.ok($('#scheduleModal').classList.contains('open'));
-  form.elements.name.value = '未保存的草稿';
+  form.elements.name.value = 'Unsaved draft';
   const toggle = $('#scheduleModelPicker [data-model-toggle]');
   const menu = $('#scheduleModelPicker .ai-model-menu');
   toggle.click();
@@ -764,7 +764,7 @@ test('Escape closes the AI job model menu first and keeps the editor and its dra
   assert.equal(menu.hidden, true, 'the first Escape closes the model menu');
   assert.equal(toggle.getAttribute('aria-expanded'), 'false');
   assert.ok($('#scheduleModal').classList.contains('open'), 'the editor stays open');
-  assert.equal(form.elements.name.value, '未保存的草稿');
+  assert.equal(form.elements.name.value, 'Unsaved draft');
   assert.equal(app.document.activeElement, toggle, 'focus returns to the model button');
   esc();
   await settle(2);
@@ -821,7 +821,7 @@ test('a confirm dialog or the command palette above the AI job editor keeps its 
   assert.equal(menu.hidden, false);
   // The confirm dialog binds its own capture-phase Esc handler on first use,
   // after the model picker has bound its handler.
-  app.evaluate("window.__confirm=afConfirm({title:'确认',message:'继续？'})");
+  app.evaluate("window.__confirm=afConfirm({title:'Confirm',message:'Continue?'})");
   await settle(2);
   assert.ok($('#confirmModal').classList.contains('open'));
   esc();
@@ -862,27 +862,27 @@ test('scheduled jobs show when they run next, and only while they are switched o
   const rows = [...app.document.querySelectorAll('#aiScheduleJobList .schedule-job-item')];
   const row = name => rows.find(r => r.textContent.includes(name));
   const fresh = row('New AI job');
-  assert.match(fresh.textContent, /尚未运行 · 下次执行：/, 'a never-run job says when its first run is');
+  assert.match(fresh.textContent, /Never run · Next run:/, 'a never-run job says when its first run is');
   const nextEl = fresh.querySelector('.schedule-next-run');
-  assert.match(nextEl.textContent, /今天 \d{2}:\d{2} \(UTC|明天 \d{2}:\d{2} \(UTC|\d{2}-\d{2} \d{2}:\d{2} \(UTC/, 'the time and UTC offset are formatted cleanly');
+  assert.match(nextEl.textContent, /Today \d{2}:\d{2} \(UTC|Tomorrow \d{2}:\d{2} \(UTC|\d{2}-\d{2} \d{2}:\d{2} \(UTC/, 'the time and UTC offset are formatted cleanly');
   assert.match(nextEl.getAttribute('title'), /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} \(UTC([+-]\d+(:\d{2})?)?\)$/, 'the hover tooltip uses a readable timestamp instead of Date.toString()');
-  assert.doesNotMatch(row('Stopped AI job').textContent, /下次执行/);
-  assert.doesNotMatch(row('Busy AI job').textContent, /下次执行/);
-  assert.match(app.document.querySelector('#aiScheduleTriggerList').textContent, /下次执行：/);
-  assert.match(app.evaluate(`scheduleNextRunHTML({enabled:true,nextRunAt:'2020-01-01T00:00:00Z'})`), /即将执行/);
-  assert.match(app.evaluate(`scheduleNextRunHTML({enabled:true,nextRunAt:new Date(2026,11,1,12,9,26).toISOString()}, new Date(2026,11,1,11,9,0))`), /下次执行：今天 12:09 \(UTC/);
-  assert.match(app.evaluate(`scheduleNextRunHTML({enabled:true,nextRunAt:new Date(2026,11,2,9,0,0).toISOString()}, new Date(2026,11,1,11,9,0))`), /下次执行：明天 09:00 \(UTC/);
-  assert.match(app.evaluate(`scheduleNextRunHTML({enabled:true,nextRunAt:new Date(2026,11,5,9,0,0).toISOString()}, new Date(2026,11,1,11,9,0))`), /下次执行：12-05 09:00 \(UTC/);
-  assert.match(app.evaluate(`scheduleNextRunHTML({enabled:true,nextRunAt:new Date(2027,0,1,9,0,0).toISOString()}, new Date(2026,11,1,11,9,0))`), /下次执行：2027-01-01 09:00 \(UTC/);
+  assert.doesNotMatch(row('Stopped AI job').textContent, /Next run/);
+  assert.doesNotMatch(row('Busy AI job').textContent, /Next run/);
+  assert.match(app.document.querySelector('#aiScheduleTriggerList').textContent, /Next run:/);
+  assert.match(app.evaluate(`scheduleNextRunHTML({enabled:true,nextRunAt:'2020-01-01T00:00:00Z'})`), /Due now/);
+  assert.match(app.evaluate(`scheduleNextRunHTML({enabled:true,nextRunAt:new Date(2026,11,1,12,9,26).toISOString()}, new Date(2026,11,1,11,9,0))`), /Next run: Today 12:09 \(UTC/);
+  assert.match(app.evaluate(`scheduleNextRunHTML({enabled:true,nextRunAt:new Date(2026,11,2,9,0,0).toISOString()}, new Date(2026,11,1,11,9,0))`), /Next run: Tomorrow 09:00 \(UTC/);
+  assert.match(app.evaluate(`scheduleNextRunHTML({enabled:true,nextRunAt:new Date(2026,11,5,9,0,0).toISOString()}, new Date(2026,11,1,11,9,0))`), /Next run: 12-05 09:00 \(UTC/);
+  assert.match(app.evaluate(`scheduleNextRunHTML({enabled:true,nextRunAt:new Date(2027,0,1,9,0,0).toISOString()}, new Date(2026,11,1,11,9,0))`), /Next run: 2027-01-01 09:00 \(UTC/);
   assert.equal(app.evaluate(`scheduleNextRunHTML({enabled:true})`), '');
 
   // The editor's latest-run bar reuses the same readable next-run time and
-  // does not repeat 尚未运行 next to the 尚未运行 badge.
+  // does not repeat Never run next to the Never run badge.
   app.evaluate(`fillScheduleJobForm(state.data.scheduleJobs.find(j=>j.id==='job-new'))`);
   const bar = app.document.querySelector('#scheduleLatestExecBar');
   const barText = bar.textContent;
-  assert.equal(barText.match(/尚未运行/g)?.length, 1, '尚未运行 is only shown once in the badge');
-  assert.match(bar.querySelector('.schedule-next-run').textContent, /下次执行：(今天|明天|\d{2}-\d{2}) \d{2}:\d{2} \(UTC/);
+  assert.equal(barText.match(/Never run/g)?.length, 1, 'Never run is only shown once in the badge');
+  assert.match(bar.querySelector('.schedule-next-run').textContent, /Next run: (Today|Tomorrow|\d{2}-\d{2}) \d{2}:\d{2} \(UTC/);
   assert.match(bar.querySelector('.schedule-next-run').getAttribute('title'), /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} \(UTC([+-]\d+(:\d{2})?)?\)$/);
 });
 
@@ -898,12 +898,12 @@ test('schedule editor previews a new Cron using server times and puts the prompt
   assert.ok(prompt.compareDocumentPosition(sessions) & app.window.Node.DOCUMENT_POSITION_FOLLOWING);
   assert.equal(sessions.open, false);
   app.evaluate(`scheduleEditorKind='assistant';fillScheduleJobForm({})`);
-  assert.match(form.querySelector('#scheduleTimingPreview').textContent, /预计执行时间/);
+  assert.match(form.querySelector('#scheduleTimingPreview').textContent, /Estimated runs/);
   form.querySelector('[data-schedule-tab="cron"]').click();
   form.elements.cron.value = '0 9 * * 1-5';
   form.elements.cron.dispatchEvent(new app.window.Event('input', { bubbles: true }));
   await new Promise(resolve => setTimeout(resolve, 320));
   assert.equal(app.router.calls.find(c => c.path.endsWith('/cron-preview'))?.url.searchParams.get('cron'), '0 9 * * 1-5');
-  assert.match(form.querySelector('#scheduleCronMeaning').textContent, /周一至周五 09:00/);
+  assert.match(form.querySelector('#scheduleCronMeaning').textContent, /Monday to Friday at 09:00/);
   assert.match(form.querySelector('#scheduleTimingPreview').textContent, /Asia\/Shanghai.*09:00/);
 });

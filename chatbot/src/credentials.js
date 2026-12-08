@@ -1,21 +1,21 @@
 import { EXECUTORS, personalEngineConfigured } from "./engines.js";
 import { uiText } from "./display-copy.js";
 
-// Personal credentials configured under 个人配置 → 个人凭证. Field names match
+// Personal credentials configured under Personal settings -> Personal credentials. Field names match
 // the inputs there so the parent page can scroll to and focus the right card.
 // Keep the rules in sync with credentialHint in web/app/access.js.
 const agentCLIFields = EXECUTORS.filter(({ id }) => !["codebuddy", "codex", "claude-code"].includes(id))
   .map(({ id, label }) => [`agentCli.${id}`, id === "cursor" ? "Cursor CLI" : label]);
 
 export const CREDENTIALS = {
-  executors: "执行器",
+  executors: "Executor",
   ...Object.fromEntries(agentCLIFields.map(([field, name]) => [field, `${name} API Key`])),
   codeBuddyApiKey: "CodeBuddy API Key",
   codexApiKey: "Codex API Key",
   claudeCodeApiKey: "Claude Code API Key",
   gitToken: "GitHub Git Token",
-  gitSshKey: "Git SSH 密钥",
-  gitHttpCredentials: "Git 访问令牌",
+  gitSshKey: "Git SSH keys",
+  gitHttpCredentials: "Git access tokens",
 };
 
 export function credentialFieldForEngine(engine) {
@@ -27,19 +27,19 @@ export function credentialFieldForEngine(engine) {
 }
 
 // A CodeBuddy key only works on the edition that issued it, and the CLI
-// treats an unrecognized environment as 国际站. Keep in sync with
+// treats an unrecognized environment as International. Keep in sync with
 // CODEBUDDY_ENVIRONMENTS in web/app/workbench.js and
 // domain.NormalizeCodeBuddyInternetEnvironment.
 export const CODEBUDDY_ENVIRONMENTS = [
   {
     value: "",
-    label: "国际站",
+    label: "International",
     site: "codebuddy.ai",
     keyUrl: "https://www.codebuddy.ai/profile/keys",
   },
   {
     value: "internal",
-    label: "国内站",
+    label: "China",
     site: "copilot.tencent.com",
     keyUrl: "https://copilot.tencent.com/profile/",
   },
@@ -55,10 +55,10 @@ const CODEBUDDY_ENVIRONMENT_ALIASES = new Map([
   ["public", ""],
   ["intl", ""],
   ["international", ""],
-  ["国际站", ""],
+  ["International", ""],
   ["china", "internal"],
   ["cn", "internal"],
-  ["国内站", "internal"],
+  ["China", "internal"],
 ]);
 
 // codeBuddyEnvironment returns null for a value the CLI would not recognize.
@@ -69,7 +69,7 @@ export function codeBuddyEnvironment(value) {
 }
 
 // codeBuddyEnvironmentIntent guesses what an old free-text value meant
-// (china → 国内站) so the fix can be preselected.
+// (china -> China) so the fix can be preselected.
 export function codeBuddyEnvironmentIntent(value) {
   const key = String(value || "").trim().toLowerCase();
   const normalized = CODEBUDDY_ENVIRONMENT_ALIASES.has(key)
@@ -79,7 +79,7 @@ export function codeBuddyEnvironmentIntent(value) {
 }
 
 // codeBuddyEnvironmentLegacy is true for a stored value the CLI does not take
-// as written; it connects to 国际站 until the value is saved again.
+// as written; it connects to International until the value is saved again.
 export function codeBuddyEnvironmentLegacy(value) {
   const raw = String(value || "").trim();
   return !!raw && !codeBuddyEnvironment(raw);
@@ -96,8 +96,8 @@ export function codeBuddyKeyWarning(key) {
   const text = String(key || "").trim();
   if (!text || text.startsWith("ck_")) return "";
   return /^sk-/i.test(text)
-    ? "这像是 DeepSeek、OpenAI 等第三方模型的 Key，CodeBuddy 会拒绝；第三方 Key 请在个人配置中改填到 Claude Code 或 Codex 凭证并设置 Base URL"
-    : "CodeBuddy API Key 通常以 ck_ 开头，请确认复制的是 CodeBuddy 的 Key";
+    ? "This looks like a key for a third-party model such as DeepSeek or OpenAI, which CodeBuddy rejects. Put third-party keys in the Claude Code or Codex credential under Personal settings and set a base URL."
+    : "CodeBuddy API keys usually start with ck_; make sure you copied a CodeBuddy key";
 }
 
 // Where and how to get each credential. Keep in sync with
@@ -105,47 +105,47 @@ export function codeBuddyKeyWarning(key) {
 export const CREDENTIAL_GUIDES = {
   gitSshKey: {
     steps: [
-      "把专用公钥添加到代码托管账号，并按需授予仓库写权限",
-      "到「个人配置 → Git SSH 密钥」为该主机添加无口令私钥，同一主机的仓库自动共用；请平台管理员在「平台管理 → Git 主机信任」登记主机公钥",
-      "回到这里重试",
+      "Add the dedicated public key to your hosting account and grant repository write access if needed",
+      "Under Personal settings → Git SSH keys, add a passphrase-free private key for this host. Repositories on the same host share it. Ask a platform admin to register the host public key under Platform admin → Git host trust.",
+      "Come back here and retry",
     ],
   },
   gitHttpCredentials: {
     steps: [
-      "在代码托管平台创建仓库级、最小权限的个人访问令牌",
-      "到「个人配置 → Git 访问令牌」为该 HTTPS 主机添加令牌，并开启「提供给工作区」",
-      "回到这里重试",
+      "Create a repository-scoped, least-privilege personal access token on your Git host",
+      "Under Personal settings → Git access tokens, add a token for this HTTPS host and turn on Provide to workspaces",
+      "Come back here and retry",
     ],
   },
   gitToken: {
     url: "/#/settings",
-    link: "连接 GitHub",
+    link: "Connect GitHub",
     steps: [
-      "到「个人配置」点击「连接 GitHub」，复制设备码后前往 GitHub 授权",
-      "添加仓库时点击「选择我的 GitHub 仓库」，选择仓库与主分支",
-      "管理员尚未配置 GitHub 授权时，也可以手动填写有 Contents 和 Pull requests 读写权限的 PAT",
-      "回到这里点「重试节点」",
+      "Under Personal settings, click Connect GitHub, copy the device code, and authorize it on GitHub",
+      "When adding a repository, click Choose one of my GitHub repositories, then pick the repository and default branch",
+      "If an admin has not configured GitHub authorization, you can also paste a PAT with read and write access to Contents and Pull requests",
+      "Come back here and click Retry step",
     ],
   },
   codeBuddyApiKey: {
     url: CODEBUDDY_ENVIRONMENTS[0].keyUrl,
-    link: "打开 CodeBuddy 创建 Key",
+    link: "Open CodeBuddy to create a key",
     steps: [
-      "在 CodeBuddy 账号所在站点（国际站、国内站或 iOA）创建 API Key 并复制",
-      "到「个人配置 → CodeBuddy API Key」选择同一网络环境，粘贴 Key 并保存；DeepSeek 等第三方模型的 Key 不能用在这里",
-      "回到这里点「重试节点」",
+      "Create an API key on the site your CodeBuddy account uses (International, China, or iOA) and copy it",
+      "Under Personal settings → CodeBuddy API Key, select the same network, paste the key, and save. Keys for third-party models such as DeepSeek do not work here.",
+      "Come back here and click Retry step",
     ],
   },
   codexApiKey: {
     steps: [
-      "到「个人配置 → Codex API Key」填写 Key（及 Base URL）并保存，或把执行机器的认证方式切回本机登录",
-      "回到这里点「重试节点」",
+      "Under Personal settings → Codex API Key, enter the key and base URL and save, or switch the runner back to local sign-in",
+      "Come back here and click Retry step",
     ],
   },
   claudeCodeApiKey: {
     steps: [
-      "到「个人配置 → Claude Code API Key」填写 Key（及 Base URL）并保存，或把执行机器的认证方式切回本机登录",
-      "回到这里点「重试节点」",
+      "Under Personal settings → Claude Code API Key, enter the key and base URL and save, or switch the runner back to local sign-in",
+      "Come back here and click Retry step",
     ],
   },
 };
@@ -153,19 +153,19 @@ export const CREDENTIAL_GUIDES = {
 // credentialGuide points the CodeBuddy link at the key page of the edition
 // the credential owner has selected.
 export function credentialGuide(field, owner) {
-  if (field === "executors") return { steps: [uiText("在个人配置中添加要使用的执行器，再重试", "Add an executor in Personal settings and retry")] };
+  if (field === "executors") return { steps: [uiText("Add the executor you want in Personal settings, then retry", "Add an executor in Personal settings and retry")] };
   if (field?.startsWith("agentCli.") && Object.hasOwn(CREDENTIALS, field)) {
-    return { steps: [uiText(`到「个人配置 → ${CREDENTIALS[field]}」检查凭据，保存后重试`, `Open Personal settings → ${CREDENTIALS[field]} to check your credentials, save, and retry`)] };
+    return { steps: [uiText(`Open Personal settings → ${CREDENTIALS[field]} to check your credentials, save, and retry`, `Open Personal settings → ${CREDENTIALS[field]} to check your credentials, save, and retry`)] };
   }
   const guide = CREDENTIAL_GUIDES[field];
   if (!guide || field !== "codeBuddyApiKey") return guide || null;
   if (owner?.codeBuddyBaseUrl) {
-    return { steps: [uiText("在个人配置核对 CodeBuddy 自定义网关的 Base URL、密钥和模型权限", "Check the custom CodeBuddy gateway Base URL, API key, and model permissions in Personal settings"), uiText("使用「测试连接」验证网关，再返回重试", "Use “Test connection” to verify the gateway, then return and retry")] };
+    return { steps: [uiText("In Personal settings, check the base URL, key, and model permissions for the custom CodeBuddy gateway", "Check the custom CodeBuddy gateway Base URL, API key, and model permissions in Personal settings"), uiText("Use Test connection to check the gateway, then come back and retry", "Use “Test connection” to verify the gateway, then return and retry")] };
   }
   const env =
     codeBuddyEnvironmentIntent(owner?.codeBuddyInternetEnvironment) ||
     CODEBUDDY_ENVIRONMENTS[0];
-  return { ...guide, url: env.keyUrl, link: uiText(`打开 CodeBuddy ${env.label}创建 Key`, `Open CodeBuddy ${env.label} to create a key`) };
+  return { ...guide, url: env.keyUrl, link: uiText(`Open CodeBuddy ${env.label} to create a key`, `Open CodeBuddy ${env.label} to create a key`) };
 }
 
 export function credentialFieldConfigured(user, field) {
@@ -175,21 +175,21 @@ export function credentialFieldConfigured(user, field) {
 }
 
 const RULES = [
-  ["executors", /配置至少一个 CLI 的凭据|选择已配置个人凭据的执行器/],
-  ...agentCLIFields.map(([field, name]) => [field, new RegExp(`\\b${name}[^。\\n]{0,20}API Key`, "i")]),
-  ["codexApiKey", /Codex[^。\n]{0,64}(?:API Key|\b40[13]\b)|\b40[13]\b[^。\n]{0,64}Codex/i],
-  ["claudeCodeApiKey", /Claude Code[^。\n]{0,16}API Key/i],
+  ["executors", /configure credentials for at least one CLI|select an executor with personal credentials configured/i],
+  ...agentCLIFields.map(([field, name]) => [field, new RegExp(`\\b${name}[^.\\n]{0,20}API Key`, "i")]),
+  ["codexApiKey", /Codex[^.\n]{0,64}(?:API Key|\b40[13]\b)|\b40[13]\b[^.\n]{0,64}Codex/i],
+  ["claudeCodeApiKey", /Claude Code[^.\n]{0,16}API Key/i],
   [
     "codeBuddyApiKey",
-    /CodeBuddy[^。\n]{0,20}(API Key|Key|凭据)/i,
+    /CodeBuddy[^.\n]{0,20}(API Key|Key|credentials)/i,
   ],
   [
     "gitSshKey",
-    /Git SSH (?:密钥|私钥)/i,
+    /Git SSH (?:key|private key)/i,
   ],
   [
     "gitToken",
-    /Git Token|工蜂[^。\n]{0,12}令牌|could not read Username|Authentication failed|HTTP Basic: Access denied|terminal prompts disabled|requested URL returned error: 40[13]/i,
+    /Git Token|Git access token|could not read Username|Authentication failed|HTTP Basic: Access denied|terminal prompts disabled|requested URL returned error: 40[13]/i,
   ],
 ];
 
@@ -204,7 +204,7 @@ export function credentialHint(text) {
       return {
         field,
         label: CREDENTIALS[field],
-        owner: /责任人|Owner|该账号/i.test(message),
+        owner: /owner|responsible|assignee|that account/i.test(message),
       };
   return null;
 }

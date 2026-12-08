@@ -26,7 +26,7 @@ eval(source.slice(source.indexOf('  async function refreshEnvironment('),source.
  const preparation=prepareEnvironment();
  assert.equal(preparingEnvironment,true);
  const slowPoll=refreshEnvironment();
- completeAction({status:'ready',steps:[{name:'索引',status:'ready'}]});await preparation;
+ completeAction({status:'ready',steps:[{name:'Index',status:'ready'}]});await preparation;
  completePoll({status:'preparing'});await slowPoll;
  assert.equal(environmentState.status,'ready','slow poll must not replace the completed result');
  assert.equal(preparingEnvironment,false);

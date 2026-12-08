@@ -1,4 +1,4 @@
-// ================= Issue 详情抽屉 =================
+// ================= Issue detail drawer =================
 const issueClarifyJobs=new Map();
 const issueCommentDrafts=new Map(),issueCommentSubmissions=new Set();
 let issueDetailRequest=0;
@@ -20,7 +20,7 @@ function closeIssueDrawer(){
   }
   state.drawerOpen=false;
   const d=$('#issueDetailDrawer');if(d){d.classList.remove('open');d.setAttribute('aria-hidden','true')}
-  if(running)toast('澄清继续在后台进行');
+  if(running)toast("Clarification continues in the background");
 }
 async function openIssueDetail(id,tab,{scrollTop=0,saved=false}={}){
   if(!id)return;
@@ -40,8 +40,8 @@ async function openIssueDetail(id,tab,{scrollTop=0,saved=false}={}){
   drawer.classList.add('open');
   drawer.setAttribute('aria-hidden','false');
   const body=$('#issueDetailBody'),feedback=$('#issueDetailStatus');
-  if(feedback)feedback.textContent=saved?lfT('需求已保存','Requirement saved'):'';
-  body.innerHTML='<div class="detail-empty">正在加载需求详情…</div>';
+  if(feedback)feedback.textContent=saved?'Requirement saved':'';
+  body.innerHTML='<div class="detail-empty">Loading requirement details…</div>';
   try{
     const detail=await api(`/api/issues/${encodeURIComponent(issueId)}`);const issue=detail.issue;const comments=detail.comments||[];
     const localIssue=(state.data.issues||[]).find(i=>i.id===issueId);
@@ -79,7 +79,7 @@ async function openIssueDetail(id,tab,{scrollTop=0,saved=false}={}){
       restoreIssueClarifyThinking(issueId);
       attachIssueClarifyStream(issueId);
     }
-  }catch(e){if(request===issueDetailRequest)$('#issueDetailBody').innerHTML=`<div class="detail-empty">加载失败：${escapeHTML(e.message)}</div>`}
+  }catch(e){if(request===issueDetailRequest)$('#issueDetailBody').innerHTML=`<div class="detail-empty">Load failed: ${escapeHTML(e.message)}</div>`}
 }
 function issueClarifyViewKey(issue,project){
   const c=issue?.clarification||{};
@@ -127,13 +127,13 @@ function clarifyAnswerDraft(issue){
 function clarifySubmittedHTML(reply){
   const text=String(reply||'').trim();
   if(!text||isClarifyAutoPrompt(text))return '';
-  return `<div class="clarify-submitted"><b>本轮回答已提交</b><p data-i18n-skip>${escapeHTML(text)}</p></div>`;
+  return `<div class="clarify-submitted"><b>This round's answers have been submitted</b><p data-i18n-skip>${escapeHTML(text)}</p></div>`;
 }
 function clarifyQuestionCardsHTML(questions,saved){
   return (questions||[]).map((q,i)=>{
     const picked=saved?.questions?.[i];
     const options=clarifyQuestionOptions(q).map((opt,j)=>`<button type="button" class="issue-clarify-option${picked?.selected?.[j]?' selected':''}" data-multi="${!!q.multiSelect}" data-i18n-skip>${escapeHTML(opt)}</button>`).join('');
-    return `<div class="issue-clarify-question"><b data-i18n-skip>${i+1}. ${escapeHTML(q.question)}</b><div class="issue-clarify-options">${options}</div><input class="issue-clarify-other" data-question="${i}" placeholder="其他：自己填写" value="${escapeHTML(picked?.other||'')}"></div>`;
+    return `<div class="issue-clarify-question"><b data-i18n-skip>${i+1}. ${escapeHTML(q.question)}</b><div class="issue-clarify-options">${options}</div><input class="issue-clarify-other" data-question="${i}" placeholder="Other: enter your own answer" value="${escapeHTML(picked?.other||'')}"></div>`;
   }).join('');
 }
 function captureIssueClarifyDraft(host){
@@ -183,26 +183,26 @@ function restoreIssueClarifyDraft(host,draft){
 }
 function renderIssueDetailTab(){
   const data=state.issueDetailData;const host=$('#issueDetailBody');if(!data||!host)return;
-  const issue=data.issue;if(!issue){host.innerHTML='<div class="detail-empty">未找到该需求</div>';renderedIssueClarifyKey='';return}
+  const issue=data.issue;if(!issue){host.innerHTML='<div class="detail-empty">Requirement not found</div>';renderedIssueClarifyKey='';return}
   const project=(state.data.projects||[]).find(p=>p.id===issue.projectId);
   $('#issueDetailKey').textContent=issueKeyLabel(issue);
   $('#issueDetailTitle').textContent=issue.title||'';
-  $('#issueDetailSubtitle').textContent=`${project?.name||'—'} · ${issuePriorityLabel(issue.priority)} · ${issueStatusText(issue)} · 更新于 ${new Date(issue.updatedAt).toLocaleString()}`;
-  // 答案只存在输入框里。问题没变时跳过重绘，避免轮询和运行推送把正在填的内容清掉。
+  $('#issueDetailSubtitle').textContent=`${project?.name||'—'} · ${issuePriorityLabel(issue.priority)} · ${issueStatusText(issue)} · Updated ${new Date(issue.updatedAt).toLocaleString()}`;
+  // Answers live only in the input boxes. Skip re-render when questions have not changed so polling/run pushes don't clear in-progress input.
   const clarifyKey=state.issueDetailTab==='clarify'?issueClarifyViewKey(issue,project):'';
   if(clarifyKey&&clarifyKey===renderedIssueClarifyKey&&host.querySelector?.('.clarify-workspace'))return;
   const clarifyDraft=clarifyKey?captureIssueClarifyDraft(host):null;
   const expandedOperations=new Set(Array.from(host.querySelectorAll('details[data-issue-operation][open]'),el=>el.dataset.issueOperation));
   const operations=state.issueDetailTab==='operations'?operationsPane(issue):'';
-  const panes={conversations:'<div class="detail-empty">正在加载关联会话…</div>',overview:overviewPane(issue,data),operations,clarify:clarifyPane(issue,project),sop:sopPane(issue,data),artifacts:artifactsPane(data),delivery:deliveryPane(issue,data),acceptance:acceptancePane(issue,data),activity:activityPane(issue,data)};
-  host.innerHTML=panes[state.issueDetailTab]||'<div class="detail-empty">暂无内容</div>';
+  const panes={conversations:'<div class="detail-empty">Loading linked sessions…</div>',overview:overviewPane(issue,data),operations,clarify:clarifyPane(issue,project),sop:sopPane(issue,data),artifacts:artifactsPane(data),delivery:deliveryPane(issue,data),acceptance:acceptancePane(issue,data),activity:activityPane(issue,data)};
+  host.innerHTML=panes[state.issueDetailTab]||'<div class="detail-empty">No content</div>';
   if(!issueProjectWritable(issue.projectId)){
     const writes=['edit-issue','delete-issue','close-issue','reopen-issue','pause-run','resume-run',
       'dispatch-issue','retrigger-issue','rerun-from-here','pass-node','no-sop-bind','no-sop-run',
       'push-tapd','resync-tapd','sop-assignee','start-clarify','stop-clarify','reclarify','retry-clarify','continue-clarify'];
     host.querySelectorAll(writes.map(name=>'[data-'+name+']').join(',')).forEach(control=>{
       control.disabled=true;
-      control.title=lfT('此项目仅可查看','Read-only access to this project');
+      control.title='Read-only access to this project';
     });
   }
   host.querySelectorAll('details[data-issue-operation]').forEach(el=>{el.open=expandedOperations.has(el.dataset.issueOperation)});
@@ -276,29 +276,29 @@ function drawerFact(label,value,title){return `<div class="detail-fact"><span>${
 function clarificationOverviewCard(issue){
   const c=issue.clarification||{},source=issue.source==='gongfeng'?'Gongfeng':issue.source==='tapd'?'TAPD':'Orqestra';
   if(issueClarifying(issue.id)||c.status==='analyzing'){
-    return `<div class="clarify-overview"><span>…</span><div><b>${lfT('澄清正在后台分析','Clarification is running in the background')}</b><small>${lfT('关闭网页也不会中断，点查看可回到分析过程','Closing this page will not interrupt it. Click View to follow the progress.')}</small></div><button class="button ghost small" data-start-clarify>${lfT('查看','View')}</button></div>`;
+    return `<div class="clarify-overview"><span>…</span><div><b>${'Clarification is running in the background'}</b><small>${'Closing this page will not interrupt it. Click View to follow the progress.'}</small></div><button class="button ghost small" data-start-clarify>${'View'}</button></div>`;
   }
   if(c.status==='ready'&&c.summary){
     const failed=c.writeBackStatus==='failed';
     const pending=c.writeBackStatus==='pending';
     const cls=failed||pending?'failed':'ready';
-    const title=failed?'澄清已完成，写回失败':pending?'澄清已完成，待确认写回':`已澄清 · ${c.writeBackStatus==='succeeded'?`已写回 ${source}`:'结论已保存'}`;
-    return `<div class="clarify-overview ${cls}"><span>${failed||pending?'!':'✓'}</span><div><b>${title}</b><small>${escapeHTML((c.summary||'').slice(0,120))}${c.summary&&c.summary.length>120?'…':''}</small></div><button class="button ghost small" data-start-clarify>查看</button></div>`;
+    const title=failed?"Clarification complete, write-back failed":pending?"Clarification complete, write-back waiting for confirmation":`Clarified · ${c.writeBackStatus==='succeeded'?`Written back to ${source}`:"Summary saved"}`;
+    return `<div class="clarify-overview ${cls}"><span>${failed||pending?'!':'✓'}</span><div><b>${title}</b><small>${escapeHTML((c.summary||'').slice(0,120))}${c.summary&&c.summary.length>120?'…':''}</small></div><button class="button ghost small" data-start-clarify>View</button></div>`;
   }
   if(c.status==='in_progress'){
-    return `<div class="clarify-overview"><span>…</span><div><b>澄清尚未完成</b><small>继续回答关键问题，进度已经保存；不影响直接触发 LOOP</small></div><button class="button ghost small" data-start-clarify>继续</button></div>`;
+    return `<div class="clarify-overview"><span>…</span><div><b>Clarification in progress</b><small>Continue answering the key questions; your progress is saved and does not block triggering the LOOP.</small></div><button class="button ghost small" data-start-clarify>Continue</button></div>`;
   }
-  return `<div class="clarify-overview"><span>?</span><div><b>描述不够清楚？</b><small>结合原单和代码问清关键细节</small></div><button class="button ghost small" data-start-clarify>帮我问清楚</button></div>`;
+  return `<div class="clarify-overview"><span>?</span><div><b>Unclear description?</b><small>Clarify key details using the original work item and code</small></div><button class="button ghost small" data-start-clarify>Help clarify</button></div>`;
 }
 function setIssueClarifyTab(){
   state.issueDetailTab='clarify';
   $$('#issueDetailTabs .drawer-tab').forEach(b=>b.classList.toggle('active',b.dataset.dtab==='clarify'));
 }
 const CLARIFY_AUTO_PROMPTS=[
-  ['请先检查这张工作项的描述和相关代码，告诉我还缺哪些关键信息。',"Review the work item's description and relevant code, then identify the key information still missing."],
-  ['请基于已有澄清结论继续检查，还有哪些重要信息需要补充？','Review the existing clarification and identify any important information still missing.']
+  ["Check this work item's description and related code, and tell me what key information is missing.","Review the work item's description and relevant code, then identify the key information still missing."],
+  ["Continue checking based on the existing clarification. What important information still needs to be added?",'Review the existing clarification and identify any important information still missing.']
 ];
-function clarifyAutoPrompt(index){return lfT(...CLARIFY_AUTO_PROMPTS[index]);}
+function clarifyAutoPrompt(index){return CLARIFY_AUTO_PROMPTS[index]?.[1]||CLARIFY_AUTO_PROMPTS[index]?.[0]||'';}
 function isClarifyAutoPrompt(text){return CLARIFY_AUTO_PROMPTS.some(prompt=>prompt.includes(text));}
 function clarifyKickoffPending(issue){
   const c=issue?.clarification||{};
@@ -330,7 +330,7 @@ function collectIssueClarifyReply(){
     const selected=[...row.querySelectorAll('.issue-clarify-option.selected')].map(x=>x.textContent.trim());
     const other=row.querySelector('.issue-clarify-other')?.value.trim();
     const answers=[...selected,...(other?[other]:[])];
-    if(answers.length)parts.push(`${question} ${answers.join(lfT('、',', '))}`);
+    if(answers.length)parts.push(`${question} ${answers.join(', ')}`);
   });
   const extra=$('#issueClarifyInput')?.value.trim();
   if(extra)parts.push(extra);
@@ -364,9 +364,9 @@ function restoreIssueClarifyThinking(issueId){
     job.thinking.forEach(ev=>appendIssueClarifyThought(box,ev));
   }
   const button=$('[data-continue-clarify]'),stop=$('[data-stop-clarify]'),hint=$('#issueClarifyHint');
-  if(button){button.disabled=true;button.textContent='分析中…'}
+  if(button){button.disabled=true;button.textContent="Analyzing…"}
   if(stop)stop.hidden=false;
-  if(hint)hint.textContent='正在后台分析，关闭网页也不会中断';
+  if(hint)hint.textContent="Analyzing in the background; closing the page won't interrupt it";
 }
 function stopIssueClarification(issueId){
   const job=issueClarifyJobs.get(issueId);
@@ -394,10 +394,10 @@ async function attachIssueClarifyStream(issueId){
   }catch(err){
     if(err.name==='AbortError'){
       const current=issueClarifyJobs.get(issueId);
-      if(current?.stopping)toast('已停止本轮澄清');
+      if(current?.stopping)toast("Stopped this clarification round");
       return;
     }
-    toast(`澄清失败：${err.message}`,'err');
+    toast(`Clarification failed: ${err.message}`,'err');
     setIssueClarifyLastError(issueId,err.message);
   }finally{
     finishIssueClarifyJob(issueId,abort);
@@ -416,7 +416,7 @@ function setIssueClarifyLastError(issueId,message){
   issue.clarification.lastError=message||'';
 }
 async function applyIssueClarifyDone(issueId,data){
-  if(!data||data.error)throw new Error(data?.error||'分析未返回结果');
+  if(!data||data.error)throw new Error(data?.error||"Analysis returned no result");
   let updated=data.issue;
   if(!updated){
     try{const detail=await api(`/api/issues/${encodeURIComponent(issueId)}`);updated=detail.issue}catch{}
@@ -433,26 +433,26 @@ async function applyIssueClarifyDone(issueId,data){
   const result=parseClarifyPayload(data);
   if(result.ready){
     const wb=updated?.clarification?.writeBackStatus;
-    if(wb==='pending')toast('澄清完成，请确认结论后再写回原单','ok');
-    else if(wb==='succeeded')toast('澄清完成，已写回原单','ok');
-    else toast('澄清完成，结论已保存','ok');
+    if(wb==='pending')toast("Clarification complete. Confirm the summary before writing back to the original issue",'ok');
+    else if(wb==='succeeded')toast("Clarification complete and written back to the original issue",'ok');
+    else toast("Clarification complete; summary saved",'ok');
   }
-  else toast('澄清已更新，可以回来继续补充','ok');
+  else toast("Clarification updated. You can come back to add more",'ok');
 }
 async function consumeIssueClarifyStream(resp,issueId){
   const reader=resp.body.getReader(),decoder=new TextDecoder();let buffer='',done=null;
-  const dispatch=(event,dataStr)=>{let payload={};try{payload=JSON.parse(dataStr)}catch{}if(event==='thought')issueClarifyThinking(payload,issueId);else if(event==='done')done=payload;else if(event==='error')done={error:payload.error||'分析失败'}};
+  const dispatch=(event,dataStr)=>{let payload={};try{payload=JSON.parse(dataStr)}catch{}if(event==='thought')issueClarifyThinking(payload,issueId);else if(event==='done')done=payload;else if(event==='error')done={error:payload.error||"Analysis failed"}};
   for(;;){
     const next=await reader.read();if(next.done)break;
     buffer+=decoder.decode(next.value,{stream:true});let idx;
     while((idx=buffer.indexOf('\n\n'))>=0){const chunk=buffer.slice(0,idx);buffer=buffer.slice(idx+2);let event='message',data='';chunk.split('\n').forEach(line=>{if(line.startsWith('event:'))event=line.slice(6).trim();else if(line.startsWith('data:'))data+=line.slice(5).trim()});if(data)dispatch(event,data)}
   }
-  return done||{error:'分析未返回结果'};
+  return done||{error:"Analysis returned no result"};
 }
 async function sendIssueClarification(initialMessage=''){
   const issue=state.issueDetailData?.issue;if(!issue)return;
   const issueId=issue.id;
-  if(issueClarifyJobs.has(issueId)&&issueClarifyJobs.get(issueId)?.attached)return toast(lfT('澄清正在后台进行','Clarification is already running in the background'));
+  if(issueClarifyJobs.has(issueId)&&issueClarifyJobs.get(issueId)?.attached)return toast('Clarification is already running in the background');
   if(issue.clarification?.status==='analyzing'&&!initialMessage){
     attachIssueClarifyStream(issueId);
     return;
@@ -462,9 +462,9 @@ async function sendIssueClarification(initialMessage=''){
   if(state.issueDetailData?.issue?.id!==issueId||issueClarifyJobs.get(issueId)?.attached)return;
   if(picker&&!picker.isConnected&&(!initialMessage||!state.drawerOpen||state.issueDetailTab!=='clarify'))return;
   const model=picker?.querySelector('[data-feature-model]')?.value||undefined;
-  if(!model&&!initialMessage)return toast('暂无可选模型，请检查个人配置中的执行器');
+  if(!model&&!initialMessage)return toast("No selectable models; check executors in personal settings");
   const msg=initialMessage||collectIssueClarifyReply();
-  if(!msg)return toast('请先选择或填写答案');
+  if(!msg)return toast("Select or enter an answer first");
   const c=issue.clarification||(issue.clarification={});
   rememberSubmittedClarifyDraft(issue,msg);
   c.lastError='';
@@ -487,10 +487,10 @@ async function sendIssueClarification(initialMessage=''){
     if(c.status==='analyzing')c.status=(c.questions||[]).length?'in_progress':'needs_user';
     if(err.name==='AbortError'){
       const current=issueClarifyJobs.get(issueId);
-      if(current?.stopping)toast('已停止本轮澄清');
+      if(current?.stopping)toast("Stopped this clarification round");
       return;
     }
-    toast(`澄清失败：${err.message}`,'err');
+    toast(`Clarification failed: ${err.message}`,'err');
     setIssueClarifyLastError(issueId,err.message);
   }finally{
     finishIssueClarifyJob(issueId,abort);
@@ -505,18 +505,18 @@ async function retryIssueClarificationWriteBack(){
     if(idx>=0)state.data.issues[idx]=updated;
     renderIssueDetailTab();
     renderIssues();
-    toast(updated.clarification?.writeBackStatus==='succeeded'?'已写回原单评论，现在可以触发需求了！':updated.clarification?.writeBackStatus==='pending'?'结论已保存，尚未写回原单':`写回仍未成功：${updated.clarification?.writeBackError||'未知错误'}`,updated.clarification?.writeBackStatus==='succeeded'?'ok':'err');
+    toast(updated.clarification?.writeBackStatus==='succeeded'?"Written back as a comment on the original issue. You can trigger the requirement now!":updated.clarification?.writeBackStatus==='pending'?"Summary saved, not yet written back to the original issue":`Write-back still failed: ${updated.clarification?.writeBackError||"Unknown error"}`,updated.clarification?.writeBackStatus==='succeeded'?'ok':'err');
   }catch(e){toast(e.message,'err')}
 }
 async function closeIssueById(issueId){
   const issue=(state.data.issues||[]).find(i=>i.id===issueId);
-  if(!issue)return toast('未找到需求单');
-  if(issueManuallyClosed(issue)||issueTrackerClosed(issue))return toast('该需求单已处于关闭状态');
-  if(!issueCanClose(issue))return toast(lfT('需求正在澄清或执行 LOOP，请先停止后再关闭','Stop clarification or the active LOOP before closing this requirement'),'err');
+  if(!issue)return toast("Requirement not found");
+  if(issueManuallyClosed(issue)||issueTrackerClosed(issue))return toast("This requirement is already closed");
+  if(!issueCanClose(issue))return toast('Stop clarification or the active LOOP before closing this requirement','err');
   const ok=await afConfirm({
-    title:lfT('手动关闭需求','Close requirement'),
-    message:lfT(`确定手动关闭需求「${issue.title||issue.id}」？关闭后可在状态里筛「已关闭」。`,`Close requirement “${issue.title||issue.id}”? You can still view it under the Closed status filter.`),
-    confirmText:lfT('确认关闭','Close')
+    title:'Close requirement',
+    message:`Close requirement “${issue.title||issue.id}”? You can still view it under the Closed status filter.`,
+    confirmText:'Close'
   });
   if(!ok)return;
   try{
@@ -528,15 +528,15 @@ async function closeIssueById(issueId){
       renderIssueDetailTab();
     }
     renderIssues();
-    toast('需求已关闭','ok');
+    toast("Requirement closed",'ok');
   }catch(err){
     toast(err.message,'err');
   }
 }
 async function resyncTAPDIssueById(issueId){
   const issue=(state.data.issues||[]).find(i=>i.id===issueId)||state.issueDetailData?.issue;
-  if(!issue)return toast('未找到需求单');
-  if(issue.source!=='tapd'||!issue.externalRef?.externalId)return toast('仅 TAPD 来源的需求支持重新同步');
+  if(!issue)return toast("Requirement not found");
+  if(issue.source!=='tapd'||!issue.externalRef?.externalId)return toast("Only TAPD requirements can be synced again");
   try{
     const updated=await api(`/api/issues/${encodeURIComponent(issueId)}/resync-tapd`,{method:'POST'});
     const idx=(state.data.issues||[]).findIndex(i=>i.id===issueId);
@@ -546,7 +546,7 @@ async function resyncTAPDIssueById(issueId){
       renderIssueDetailTab();
     }
     renderIssues();
-    toast('已从 TAPD 同步最新内容','ok');
+    toast("Synced the latest content from TAPD",'ok');
   }catch(err){
     toast(err.message,'err');
   }
@@ -558,32 +558,32 @@ function issueProgressActionsHTML(issue,run,{includeIssueActions=false}={}){
     const runId=escapeHTML(run.id);
     if(writable&&!gongfengIssueClosed(issue)&&!run.pauseRequested)workflowActions.push(refreshRunSOPButtonHTML(run));
     if(writable&&!issueExecutionBlocked(issue)){
-      if(run.status==='failed')workflowActions.push(triggerSOPButton(issue,{ghost:true,text:'整条 LOOP 从头触发'}));
+      if(run.status==='failed')workflowActions.push(triggerSOPButton(issue,{ghost:true,text:"Trigger entire LOOP from the start"}));
     }
-    logActions.push(`<button class="button ghost small" data-open-logs="${runId}">查看运行与日志</button>`);
-    logActions.push(`<button class="button ghost small" data-export-logs="${runId}">导出全部 Worker 日志</button>`);
+    logActions.push(`<button class="button ghost small" data-open-logs="${runId}">View run &amp; logs</button>`);
+    logActions.push(`<button class="button ghost small" data-export-logs="${runId}">Export all worker logs</button>`);
   }
   if(includeIssueActions&&writable){
-    if(!issueManuallyClosed(issue))issueActions.push('<button class="button ghost small" data-edit-issue>编辑需求</button>');
-    if(issueCanPushTAPD(issue))issueActions.push(`<button class="button ghost small" data-push-tapd="${escapeHTML(issue.id)}">同步到 TAPD</button>`);
-    if(issueCanClose(issue)&&issue.status!=='done'&&!issueManuallyClosed(issue)&&!issueTrackerClosed(issue)&&!deliveryLocked(issue))issueActions.push(`<button class="button ghost small" data-close-issue="${escapeHTML(issue.id)}">关闭需求</button>`);
+    if(!issueManuallyClosed(issue))issueActions.push('<button class="button ghost small" data-edit-issue>Edit requirement</button>');
+    if(issueCanPushTAPD(issue))issueActions.push(`<button class="button ghost small" data-push-tapd="${escapeHTML(issue.id)}">Sync to TAPD</button>`);
+    if(issueCanClose(issue)&&issue.status!=='done'&&!issueManuallyClosed(issue)&&!issueTrackerClosed(issue)&&!deliveryLocked(issue))issueActions.push(`<button class="button ghost small" data-close-issue="${escapeHTML(issue.id)}">Close requirement</button>`);
     issueActions.push(issueDeleteControlHTML(issue));
-    if(issue.source==='tapd'&&issue.externalRef?.externalId)issueActions.push(`<button class="button ghost small" data-resync-tapd="${escapeHTML(issue.id)}">从 TAPD 同步</button>`);
+    if(issue.source==='tapd'&&issue.externalRef?.externalId)issueActions.push(`<button class="button ghost small" data-resync-tapd="${escapeHTML(issue.id)}">Sync from TAPD</button>`);
   }
-  if(includeIssueActions&&issue.externalRef?.externalUrl)issueActions.push(`<a class="button ghost small" href="${escapeHTML(safeURL(issue.externalRef.externalUrl))}" target="_blank" rel="noopener noreferrer">打开外部链接 ↗</a>`);
+  if(includeIssueActions&&issue.externalRef?.externalUrl)issueActions.push(`<a class="button ghost small" href="${escapeHTML(safeURL(issue.externalRef.externalUrl))}" target="_blank" rel="noopener noreferrer">Open external link ↗</a>`);
   const group=(title,items)=>items.some(Boolean)?`<div class="issue-action-group"><span>${title}</span><div class="issue-action-group-buttons">${items.filter(Boolean).join('')}</div></div>`:'';
-  const groups=[group('流程处理',workflowActions),group('排查记录',logActions),group('需求管理',issueActions)].filter(Boolean);
+  const groups=[group("Workflow",workflowActions),group("Troubleshooting log",logActions),group("Requirements",issueActions)].filter(Boolean);
   return groups.length?`<div class="issue-action-groups">${groups.join('')}</div>`:'';
 }
-// 还没有任务和运行时，不能把它写成「直接运行」（从流程设计器或 API 直接启动的运行）。
+// When there is no task or run yet, do not label it "Direct run" (a run started directly from the workflow designer or API).
 function issueTriggerLabel(issue,data,convo){
-  if(convo)return '对话工作区';
+  if(convo)return "Conversation workspace";
   if(data.task||data.run)return taskTriggerInfo(data.task).label;
-  return issueWithoutSOP(issue)?'对话处理':'尚未触发';
+  return issueWithoutSOP(issue)?"Handled in chat":"Not triggered yet";
 }
 function overviewPane(issue,data){
   const project=(state.data.projects||[]).find(p=>p.id===issue.projectId),workflow=(state.data.workflows||[]).find(w=>w.id===(issue.workflowId||project?.workflowId)),repo=(state.data.repositories||[]).find(r=>r.id===(issue.repositoryId||project?.defaultRepositoryId));
-  // 对话工作区不是 LOOP 运行：不提供运行、日志和 LOOP 操作入口。
+  // Conversation workspaces are not LOOP runs: do not show run, log, or LOOP action controls.
   const convo=conversationWorkspaceIssue(issue,data.run);
   const run=convo?null:data.run,out=issueOutcome(issue),stage=issueCurrentStage(issue),task=data.task;
   const waitingId=run&&waitingNodeId(run);
@@ -596,21 +596,21 @@ function overviewPane(issue,data){
   else if(run?.status==='cancelled')actions=triggerSOPButton(issue);
   else if(canRetriggerIssue(issue,run))actions=retriggerButton(issue,run);
   else if(!isRunning&&out.key!=='active'&&out.key!=='closed')actions=triggerSOPButton(issue);
-  if(run?.status==='running')actions+=`<button class="button ghost small" data-pause-run="${escapeHTML(run.id)}">暂停运行</button>`;
+  if(run?.status==='running')actions+=`<button class="button ghost small" data-pause-run="${escapeHTML(run.id)}">Pause run</button>`;
   actions+=issueProgressActionsHTML(issue,run,{includeIssueActions:true});
 
   const ch=convo?conversationHeadState(issue):null;
-  const actionRegion=`<div class="issue-outcome-actions" role="group" aria-label="${lfT('需求操作','Requirement actions')}">${actions}</div>`;
-  const banner=ch?`<div class="issue-outcome conv-outcome ${escapeHTML(ch.tone)}"><span class="conv-outcome-kicker">对话交付</span><b>${escapeHTML(ch.label)}</b><p>${escapeHTML(ch.hint||'')}</p>${actionRegion}</div>`
+  const actionRegion=`<div class="issue-outcome-actions" role="group" aria-label="${'Requirement actions'}">${actions}</div>`;
+  const banner=ch?`<div class="issue-outcome conv-outcome ${escapeHTML(ch.tone)}"><span class="conv-outcome-kicker">Chat delivery</span><b>${escapeHTML(ch.label)}</b><p>${escapeHTML(ch.hint||'')}</p>${actionRegion}</div>`
     :`<div class="issue-outcome ${out.key}"><b>${escapeHTML(out.title)}</b><p>${escapeHTML(out.body)}</p>${actionRegion}</div>`;
-  const facts=`<h3>${lfT('需求信息','Requirement information')}</h3><div class="detail-grid">${drawerFact('责任人',escapeHTML(issueAssigneeName(issue)||'未指定'))}${drawerFact('优先级',issuePriorityLabel(issue.priority))}${drawerFact('来源',issueSourceLabel(issue))}${metricsIssueSource(issue)==='local'?drawerFact(lfT('统计关联 TAPD','TAPD reporting link'),escapeHTML(issue.tapdId||lfT('未绑定（仍参与统计）','Unbound (still counted)'))):''}${drawerFact('触发方式',escapeHTML(issueTriggerLabel(issue,data,convo)))}${drawerFact('关联 LOOP',convo?lfT('无 · 对话里直接改代码','None · edit directly in chat'):(issueWithoutSOP(issue)?'不使用 LOOP':escapeHTML(workflow?.name||'未关联')))}${drawerFact('代码仓库',escapeHTML(repo?.name||'未绑定'))}${convo?drawerFact('工作分支',escapeHTML(conversationWorkBranchNames(issue,data)||'—')):drawerFact('继续开发分支',escapeHTML(storedIssueWorkBranch(issue)||lfT('自动新建','Create a new branch')))}</div>`;
+  const facts=`<h3>${'Requirement information'}</h3><div class="detail-grid">${drawerFact("Assignee",escapeHTML(issueAssigneeName(issue)||"Unassigned"))}${drawerFact("Priority",issuePriorityLabel(issue.priority))}${drawerFact("Source",issueSourceLabel(issue))}${metricsIssueSource(issue)==='local'?drawerFact('TAPD reporting link',escapeHTML(issue.tapdId||'Unbound (still counted)')):''}${drawerFact("Trigger",escapeHTML(issueTriggerLabel(issue,data,convo)))}${drawerFact("Linked LOOP",convo?'None · edit directly in chat':(issueWithoutSOP(issue)?"No LOOP":escapeHTML(workflow?.name||"Not linked")))}${drawerFact("Repos",escapeHTML(repo?.name||"Not bound"))}${convo?drawerFact("Working branch",escapeHTML(conversationWorkBranchNames(issue,data)||'—')):drawerFact("Continue a branch",escapeHTML(storedIssueWorkBranch(issue)||'Create a new branch'))}</div>`;
   const description=issue.description?`<div class="markdown-body">${renderRequirementMarkdown(issue.description)}</div>`:'';
   const images=(data.images||[]).map(image=>{
     const url=`/api/issues/${encodeURIComponent(issue.id)}/images/${encodeURIComponent(image.id)}`;
-    const name=escapeHTML(image.name||'需求图片');
+    const name=escapeHTML(image.name||"Issue images");
     return `<li><a href="${url}" target="_blank" rel="noopener noreferrer"><img src="${url}" alt="${name}" loading="lazy"></a></li>`;
   }).join('');
-  const gallery=images?`<ul class="issue-description-images" aria-label="需求图片">${images}</ul>`:'';
+  const gallery=images?`<ul class="issue-description-images" aria-label="Requirement images">${images}</ul>`:'';
   const content=description||gallery?`<div class="detail-desc issue-description">${description}${gallery}</div>`:'';
   return `<div class="detail-section">${banner}${facts}${content}${clarificationOverviewCard(issue)}</div>`;
 }
@@ -622,34 +622,34 @@ function clarifyHistoryHTML(c){
     if(msg.role==='assistant'){
       let parsed={};try{parsed=JSON.parse(content)}catch{}
       const questions=(parsed.questions||[]).map(q=>`<li>${escapeHTML(q.question||'')}</li>`).join('');
-      if(questions)rows.push(`<div class="clarify-turn ai"><span>问</span><ul>${questions}</ul></div>`);
+      if(questions)rows.push(`<div class="clarify-turn ai"><span>Q</span><ul>${questions}</ul></div>`);
     }else if(!isClarifyAutoPrompt(content)){
-      rows.push(`<div class="clarify-turn me"><span>答</span><p>${escapeHTML(content)}</p></div>`);
+      rows.push(`<div class="clarify-turn me"><span>A</span><p>${escapeHTML(content)}</p></div>`);
     }
   });
   if(!rows.length)return'';
-  return `<details class="clarify-history"><summary>澄清过程（${rows.length} 条）</summary><div class="clarify-turns">${rows.join('')}</div></details>`;
+  return `<details class="clarify-history"><summary>Clarification history (${rows.length})</summary><div class="clarify-turns">${rows.join('')}</div></details>`;
 }
 function clarifyPane(issue,project){
   const chatOnly=issueWithoutSOP(issue);
-  const c=recoverClarifyView(issue.clarification||{}),source=issue.source==='gongfeng'?'工蜂 Issue':issue.source==='tapd'?'TAPD 需求':'工作项';
+  const c=recoverClarifyView(issue.clarification||{}),source=issue.source==='gongfeng'?'Gongfeng issue':issue.source==='tapd'?'TAPD requirement':"Work item";
   if(c.status==='ready'&&submittedClarifyDraft?.issueId===issue.id)submittedClarifyDraft=null;
   const writeBack=c.writeBackStatus==='succeeded'?`Written back to ${source}`:c.writeBackStatus==='failed'?'Write-back failed':c.writeBackStatus==='skipped'?'Saved to Orqestra only':'';
   if(c.status==='ready'&&c.summary){
     const pending=c.writeBackStatus==='pending'&&(issue.source==='tapd'||issue.source==='gongfeng')&&issue.externalRef;
-    const retry=c.writeBackStatus==='failed'?`<button class="button primary small" data-retry-clarify>重试写回原单</button>`:'';
-    const confirm=pending?`<button class="button primary small" data-retry-clarify>确认写回原单（追加评论）</button>`:'';
-    const external=issue.externalRef?.externalUrl?`<a class="button ghost small" href="${escapeHTML(safeURL(issue.externalRef.externalUrl))}" target="_blank" rel="noopener noreferrer">打开原单 ↗</a>`:'';
-    const trigger=!pending&&!issueExecutionBlocked(issue)?triggerSOPButton(issue,{text:'触发需求'}):'';
+    const retry=c.writeBackStatus==='failed'?`<button class="button primary small" data-retry-clarify>Retry write-back</button>`:'';
+    const confirm=pending?`<button class="button primary small" data-retry-clarify>Confirm write-back (add comment)</button>`:'';
+    const external=issue.externalRef?.externalUrl?`<a class="button ghost small" href="${escapeHTML(safeURL(issue.externalRef.externalUrl))}" target="_blank" rel="noopener noreferrer">Open original ↗</a>`:'';
+    const trigger=!pending&&!issueExecutionBlocked(issue)?triggerSOPButton(issue,{text:"Trigger requirement"}):'';
     const blockedHint=!pending&&issueExecutionBlocked(issue)?(issueTrackerClosed(issue)&&!issueManuallyClosed(issue)?closedTrackerHint(issue):deliveredHint(issue)):'';
-    const stepGuide=pending?`<div class="clarify-next-step-callout"><div class="clarify-step-badge active"><span class="step-num">1</span><span>确认写回原单（追加评论）</span></div><span class="clarify-step-arrow">➔</span><div class="clarify-step-badge"><span class="step-num">2</span><span>${chatOnly?'去对话处理':'触发需求执行 LOOP'}</span></div></div>`:'';
+    const stepGuide=pending?`<div class="clarify-next-step-callout"><div class="clarify-step-badge active"><span class="step-num">1</span><span>Confirm write-back (add comment)</span></div><span class="clarify-step-arrow">➔</span><div class="clarify-step-badge"><span class="step-num">2</span><span>${chatOnly?"Handle in chat":"Trigger requirement LOOP"}</span></div></div>`:'';
     const head=pending
-      ?`<div class="clarify-ready-head"><span class="clarify-check warn">!</span><div><b>请确认澄清结论并写回原单</b><small>${chatOnly?lfT('确认后，结论会作为评论追加到原单。','Confirm to add the conclusion as a comment on the original issue.'):'结论已追加到平台说明。确认写回原单（追加评论）后，即可开始触发需求执行 LOOP（不会修改原单描述）'}</small></div></div>${stepGuide}`
-      :`<div class="clarify-ready-head"><span class="clarify-check">✓</span><div><b>澄清已完成${c.writeBackStatus==='succeeded'?` · 已写回 ${source} 评论`:''}</b><small class="${c.writeBackStatus==='failed'?'danger':''}">${escapeHTML(writeBack||'结论已保存到平台说明')}${chatOnly?'':'，可直接触发需求执行 LOOP'}</small></div></div>`;
+      ?`<div class="clarify-ready-head"><span class="clarify-check warn">!</span><div><b>Confirm the clarification summary and write back</b><small>${chatOnly?'Confirm to add the conclusion as a comment on the original issue.':"Summary added to platform notes. After confirming write-back to the original issue (as a comment), you can trigger the requirement LOOP (the original description won't change)"}</small></div></div>${stepGuide}`
+      :`<div class="clarify-ready-head"><span class="clarify-check">✓</span><div><b>Clarification complete${c.writeBackStatus==='succeeded'?` · Written back to ${source} comment`:''}</b><small class="${c.writeBackStatus==='failed'?'danger':''}">${escapeHTML(writeBack||"Summary saved to platform notes")}${chatOnly?'':'; ready to trigger the requirement LOOP'}</small></div></div>`;
     const actionTip=chatOnly?'':pending
-      ?`<div class="clarify-action-hint">确认写回原单（追加评论）后，即可开始触发需求</div>`
-      :(trigger?`<div class="clarify-action-hint ok">可直接点击「触发需求」开始执行</div>`:'');
-    return `<div class="clarify-workspace">${head}${clarifyVisibleSummary(c.summary)?`<div class="clarify-summary">${escapeHTML(clarifyVisibleSummary(c.summary))}</div>`:''}${c.writeBackError?`<div class="clarify-error">${escapeHTML(c.writeBackError)}</div>`:''}${clarifyHistoryHTML(c)}<div class="clarify-actions">${confirm}${trigger}${blockedHint}${retry}${external}<button class="button ghost small" data-reclarify>再问一轮</button>${actionTip}</div></div>`;
+      ?`<div class="clarify-action-hint">Confirm write-back (add comment) to trigger this requirement</div>`
+      :(trigger?`<div class="clarify-action-hint ok">Click "Trigger requirement" to start execution</div>`:'');
+    return `<div class="clarify-workspace">${head}${clarifyVisibleSummary(c.summary)?`<div class="clarify-summary">${escapeHTML(clarifyVisibleSummary(c.summary))}</div>`:''}${c.writeBackError?`<div class="clarify-error">${escapeHTML(c.writeBackError)}</div>`:''}${clarifyHistoryHTML(c)}<div class="clarify-actions">${confirm}${trigger}${blockedHint}${retry}${external}<button class="button ghost small" data-reclarify>Clarify another round</button>${actionTip}</div></div>`;
   }
   const questions=c.questions||[];
   const analyzing=issueClarifying(issue.id);
@@ -657,18 +657,18 @@ function clarifyPane(issue,project){
   const questionHTML=analyzing?'':clarifyQuestionCardsHTML(questions,saved);
   const submittedHTML=analyzing?clarifySubmittedHTML(saved?.reply):'';
   if(c.status!=='in_progress'&&!analyzing){
-    const intro=`<div class="clarify-orb">?</div><h3>描述不够清楚？一起问明白</h3><p>${chatOnly?lfT('分析师会根据这张需求和项目代码提出需要确认的问题。','The analyst uses this issue and project code to identify questions that need a decision.'):'可选步骤。分析师只围绕这张单本身，结合本项目代码问清阻塞开工的细节；不澄清也可以直接触发 LOOP。'}</p>`;
-    return `<div class="clarify-workspace clarify-empty">${intro}<div class="clarify-start-row">${clarifyModelPickerHTML(false)}<button class="button primary" data-start-clarify>${lfT('开始澄清','Start clarification')}</button></div></div>`;
+    const intro=`<div class="clarify-orb">?</div><h3>Unclear description? Let's clarify together</h3><p>${chatOnly?'The analyst uses this issue and project code to identify questions that need a decision.':"Optional. The analyst only asks what blocks this item, using this project's code. You can start the LOOP without clarifying."}</p>`;
+    return `<div class="clarify-workspace clarify-empty">${intro}<div class="clarify-start-row">${clarifyModelPickerHTML(false)}<button class="button primary" data-start-clarify>${'Start clarification'}</button></div></div>`;
   }
-  const lastError=(!analyzing&&c.lastError)?`<div class="clarify-error req-clarify-retry"><span>${escapeHTML(c.lastError)}</span><button type="button" class="button primary small" data-retry-clarify-turn>重新分析</button></div>`:'';
+  const lastError=(!analyzing&&c.lastError)?`<div class="clarify-error req-clarify-retry"><span>${escapeHTML(c.lastError)}</span><button type="button" class="button primary small" data-retry-clarify-turn>Reanalyze</button></div>`:'';
   const rounds=(c.history||[]).filter(m=>m.role==='assistant').length;
   // Own text node so the sentence matches an English entry; a trailing count does not.
-  const roundNote=(!analyzing&&!c.lastError)?`已澄清 ${rounds||0} 轮。`:'';
-  const nextHint=analyzing?'正在后台分析，关闭详情不会中断':(c.lastError?'上次分析未完成，可重新分析':chatOnly?lfT('回答后点「继续澄清」查看结论。','Answer the questions and select Continue clarification to see the conclusion.'):'回答后点「继续澄清」。分析师确认够用后会给出结论；也可以随时直接触发 LOOP。');
-  const composerInput=analyzing?'':`<textarea id="issueClarifyInput" rows="3" placeholder="${questions.length?'点选上面的答案，或补充说明':'补充你认为重要的信息'}">${escapeHTML(saved?.extra||'')}</textarea>`;
-  const [issueZh,issueEn]=issue.source==='gongfeng'?[' Issue','issue']:['需求','requirement'];
-  const clarifyHeading=analyzing?lfT(`正在分析这张${issueZh}`,`Analyzing this ${issueEn}`):lfT(`继续完善这张${issueZh}`,`Continue refining this ${issueEn}`);
-  return `<div class="clarify-workspace"><div class="clarify-intro"><span>AI</span><div><b>${clarifyHeading}</b><small>${analyzing?'关闭详情不会中断，再打开可继续看过程':'每轮只问最关键的 1–3 个问题，只围绕这张单本身'}</small></div>${clarifyModelPickerHTML(analyzing)}</div>${clarifyVisibleSummary(c.summary)?`<div class="clarify-summary compact">${escapeHTML(clarifyVisibleSummary(c.summary))}</div>`:''}${clarifyHistoryHTML(c)}${submittedHTML}${questionHTML}${lastError}<div id="issueClarifyThinking" class="req-thinking-stream" hidden></div><div class="issue-clarify-composer">${composerInput}<div><span id="issueClarifyHint">${nextHint}${roundNote?` <span>${roundNote}</span>`:''}</span><span><button class="button ghost small" data-stop-clarify ${analyzing?'':'hidden'}>停止</button> <button class="button primary small" data-continue-clarify${analyzing?' disabled':''}>${analyzing?'分析中…':(c.lastError?'重新分析':'继续澄清')}</button></span></div></div></div>`;
+  const roundNote=(!analyzing&&!c.lastError)?`Clarified ${rounds||0} ${rounds===1?'round':'rounds'}.`:'';
+  const nextHint=analyzing?"Analyzing in the background; closing details won't interrupt it":(c.lastError?"Last analysis didn't finish. You can rerun it":chatOnly?'Answer the questions and select Continue clarification to see the conclusion.':"After answering, click Continue clarifying. The analyst concludes when nothing blocks the work, and you can start the LOOP at any time.");
+  const composerInput=analyzing?'':`<textarea id="issueClarifyInput" rows="3" placeholder="${questions.length?"Pick an answer above, or add details":"Add anything you think matters"}">${escapeHTML(saved?.extra||'')}</textarea>`;
+  const issueLabel=issue.source==='gongfeng'?'issue':'requirement';
+  const clarifyHeading=analyzing?`Analyzing this ${issueLabel}`:`Continue refining this ${issueLabel}`;
+  return `<div class="clarify-workspace"><div class="clarify-intro"><span>AI</span><div><b>${clarifyHeading}</b><small>${analyzing?"Closing details won't interrupt it; reopen to keep following":"Each round asks only the 1–3 questions that matter, and only about this item"}</small></div>${clarifyModelPickerHTML(analyzing)}</div>${clarifyVisibleSummary(c.summary)?`<div class="clarify-summary compact">${escapeHTML(clarifyVisibleSummary(c.summary))}</div>`:''}${clarifyHistoryHTML(c)}${submittedHTML}${questionHTML}${lastError}<div id="issueClarifyThinking" class="req-thinking-stream" hidden></div><div class="issue-clarify-composer">${composerInput}<div><span id="issueClarifyHint">${nextHint}${roundNote?` <span>${roundNote}</span>`:''}</span><span><button class="button ghost small" data-stop-clarify ${analyzing?'':'hidden'}>Stop</button> <button class="button primary small" data-continue-clarify${analyzing?' disabled':''}>${analyzing?"Analyzing…":(c.lastError?"Reanalyze":"Continue clarifying")}</button></span></div></div></div>`;
 }
 function latestClarifyParsed(c){
   const rows=[...(c?.history||[])].reverse();
@@ -734,15 +734,15 @@ function plannedSOPNodes(lane,wf){
   if(lane?.stages?.length)return lane.stages;
   return (wf?.nodes||[]).map(n=>({nodeId:n.id,name:n.name||n.id,status:'pending'}));
 }
-// 对话需求的「打开会话」：对有权限的项目成员都显示（非创建者只读打开），会话删除后置灰。
+// "Open session" for chat requirements: shown to authorized project members (read-only for non-creators), disabled if the session was deleted.
 function conversationSessionButton(issue,data){
   const conv=data?.requirement?.conversation;
   const id=String(conv?.sessionId||issue.conversationSessionId||'').trim();
   if(!id)return '';
-  if(conv?.sessionId&&conv.available===false)return '<button type="button" class="button ghost small" disabled title="创建这个需求的对话已删除">对话已删除</button>';
-  return `<a class="button primary small" href="${escapeHTML(issueConversationURL(issue,id))}" target="_blank" rel="noopener" title="不是你创建的对话以只读方式打开">打开会话 ↗</a>`;
+  if(conv?.sessionId&&conv.available===false)return '<button type="button" class="button ghost small" disabled title="The conversation that created this requirement has been deleted">Session deleted</button>';
+  return `<a class="button primary small" href="${escapeHTML(issueConversationURL(issue,id))}" target="_blank" rel="noopener" title="Conversations you did not create open in read-only mode">Open session ↗</a>`;
 }
-// 需求快照没加载到时，从运行列表里的对话工作区取仓库与工作分支。
+// When the requirement snapshot hasn't loaded yet, read repos and work branches from workspace runs in the run list.
 function conversationWorkspaceBranches(issue){
   const seen=new Set(),out=[];
   (state.data.runs||[]).filter(r=>r.kind==='workspace'&&r.executionContext?.issueId===issue.id).forEach(r=>{
@@ -759,13 +759,13 @@ function conversationBranchList(issue,data){
   return conv?.branches?.length?conv.branches:conversationWorkspaceBranches(issue);
 }
 function conversationWorkBranchNames(issue,data){
-  return [...new Set(conversationBranchList(issue,data).map(b=>b.workBranch).filter(Boolean))].join('、');
+  return [...new Set(conversationBranchList(issue,data).map(b=>b.workBranch).filter(Boolean))].join(', ');
 }
-// 分支名保留斜杠（与 GitHub、工蜂自己的链接一致），其他字符照常编码。
+// Keep slashes in branch names (matching GitHub and Gongfeng URLs); encode other characters as usual.
 function gongfengRefPath(ref){return encodeURIComponent(String(ref||'')).replace(/%2F/gi,'/')}
 function conversationRepoIsGitHub(webUrl){try{return new URL(String(webUrl||'')).hostname.toLowerCase()==='github.com'}catch{return false}}
-function conversationRepoPlatform(webUrl){return conversationRepoIsGitHub(webUrl)?'GitHub':'工蜂'}
-// 仓库网页地址 + 分支 → 分支页；有基线分支时链到对比页，直接看这次改了什么。
+function conversationRepoPlatform(webUrl){return conversationRepoIsGitHub(webUrl)?'GitHub':"Gongfeng"}
+// Repo web URL + branch -> branch page; when a base branch exists, link to the compare page to inspect changes directly.
 function gongfengBranchLinks(webUrl,work,base){
   const root=String(webUrl||'').trim().replace(/\.git$/,'').replace(/\/+$/,'');
   if(!root||!work||safeURL(root)==='#')return{tree:'',compare:''};
@@ -773,23 +773,23 @@ function gongfengBranchLinks(webUrl,work,base){
   return{tree:`${root}${sep}/tree/${gongfengRefPath(work)}`,compare:base&&base!==work?`${root}${sep}/compare/${gongfengRefPath(base)}...${gongfengRefPath(work)}`:''};
 }
 const conversationMRBadgeTone={merged:'success',integrated:'success',opened:'info',reopened:'info',closed:'neutral'};
-// 对话需求按仓库汇总：工作分支 → 目标分支、PR/MR 与状态放在同一张卡片里，分支和 PR/MR 都能直接跳到代码平台。
+// Summarize chat requirements by repository: work branch -> target branch, PR/MR, and status on one card, with direct links to the git platform.
 function conversationRepoCards(issue,data){
   const branches=conversationBranchList(issue,data);
   const mrs=deliveryMRList(issue);
   const pathOf=url=>{try{return new URL(url).pathname.replace(/^\/+|\/+$/g,'').replace(/\.git$/,'')}catch{return ''}};
   const lower=s=>String(s||'').toLowerCase();
-  const cards=branches.map(b=>({name:b.repository||'仓库',path:pathOf(b.webUrl),webUrl:b.webUrl,work:b.workBranch,base:b.baseBranch,mrs:[]}));
+  const cards=branches.map(b=>({name:b.repository||"Repository",path:pathOf(b.webUrl),webUrl:b.webUrl,work:b.workBranch,base:b.baseBranch,mrs:[]}));
   mrs.forEach(mr=>{
     const project=String(mr.project||''),repo=lower(mr.repository||project.split('/').pop());
     let card=cards.find(c=>(project&&lower(c.path)===lower(project))||lower(c.name)===repo);
-    if(!card){card={name:mr.repository||project.split('/').pop()||'仓库',path:project,webUrl:'',work:'',base:'',mrs:[]};cards.push(card)}
+    if(!card){card={name:mr.repository||project.split('/').pop()||"Repository",path:project,webUrl:'',work:'',base:'',mrs:[]};cards.push(card)}
     const mrRoot=String(mr.url||'').match(/^(https?:\/\/.+?)\/(?:(?:-\/)?merge_requests|pull)\//)?.[1];
     if(!card.webUrl&&mrRoot)card.webUrl=mrRoot;
     if(!card.path)card.path=project;
     card.mrs.push(mr);
   });
-  if(!cards.length)return '<div class="detail-empty compact">工作区记录已清理，没有仓库和分支信息</div>';
+  if(!cards.length)return '<div class="detail-empty compact">Workspace records were cleaned up; no repository or branch info available</div>';
   const directPush=String(issue.status||'').toLowerCase()==='in_review';
   const newTab='target="_blank" rel="noopener noreferrer"';
   return `<div class="conv-repos">${cards.map(c=>{
@@ -801,50 +801,50 @@ function conversationRepoCards(issue,data){
     const ns=c.path&&lower(c.path).endsWith(`/${lower(c.name)}`)?c.path.slice(0,-c.name.length):'';
     const nameHTML=`${ns?`<span>${escapeHTML(ns)}</span>`:''}<b>${escapeHTML(c.name)}</b>`;
     const repoPath=c.path||c.name;
-    const name=root&&root!=='#'?`<a class="conv-repo-name" href="${escapeHTML(root)}" ${newTab} title="${escapeHTML(lfT(`在${platform}打开仓库 ${repoPath}`,`Open repository ${repoPath} in ${platform}`))}">${nameHTML}</a>`:`<div class="conv-repo-name">${nameHTML}</div>`;
-    const badge=mr?`<span class="hui-badge" data-size="sm" data-tone="${conversationMRBadgeTone[state]||'neutral'}"><span class="hui-badge-label">${mrWord} ${escapeHTML(deliveryMRStateText[state]||'状态未知')}</span></span>`
-      :`<span class="hui-badge" data-size="sm" data-tone="${directPush?'info':'muted'}"><span class="hui-badge-label">${directPush?'已直推':`未提交 ${mrWord}`}</span></span>`;
-    const work=c.work?(links.tree?`<a class="conv-branch" href="${escapeHTML(safeURL(links.tree))}" ${newTab} data-i18n-data data-i18n-data-attrs="title" title="${escapeHTML(lfT(`在${platform}打开分支 ${c.work}`,`Open branch ${c.work} in ${platform}`))}">${escapeHTML(c.work)}</a>`:`<span class="conv-branch" data-i18n-data>${escapeHTML(c.work)}</span>`):'<span class="conv-branch is-empty">没有工作分支记录</span>';
-    const tail=!target?'':target===c.work?'<span class="conv-flow-note">直接提交在这个分支上</span>':`<span class="conv-arrow" aria-hidden="true">→</span><span class="conv-branch is-base" title="目标分支">${escapeHTML(target)}</span>`;
+    const name=root&&root!=='#'?`<a class="conv-repo-name" href="${escapeHTML(root)}" ${newTab} title="${escapeHTML(`Open repository ${repoPath} in ${platform}`)}">${nameHTML}</a>`:`<div class="conv-repo-name">${nameHTML}</div>`;
+    const badge=mr?`<span class="hui-badge" data-size="sm" data-tone="${conversationMRBadgeTone[state]||'neutral'}"><span class="hui-badge-label">${mrWord} ${escapeHTML(deliveryMRStateText[state]||"Status unknown")}</span></span>`
+      :`<span class="hui-badge" data-size="sm" data-tone="${directPush?'info':'muted'}"><span class="hui-badge-label">${directPush?"Pushed directly":`No ${mrWord} submitted`}</span></span>`;
+    const work=c.work?(links.tree?`<a class="conv-branch" href="${escapeHTML(safeURL(links.tree))}" ${newTab} data-i18n-data data-i18n-data-attrs="title" title="${escapeHTML(`Open branch ${c.work} in ${platform}`)}">${escapeHTML(c.work)}</a>`:`<span class="conv-branch" data-i18n-data>${escapeHTML(c.work)}</span>`):'<span class="conv-branch is-empty">No working branch recorded</span>';
+    const tail=!target?'':target===c.work?'<span class="conv-flow-note">Committed directly to this branch</span>':`<span class="conv-arrow" aria-hidden="true">→</span><span class="conv-branch is-base" title="Target branch">${escapeHTML(target)}</span>`;
     const flow=`<div class="conv-repo-flow">${work}${tail}</div>`;
     const acts=[
-      ...c.mrs.map(m=>{const pr=/\/pull\/\d+/.test(String(m.url||'')),iid=m.iid||String(m.url).match(/(?:merge_requests|pull)\/(\d+)/)?.[1]||'';return `<a class="button ghost small" href="${escapeHTML(safeURL(m.url))}" ${newTab}>${escapeHTML(iid?(pr?`PR #${iid}`:`MR !${iid}`):(pr?'打开 PR':'打开 MR'))} ↗</a>`}),
-      links.compare?`<a class="button ghost small" href="${escapeHTML(safeURL(links.compare))}" ${newTab} data-i18n-data-attrs="title" title="${escapeHTML(target)}...${escapeHTML(c.work)}">查看改动 ↗</a>`:''
+      ...c.mrs.map(m=>{const pr=/\/pull\/\d+/.test(String(m.url||'')),iid=m.iid||String(m.url).match(/(?:merge_requests|pull)\/(\d+)/)?.[1]||'';return `<a class="button ghost small" href="${escapeHTML(safeURL(m.url))}" ${newTab}>${escapeHTML(iid?(pr?`PR #${iid}`:`MR !${iid}`):(pr?"Open PR":"Open MR"))} ↗</a>`}),
+      links.compare?`<a class="button ghost small" href="${escapeHTML(safeURL(links.compare))}" ${newTab} data-i18n-data-attrs="title" title="${escapeHTML(target)}...${escapeHTML(c.work)}">View changes ↗</a>`:''
     ].filter(Boolean).join('');
     return `<div class="conv-repo"><div class="conv-repo-head">${name}${badge}</div>${flow}${acts?`<div class="conv-repo-actions">${acts}</div>`:''}</div>`;
   }).join('')}</div>`;
 }
-// 对话需求的阶段卡片：合入为绿、进行中为蓝；没合入就关闭的保持中性，不当成交付成功。
+// Stage card for chat requirements: green when merged, blue when in progress; neutral if closed without merging so it isn't treated as delivered.
 function conversationHeadState(issue){
   const st=issueCurrentStage(issue);
   if(issueManuallyClosed(issue))return{tone:'',label:'Issue closed',hint:'Manually closed in Orqestra. Reopen it to continue.'};
-  if(issueTrackerClosed(issue)&&!issueMergedDelivery(issue))return{tone:'',label:st.label,hint:'外部工作项已关闭'};
+  if(issueTrackerClosed(issue)&&!issueMergedDelivery(issue))return{tone:'',label:st.label,hint:"External work item closed"};
   if(deliveryLocked(issue)){
     const merged=issueMergedDelivery(issue);
-    return{tone:merged?'closed':'',label:st.label,hint:st.label==='已合入基线'?'对话提交的 MR 已合入集成分支，尚未进默认分支':merged?'对话提交的 MR 已合入，需求已交付':'需求已结束，需要继续时先重新打开'};
+    return{tone:merged?'closed':'',label:st.label,hint:st.label==="Merged into base"?"The MR submitted in the chat was merged into the integration branch but isn't in the default branch yet":merged?"The MR submitted in the chat was merged; the requirement is delivered":"The requirement has ended; reopen it to continue"};
   }
   const c=conversationIssueStage(issue);
   return{tone:c.ended?'':c.key,label:c.label,hint:c.hint};
 }
-// 对话里直接改代码的需求没有 LOOP 节点，执行进展展示对话交付：阶段、会话入口、各仓库的分支与 MR。
+// Chat requirements that edit code directly have no LOOP nodes, so show chat delivery: stage, session link, and per-repo branches/MRs.
 function conversationDeliveryHTML(issue,data){
   const head0=conversationHeadState(issue);
   const actions=[conversationSessionButton(issue,data),reopenDeliveredButton(issue,{cls:'button ghost small'})].join('');
-  const head=`<div class="issue-outcome conv-outcome ${escapeHTML(head0.tone)}"><span class="conv-outcome-kicker">对话交付</span><b>${escapeHTML(head0.label)}</b><p>${escapeHTML(head0.hint||'')}</p>${actions?`<div class="issue-outcome-actions">${actions}</div>`:''}</div>`;
-  return `<div class="detail-section">${head}</div><div class="detail-section"><h3>代码交付<span class="sub">对话工作区直接改代码，没有 LOOP 运行</span></h3>${conversationRepoCards(issue,data)}</div>`;
+  const head=`<div class="issue-outcome conv-outcome ${escapeHTML(head0.tone)}"><span class="conv-outcome-kicker">Chat delivery</span><b>${escapeHTML(head0.label)}</b><p>${escapeHTML(head0.hint||'')}</p>${actions?`<div class="issue-outcome-actions">${actions}</div>`:''}</div>`;
+  return `<div class="detail-section">${head}</div><div class="detail-section"><h3>Code delivery<span class="sub">Edited directly in the conversation workspace without a LOOP run</span></h3>${conversationRepoCards(issue,data)}</div>`;
 }
-// 对话需求的代码交付：与执行进展同一套仓库卡片，交付方式指向会话，不链到没有节点的工作区运行。
+// Code delivery for chat requirements: uses the same repo cards as execution progress, pointing delivery to the session rather than a nodeless workspace run.
 function deliveryPane(issue,data){
   if(!conversationWorkspaceIssue(issue,data.run))return sopDeliveryPane(issue,data);
-  return `<div class="detail-section"><h3>代码仓库与分支<span class="sub">对话工作区检出的仓库</span></h3>${conversationRepoCards(issue,data)}</div><div class="detail-section"><h3>交付方式<span class="sub">在对话工作区里直接改代码，没有 LOOP 运行</span></h3><div class="issue-outcome-actions">${conversationSessionButton(issue,data)||'<span class="muted">没有关联的会话</span>'}</div></div>`;
+  return `<div class="detail-section"><h3>Repositories &amp; branches<span class="sub">Repositories checked out in the conversation workspace</span></h3>${conversationRepoCards(issue,data)}</div><div class="detail-section"><h3>Delivery method<span class="sub">Edited directly in the conversation workspace without a LOOP run</span></h3><div class="issue-outcome-actions">${conversationSessionButton(issue,data)||'<span class="muted">No linked session</span>'}</div></div>`;
 }
 function noSOPPaneHTML(issue){
   const opts=runnableWorkflowOptions();
   const blocked=issueExecutionBlocked(issue);
   const picker=opts.length
-    ?`<div class="no-sop-switch"><select class="select" data-no-sop-workflow aria-label="选择 LOOP">${opts.map(w=>`<option value="${escapeHTML(w.id)}" data-i18n-skip>${escapeHTML(w.name)}</option>`).join('')}</select><button class="button ghost small" data-no-sop-bind="${escapeHTML(issue.id)}">只绑定</button>${blocked?'':`<button class="button ghost small" data-no-sop-run="${escapeHTML(issue.id)}">绑定并触发</button>`}</div>`
-    :'<p class="muted">当前项目还没有可运行的 LOOP。</p>';
-  return `<div class="detail-section"><div class="issue-outcome conv-outcome"><span class="conv-outcome-kicker">不使用 LOOP</span><b>这条需求不走 LOOP</b><p>在对话里澄清需求、直接改代码；定时任务不会自动认领它。</p><div class="issue-outcome-actions"><button class="button primary small" data-chat-issue="${escapeHTML(issue.id)}">去对话处理</button></div></div></div><div class="detail-section"><h3>改为按 LOOP 交付<span class="sub">绑定后这条需求按 LOOP 跟进，也会参与定时触发</span></h3>${picker}</div>`;
+    ?`<div class="no-sop-switch"><select class="select" data-no-sop-workflow aria-label="Select LOOP">${opts.map(w=>`<option value="${escapeHTML(w.id)}" data-i18n-skip>${escapeHTML(w.name)}</option>`).join('')}</select><button class="button ghost small" data-no-sop-bind="${escapeHTML(issue.id)}">Bind only</button>${blocked?'':`<button class="button ghost small" data-no-sop-run="${escapeHTML(issue.id)}">Bind &amp; trigger</button>`}</div>`
+    :'<p class="muted">No runnable LOOPs in this project yet.</p>';
+  return `<div class="detail-section"><div class="issue-outcome conv-outcome"><span class="conv-outcome-kicker">No LOOP</span><b>This requirement does not use a LOOP</b><p>Clarify the requirement and edit code directly in chat; scheduled tasks will not auto-claim it.</p><div class="issue-outcome-actions"><button class="button primary small" data-chat-issue="${escapeHTML(issue.id)}">Handle in chat</button></div></div></div><div class="detail-section"><h3>Switch to LOOP delivery<span class="sub">Once bound, this requirement follows the LOOP and joins scheduled triggers</span></h3>${picker}</div>`;
 }
 function sopPane(issue,data){
   if(conversationWorkspaceIssue(issue,data.run))return conversationDeliveryHTML(issue,data);
@@ -862,9 +862,9 @@ function sopPane(issue,data){
   else if(out.key==='waiting'&&waitingId&&!gongfengIssueClosed(issue))actions=run.pauseRequested?pausedRunPanelHTML(run):humanDecisionPanelHTML(run.id,waitingId,run.nodes?.[waitingId],nodes.find(n=>n.id===waitingId),nodes);
   else if(run?.status==='failed')actions=issueExecutionBlocked(issue)?triggerSOPButton(issue):failedResumePanelHTML(run);
   else if(run?.status==='cancelled')actions=triggerSOPButton(issue);
-  if(run?.status==='running')actions+=`<button class="button ghost small" data-pause-run="${escapeHTML(run.id)}">暂停运行</button>`;
+  if(run?.status==='running')actions+=`<button class="button ghost small" data-pause-run="${escapeHTML(run.id)}">Pause run</button>`;
   actions+=issueProgressActionsHTML(issue,run);
-  const overallFacts=`<div class="req-overall ${out.key}"><b>${escapeHTML(out.title)}</b><p>整体 ${overall.runCount||0} 次执行 · ${formatTokens(overall.tokens||0)} tokens · 周期 ${overall.cycleDurationMs?duration(overall.cycleDurationMs):'—'}</p>${actions?`<div class="issue-outcome-actions">${actions}</div>`:''}</div>`;
+  const overallFacts=`<div class="req-overall ${out.key}"><b>${escapeHTML(out.title)}</b><p>${overall.runCount||0} total ${overall.runCount===1?'run':'runs'} · ${formatTokens(overall.tokens||0)} tokens · Cycle ${overall.cycleDurationMs?duration(overall.cycleDurationMs):'—'}</p>${actions?`<div class="issue-outcome-actions">${actions}</div>`:''}</div>`;
   const bound=lanes.filter(l=>!l.orphan);
   const orphans=lanes.filter(l=>l.orphan);
   const busy=bound.find(l=>['active','waiting','attention'].includes(l.status));
@@ -873,44 +873,44 @@ function sopPane(issue,data){
     const wf=(state.data.workflows||[]).find(w=>w.id===lane.workflowId);
     const laneRun=lane.latestRunId?(state.data.runs||[]).find(r=>r.id===lane.latestRunId):null;
     const open=openId===lane.workflowId;
-    const stageRows=(stages,depth)=>(stages||[]).map(n=>`<div class="node-progress-row${depth?' is-child-stage':''}"${depth?` style="padding-left:${depth*20}px"`:''}><span class="node-name">${depth?'└ ':''}${escapeHTML(n.name||n.nodeId)}</span><div class="node-progress-track"><i style="width:${['succeeded','failed','skipped'].includes(n.status)?100:n.status==='running'||n.status==='waiting_approval'?55:0}%;background:${n.status==='succeeded'?'#34d399':n.status==='failed'?'#f87171':n.status==='waiting_approval'?'#fbbf24':n.status==='running'?'#5b8cff':'#64748b'}"></i></div><span class="status ${n.status}" style="flex-shrink:0">${statusText(n.status)||'未开始'}</span>${n.childRunId?`<button type="button" class="button ghost small" data-open-run="${escapeHTML(n.childRunId)}" title="查看这个子 LOOP 的运行">查看</button>`:''}${!depth&&!issueManuallyClosed(issue)&&!issueTrackerClosed(issue)&&canRerunFromHere(laneRun,n.nodeId)?`<button type="button" class="button ghost small" data-rerun-from-here="${escapeHTML(n.nodeId)}" data-run="${escapeHTML(lane.latestRunId)}">从这里重跑</button>`:''}</div>${stageRows(n.children,depth+1)}`).join('');
+    const stageRows=(stages,depth)=>(stages||[]).map(n=>`<div class="node-progress-row${depth?' is-child-stage':''}"${depth?` style="padding-left:${depth*20}px"`:''}><span class="node-name">${depth?'└ ':''}${escapeHTML(n.name||n.nodeId)}</span><div class="node-progress-track"><i style="width:${['succeeded','failed','skipped'].includes(n.status)?100:n.status==='running'||n.status==='waiting_approval'?55:0}%;background:${n.status==='succeeded'?'#34d399':n.status==='failed'?'#f87171':n.status==='waiting_approval'?'#fbbf24':n.status==='running'?'#5b8cff':'#64748b'}"></i></div><span class="status ${n.status}" style="flex-shrink:0">${statusText(n.status)||"Not started"}</span>${n.childRunId?`<button type="button" class="button ghost small" data-open-run="${escapeHTML(n.childRunId)}" title="View this child LOOP run">View</button>`:''}${!depth&&!issueManuallyClosed(issue)&&!issueTrackerClosed(issue)&&canRerunFromHere(laneRun,n.nodeId)?`<button type="button" class="button ghost small" data-rerun-from-here="${escapeHTML(n.nodeId)}" data-run="${escapeHTML(lane.latestRunId)}">Rerun from here</button>`:''}</div>${stageRows(n.children,depth+1)}`).join('');
     const nodeRows=stageRows(plannedSOPNodes(lane,wf),0);
     const singleSOP=effectiveIssueSOPBindings(issue).length<=1;
     const actionWorkflow=singleSOP&&String(issue.workflowId||'').trim()?issue.workflowId:lane.workflowId;
     const canStart=actionWorkflow&&!issueExecutionBlocked(issue)&&!clarificationNeedsConfirm(issue)&&!lane.started;
     const canRetriggerLane=actionWorkflow&&lane.started&&!issueManuallyClosed(issue)&&!issueTrackerClosed(issue)&&!clarificationNeedsConfirm(issue);
-    const trigger=canStart?`<button class="button primary small" data-dispatch-issue="${escapeHTML(issue.id)}" data-workflow="${escapeHTML(actionWorkflow)}">触发</button>`:(canRetriggerLane?`<button class="button ghost small" data-retrigger-issue="${escapeHTML(issue.id)}" data-workflow="${escapeHTML(actionWorkflow)}">重新触发</button>`:'');
-    const ownerName=userDisplay(userById(lane.assigneeUserId||issue.assigneeUserId))||'需求跟进人';
-    const hint=lane.started?`${lane.runCount||0} 次 · ${formatTokens(lane.tokens||0)}`:'展开可看节点';
+    const trigger=canStart?`<button class="button primary small" data-dispatch-issue="${escapeHTML(issue.id)}" data-workflow="${escapeHTML(actionWorkflow)}">Trigger</button>`:(canRetriggerLane?`<button class="button ghost small" data-retrigger-issue="${escapeHTML(issue.id)}" data-workflow="${escapeHTML(actionWorkflow)}">Retrigger</button>`:'');
+    const ownerName=userDisplay(userById(lane.assigneeUserId||issue.assigneeUserId))||"Requirement owner";
+    const hint=lane.started?`${lane.runCount||0} ${lane.runCount===1?'run':'runs'} · ${formatTokens(lane.tokens||0)}`:"Expand to see steps";
     return `<article class="req-lane-card req-sop-row ${escapeHTML(lane.status||'')} ${open?'is-open':''}" data-toggle-sop-row="${escapeHTML(lane.workflowId||'')}">
       <div class="req-sop-main">
         <span class="req-sop-idx">${idx+1}</span>
         <div class="req-sop-meta"><b>${escapeHTML(lane.label||lane.workflowName||wf?.name||'LOOP')}</b><small>${escapeHTML(sopLaneLabel(lane.lane))} · ${escapeHTML(laneStatusLabel(lane.status))} · ${escapeHTML(ownerName)} · ${escapeHTML(hint)}</small></div>
-        <div class="req-sop-acts">${trigger}${lane.latestRunId?`<button class="button ghost small" data-open-run="${escapeHTML(lane.latestRunId)}">查看</button>`:''}</div>
+        <div class="req-sop-acts">${trigger}${lane.latestRunId?`<button class="button ghost small" data-open-run="${escapeHTML(lane.latestRunId)}">View</button>`:''}</div>
       </div>
-      ${open?`<div class="req-sop-detail">${nodeRows||`<div class="detail-empty">${lane.started?'暂无节点':'这条 LOOP 还没有节点'}</div>`}</div>`:''}
+      ${open?`<div class="req-sop-detail">${nodeRows||`<div class="detail-empty">${lane.started?"No steps":"This LOOP has no steps yet"}</div>`}</div>`:''}
     </article>`;
   }).join('');
-  const orphanHtml=orphans.length?`<div class="req-orphan">${orphans.map(lane=>`<div class="req-orphan-row"><span>还跑过 ${escapeHTML(lane.label||lane.workflowName||lane.workflowId)} · ${escapeHTML(laneStatusLabel(lane.status))}</span>${lane.latestRunId?`<button class="button ghost small" data-open-run="${escapeHTML(lane.latestRunId)}">查看</button>`:''}</div>`).join('')}</div>`:'';
+  const orphanHtml=orphans.length?`<div class="req-orphan">${orphans.map(lane=>`<div class="req-orphan-row"><span>Also ran ${escapeHTML(lane.label||lane.workflowName||lane.workflowId)} · ${escapeHTML(laneStatusLabel(lane.status))}</span>${lane.latestRunId?`<button class="button ghost small" data-open-run="${escapeHTML(lane.latestRunId)}">View</button>`:''}</div>`).join('')}</div>`:'';
   if(!bound.length&&!orphans.length&&!workflow){
-    return `<div class="detail-section"><div class="req-sop-empty"><p>这条需求还没有可跑的流程。</p></div></div>`;
+    return `<div class="detail-section"><div class="req-sop-empty"><p>No runnable LOOP configured for this requirement yet.</p></div></div>`;
   }
   return `<div class="detail-section">${overallFacts}<div class="req-sop-list">${cards||''}</div>${orphanHtml}</div>`;
 }
 function artifactsPane(data){
   const run=data.run;
-  if((!run||!run.artifacts?.length)&&data.issue&&conversationWorkspaceIssue(data.issue,run))return '<div class="detail-empty">对话需求在会话里直接改代码，不产出 LOOP 节点产物。<br>改动见「代码交付」，过程见会话记录。</div>';
-  if(!run||!run.artifacts?.length)return '<div class="detail-empty">该需求尚未产生交付物。执行 LOOP 后，节点按产物契约冻结不可变快照。</div>';
+  if((!run||!run.artifacts?.length)&&data.issue&&conversationWorkspaceIssue(data.issue,run))return '<div class="detail-empty">Chat requirements edit code directly in the session and do not produce LOOP node artifacts.<br>See "Code delivery" for changes and the session history for the process.</div>';
+  if(!run||!run.artifacts?.length)return '<div class="detail-empty">No deliverables produced yet. Running the LOOP freezes immutable snapshots per the node artifact contract.</div>';
   const grouped=new Map();
   for(const artifact of run.artifacts){
     if(!grouped.has(artifact.nodeId))grouped.set(artifact.nodeId,[]);
     grouped.get(artifact.nodeId).push(artifact);
   }
   const wf=run.workflowSnapshot;
-  const html=[...grouped].map(([nodeId,list])=>`<div class="detail-section"><h3>${escapeHTML(wf?.nodes?.find(n=>n.id===nodeId)?.name||lfT('交付节点','Delivery step'))}</h3>${nodeArtifactsHTML(list,run.nodes?.[nodeId]||{})}</div>`).join('');
-  return html+`<div class="detail-section"><h3>运行信息</h3><div class="delivery-run" data-open-run="${escapeHTML(run.id)}"><span class="dot ${run.status}"></span><div style="flex:1;min-width:0"><div class="strong ellipsis">${escapeHTML(run.workflowSnapshot?.name||run.workflowId)}</div><div class="muted" style="font-size:10.5px">${run.id} · ${runDisplayStatus(run)} · ${duration(run.durationMs)}</div></div><button class="button ghost small">查看运行</button></div></div>`;
+  const html=[...grouped].map(([nodeId,list])=>`<div class="detail-section"><h3>${escapeHTML(wf?.nodes?.find(n=>n.id===nodeId)?.name||'Delivery step')}</h3>${nodeArtifactsHTML(list,run.nodes?.[nodeId]||{})}</div>`).join('');
+  return html+`<div class="detail-section"><h3>Run info</h3><div class="delivery-run" data-open-run="${escapeHTML(run.id)}"><span class="dot ${run.status}"></span><div style="flex:1;min-width:0"><div class="strong ellipsis">${escapeHTML(run.workflowSnapshot?.name||run.workflowId)}</div><div class="muted" style="font-size:10.5px">${run.id} · ${runDisplayStatus(run)} · ${duration(run.durationMs)}</div></div><button class="button ghost small">View run</button></div></div>`;
 }
-// 多仓库需求按仓库逐组展示；优先用 Run 冻结的仓库上下文（含工作分支），再补需求绑定的仓库。
+// Multi-repo requirements are grouped by repository; prefer the frozen repo context (with work branch) from the run, falling back to bound repos.
 function deliveryRepositories(issue,run){
   const catalog=state.data.repositories||[],project=(state.data.projects||[]).find(p=>p.id===issue.projectId);
   const frozen=(run?.repositories?.length?run.repositories:(run?.repository?.repositoryId?[run.repository]:[]));
@@ -919,17 +919,17 @@ function deliveryRepositories(issue,run){
   return ids.map(id=>{const repo=catalog.find(r=>r.id===id)||{},rc=frozen.find(r=>r.repositoryId===id)||{};return{id,name:repo.name||rc.name||id,project:repo.gongfengProjectId||rc.gongfengProjectId||'',defaultBranch:repo.defaultBranch||rc.defaultBranch||'',baseBranch:rc.baseBranch||repo.defaultBranch||rc.defaultBranch||'',workBranch:rc.workBranch||(ids.length===1?storedIssueWorkBranch(issue):'')||'',webUrl:repo.webUrl||rc.webUrl||''}});
 }
 function deliveryRepoFacts(issue,repos){
-  if(!repos.length)return `<div class="detail-grid">${drawerFact('仓库','未绑定')}</div>`;
+  if(!repos.length)return `<div class="detail-grid">${drawerFact("Repository","Not bound")}</div>`;
   const mrs=deliveryMRList(issue),multi=repos.length>1;
   return repos.map(r=>{
     const mr=mrs.find(m=>(m.repositoryId&&m.repositoryId===r.id)||(r.project&&String(m.project||'').toLowerCase()===r.project.toLowerCase()));
     const iid=mr&&(mr.iid||String(mr.url).match(/merge_requests\/(\d+)/)?.[1]);
-    const link=(label,url)=>`<div class="detail-fact"><span>${label}</span><b><a href="${escapeHTML(safeURL(url))}" target="_blank" rel="noopener noreferrer">${escapeHTML(url===mr?.url&&iid?`!${iid}`:'打开')} ↗</a></b></div>`;
-    const grid=`<div class="detail-grid">${multi?'':drawerFact('仓库',escapeHTML(r.name))}${drawerFact('仓库路径',escapeHTML(r.project||'—'))}${drawerFact(lfT('配置主分支','Configured default branch'),escapeHTML(r.defaultBranch||'—'))}${drawerFact(lfT('目标主分支','Target base branch'),escapeHTML(r.baseBranch||'—'))}${drawerFact('工作分支',escapeHTML(r.workBranch||lfT('待新建','To be created')))}${mr?link('交付 PR',mr.url):''}${r.webUrl?link('仓库链接',r.webUrl):''}</div>`;
+    const link=(label,url)=>`<div class="detail-fact"><span>${label}</span><b><a href="${escapeHTML(safeURL(url))}" target="_blank" rel="noopener noreferrer">${escapeHTML(url===mr?.url&&iid?`!${iid}`:"Open")} ↗</a></b></div>`;
+    const grid=`<div class="detail-grid">${multi?'':drawerFact("Repository",escapeHTML(r.name))}${drawerFact("Repository path",escapeHTML(r.project||'—'))}${drawerFact('Configured default branch',escapeHTML(r.defaultBranch||'—'))}${drawerFact('Target base branch',escapeHTML(r.baseBranch||'—'))}${drawerFact("Working branch",escapeHTML(r.workBranch||'To be created'))}${mr?link("Delivery PR",mr.url):''}${r.webUrl?link("Repository link",r.webUrl):''}</div>`;
     return multi?`<div class="delivery-repo"><div class="delivery-repo-name">${escapeHTML(r.name)}</div>${grid}</div>`:grid;
   }).join('');
 }
-// LOOP 需求的代码交付。
+// Code delivery for LOOP requirements.
 function sopDeliveryPane(issue,data){
   const run=data.run,repos=deliveryRepositories(issue,run),frozen=run?.repositories?.length?run.repositories:(run?.repository?.name?[run.repository]:[]);
   const repoFacts=deliveryRepoFacts(issue,repos);
@@ -938,12 +938,12 @@ function sopDeliveryPane(issue,data){
   const statusLabel=run?runDisplayStatus(run):'—';
   const statusBadge=run?`<span class="status ${escapeHTML(runDisplayStatusClass(run))}">${escapeHTML(statusLabel)}</span>`:'—';
   const clarificationInput={
-    included:lfT('含本次运行的澄清结论','Includes a clarification conclusion'),
-    not_ready:lfT('发起时结论尚未就绪','Conclusion was pending at launch'),
-    missing:lfT('发起时没有结论','No conclusion at launch')
+    included:'Includes a clarification conclusion',
+    not_ready:'Conclusion was pending at launch',
+    missing:'No conclusion at launch'
   }[ctx?.clarificationInput?.status];
-  const runFacts=`<div class="detail-grid">${drawerFact('Run ID',run?run.id.slice(-14):'—')}${drawerFact('Task ID',data.task?data.task.id.slice(-10):'—')}${drawerFact('触发方式',escapeHTML(taskTriggerInfo(data.task).label))}${drawerFact('状态',statusBadge,statusLabel)}${drawerFact('执行仓库',escapeHTML(frozen.map(r=>r.name).filter(Boolean).join(lfT('、',', '))||'—'))}${drawerFact(lfT('冻结目标主分支','Frozen target branch'),escapeHTML(frozenBranches.join(lfT('、',', '))||'—'))}${clarificationInput?drawerFact(lfT('澄清输入','Clarification input'),clarificationInput):''}${drawerFact('Trace ID',ctx?.traceId?ctx.traceId.slice(-14):'—')}</div>`;
-  return `<div class="detail-section"><h3>代码仓库与分支${repos.length>1?`<span class="sub">${repos.length} 个仓库</span>`:''}</h3>${repoFacts}</div><div class="detail-section"><h3>交付运行上下文<span class="sub">发起时冻结的仓库与 Trace 关联</span></h3>${run?runFacts+'<div style="margin-top:10px"><button class="button ghost small" data-open-run="'+escapeHTML(run.id)+'">查看运行详情与产物 →</button></div>':'<div class="detail-empty">尚未发起交付运行</div>'}</div>${run?.input?`<div class="detail-section"><h3>任务输入</h3><div class="detail-desc">${escapeHTML(run.input)}</div></div>`:''}`;
+  const runFacts=`<div class="detail-grid">${drawerFact('Run ID',run?run.id.slice(-14):'—')}${drawerFact('Task ID',data.task?data.task.id.slice(-10):'—')}${drawerFact("Trigger",escapeHTML(taskTriggerInfo(data.task).label))}${drawerFact("Status",statusBadge,statusLabel)}${drawerFact("Execution repository",escapeHTML(frozen.map(r=>r.name).filter(Boolean).join(', ')||'—'))}${drawerFact('Frozen target branch',escapeHTML(frozenBranches.join(', ')||'—'))}${clarificationInput?drawerFact('Clarification input',clarificationInput):''}${drawerFact('Trace ID',ctx?.traceId?ctx.traceId.slice(-14):'—')}</div>`;
+  return `<div class="detail-section"><h3>Repositories &amp; branches${repos.length>1?`<span class="sub">${repos.length} repositories</span>`:''}</h3>${repoFacts}</div><div class="detail-section"><h3>Delivery run context<span class="sub">Frozen repositories and trace link at launch</span></h3>${run?runFacts+'<div style="margin-top:10px"><button class="button ghost small" data-open-run="'+escapeHTML(run.id)+'">View run details &amp; artifacts →</button></div>':'<div class="detail-empty">No delivery run started yet</div>'}</div>${run?.input?`<div class="detail-section"><h3>Task input</h3><div class="detail-desc">${escapeHTML(run.input)}</div></div>`:''}`;
 }
 // Execution order of a LOOP's nodes, same rule as orderNodesByEdges in
 // internal/repo/requirement.go: stable topological sort over the edges, array
@@ -972,21 +972,21 @@ function acceptancePane(issue,data){
   const run=data.run;
   if(conversationWorkspaceIssue(issue,run)){
     const mrs=deliveryMRButtons(issue);
-    return `<div class="detail-section"><h3>验收方式<span class="sub">对话需求没有 LOOP 验收门禁</span></h3><div class="detail-desc">${mrs?'在 MR 里评审，合入默认分支后需求自动完成。':String(issue.status||'').toLowerCase()==='in_review'?'改动已直推到共享分支，确认没问题后关闭需求即完成验收。':'在对话里提交 MR 后，评审合入即完成验收。'}</div>${mrs?`<div class="issue-outcome-actions">${mrs}</div>`:''}</div>`;
+    return `<div class="detail-section"><h3>Acceptance<span class="sub">Chat requirements have no LOOP acceptance gates</span></h3><div class="detail-desc">${mrs?"Review the MR; the requirement completes once it's merged into the default branch.":String(issue.status||'').toLowerCase()==='in_review'?"Changes were pushed straight to the shared branch. Close the requirement once you're satisfied to finish acceptance.":"Submit an MR in the chat; acceptance finishes once it's reviewed and merged."}</div>${mrs?`<div class="issue-outcome-actions">${mrs}</div>`:''}</div>`;
   }
-  if(!run)return '<div class="detail-empty">尚未执行，暂无验收信息。</div>';
+  if(!run)return '<div class="detail-empty">Not executed yet; no acceptance info available.</div>';
   const wf=run.workflowSnapshot||(state.data.workflows||[]).find(w=>w.id===run.workflowId);
   const nodes=wf?.nodes||[];
   const gates=nodesInExecutionOrder(wf).map(n=>{const nr=run.nodes?.[n.id]||{},agent=(state.data.agents||[]).find(a=>a.id===n.agentId),verif=roleGates(agent);const isApproval=n.type==='approval';const manual=verif.some(g=>g.mode==='manual');const commands=verif.filter(g=>g.mode==='command');let verdict='—';
-    if(nr.status==='succeeded')verdict=isApproval?'已批准':(commands.length||manual)?'门禁通过':'完成';
+    if(nr.status==='succeeded')verdict=isApproval?"Approved":(commands.length||manual)?"Gate passed":"Done";
     if(nr.status==='skipped')verdict=statusText(nr.status);
-    if(nr.status==='waiting_approval')verdict=turnsExhausted(nr)?'等待确认是否重试':(isApproval?'等待人工判断':'等待人工验收');
-    if(nr.status==='failed')verdict='门禁失败';
-    if(nr.status==='running')verdict='执行中';
+    if(nr.status==='waiting_approval')verdict=turnsExhausted(nr)?"Awaiting retry decision":(isApproval?"Awaiting human decision":"Awaiting human acceptance");
+    if(nr.status==='failed')verdict="Gate failed";
+    if(nr.status==='running')verdict="Running";
     return {name:n.name||n.id,status:nr.status||'pending',verdict,commands:commands.length,manual,rejectTo:n.rejectTo,nodeId:n.id,nr,node:n};
   });
-  const rows=gates.map(g=>`<div class="node-progress-row"><span class="node-name">${escapeHTML(g.name)}</span><span class="pill">${g.commands} 项命令 · ${g.manual?'需人工':''}${g.rejectTo?' · 可打回':''}</span><div style="flex:1"></div><span class="status ${g.status}">${escapeHTML(g.verdict)}</span></div>${g.status==='waiting_approval'?humanDecisionPanelHTML(run.id,g.nodeId,g.nr,g.node,nodes):''}`).join('');
-  return `<div class="detail-section"><h3>验收门禁<span class="sub">节点自动验证与人工门禁，失败可打回指定节点</span></h3>${rows||'<div class="detail-empty">该流程没有配置验证门禁</div>'}</div>`;
+  const rows=gates.map(g=>`<div class="node-progress-row"><span class="node-name">${escapeHTML(g.name)}</span><span class="pill">${g.commands} ${g.commands===1?'command':'commands'} · ${g.manual?"Needs human":''}${g.rejectTo?' · Rejectable':''}</span><div style="flex:1"></div><span class="status ${g.status}">${escapeHTML(g.verdict)}</span></div>${g.status==='waiting_approval'?humanDecisionPanelHTML(run.id,g.nodeId,g.nr,g.node,nodes):''}`).join('');
+  return `<div class="detail-section"><h3>Acceptance gates<span class="sub">Automated node verification and manual gates; failures can be rejected to a specified node</span></h3>${rows||'<div class="detail-empty">No verification gates configured for this LOOP</div>'}</div>`;
 }
 function formatActivityTime(ts){
   const d=new Date(ts);
@@ -996,22 +996,22 @@ function formatActivityTime(ts){
 }
 function activityEventLabel(type){
   return ({
-    'run.started':'开始执行','run.failed':'执行失败','run.succeeded':'执行完成','run.cancelled':'已取消',
-    'node.started':'节点开始','node.failed':'节点失败','node.retry':'准备重试','node.succeeded':'节点完成','node.skipped':'节点已跳过','node.passed':'人工通过节点',
-    'task.created':'创建任务'
-  }[type]||String(type||'').replace(/^node\./,'节点 · ').replace(/^run\./,'运行 · '));
+    'run.started':"Started",'run.failed':"Run failed",'run.succeeded':"Finished",'run.cancelled':"Cancelled",
+    'node.started':"Step started",'node.failed':"Step failed",'node.retry':"Preparing retry",'node.succeeded':"Step completed",'node.skipped':"Node skipped",'node.passed':"Step manually passed",
+    'task.created':"Task created"
+  }[type]||String(type||'').replace(/^node\./,"Step ·  ").replace(/^run\./,"Run ·  "));
 }
 function issueOperationLabel(action){
-  return {create:'创建需求',update:'编辑需求',close:'关闭需求',reopen:'重新打开',dispatch:'触发 LOOP'}[action]||action||'操作';
+  return {create:"Requirement created",update:"Edit requirement",close:"Close requirement",reopen:"Reopen",dispatch:"LOOP triggered"}[action]||action||"Actions";
 }
-// 聊天 Bot 发起的操作：actor 仍是执行所用的平台账号，这里补出是哪个 IM 用户发起的。
-// 渠道报了显示名就用名字，没报（企业微信、飞书只给 ID）就用 ID，后面的平台账号本身带真名。
+// Actions triggered by chat bots: actor is still the platform account used for execution; annotate which IM user initiated it.
+// Use the display name if reported by the channel; otherwise use the ID (WeCom and Feishu only provide IDs), while the platform account carries the real name.
 function issueOperationOrigin(op){
   const sender=(op?.actorSender||'').trim();
   if(!sender)return '';
-  const channel={wecom:lfT('企业微信','WeCom'),feishu:lfT('飞书','Feishu'),dingtalk:lfT('钉钉','DingTalk')}[op.actorChannel]||op.actorChannel||'聊天';
+  const channel={wecom:'WeCom',feishu:'Feishu',dingtalk:'DingTalk'}[op.actorChannel]||op.actorChannel||"Chat";
   const named=(op.actorSenderName||'').trim();
-  return `${channel} ${named?`${named}（${sender}）`:sender}`;
+  return `${channel} ${named?`${named} (${sender})`:sender}`;
 }
 function issueOperationKey(op){return `${op.at}:${op.action}`}
 function issueOperationEntries(issue){
@@ -1027,30 +1027,30 @@ function issueOperationEntries(issue){
   })).filter(op=>!Number.isNaN(op.t));
   const inferred=[];
   if(issue?.createdAt&&!stored.some(op=>op.action==='create')){
-    inferred.push({t:new Date(issue.createdAt).getTime(),action:'create',actor:'',origin:'',label:'创建需求',detail:'按创建时间补记'});
+    inferred.push({t:new Date(issue.createdAt).getTime(),action:'create',actor:'',origin:'',label:"Requirement created",detail:"Backfilled by creation time"});
   }
   if(issueManuallyClosed(issue)&&issue.deliveryUpdatedAt&&!stored.some(op=>op.action==='close')){
-    inferred.push({t:new Date(issue.deliveryUpdatedAt).getTime(),action:'close',actor:'',origin:'',label:'关闭需求',detail:'手动关闭'});
+    inferred.push({t:new Date(issue.deliveryUpdatedAt).getTime(),action:'close',actor:'',origin:'',label:"Close requirement",detail:"Closed manually"});
   }
   return stored.concat(inferred).filter(op=>!Number.isNaN(op.t)).sort((a,b)=>b.t-a.t);
 }
 function operationsPane(issue){
   const rows=issueOperationEntries(issue).map(e=>{
-    const who=e.origin?(e.actor?lfT(`${e.origin}（平台账号 ${e.actor}）`,`${e.origin} (account ${e.actor})`):e.origin):e.actor;
+    const who=e.origin?(e.actor?`${e.origin} (account ${e.actor})`:e.origin):e.actor;
     if(e.action==='update'&&(e.changes.length||e.detail)){
       const fields=e.changes.map(change=>change.field);
       const changes=e.changes.map(change=>`<div class="issue-audit-field"><b>${escapeHTML(change.field)}</b><div class="issue-audit-values">
-        <div><small>${lfT('修改前','Before')}</small><pre data-i18n-skip>${escapeHTML(change.before||lfT('（空）','(Empty)'))}</pre></div>
-        <div><small>${lfT('修改后','After')}</small><pre data-i18n-skip>${escapeHTML(change.after||lfT('（空）','(Empty)'))}</pre></div>
-      </div>${change.truncated?`<small>${lfT('仅保留变更处的部分内容。','An excerpt around the change was recorded.')}</small>`:''}</div>`).join('');
-      const contents=changes||`<p>${lfT('这条历史记录保存的是变更摘要。','This earlier entry contains a change summary.')}</p><p class="issue-operation-detail" data-i18n-skip>${escapeHTML(e.detail)}</p>`;
+        <div><small>${'Before'}</small><pre data-i18n-skip>${escapeHTML(change.before||'(Empty)')}</pre></div>
+        <div><small>${'After'}</small><pre data-i18n-skip>${escapeHTML(change.after||'(Empty)')}</pre></div>
+      </div>${change.truncated?`<small>${'An excerpt around the change was recorded.'}</small>`:''}</div>`).join('');
+      const contents=changes||`<p>${'This earlier entry contains a change summary.'}</p><p class="issue-operation-detail" data-i18n-skip>${escapeHTML(e.detail)}</p>`;
       return `<div class="activity-row"><time>${formatActivityTime(e.t)}</time><b>${escapeHTML(e.label)}</b><div>${who?`<p>${escapeHTML(who)}</p>`:''}
-        <details class="issue-audit-changes" data-issue-operation="${escapeHTML(e.id)}"><summary>${lfT('查看变更','View changes')}${fields.length?` · <span data-i18n-skip>${escapeHTML(fields.join(lfT('、',', ')))}</span>`:''}</summary>${contents}</details></div></div>`;
+        <details class="issue-audit-changes" data-issue-operation="${escapeHTML(e.id)}"><summary>${'View changes'}${fields.length?` · <span data-i18n-skip>${escapeHTML(fields.join(', '))}</span>`:''}</summary>${contents}</details></div></div>`;
     }
     const detail=[who,e.detail].filter(Boolean).join(' · ');
     return `<div class="activity-row"><time>${formatActivityTime(e.t)}</time><b>${escapeHTML(e.label)}</b><p class="issue-operation-detail">${escapeHTML(detail||'—')}</p></div>`;
   }).join('');
-  return `<div class="detail-section"><h3>操作日志<span class="sub">关闭、重新打开、编辑和触发都会记在这里；聊天发起的操作会标明 IM 用户</span></h3>${rows?`<div class="activity-list">${rows}</div>`:'<div class="detail-empty compact">还没有操作记录</div>'}</div>`;
+  return `<div class="detail-section"><h3>Operation log<span class="sub">Close, reopen, edit, and trigger actions are recorded here; chat-initiated actions note the IM user</span></h3>${rows?`<div class="activity-list">${rows}</div>`:'<div class="detail-empty compact">No operation records yet</div>'}</div>`;
 }
 function issueDiscussionWritable(issue){
   if(!state.authRequired||isPlatformAdmin())return true;
@@ -1063,7 +1063,7 @@ function issueDiscussionWritable(issue){
 async function submitIssueComment(id,form){
   if(issueCommentSubmissions.has(id))return;
   const input=form.elements.body,body=input.value.trim(),button=form.querySelector('[type="submit"]'),status=form.querySelector('[role="status"]');
-  if(!body){status.textContent=lfT('请填写评论。','Enter a comment.');input.focus();return}
+  if(!body){status.textContent='Enter a comment.';input.focus();return}
   issueCommentSubmissions.add(id);
   input.readOnly=true;button.disabled=true;status.textContent='';
   const url=`/api/issues/${encodeURIComponent(id)}`;
@@ -1094,14 +1094,14 @@ async function submitIssueComment(id,form){
 }
 function activityPane(issue,data){
   const comments=data.comments||[],task=data.task,run=data.run;
-  const commentHtml=comments.slice().reverse().map(c=>`<div class="comment-row"><div class="muted" data-i18n-skip>${escapeHTML(c.authorType==='agent'?'Agent':c.authorId||lfT('成员','Member'))} · ${new Date(c.createdAt).toLocaleString()}</div><p data-i18n-skip>${escapeHTML(c.body)}</p></div>`).join('')||'<div class="detail-empty compact">暂无讨论</div>';
+  const commentHtml=comments.slice().reverse().map(c=>`<div class="comment-row"><div class="muted" data-i18n-skip>${escapeHTML(c.authorType==='agent'?'Agent':c.authorId||'Member')} · ${new Date(c.createdAt).toLocaleString()}</div><p data-i18n-skip>${escapeHTML(c.body)}</p></div>`).join('')||'<div class="detail-empty compact">No comments yet</div>';
   const pending=issueCommentSubmissions.has(issue.id)?' disabled':'';
   const commentForm=issueDiscussionWritable(issue)
-    ?`<form class="issue-comment-form" data-issue-comment><label for="issueCommentBody">${lfT('添加评论','Add a comment')}</label><textarea id="issueCommentBody" class="input" name="body" rows="3" aria-describedby="issueCommentHint" required${pending?' readonly':''}>${escapeHTML(issueCommentDrafts.get(issue.id)||'')}</textarea><div class="issue-comment-footer"><small id="issueCommentHint">${lfT('评论保存在 Orqestra。','Comments are saved in Orqestra.')}</small><button type="submit" class="button primary small"${pending}>${lfT('发表评论','Post comment')}</button></div><p role="status"></p></form>`
-    :`<p class="muted" data-i18n-skip>${lfT('有写入权限的成员可在这里发表评论。','Project members with write access can comment here.')}</p>`;
+    ?`<form class="issue-comment-form" data-issue-comment><label for="issueCommentBody">${'Add a comment'}</label><textarea id="issueCommentBody" class="input" name="body" rows="3" aria-describedby="issueCommentHint" required${pending?' readonly':''}>${escapeHTML(issueCommentDrafts.get(issue.id)||'')}</textarea><div class="issue-comment-footer"><small id="issueCommentHint">${'Comments are saved in Orqestra.'}</small><button type="submit" class="button primary small"${pending}>${'Post comment'}</button></div><p role="status"></p></form>`
+    :`<p class="muted" data-i18n-skip>${'Project members with write access can comment here.'}</p>`;
   const items=[];
   for(const item of [task,data.deletionTask].filter((t,i,all)=>t&&all.findIndex(x=>x?.id===t.id)===i)){
-    items.push({t:new Date(item.createdAt).getTime(),type:'task.created',label:item.id===data.deletionTask?.id?'阻止删除的任务':'创建任务',detail:`${taskStatusLabel(item.status)} · ${item.id}${item.agentId?' · '+item.agentId:''}`});
+    items.push({t:new Date(item.createdAt).getTime(),type:'task.created',label:item.id===data.deletionTask?.id?"Task blocking deletion":"Task created",detail:`${taskStatusLabel(item.status)} · ${item.id}${item.agentId?' · '+item.agentId:''}`});
   }
   const recordedSkips=new Set();
   for(const e of run?.events||[]){
@@ -1120,20 +1120,20 @@ function activityPane(issue,data){
     const detail=e.detail.length>180?e.detail.slice(0,180)+'…':e.detail;
     return `<div class="activity-row${fail?' fail':''}"><time>${formatActivityTime(e.t)}</time><b>${escapeHTML(e.label)}</b><p title="${escapeHTML(e.detail)}">${escapeHTML(detail)}</p></div>`;
   }).join('');
-  const empty=conversationWorkspaceIssue(issue,run)?'对话需求没有 LOOP 任务，执行过程见会话记录':'尚未创建执行任务';
-  return `<div class="detail-section"><h3>讨论与评论</h3>${commentHtml}${commentForm}</div><div class="detail-section"><h3>任务与运行轨迹</h3>${rows?`<div class="activity-list">${rows}</div>`:`<div class="detail-empty compact">${empty}</div>`}</div>`;
+  const empty=conversationWorkspaceIssue(issue,run)?"Chat requirements have no LOOP task. See the conversation for progress.":"No execution task yet";
+  return `<div class="detail-section"><h3>Discussion &amp; comments</h3>${commentHtml}${commentForm}</div><div class="detail-section"><h3>Tasks &amp; run timeline</h3>${rows?`<div class="activity-list">${rows}</div>`:`<div class="detail-empty compact">${empty}</div>`}</div>`;
 }
 
 
 async function deleteIssueById(issueId){
-  if(state.issueBulkDeleting)return toast('正在批量删除需求，请稍候','info');
+  if(state.issueBulkDeleting)return toast("Bulk-deleting issues; please wait",'info');
   const issue=(state.data.issues||[]).find(i=>i.id===issueId)||state.issueDetailData?.issue;
-  if(!issue||issue.id!==issueId)return toast('未找到需求单');
+  if(!issue||issue.id!==issueId)return toast("Requirement not found");
   if(!issueCanDelete(issue))return toast(issueDeletionBlock(issue).reason,'err');
   const force=issue.deletionRequiresForce===true;
-  const title=force?'强制删除需求':'删除需求';
+  const title=force?"Force-delete requirement":"Delete requirement";
   const external=issue.source==='tapd'||issue.source==='gongfeng';
-  if(!await afConfirm({title,message:`确定${title}「${issue.title||issue.id}」？${issueDeletionWarning(force,external)}`,danger:true,confirmText:force?'确认强制删除':'确认删除'}))return;
+  if(!await afConfirm({title,message:`${title} "${issue.title||issue.id}"? ${issueDeletionWarning(force,external)}`,danger:true,confirmText:force?"Force delete":"Delete"}))return;
   try{
     await api(issueDeletePath(issueId,force),{method:'DELETE'});
     state.data.issues=(state.data.issues||[]).filter(i=>i.id!==issueId);
@@ -1142,7 +1142,7 @@ async function deleteIssueById(issueId){
     state.data.tasks=(state.data.tasks||[]).filter(t=>t.issueId!==issueId);
     await refreshRuns();
     renderIssues();
-    toast('需求已删除','ok');
+    toast("Requirement deleted",'ok');
   }catch(err){
     toast(err.message,'err');
     await refreshIssues();
@@ -1153,14 +1153,14 @@ async function deleteIssueById(issueId){
 async function renderIssueConversations(issue,host){
   const key=issue.id;host.dataset.conversationIssue=key;
   const link=(session)=>issueConversationURL(issue,session);
-  host.innerHTML='<div class="detail-empty">正在加载关联会话…</div>';
+  host.innerHTML='<div class="detail-empty">Loading linked sessions…</div>';
   try{
     const rows=await api('/api/issues/'+encodeURIComponent(key)+'/conversations',{silent:true});
     if(state.issueDetailData?.issue?.id!==key||state.issueDetailTab!=='conversations')return;
     host.replaceChildren();
-    const intro=document.createElement('p');intro.className='muted';intro.textContent='仅展示你有权限访问的会话。私人会话仍仅自己可见。';host.append(intro);
-    const start=document.createElement('a');start.className='btn btn-primary';start.href=link('');start.target='_blank';start.rel='noopener';start.textContent='围绕此需求新建会话';host.append(start);
-    if(!rows.length){const empty=document.createElement('p');empty.className='detail-empty';empty.textContent='还没有可见的关联会话';host.append(empty)}
-    rows.forEach(s=>{const a=document.createElement('a');a.href=link(s.id);a.target='_blank';a.rel='noopener';a.className='issue-conversation-link';a.style.cssText='display:block;padding:12px 0;border-bottom:1px solid var(--border,#eee)';const name=document.createElement('strong');name.textContent=s.title||'新对话';const meta=document.createElement('small');meta.style.cssText='display:block;color:var(--muted)';meta.textContent=(s.shared?'共享运行会话':'私人会话')+' · '+(s.participants||[]).length+' 人发过言';a.append(name,meta);host.append(a)});
-  }catch(e){if(state.issueDetailData?.issue?.id===key&&state.issueDetailTab==='conversations')host.textContent='加载关联会话失败：'+e.message}
+    const intro=document.createElement('p');intro.className='muted';intro.textContent="Only sessions you can access are shown. Private sessions remain visible only to yourself.";host.append(intro);
+    const start=document.createElement('a');start.className='btn btn-primary';start.href=link('');start.target='_blank';start.rel='noopener';start.textContent="New session around this issue";host.append(start);
+    if(!rows.length){const empty=document.createElement('p');empty.className='detail-empty';empty.textContent="No visible related sessions yet";host.append(empty)}
+    rows.forEach(s=>{const a=document.createElement('a');a.href=link(s.id);a.target='_blank';a.rel='noopener';a.className='issue-conversation-link';a.style.cssText='display:block;padding:12px 0;border-bottom:1px solid var(--border,#eee)';const name=document.createElement('strong');name.textContent=s.title||"New chat";const meta=document.createElement('small');meta.style.cssText='display:block;color:var(--muted)';meta.textContent=(s.shared?"Shared run sessions":"Private sessions")+' · '+(s.participants||[]).length+" A person has spoken";a.append(name,meta);host.append(a)});
+  }catch(e){if(state.issueDetailData?.issue?.id===key&&state.issueDetailTab==='conversations')host.textContent="Could not load the linked conversation: "+e.message}
 }

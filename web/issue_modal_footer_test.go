@@ -6,7 +6,7 @@ import (
 	"testing"
 )
 
-// 编辑需求弹窗内容很长时，底部操作区必须固定可见，避免只露出按钮上沿。
+// When the edit requirement modal has tall content, the footer actions must stay sticky and visible rather than showing only the top edge of the buttons.
 func TestIssueModalActionsStaySticky(t *testing.T) {
 	css, err := os.ReadFile("platform.css")
 	if err != nil {

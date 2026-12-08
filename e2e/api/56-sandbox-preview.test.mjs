@@ -41,7 +41,7 @@ cat > build.cjs <<'JS'
 const fs=require('node:fs');fs.rmSync('dist',{recursive:true,force:true});fs.cpSync('src','dist',{recursive:true});
 JS`),
   ],{preview:{enabled:true,kind:'static',sourcePath:'dist',model:cfg.modelID,spaFallback:true}});
-  const {id}=await startRun(wf,'自动化预览验收：当前工作区是完整的零依赖静态前端工程。package.json 的 build 命令通过 Node 将 src 复制为 dist。请运行 npm run build，保留 ORQESTRA_PREVIEW_OK 标记，交付生成的预览。无需安装第三方包。');
+  const {id}=await startRun(wf,'Automated preview acceptance: the current workspace is a complete zero-dependency static frontend project. The build script in package.json copies src to dist using Node. Run npm run build, preserve the ORQESTRA_PREVIEW_OK marker, and deliver the generated preview without installing third-party packages.');
   await waitRun(id,r=>r.status==='succeeded',{timeoutMs:540_000});
   const preview=await waitFor('preview archived',async()=>{
     const p=await get(`/api/runs/${id}/preview`,{expect:[200,404]});
