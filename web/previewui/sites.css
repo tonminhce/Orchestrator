@@ -2,22 +2,22 @@
  * Mirrors Orqestra Harness UI tokens (--hui-*) with light/dark fallbacks. */
 :root {
   color-scheme: light dark;
-  --site-canvas: #fafafb;
+  --site-canvas: #f8fafc;
   --site-surface: #ffffff;
-  --site-soft: #f5f6f7;
-  --site-hover: #f5f6f7;
-  --site-border: #eae9ee;
-  --site-border-soft: #f1f0f4;
-  --site-border-strong: #dcdbe3;
-  --site-text: #252529;
-  --site-secondary: #62626c;
-  --site-tertiary: #767682;
-  --site-accent: #7b61ff;
-  --site-accent-hover: #684ce9;
-  --site-accent-soft: #f0edff;
-  --site-focus: color-mix(in srgb, #7b61ff 55%, transparent);
-  --site-shadow: 0 1px 2px #0000000a, 0 2px 8px #00000004;
-  --site-hover-shadow: 0 12px 28px -16px rgb(108 82 172 / .28);
+  --site-soft: #f1f5f9;
+  --site-hover: #f1f5f9;
+  --site-border: #e2e8f0;
+  --site-border-soft: #f1f5f9;
+  --site-border-strong: #cbd5e1;
+  --site-text: #0f172a;
+  --site-secondary: #334155;
+  --site-tertiary: #64748b;
+  --site-accent: #2563eb;
+  --site-accent-hover: #1d4ed8;
+  --site-accent-soft: #e8f0fe;
+  --site-focus: color-mix(in srgb, #2563eb 55%, transparent);
+  --site-shadow: 0 1px 2px rgba(15, 23, 42, .05), 0 3px 10px rgba(15, 23, 42, .03);
+  --site-hover-shadow: 0 12px 28px -16px rgba(37, 99, 235, .28);
   --site-sans: Inter, "PingFang SC", "Noto Sans CJK SC", "Microsoft YaHei", ui-sans-serif, system-ui, sans-serif;
   --site-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --site-ease: cubic-bezier(.16, 1, .3, 1);
@@ -25,22 +25,22 @@
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-preview-theme="light"]) {
-    --site-canvas: #111114;
-    --site-surface: #141417;
-    --site-soft: #1c1c21;
-    --site-hover: #1c1c21;
-    --site-border: #26262b;
-    --site-border-soft: #1f1f24;
-    --site-border-strong: #393940;
-    --site-text: #ededf0;
-    --site-secondary: #b1b1ba;
-    --site-tertiary: #888894;
-    --site-accent: #a08aff;
-    --site-accent-hover: #b2a0ff;
-    --site-accent-soft: #242033;
-    --site-focus: color-mix(in srgb, #a08aff 55%, transparent);
-    --site-shadow: 0 1px 2px #0000002e;
-    --site-hover-shadow: 0 14px 30px -16px rgb(0 0 0 / .78);
+    --site-canvas: #0b0f17;
+    --site-surface: #0f1522;
+    --site-soft: #161e2e;
+    --site-hover: #161e2e;
+    --site-border: #1e293b;
+    --site-border-soft: #162032;
+    --site-border-strong: #334155;
+    --site-text: #f1f5f9;
+    --site-secondary: #cbd5e1;
+    --site-tertiary: #94a3b8;
+    --site-accent: #60a5fa;
+    --site-accent-hover: #93c5fd;
+    --site-accent-soft: #172554;
+    --site-focus: color-mix(in srgb, #60a5fa 55%, transparent);
+    --site-shadow: 0 2px 6px rgba(2, 6, 23, .36);
+    --site-hover-shadow: 0 14px 30px -16px rgba(2, 6, 23, .82);
   }
 }
 
@@ -50,22 +50,22 @@
 
 :root[data-preview-theme="dark"] {
   color-scheme: dark;
-  --site-canvas: #111114;
-  --site-surface: #141417;
-  --site-soft: #1c1c21;
-  --site-hover: #1c1c21;
-  --site-border: #26262b;
-  --site-border-soft: #1f1f24;
-  --site-border-strong: #393940;
-  --site-text: #ededf0;
-  --site-secondary: #b1b1ba;
-  --site-tertiary: #888894;
-  --site-accent: #a08aff;
-  --site-accent-hover: #b2a0ff;
-  --site-accent-soft: #242033;
-  --site-focus: color-mix(in srgb, #a08aff 55%, transparent);
-  --site-shadow: 0 1px 2px #0000002e;
-  --site-hover-shadow: 0 14px 30px -16px rgb(0 0 0 / .78);
+  --site-canvas: #0b0f17;
+  --site-surface: #0f1522;
+  --site-soft: #161e2e;
+  --site-hover: #161e2e;
+  --site-border: #1e293b;
+  --site-border-soft: #162032;
+  --site-border-strong: #334155;
+  --site-text: #f1f5f9;
+  --site-secondary: #cbd5e1;
+  --site-tertiary: #94a3b8;
+  --site-accent: #60a5fa;
+  --site-accent-hover: #93c5fd;
+  --site-accent-soft: #172554;
+  --site-focus: color-mix(in srgb, #60a5fa 55%, transparent);
+  --site-shadow: 0 2px 6px rgba(2, 6, 23, .36);
+  --site-hover-shadow: 0 14px 30px -16px rgba(2, 6, 23, .82);
 }
 
 html, body {

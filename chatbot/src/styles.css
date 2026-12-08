@@ -130,13 +130,13 @@ small {
   font-weight: 600;
 }
 .brand-icon {
-  height: 25px;
-  width: 25px;
+  height: 28px;
+  width: 28px;
   display: grid;
   place-items: center;
-  color: #fff;
-  background: #272727;
-  border-radius: 6px;
+  color: var(--hui-accent, #2563eb);
+  background: transparent;
+  border-radius: 8px;
 }
 .icon-button {
   width: 30px;
@@ -273,10 +273,10 @@ small {
 }
 /* Waiting for the speaker to approve an external write: amber, and still. */
 .conversation-status[data-conversation-status="waiting_approval"] {
-  color: #b7791f;
+  color: #d97706;
 }
 [data-theme="dark"] .conversation-status[data-conversation-status="waiting_approval"] {
-  color: #f2c46d;
+  color: #fbbf24;
 }
 .conversation-status[data-conversation-status="running"] .conversation-status-dot {
   opacity: 1;
@@ -319,13 +319,13 @@ small {
   font-size: 11px;
   line-height: 16px;
   white-space: nowrap;
-  color: #b7791f;
+  color: #d97706;
   background: var(--subtle);
   border: 1px solid var(--line);
   border-radius: 999px;
 }
 [data-theme="dark"] .conversation-status-chip {
-  color: #f2c46d;
+  color: #fbbf24;
 }
 /* The ellipsis returns once the spans are swapped back for plain text. */
 .conversation-title > button.title-typing {
@@ -2800,8 +2800,8 @@ a.project-entry {
   border-color: #573a35;
 }
 [data-theme="dark"] .brand-icon {
-  background: #eee;
-  color: #222;
+  background: transparent;
+  color: var(--hui-accent, #60a5fa);
 }
 [data-theme="dark"] .send-button:disabled {
   background: #555;
@@ -3528,13 +3528,13 @@ button.knowledge-cite-sup:hover {
   font-size: 11px;
   line-height: 16px;
   white-space: nowrap;
-  color: #b7791f;
+  color: #d97706;
   background: var(--subtle);
   border: 1px solid var(--line);
   border-radius: 999px;
 }
 [data-theme="dark"] .execution-step-badge {
-  color: #f2c46d;
+  color: #fbbf24;
 }
 .execution-waiting {
   display: flex;
@@ -3545,10 +3545,10 @@ button.knowledge-cite-sup:hover {
 }
 .execution-waiting > svg {
   flex: none;
-  color: #b7791f;
+  color: #d97706;
 }
 [data-theme="dark"] .execution-waiting > svg {
-  color: #f2c46d;
+  color: #fbbf24;
 }
 .execution-thought {
   margin-top: 5px;

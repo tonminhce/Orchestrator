@@ -1,11 +1,12 @@
-/* The introduction shares the wordmark's tempo; only its ink and light move. */
+/* Orqestra Resonance Orbit intro: synchronizes draw tempo with the wordmark sweep. */
 .home-logo {
-  --home-logo-cyan: #008dcc;
-  --home-logo-blue: #526ce8;
-  --home-logo-violet: #8a4ed9;
-  --home-logo-highlight: #a8efff;
-  --home-logo-head-core: #fff;
-  --home-logo-ripple-opacity: .28;
+  --home-logo-blue: #2563eb;
+  --home-logo-cyan: #0ea5e9;
+  --home-logo-teal: #0d9488;
+  --home-logo-violet: var(--home-logo-teal);
+  --home-logo-highlight: #bae6fd;
+  --home-logo-head-core: #ffffff;
+  --home-logo-ripple-opacity: .26;
   display: block;
   flex: none;
   width: 64px;
@@ -19,11 +20,12 @@
   pointer-events: none;
 }
 [data-theme="dark"] .home-logo {
-  --home-logo-cyan: #5bd9ff;
-  --home-logo-blue: #94a5ff;
-  --home-logo-violet: #c29aff;
-  --home-logo-highlight: #f0fbff;
-  --home-logo-ripple-opacity: .32;
+  --home-logo-blue: #60a5fa;
+  --home-logo-cyan: #38bdf8;
+  --home-logo-teal: #2dd4bf;
+  --home-logo-violet: var(--home-logo-teal);
+  --home-logo-highlight: #e0f2fe;
+  --home-logo-ripple-opacity: .3;
 }
 .home-logo > .home-logo-glyph {
   display: block;
@@ -31,60 +33,68 @@
   height: 100%;
   overflow: visible;
 }
-.home-logo-stroke,
+.home-logo-outer,
 .home-logo-aura {
   stroke-dasharray: 1;
   stroke-dashoffset: 0;
-  animation:
-    home-logo-ring-draw calc(1000ms * var(--home-intro-tempo, .45)) linear both,
-    home-logo-ring-to-mark calc(500ms * var(--home-intro-tempo, .45)) calc(1000ms * var(--home-intro-tempo, .45)) cubic-bezier(.4, 0, .2, 1) both;
+  animation: home-logo-outer-draw calc(1180ms * var(--home-intro-tempo, .45)) cubic-bezier(.22, 1, .36, 1) both;
 }
 .home-logo-aura {
-  opacity: .08;
+  opacity: .12;
   animation:
-    home-logo-ring-draw calc(1000ms * var(--home-intro-tempo, .45)) linear both,
-    home-logo-ring-to-mark calc(500ms * var(--home-intro-tempo, .45)) calc(1000ms * var(--home-intro-tempo, .45)) cubic-bezier(.4, 0, .2, 1) both,
-    home-logo-aura-settle calc(1800ms * var(--home-intro-tempo, .45)) ease both;
+    home-logo-outer-draw calc(1180ms * var(--home-intro-tempo, .45)) cubic-bezier(.22, 1, .36, 1) both,
+    home-logo-aura-settle calc(1700ms * var(--home-intro-tempo, .45)) ease both;
+}
+.home-logo-inner {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+  animation: home-logo-inner-draw calc(900ms * var(--home-intro-tempo, .45)) calc(340ms * var(--home-intro-tempo, .45)) cubic-bezier(.22, 1, .36, 1) both;
+}
+.home-logo-node {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: home-logo-node-pop calc(620ms * var(--home-intro-tempo, .45)) calc(860ms * var(--home-intro-tempo, .45)) cubic-bezier(.34, 1.45, .64, 1) both;
 }
 .home-logo-tracer {
   opacity: 0;
   stroke-dasharray: .085 2;
   stroke-dashoffset: -.915;
-  animation: home-logo-trace calc(1000ms * var(--home-intro-tempo, .45)) linear both;
+  animation: home-logo-trace calc(1050ms * var(--home-intro-tempo, .45)) linear both;
 }
 .home-logo-head {
   opacity: 0;
   offset-distance: 100%;
   offset-rotate: 0deg;
-  animation: home-logo-head calc(1000ms * var(--home-intro-tempo, .45)) linear both;
+  animation: home-logo-head calc(1050ms * var(--home-intro-tempo, .45)) linear both;
 }
 .home-logo-ring {
   stroke-width: 1.1;
   opacity: 0;
   transform-box: fill-box;
   transform-origin: center;
-  animation: home-logo-ripple calc(900ms * var(--home-intro-tempo, .45)) calc(2850ms * var(--home-intro-tempo, .45)) ease-out both;
+  animation: home-logo-ripple calc(920ms * var(--home-intro-tempo, .45)) calc(2650ms * var(--home-intro-tempo, .45)) ease-out both;
 }
 .home-logo-ring-second {
-  animation-delay: calc(3050ms * var(--home-intro-tempo, .45));
+  animation-delay: calc(2860ms * var(--home-intro-tempo, .45));
 }
-@keyframes home-logo-ring-draw {
+@keyframes home-logo-outer-draw {
   from { stroke-dashoffset: 1; }
   to { stroke-dashoffset: 0; }
 }
-@keyframes home-logo-ring-to-mark {
-  from {
-    d: path("M24 56 C24 38.327 38.327 24 56 24 C73.673 24 88 38.327 88 56 C88 73.673 73.673 88 56 88 C38.327 88 24 73.673 24 56 C24 56 24 56 24 56 C24 56 24 56 24 56 C24 56 24 56 24 56 C24 56 24 56 24 56");
-  }
-  to {
-    d: path("M53 72 C53 59 63 52.5 73 52.5 C83 52.5 93 59 93 72 C93 85 83 91.5 73 91.5 C63 91.5 53 85 53 72 C53 66.667 53 61.333 53 56 C53 50.667 53 45.333 53 40 C53 27 44.5 20.5 36 20.5 C27.5 20.5 19 27 19 40");
-  }
+@keyframes home-logo-inner-draw {
+  from { stroke-dashoffset: 1; opacity: 0; }
+  12% { opacity: 1; }
+  to { stroke-dashoffset: 0; opacity: 1; }
+}
+@keyframes home-logo-node-pop {
+  from { opacity: 0; transform: scale(.3); }
+  to { opacity: 1; transform: scale(1); }
 }
 @keyframes home-logo-aura-settle {
   0% { opacity: .08; }
-  45% { opacity: .3; }
-  65% { opacity: .42; }
-  100% { opacity: .08; }
+  45% { opacity: .34; }
+  65% { opacity: .44; }
+  100% { opacity: .12; }
 }
 @keyframes home-logo-trace {
   0% { stroke-dashoffset: 1; opacity: 0; }
@@ -99,15 +109,17 @@
   100% { offset-distance: 100%; opacity: 0; }
 }
 @keyframes home-logo-ripple {
-  0% { opacity: 0; transform: scale(.8); }
+  0% { opacity: 0; transform: scale(.85); }
   18% { opacity: var(--home-logo-ripple-opacity); }
-  100% { opacity: 0; transform: scale(1.9); }
+  100% { opacity: 0; transform: scale(1.75); }
 }
 @media (max-width: 560px), (max-height: 760px) {
   .home-logo { width: 52px; height: 52px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .home-logo .home-logo-stroke,
+  .home-logo .home-logo-outer,
+  .home-logo .home-logo-inner,
+  .home-logo .home-logo-node,
   .home-logo .home-logo-aura,
   .home-logo .home-logo-tracer,
   .home-logo .home-logo-head,

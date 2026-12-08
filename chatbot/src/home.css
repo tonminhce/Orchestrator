@@ -28,11 +28,11 @@
   color: var(--home-secondary);
 }
 .home-shell .brand-icon {
-  width: 29px;
-  height: 29px;
+  width: 28px;
+  height: 28px;
   border-radius: 9px;
-  background: #283446;
-  color: #fff;
+  background: transparent;
+  color: var(--hui-accent, #2563eb);
 }
 .home-shell .conversation-header {
   padding: 0 26px;
