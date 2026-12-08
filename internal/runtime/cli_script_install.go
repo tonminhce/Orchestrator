@@ -16,7 +16,7 @@ var cliInstallerHTTP = &http.Client{
 	Timeout: 45 * time.Second,
 	CheckRedirect: func(next *http.Request, via []*http.Request) error {
 		if next.URL.Scheme != "https" || next.URL.User != nil || len(via) >= 10 {
-			return errors.New("安装脚本下载必须使用 HTTPS")
+			return errors.New("installer script download must use HTTPS")
 		}
 		return nil
 	},
@@ -25,7 +25,7 @@ var cliInstallerHTTP = &http.Client{
 func installScriptCLI(ctx context.Context, spec onDemandCLI, home string, report CLIInstallReporter) (string, error) {
 	bash, err := exec.LookPath("bash")
 	if err != nil {
-		return "", errors.New("服务器上没有 bash，无法安装")
+		return "", errors.New("bash is not installed on the server")
 	}
 	file, err := os.CreateTemp("", "orqestra-cli-installer-")
 	if err != nil {
@@ -34,7 +34,7 @@ func installScriptCLI(ctx context.Context, spec onDemandCLI, home string, report
 	defer os.Remove(file.Name())
 	downloadErr := downloadCLIInstaller(ctx, spec.InstallerURL, file, report)
 	if err := errors.Join(downloadErr, file.Close()); err != nil {
-		return "", fmt.Errorf("下载官方安装脚本失败：%w", err)
+		return "", fmt.Errorf("failed to download official installer script: %w", err)
 	}
 	cmd := exec.CommandContext(ctx, bash, "-o", "pipefail", file.Name())
 	cmd.Env = upsertEnv(os.Environ(), "HOME", home)
@@ -45,7 +45,7 @@ func installScriptCLI(ctx context.Context, spec onDemandCLI, home string, report
 	report.phase(CLIInstallVerifying)
 	path := filepath.Join(home, ".local", "bin", spec.Binary)
 	if !fileIsExecutable(path) {
-		return "", fmt.Errorf("安装后没有找到可执行文件 %s", spec.Binary)
+		return "", fmt.Errorf("executable %s not found after installation", spec.Binary)
 	}
 	return path, nil
 }
@@ -83,7 +83,7 @@ func fetchCLIInstaller(ctx context.Context, url string, dst io.Writer, report CL
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
-		return fmt.Errorf("安装脚本下载失败（HTTP %d）", resp.StatusCode)
+		return fmt.Errorf("installer script download failed (HTTP %d)", resp.StatusCode)
 	}
 	if report != nil {
 		writer := &cliDownloadProgress{Writer: dst, total: max(resp.ContentLength, 0), report: report}

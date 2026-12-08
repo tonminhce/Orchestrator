@@ -61,7 +61,7 @@ func TestMCPToolsCacheAndRetryAndErrorClassification(t *testing.T) {
 				}
 				reply(map[string]any{
 					"content":           []map[string]any{{"type": "text", "text": "ok"}},
-					"structuredContent": map[string]any{"file_list": []map[string]any{{"file_id": "f1", "file_name": "发布指南.md"}}},
+					"structuredContent": map[string]any{"file_list": []map[string]any{{"file_id": "f1", "file_name": "release-guide.md"}}},
 				})
 			case "get_content":
 				// Simulate JSON-RPC -32602 invalid params
@@ -76,7 +76,7 @@ func TestMCPToolsCacheAndRetryAndErrorClassification(t *testing.T) {
 
 	svc := NewService(newMemoryConnectorStore(), func() string { return "conn_opt" })
 	conn, err := svc.CreateConnector(context.Background(), 1, ConnectorInput{
-		Name:     "腾讯文档",
+		Name:     "Tencent Docs",
 		Type:     domain.ConnectorTypeMCP,
 		Endpoint: srv.URL,
 	})
@@ -87,20 +87,20 @@ func TestMCPToolsCacheAndRetryAndErrorClassification(t *testing.T) {
 	ref := domain.KnowledgeRef{ConnectorID: conn.ID, Mode: "all"}
 
 	// First call: triggers 1 tools/list + 429 retry -> succeeds with structuredContent evidence
-	read, _, err := exec.ExecuteReferenceTool(context.Background(), 1, ref, "manage.search_file", map[string]any{"query": "发布"}, "")
+	read, _, err := exec.ExecuteReferenceTool(context.Background(), 1, ref, "manage.search_file", map[string]any{"query": "release"}, "")
 	if err != nil {
 		t.Fatalf("expected 429 retry to succeed, got err: %v", err)
 	}
 	if searchCalls.Load() != 2 {
 		t.Fatalf("expected 2 attempts (1 retry after 429), got %d", searchCalls.Load())
 	}
-	if len(read.Evidences) != 1 || read.Evidences[0].FileName != "发布指南.md" {
+	if len(read.Evidences) != 1 || read.Evidences[0].FileName != "release-guide.md" {
 		t.Fatalf("expected structuredContent evidence, got %+v", read.Evidences)
 	}
 
 	// Second call: tools/list must hit cache (still 1 upstream call), and -32602 should classify as param error
 	_, _, err = exec.ExecuteReferenceTool(context.Background(), 1, ref, "get_content", map[string]any{}, "")
-	if err == nil || !strings.Contains(err.Error(), "知识库工具参数错误") || !strings.Contains(err.Error(), "file_id") {
+	if err == nil || !strings.Contains(err.Error(), "invalid knowledge tool parameters") || !strings.Contains(err.Error(), "file_id") {
 		t.Fatalf("expected classified param error, got %v", err)
 	}
 	if listCalls.Load() != 1 {

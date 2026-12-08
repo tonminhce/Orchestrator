@@ -76,7 +76,7 @@ func PrepareRunnerSandboxLogin(sandbox Sandbox, provider, runID, nodeID string) 
 func PrepareRunnerAgentCLILogin(sandbox Sandbox, command CommandSpec) (map[string]string, func() error, error) {
 	login, supported := runnerLoginSpec(command.Provider)
 	if !supported || !IsAgentCLI(command.Provider) {
-		return nil, nil, fmt.Errorf("该 CLI 不支持使用执行机器的本机登录")
+		return nil, nil, fmt.Errorf("this CLI does not support using the runner's local login")
 	}
 	home := WorkspaceAgentCLIHome(sandbox.Workspace(), PrivateHomeName(command))
 	cleanup, env, err := prepareRunnerLogin(home, login, true)
@@ -143,7 +143,7 @@ func prepareRunnerLogin(home AgentCLIHome, login conversationLoginSpec, enabled 
 		data, err = readRunnerLoginFile(configDir, login.file)
 	}
 	if err != nil {
-		return nil, nil, fmt.Errorf("执行机器上的 %s 本机登录态不可用，请检查 Runner 账户的 CLI 登录", login.label)
+		return nil, nil, fmt.Errorf("local login state for %s on the runner is unavailable; check the CLI login on the runner account", login.label)
 	}
 	if login.binding == BindCodex || login.binding == BindClaudeCode {
 		source := fileRunnerLoginSource(login, configDir)
@@ -152,7 +152,7 @@ func prepareRunnerLogin(home AgentCLIHome, login conversationLoginSpec, enabled 
 			defer cancel()
 			lease, leaseErr := newRunnerLoginLease(ctx, nativeRunnerLogins, source, len(docker) > 0 && docker[0])
 			if leaseErr != nil {
-				return nil, nil, fmt.Errorf("执行机器上的 %s 登录暂时无法续期：%w", login.label, leaseErr)
+				return nil, nil, fmt.Errorf("unable to refresh %s login on the runner right now: %w", login.label, leaseErr)
 			}
 			credential, credentialErr := lease.credential()
 			if credentialErr == nil {
@@ -183,7 +183,7 @@ func prepareRunnerLogin(home AgentCLIHome, login conversationLoginSpec, enabled 
 		}
 		_ = json.Unmarshal(data, &incomplete)
 		if incomplete.Codex.Refresh != "" || incomplete.Claude.Refresh != "" {
-			return nil, nil, fmt.Errorf("执行机器上的 %s OAuth 凭证不完整，请重新登录 CLI", login.label)
+			return nil, nil, fmt.Errorf("%s OAuth credentials on the runner are incomplete; please log in to the CLI again", login.label)
 		}
 	}
 	cleanup := func() error {
@@ -208,7 +208,7 @@ func prepareRunnerLogin(home AgentCLIHome, login conversationLoginSpec, enabled 
 		return remove(dir)
 	}
 	if err := target.WriteFile(login.file, data, 0600); err != nil {
-		return cleanup, nil, fmt.Errorf("无法准备 %s 的本机登录态", login.label)
+		return cleanup, nil, fmt.Errorf("failed to prepare local login state for %s", login.label)
 	}
 	if login.binding == BindAgentCLI {
 		// The official CLI selects file storage in remote sessions. This also
@@ -219,7 +219,7 @@ func prepareRunnerLogin(home AgentCLIHome, login conversationLoginSpec, enabled 
 		}
 		// A prior API-key turn may have selected the direct Gemini API.
 		if err := target.WriteFile("settings.json", []byte("{}"), 0600); err != nil {
-			return cleanup, nil, fmt.Errorf("无法准备 Antigravity 的账号登录配置")
+			return cleanup, nil, fmt.Errorf("failed to prepare Antigravity account login configuration")
 		}
 		return cleanup, env, nil
 	}

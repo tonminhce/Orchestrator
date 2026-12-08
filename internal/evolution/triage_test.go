@@ -35,23 +35,23 @@ func TestEvalTriageSeparatesCostlyFromNoisy(t *testing.T) {
 	stat := func(runs int, problems float64) triageStats {
 		return triageStats{n: float64(runs), k: problems, runs: runs, problem: problems, windowDays: 14}
 	}
-	bad := evalTriage(locale.Chinese, stat(42, 9), p0)
+	bad := evalTriage(locale.English, stat(42, 9), p0)
 	if bad.Verdict != domain.EvoVerdictFix || bad.ProbWorse < 0.95 || bad.WeeklyExcess < 2 || bad.RateLow > bad.Rate || bad.RateHigh < bad.Rate {
 		t.Fatalf("42 runs / 9 problems should be worth fixing: %+v", bad)
 	}
-	nearBaseline := evalTriage(locale.Chinese, stat(100, 10), p0)
+	nearBaseline := evalTriage(locale.English, stat(100, 10), p0)
 	if nearBaseline.Verdict == domain.EvoVerdictFix {
 		t.Fatalf("10%% vs 8%% baseline is not conclusive: %+v", nearBaseline)
 	}
-	rare := evalTriage(locale.Chinese, stat(3, 3), p0)
+	rare := evalTriage(locale.English, stat(3, 3), p0)
 	if rare.Verdict != domain.EvoVerdictWatch || rare.ProbWorse < TriageFixProb || rare.WeeklyExcess >= TriageMinWeeklyExcess {
 		t.Fatalf("3/3 failures on a rarely used asset is likely bad but cheap: %+v", rare)
 	}
-	fine := evalTriage(locale.Chinese, stat(50, 3), p0)
+	fine := evalTriage(locale.English, stat(50, 3), p0)
 	if fine.Verdict != domain.EvoVerdictNoise {
 		t.Fatalf("6%% vs 8%% baseline is noise: %+v", fine)
 	}
-	unsure := evalTriage(locale.Chinese, stat(8, 2), p0)
+	unsure := evalTriage(locale.English, stat(8, 2), p0)
 	if unsure.Verdict != domain.EvoVerdictWatch || unsure.RunsToDecide <= 0 {
 		t.Fatalf("2/8 should ask for more runs: %+v", unsure)
 	}
@@ -68,7 +68,7 @@ func TestDiagnoseTriageUsesExposureVersionsAndDecay(t *testing.T) {
 		runs = append(runs, testRun(id, "succeeded", map[string]*domain.NodeRun{"plan": {Status: "succeeded"}, "code": {Status: "succeeded"}}))
 	}
 	failed := func(id string, at time.Time) domain.Run {
-		r := testRun(id, "failed", map[string]*domain.NodeRun{"plan": {Status: "succeeded"}, "code": {Status: "failed", Error: "编译失败 第 12 行"}})
+		r := testRun(id, "failed", map[string]*domain.NodeRun{"plan": {Status: "succeeded"}, "code": {Status: "failed", Error: "Compile failed line 12"}})
 		r.UpdatedAt = at
 		return r
 	}
@@ -101,7 +101,7 @@ func TestDiagnoseTriageUsesExposureVersionsAndDecay(t *testing.T) {
 	if len(f.Trend) != 14 || f.Trend[13] != 2 || f.Trend[0] != 1 {
 		t.Fatalf("trend buckets by day: %v", f.Trend)
 	}
-	if len(f.Clusters) != 1 || f.Clusters[0].Runs != 3 || f.Clusters[0].Label != "编译失败 第 # 行" {
+	if len(f.Clusters) != 1 || f.Clusters[0].Runs != 3 || f.Clusters[0].Label != "Compile failed line #" {
 		t.Fatalf("same error with different numbers should cluster: %+v", f.Clusters)
 	}
 	if f.FirstSeenAt.IsZero() || !f.LastSeenAt.After(f.FirstSeenAt) {

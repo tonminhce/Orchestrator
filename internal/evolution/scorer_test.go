@@ -25,7 +25,7 @@ func TestScoreRunProcessDeterministicAndRelativeBaseline(t *testing.T) {
 			WorkflowSnapshot: domain.WorkflowDefinition{
 				ID: "wf-1",
 				Nodes: []domain.WorkflowNode{
-					{ID: "triage", Name: "分流节点"},
+					{ID: "triage", Name: "Triage node"},
 				},
 			},
 			Telemetry: telemetry,
@@ -72,10 +72,10 @@ func TestScoreRunProcessDeterministicAndRelativeBaseline(t *testing.T) {
 	}
 	var sawRework, sawDup bool
 	for _, d := range sn.Deductions {
-		if d.Dimension == "control" && d.Delta < 0 && strings.Contains(d.Reason, "返工") {
+		if d.Dimension == "control" && d.Delta < 0 && strings.Contains(d.Reason, "reworks") {
 			sawRework = true
 		}
-		if d.Dimension == "tools" && d.Delta < 0 && strings.Contains(d.Reason, "重复") {
+		if d.Dimension == "tools" && d.Delta < 0 && strings.Contains(d.Reason, "Duplicate") {
 			sawDup = true
 		}
 	}
@@ -105,7 +105,7 @@ func TestAssertionsEvaluateBacktestAndParse(t *testing.T) {
 			{Name: "triage.json", Path: "triage.json", Attempt: 1, Content: `{"ticketId":"TOKEN-01","route":"logistics","reason":"track parcel"}`},
 		},
 		Nodes: map[string]*domain.NodeRun{
-			"n1": {Status: "succeeded", Output: "完成分流", GateResult: &domain.GateResult{Decision: "pass"}},
+			"n1": {Status: "succeeded", Output: "Triage complete", GateResult: &domain.GateResult{Decision: "pass"}},
 		},
 	}
 	badRouteRun := domain.Run{
@@ -116,16 +116,16 @@ func TestAssertionsEvaluateBacktestAndParse(t *testing.T) {
 		},
 	}
 
-	// One-sentence Chinese parsing.
-	parsed1 := ParseAssertionFromSentence("必须生成 triage.json 且包含 ticketId、route、reason", []domain.Run{goodRun})
+	// One-sentence natural-language parsing.
+	parsed1 := ParseAssertionFromSentence("Must generate triage.json and contain ticketId, route, reason", []domain.Run{goodRun})
 	if len(parsed1) == 0 || parsed1[0].Kind != domain.EvoAssertJSONValid || len(parsed1[0].RequiredFields) < 2 {
 		t.Fatalf("expected json_valid with required fields, got %+v", parsed1)
 	}
-	parsed2 := ParseAssertionFromSentence("route 只能是 logistics / refund / human", []domain.Run{goodRun})
+	parsed2 := ParseAssertionFromSentence("route must be one of logistics / refund / human", []domain.Run{goodRun})
 	if len(parsed2) == 0 || parsed2[0].Kind != domain.EvoAssertJSONField || len(parsed2[0].AllowedValues) != 3 {
 		t.Fatalf("expected json_field enum assertion, got %+v", parsed2)
 	}
-	parsed3 := ParseAssertionFromSentence("run-1001 的 route 必须等于 logistics", []domain.Run{goodRun})
+	parsed3 := ParseAssertionFromSentence("run-1001 route must equal logistics", []domain.Run{goodRun})
 	if len(parsed3) == 0 || parsed3[0].SampleRunID != "run-1001" || parsed3[0].ExpectedValue != "logistics" {
 		t.Fatalf("expected sample-scoped json_field assertion, got %+v", parsed3)
 	}
@@ -152,7 +152,7 @@ func TestAssertionsEvaluateBacktestAndParse(t *testing.T) {
 	if err != nil {
 		t.Fatalf("validate badRule: %v", err)
 	}
-	btBad := BacktestAssertion(locale.Chinese, badRule, []domain.Run{goodRun})
+	btBad := BacktestAssertion(locale.English, badRule, []domain.Run{goodRun})
 	if btBad.AllPassed || btBad.PassedRuns != 0 || btBad.TestedRuns != 1 {
 		t.Fatalf("expected backtest 0/1 fail, got %+v", btBad)
 	}
@@ -165,14 +165,14 @@ func TestAssertionsEvaluateBacktestAndParse(t *testing.T) {
 }
 
 func TestSemanticJudgeSwappedConsistencyAndReplayHardGate(t *testing.T) {
-	rawR1 := `{"winner":"B","checklist":[{"criterion":"准确","aPass":true,"bPass":true}]}`
-	rawR2 := `{"winner":"A","checklist":[{"criterion":"准确","aPass":true,"bPass":true}]}`
+	rawR1 := `{"winner":"B","checklist":[{"criterion":"Accurate","aPass":true,"bPass":true}]}`
+	rawR2 := `{"winner":"A","checklist":[{"criterion":"Accurate","aPass":true,"bPass":true}]}`
 	w1, i1, ok1 := ParseSemanticJudgeResponse(rawR1, false)
 	w2, i2, ok2 := ParseSemanticJudgeResponse(rawR2, true)
 	if !ok1 || !ok2 || w1 != "new" || w2 != "new" {
 		t.Fatalf("expected both swapped rounds to map to 'new', got w1=%q w2=%q", w1, w2)
 	}
-	consistent := CombineSemanticJudgeRounds(locale.Chinese, w1, w2, i1, i2, "gpt-5")
+	consistent := CombineSemanticJudgeRounds(locale.English, w1, w2, i1, i2, "gpt-5")
 	if !consistent.Consistent || consistent.Winner != "new" {
 		t.Fatalf("expected consistent new winner, got %+v", consistent)
 	}
@@ -180,7 +180,7 @@ func TestSemanticJudgeSwappedConsistencyAndReplayHardGate(t *testing.T) {
 	// Position bias: model always picks A regardless of swap -> inconsistent.
 	wb1, _, _ := ParseSemanticJudgeResponse(`{"winner":"A"}`, false)
 	wb2, _, _ := ParseSemanticJudgeResponse(`{"winner":"A"}`, true)
-	biased := CombineSemanticJudgeRounds(locale.Chinese, wb1, wb2, nil, nil, "gpt-5")
+	biased := CombineSemanticJudgeRounds(locale.English, wb1, wb2, nil, nil, "gpt-5")
 	if biased.Consistent || biased.Winner != "inconsistent" {
 		t.Fatalf("expected position-biased judge to be marked inconsistent, got %+v", biased)
 	}
@@ -199,8 +199,8 @@ func TestSemanticJudgeSwappedConsistencyAndReplayHardGate(t *testing.T) {
 			AssertionReport:    &domain.EvoRunAssertionReport{Configured: true, Total: 2, Passed: 1, AllPassed: false},
 		},
 	}
-	sum := SummarizeWithPreferences(locale.Chinese, replays, []string{domain.EvoPrefTokens})
-	if sum.Passed || sum.AssertionsFailed != 1 || !strings.Contains(sum.Verdict, "L2 结果验收拦截") {
+	sum := SummarizeWithPreferences(locale.English, replays, []string{domain.EvoPrefTokens})
+	if sum.Passed || sum.AssertionsFailed != 1 || !strings.Contains(sum.Verdict, "Failed result verification") {
 		t.Fatalf("expected L2 assertion failure to hard-block summary, got %+v", sum)
 	}
 }

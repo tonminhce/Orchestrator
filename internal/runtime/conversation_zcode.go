@@ -111,7 +111,7 @@ def select_model():
 try:
     select_model()
 except Exception:
-    print("ZCode 原生会话模型设置失败；历史已保留，请检查官方 CLI 及模型配置",file=sys.stderr)
+    print("Failed to configure ZCode native session model; history was preserved, please check the official CLI and model settings",file=sys.stderr)
     sys.exit(1)
 os.execvpe(sys.argv[4],sys.argv[4:],os.environ)
 `

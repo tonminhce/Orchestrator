@@ -22,7 +22,7 @@ import (
 // Agent CLIs beyond CodeBuddy / Codex / Claude Code. Each one runs with the
 // responsible user's credential inside a private HOME that also holds MCP
 // and model configuration. Antigravity may explicitly reuse the machine
-// owner's account login; other agent CLIs use a key from 个人配置.
+// owner's account login; other agent CLIs use a key from Personal settings.
 const (
 	AgentCLIOpenCode    = "opencode"
 	AgentCLICursor      = "cursor"
@@ -140,7 +140,7 @@ var agentCLIMCPPaths = map[string]string{
 
 // AgentCLIMCPOptions shapes the MCP configuration of one invocation.
 type AgentCLIMCPOptions struct {
-	// ReadOnly denies the CLI's own shell, edit and web tools (AI 对话 runs on
+	// ReadOnly denies the CLI's own shell, edit and web tools (AI chat runs on
 	// the control plane); MCP tools stay available.
 	ReadOnly bool
 }
@@ -293,7 +293,7 @@ func deepSeekMCPInsert(id string, entry map[string]any) map[string]any {
 	return map[string]any{"id": "agentflow-mcp-" + name, "name": "@deepseek-ai/dsh-mcp-client", "config": config}
 }
 
-// agyChatPermissions are the Antigravity deny rules of AI 对话.
+// agyChatPermissions are the Antigravity deny rules of AI chat.
 var agyChatPermissions = map[string]any{"allow": []string{"mcp(*)"}, "deny": []string{"command(*)", "write_file(*)", "read_url(*)"}}
 
 func writeAgentCLIFile(home AgentCLIHome, rel string, data []byte) error {
@@ -394,7 +394,7 @@ func openAgentCLIHome(home AgentCLIHome) (*os.Root, error) {
 func ApplyAgentCLICredential(kind string, cred ProviderCredential, options AgentCLIOptions, home AgentCLIHome, homeEnv string, argv []string) ([]string, map[string]string, error) {
 	key := strings.TrimSpace(cred.APIKey)
 	if key == "" {
-		return nil, nil, fmt.Errorf("需求责任人未配置 %s API Key，请在个人配置中配置", AgentCLILabel(kind))
+		return nil, nil, fmt.Errorf("Requirement assignee has not configured %s API Key; configure it in Personal settings", AgentCLILabel(kind))
 	}
 	if kind == AgentCLIAntigravity {
 		// A crashed account-login invocation may leave a credential copy.
@@ -407,14 +407,14 @@ func ApplyAgentCLICredential(kind string, cred ProviderCredential, options Agent
 	baseURL := strings.TrimRight(strings.TrimSpace(cred.BaseURL), "/")
 	protocol := AgentCLIProtocol(kind, cred.Protocol)
 	if baseURL == "" && AgentCLINeedsBaseURL(kind, protocol) {
-		return nil, nil, fmt.Errorf("%s 需要在个人配置中填写 Base URL", AgentCLILabel(kind))
+		return nil, nil, fmt.Errorf("%s requires a Base URL in Personal settings", AgentCLILabel(kind))
 	}
 	model := strings.TrimSpace(options.Model)
 	if kind == AgentCLIDeepSeek && (model == "default" || model == AgentCLIDeepSeek+":default") {
 		model = ""
 	}
 	if model == "" && !agentCLIModelOptional(kind, baseURL) {
-		return nil, nil, fmt.Errorf("%s 需要指定模型", AgentCLILabel(kind))
+		return nil, nil, fmt.Errorf("%s requires a model", AgentCLILabel(kind))
 	}
 	homeEnv = filepath.ToSlash(homeEnv)
 	env := managedcli.AutoUpdateEnvironment(kind)
@@ -505,7 +505,7 @@ func ApplyAgentCLICredential(kind string, cred ProviderCredential, options Agent
 		}
 		if effort != "" {
 			if baseURL != "" {
-				return nil, nil, fmt.Errorf("%s 的第三方网关使用默认思考强度", AgentCLILabel(kind))
+				return nil, nil, fmt.Errorf("%s third-party gateways use the default reasoning effort", AgentCLILabel(kind))
 			}
 			// Kimi's native provider applies this override on every turn,
 			// including resumes, without changing the session's saved default.
@@ -709,7 +709,7 @@ func applyDeepSeekCredential(home AgentCLIHome, homeEnv, key, baseURL, protocol,
 			}
 			if levels := DSHGatewayModelEfforts(baseURL, model); api == "openai-completions" && levels != nil {
 				if !slices.Contains(levels, effort) {
-					return nil, nil, fmt.Errorf("%s 不支持所选思考强度 %q", model, effort)
+					return nil, nil, fmt.Errorf("%s does not support the selected reasoning effort %q", model, effort)
 				}
 				// pi-ai's Z.AI defaults toggle thinking but omit the effort field.
 				wireLevels := make(map[string]string, len(levels))

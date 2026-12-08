@@ -46,7 +46,7 @@ func runLiveSOP(t *testing.T, root, kind, driver string, item liveCLIConfig) {
 	}
 	bin, err := exec.LookPath(binary)
 	if err != nil {
-		t.Fatalf("CLI 不在镜像 PATH 中: %v", err)
+		t.Fatalf("CLI is not in image PATH: %v", err)
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), liveTimeout())
 	defer cancel()
@@ -61,7 +61,7 @@ func runLiveSOP(t *testing.T, root, kind, driver string, item liveCLIConfig) {
 	creds := liveRunCredentials(kind, item)
 	sb, err := mgr.AcquireRun(ctx, id, profile, SandboxRequirements{}, creds, resources)
 	if err != nil {
-		t.Fatalf("打开沙箱: %v", err)
+		t.Fatalf("open sandbox: %v", err)
 	}
 	defer func() {
 		_ = sb.Close(context.Background())
@@ -85,10 +85,10 @@ func runLiveSOP(t *testing.T, root, kind, driver string, item liveCLIConfig) {
 		Driver:   resolved,
 	})
 	if err != nil {
-		t.Fatalf("准备命令: %v", err)
+		t.Fatalf("prepare command: %v", err)
 	}
-	// Exec 自己绑定凭证。这里再绑一次会把已经包进 sh -c 的 DeepSeek
-	// 参数再次拆开，--patch 会变成 $0。
+	// Exec binds credentials itself. Binding again here would split the
+	// DeepSeek args already wrapped in sh -c, turning --patch into $0.
 	out, err := sb.Exec(ctx, command, nil)
 	out = redactLive(out)
 	if err != nil {
@@ -96,10 +96,10 @@ func runLiveSOP(t *testing.T, root, kind, driver string, item liveCLIConfig) {
 		if bound, berr := bindCommand(t.Context(), sb, workspace, command, creds); berr == nil {
 			shown = bound.Argv
 		}
-		t.Fatalf("执行失败: %s\nargv=%q\n%s", redactLive(err.Error()), shown, clipLive(out))
+		t.Fatalf("execution failed: %s\nargv=%q\n%s", redactLive(err.Error()), shown, clipLive(out))
 	}
 	if !strings.Contains(strings.ToLower(out), "pong") {
-		t.Fatalf("回复里没有 pong\n%s", clipLive(out))
+		t.Fatalf("reply did not contain pong\n%s", clipLive(out))
 	}
 	t.Logf("ok %s", clipLive(out))
 }

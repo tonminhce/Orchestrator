@@ -2,7 +2,6 @@ package botinteraction
 
 import (
 	"agentflow/internal/domain"
-	"agentflow/internal/locale"
 	"agentflow/internal/repo"
 	"context"
 	"encoding/json"
@@ -43,7 +42,7 @@ func groupChatFixture(t *testing.T) (*repo.Store, *Service, domain.NotificationB
 	}
 	t.Cleanup(func() { store.Close() })
 	for id, name := range map[int64]string{42: "owner", 43: "member", 44: "maint", 45: "viewer", 46: "outsider"} {
-		store.PutUser(domain.User{ID: id, LoginName: name, ChineseName: "用户" + name})
+		store.PutUser(domain.User{ID: id, LoginName: name, ChineseName: "User " + name})
 	}
 	store.PutProject(domain.Project{ID: "p", Key: "LOOP", OwnerID: 42, Members: []domain.ProjectMember{{UserID: 43, Role: "member"}, {UserID: 44, Role: "maintainer"}, {UserID: 45, Role: "viewer"}}})
 	bot := domain.NotificationBot{ID: "cfg-group", Channel: domain.BotChannelFeishu, BotID: "cli_g", ProjectID: "p", OwnerID: 42, Enabled: true, InteractionEnabled: true, TenantKey: "tk", TenantState: domain.BotTenantLocked}
@@ -67,15 +66,15 @@ func cardClick(sender, action, delivery, option, id string) InboundEvent {
 func TestGroupNotificationCardClickByAnyMember(t *testing.T) {
 	store, svc, bot := groupChatFixture(t)
 	now := time.Now().UTC()
-	run := domain.Run{ID: "run-g", Status: "running", WorkflowSnapshot: domain.WorkflowDefinition{Name: "研发交付", Nodes: []domain.WorkflowNode{{ID: "n", Name: "需求定型", Type: "agent"}}}, ExecutionContext: domain.TelemetryContext{ProjectID: "p"}, Nodes: map[string]*domain.NodeRun{"n": {NodeID: "n", Status: "failed", Attempt: 1, Error: "模型调用失败"}}}
+	run := domain.Run{ID: "run-g", Status: "running", WorkflowSnapshot: domain.WorkflowDefinition{Name: "R&D delivery", Nodes: []domain.WorkflowNode{{ID: "n", Name: "Clarify requirements", Type: "agent"}}}, ExecutionContext: domain.TelemetryContext{ProjectID: "p"}, Nodes: map[string]*domain.NodeRun{"n": {NodeID: "n", Status: "failed", Attempt: 1, Error: "model call failed"}}}
 	if err := store.PutRun(run); err != nil {
 		t.Fatal(err)
 	}
-	delivery := domain.NotificationDelivery{ID: "d-group", ProjectID: "p", BotID: bot.ID, RunID: run.ID, NodeID: "n", SourceName: "需求定型", EventType: "failed", Attempt: 1, TargetID: "oc_group", TargetType: "group", Origin: domain.NotificationOriginChat, Content: "需求：登录优化", Status: "sent", CreatedAt: now, NextAttemptAt: now}
+	delivery := domain.NotificationDelivery{ID: "d-group", ProjectID: "p", BotID: bot.ID, RunID: run.ID, NodeID: "n", SourceName: "Clarify requirements", EventType: "failed", Attempt: 1, TargetID: "oc_group", TargetType: "group", Origin: domain.NotificationOriginChat, Content: "Requirement: Login optimization", Status: "sent", CreatedAt: now, NextAttemptAt: now}
 	if err := store.CreateNotificationDelivery(delivery); err != nil {
 		t.Fatal(err)
 	}
-	for sender, want := range map[string]string{"ou_stranger": "绑定平台账号", "ou_viewer": "没有该项目的执行权限", "ou_outsider": "没有该项目的执行权限"} {
+	for sender, want := range map[string]string{"ou_stranger": "Link your platform account", "ou_viewer": "lacks execution permission", "ou_outsider": "lacks execution permission"} {
 		ack, err := svc.accept(context.Background(), bot, cardClick(sender, "retry", delivery.ID, "", "e-"+sender))
 		if err != nil || ack.Accepted || !strings.Contains(ack.Toast, want) || ack.Card != nil {
 			t.Fatalf("%s: %+v %v", sender, ack, err)
@@ -85,7 +84,7 @@ func TestGroupNotificationCardClickByAnyMember(t *testing.T) {
 	if _, err := store.SetUserDisabled(44, true, "owner"); err != nil {
 		t.Fatal(err)
 	}
-	if ack, err := svc.accept(context.Background(), bot, cardClick("ou_maint", "retry", delivery.ID, "", "e-disabled")); err != nil || ack.Accepted || !strings.Contains(ack.Toast, "已停用") {
+	if ack, err := svc.accept(context.Background(), bot, cardClick("ou_maint", "retry", delivery.ID, "", "e-disabled")); err != nil || ack.Accepted || !strings.Contains(ack.Toast, "disabled") {
 		t.Fatalf("disabled member click = %+v %v", ack, err)
 	}
 	if _, err := store.SetUserDisabled(44, false, "owner"); err != nil {
@@ -100,7 +99,7 @@ func TestGroupNotificationCardClickByAnyMember(t *testing.T) {
 		}
 	}
 	ack, err := svc.accept(context.Background(), bot, cardClick("ou_member", "retry", delivery.ID, "", "e-member"))
-	if err != nil || !ack.Accepted || ack.Card == nil || len(ack.Card.Actions) != 0 || !strings.Contains(ack.Card.Status, "用户member 已提交「重试」") {
+	if err != nil || !ack.Accepted || ack.Card == nil || len(ack.Card.Actions) != 0 || !strings.Contains(ack.Card.Status, `User member submitted "Retry"`) {
 		t.Fatalf("member click = %+v %v", ack, err)
 	}
 	item, _ := store.BotInteraction(ack.InteractionID)
@@ -120,17 +119,17 @@ func TestGroupNotificationCardClickByAnyMember(t *testing.T) {
 
 func clarifyFixtureSession(t *testing.T, store *repo.Store, bot domain.NotificationBot, starter string, starterID int64) (domain.BotClarifySession, domain.BotInteraction) {
 	t.Helper()
-	store.PutIssue(domain.Issue{ID: "iss-c", ProjectID: "p", Number: 7, Title: "登录优化", AssigneeUserID: 43})
+	store.PutIssue(domain.Issue{ID: "iss-c", ProjectID: "p", Number: 7, Title: "Login optimization", AssigneeUserID: 43})
 	// Make the group conversation exist.
-	if _, err := store.EnqueueBotInteraction(domain.BotInteraction{ID: "msg-start", BotID: bot.ID, SenderID: starter, Content: "澄清 LOOP-7"}, "group", "oc_group"); err != nil {
+	if _, err := store.EnqueueBotInteraction(domain.BotInteraction{ID: "msg-start", BotID: bot.ID, SenderID: starter, Content: "Clarify LOOP-7"}, "group", "oc_group"); err != nil {
 		t.Fatal(err)
 	}
 	start, _ := store.BotInteraction("msg-start")
-	sess, err := store.CreateBotClarifySession(domain.BotClarifySession{ConfigID: bot.ID, ProjectID: "p", ConversationID: start.ConversationID, ChatType: "group", ChatID: "oc_group", IssueID: "iss-c", StarterSender: starter, StarterUserID: starterID, Status: domain.BotClarifyConcluded, Summary: "只做手机号登录"})
+	sess, err := store.CreateBotClarifySession(domain.BotClarifySession{ConfigID: bot.ID, ProjectID: "p", ConversationID: start.ConversationID, ChatType: "group", ChatID: "oc_group", IssueID: "iss-c", StarterSender: starter, StarterUserID: starterID, Status: domain.BotClarifyConcluded, Summary: "Phone number login only"})
 	if err != nil {
 		t.Fatal(err)
 	}
-	post := domain.BotInteraction{ID: "post-conclusion", BotID: bot.ID, SenderID: starter, Action: ActionClarifyPost, DeliveryID: sess.ID, Quote: ClarifyPostConclusion, Content: "LOOP-7「登录优化」 · 澄清结论\n只做手机号登录", Reply: "LOOP-7「登录优化」 · 澄清结论\n只做手机号登录", SendRoute: repo.BotSendRoutePushChat}
+	post := domain.BotInteraction{ID: "post-conclusion", BotID: bot.ID, SenderID: starter, Action: ActionClarifyPost, DeliveryID: sess.ID, Quote: ClarifyPostConclusion, Content: "LOOP-7 \"Login optimization\" · Clarification conclusion\nPhone number login only", Reply: "LOOP-7 \"Login optimization\" · Clarification conclusion\nPhone number login only", SendRoute: repo.BotSendRoutePushChat}
 	if _, err := store.EnqueueBotInteraction(post, "group", "oc_group"); err != nil {
 		t.Fatal(err)
 	}
@@ -144,8 +143,8 @@ func clarifyFixtureSession(t *testing.T, store *repo.Store, bot domain.Notificat
 func TestClarifyCardButtonsAndPermissions(t *testing.T) {
 	store, svc, bot := groupChatFixture(t)
 	sess, post := clarifyFixtureSession(t, store, bot, "ou_owner", 42)
-	card := clarifyPostCard(locale.Chinese, post, post.Reply)
-	if card == nil || card.Tag != "澄清结论" || card.Title != "LOOP-7「登录优化」 · 澄清结论" || len(card.Actions) != 3 || card.Actions[0].Key != ClarifyActionSave || card.Actions[0].Ref != post.ID {
+	card := clarifyPostCard(post, post.Reply)
+	if card == nil || card.Tag != "Clarification conclusion" || card.Title != "LOOP-7 \"Login optimization\" · Clarification conclusion" || len(card.Actions) != 3 || card.Actions[0].Key != ClarifyActionSave || card.Actions[0].Ref != post.ID {
 		t.Fatalf("card = %+v", card)
 	}
 	raw := string(feishuCardJSON(card))
@@ -165,22 +164,22 @@ func TestClarifyCardButtonsAndPermissions(t *testing.T) {
 	}
 	// A plain member (not responsible for the requirement, not the
 	// starter) cannot save; a viewer cannot even act.
-	store.PutIssue(domain.Issue{ID: "iss-c", ProjectID: "p", Number: 7, Title: "登录优化", AssigneeUserID: 44})
+	store.PutIssue(domain.Issue{ID: "iss-c", ProjectID: "p", Number: 7, Title: "Login optimization", AssigneeUserID: 44})
 	ack, err := svc.accept(context.Background(), bot, cardClick("ou_member", ClarifyActionSave, sess.ID, post.ID, "c1"))
-	if err != nil || ack.Accepted || !strings.Contains(ack.Toast, "只有需求负责人") {
+	if err != nil || ack.Accepted || !strings.Contains(ack.Toast, "Only the assignee") {
 		t.Fatalf("member save = %+v %v", ack, err)
 	}
-	if ack, _ := svc.accept(context.Background(), bot, cardClick("ou_viewer", ClarifyActionSave, sess.ID, post.ID, "c2")); ack.Accepted || !strings.Contains(ack.Toast, "执行权限") {
+	if ack, _ := svc.accept(context.Background(), bot, cardClick("ou_viewer", ClarifyActionSave, sess.ID, post.ID, "c2")); ack.Accepted || !strings.Contains(ack.Toast, "execution permission") {
 		t.Fatalf("viewer = %+v", ack)
 	}
 	// Moving to another round is open to members, but only while answers
 	// are collected.
-	if ack, _ := svc.accept(context.Background(), bot, cardClick("ou_member", ClarifyActionNext, sess.ID, post.ID, "c3")); ack.Accepted || !strings.Contains(ack.Toast, "收集回答") {
+	if ack, _ := svc.accept(context.Background(), bot, cardClick("ou_member", ClarifyActionNext, sess.ID, post.ID, "c3")); ack.Accepted || !strings.Contains(ack.Toast, "collecting answers") {
 		t.Fatalf("next while concluded = %+v", ack)
 	}
 	// The maintainer saves: queued in the group under the card, card locked.
 	ack, err = svc.accept(context.Background(), bot, cardClick("ou_maint", ClarifyActionSaveStart, sess.ID, post.ID, "c4"))
-	if err != nil || !ack.Accepted || ack.Card == nil || len(ack.Card.Actions) != 0 || !strings.Contains(ack.Card.Status, "用户maint 已选择「保存并启动 LOOP」") {
+	if err != nil || !ack.Accepted || ack.Card == nil || len(ack.Card.Actions) != 0 || !strings.Contains(ack.Card.Status, "User maint selected Save and start LOOP") {
 		t.Fatalf("maintainer save = %+v %v", ack, err)
 	}
 	item, _ := store.BotInteraction(ack.InteractionID)
@@ -190,41 +189,41 @@ func TestClarifyCardButtonsAndPermissions(t *testing.T) {
 	}
 	// Once the session has ended the card says so.
 	store.UpdateBotClarifySession(sess.ID, func(s *domain.BotClarifySession) error { s.Status = domain.BotClarifyEnded; return nil })
-	if ack, _ := svc.accept(context.Background(), bot, cardClick("ou_owner", ClarifyActionSave, sess.ID, post.ID, "c5")); ack.Accepted || ack.Card == nil || ack.Card.Status != "这次澄清已结束" {
+	if ack, _ := svc.accept(context.Background(), bot, cardClick("ou_owner", ClarifyActionSave, sess.ID, post.ID, "c5")); ack.Accepted || ack.Card == nil || ack.Card.Status != "This clarification has ended." {
 		t.Fatalf("ended = %+v", ack)
 	}
 }
 
-// "这是对 Q2 的回答吗？" cards go with the Bot's reply and only the speaker
+// "Is this an answer to Q2?" cards go with the Bot's reply and only the speaker
 // may answer them.
 func TestClarifyConfirmCardOnlyForTheSpeaker(t *testing.T) {
 	store, svc, bot := groupChatFixture(t)
 	sess, _ := clarifyFixtureSession(t, store, bot, "ou_owner", 42)
-	msg := domain.BotInteraction{ID: "msg-unsure", BotID: bot.ID, SenderID: "ou_member", Content: "我觉得要发短信"}
+	msg := domain.BotInteraction{ID: "msg-unsure", BotID: bot.ID, SenderID: "ou_member", Content: "I think we need SMS"}
 	store.EnqueueBotInteraction(msg, "group", "oc_group")
 	stored, _ := store.BotInteraction(msg.ID)
 	store.UpdateBotClarifySession(sess.ID, func(s *domain.BotClarifySession) error {
 		s.Status = domain.BotClarifyAsking
-		s.Questions = []domain.BotClarifyQuestion{{N: 1, Question: "验收方式？"}, {N: 2, Question: "要不要短信？"}}
-		s.Pending = []domain.BotClarifyPending{{ID: msg.ID, Sender: "ou_member", Name: "用户member", Text: "我觉得要发短信", N: 2}}
+		s.Questions = []domain.BotClarifyQuestion{{N: 1, Question: "Acceptance criteria?"}, {N: 2, Question: "Need SMS?"}}
+		s.Pending = []domain.BotClarifyPending{{ID: msg.ID, Sender: "ou_member", Name: "User member", Text: "I think we need SMS", N: 2}}
 		return nil
 	})
-	stored.Reply = "用户member，这是对 Q2 的回答吗？"
+	stored.Reply = "User member, is this an answer to Q2?"
 	card := svc.clarifyCardFor(stored)
-	if card == nil || card.Title != "这是对 Q2 的回答吗？" || len(card.Actions) != 2 || card.Actions[0].Text != "是，记为 Q2" || card.Actions[0].Ref != msg.ID {
+	if card == nil || card.Title != "Is this an answer to Q2?" || len(card.Actions) != 2 || card.Actions[0].Text != "Yes, record as Q2" || card.Actions[0].Ref != msg.ID {
 		t.Fatalf("confirm card = %+v", card)
 	}
 	if other := svc.clarifyCardFor(domain.BotInteraction{ID: "x", ConversationID: stored.ConversationID}); other != nil {
 		t.Fatalf("card on an unrelated reply: %+v", other)
 	}
-	if ack, _ := svc.accept(context.Background(), bot, cardClick("ou_owner", ClarifyActionYes, sess.ID, msg.ID, "y1")); ack.Accepted || !strings.Contains(ack.Toast, "只有说这句话的人") {
+	if ack, _ := svc.accept(context.Background(), bot, cardClick("ou_owner", ClarifyActionYes, sess.ID, msg.ID, "y1")); ack.Accepted || !strings.Contains(ack.Toast, "Only the sender") {
 		t.Fatalf("other speaker = %+v", ack)
 	}
 	ack, err := svc.accept(context.Background(), bot, cardClick("ou_member", ClarifyActionYes, sess.ID, msg.ID, "y2"))
-	if err != nil || !ack.Accepted || ack.Card == nil || !strings.Contains(ack.Card.Status, "已选择「是」") {
+	if err != nil || !ack.Accepted || ack.Card == nil || !strings.Contains(ack.Card.Status, "selected Yes") {
 		t.Fatalf("speaker = %+v %v", ack, err)
 	}
-	if ack, _ := svc.accept(context.Background(), bot, cardClick("ou_member", ClarifyActionNo, sess.ID, "gone", "y3")); ack.Accepted || !strings.Contains(ack.Toast, "已经确认过") {
+	if ack, _ := svc.accept(context.Background(), bot, cardClick("ou_member", ClarifyActionNo, sess.ID, "gone", "y3")); ack.Accepted || !strings.Contains(ack.Toast, "already been confirmed") {
 		t.Fatalf("settled = %+v", ack)
 	}
 }
@@ -291,7 +290,7 @@ func TestPushToGroupChats(t *testing.T) {
 	dch.api = ds.URL
 	dbot := domain.NotificationBot{ID: "cfg-dg", Channel: domain.BotChannelDingTalk, BotID: "ding-app", CredentialVersion: 1}
 	forgetDingTalkToken(dbot)
-	res := dch.Push(context.Background(), dbot, Credential{Secret: "s"}, OutboundMessage{ChatID: "cid-group", ChatType: "group", Text: "进展"})
+	res := dch.Push(context.Background(), dbot, Credential{Secret: "s"}, OutboundMessage{ChatID: "cid-group", ChatType: "group", Text: "progress"})
 	if res.Outcome != Delivered || res.PlatformMessageID != "pqk-group" || paths[0] != "/v1.0/robot/groupMessages/send" || bodies[0]["openConversationId"] != "cid-group" || bodies[0]["robotCode"] != "ding-app" {
 		t.Fatalf("dingtalk group text = %+v %v %v", res, paths, bodies)
 	}

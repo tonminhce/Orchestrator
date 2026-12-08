@@ -16,11 +16,11 @@ func TestIndependentReportFrozenAcrossSendRetries(t *testing.T) {
 	if err := svc.Store.SaveNotificationBot(bot, ""); err != nil {
 		t.Fatal(err)
 	}
-	run.WorkflowSnapshot.Notifications = []domain.NotificationBinding{{BotID: bot.ID, Scope: "run", Events: []string{"succeeded"}, ContentMode: "ai", Template: "需求完成\n{{ai.body}}"}}
+	run.WorkflowSnapshot.Notifications = []domain.NotificationBinding{{BotID: bot.ID, Scope: "run", Events: []string{"succeeded"}, ContentMode: "ai", Template: "Requirement Completed\n{{ai.body}}"}}
 	run.Status = "succeeded"
 	run.Nodes["n"].Status = "succeeded"
-	run.Nodes["n"].Output = "最终验证通过"
-	run.Artifacts = []domain.Artifact{{ID: "old", Name: "验证报告", Attempt: 1, Content: "旧尝试发现错误"}, {ID: "final", Name: "验证报告", Attempt: 2, Content: "最新验证无错误"}}
+	run.Nodes["n"].Output = "final verification passed"
+	run.Artifacts = []domain.Artifact{{ID: "old", Name: "Verification Report", Attempt: 1, Content: "old attempt found errors"}, {ID: "final", Name: "Verification Report", Attempt: 2, Content: "latest verification passed with no errors"}}
 	run.Events = append(run.Events, domain.RunEvent{ID: "complete", Type: "run.succeeded", Timestamp: time.Now().UTC()})
 	if err := svc.Store.PutRun(run); err != nil {
 		t.Fatal(err)
@@ -32,10 +32,10 @@ func TestIndependentReportFrozenAcrossSendRetries(t *testing.T) {
 	calls := 0
 	svc.GenerateReport = func(_ context.Context, actual domain.Run, model, prompt string) (domain.AINotificationContent, error) {
 		calls++
-		if model != "gpt-6.1-sol" || actual.ID != run.ID || !strings.Contains(prompt, "旧尝试发现错误") || !strings.Contains(prompt, "最新验证无错误") || !strings.Contains(prompt, "最终验证通过") {
+		if model != "gpt-6.1-sol" || actual.ID != run.ID || !strings.Contains(prompt, "old attempt found errors") || !strings.Contains(prompt, "latest verification passed with no errors") || !strings.Contains(prompt, "final verification passed") {
 			t.Fatal("missing run artifacts or selected model")
 		}
-		return domain.AINotificationContent{Title: "整体成果", Body: "需求已实现，最终验证通过。"}, nil
+		return domain.AINotificationContent{Title: "Overall Outcome", Body: "Requirement implemented and final verification passed."}, nil
 	}
 	provider.err = errors.New("send unavailable")
 	if _, err := svc.ProcessOne(context.Background()); err != nil {
@@ -56,7 +56,7 @@ func TestIndependentReportFrozenAcrossSendRetries(t *testing.T) {
 	if _, err := svc.ProcessOne(context.Background()); err != nil {
 		t.Fatal(err)
 	}
-	if calls != 1 || provider.sent != 1 || !strings.Contains(provider.content, "需求已实现，最终验证通过。") || strings.Contains(provider.content, "旧尝试") {
+	if calls != 1 || provider.sent != 1 || !strings.Contains(provider.content, "Requirement implemented and final verification passed.") || strings.Contains(provider.content, "old attempt") {
 		t.Fatalf("calls %d sent %d %s", calls, provider.sent, provider.content)
 	}
 }
@@ -67,7 +67,7 @@ func TestIndependentReportFailureUsesStandardMessage(t *testing.T) {
 	run.WorkflowSnapshot.Notifications = []domain.NotificationBinding{{BotID: bot.ID, Scope: "run", Events: []string{"succeeded"}, ContentMode: "ai"}}
 	run.Status = "succeeded"
 	run.Nodes["n"].Status = "succeeded"
-	run.Nodes["n"].Output = "不应当作整体报告发送的节点输出"
+	run.Nodes["n"].Output = "node output that should not be sent as overall report"
 	run.Events = append(run.Events, domain.RunEvent{ID: "complete", Type: "run.succeeded", Timestamp: time.Now().UTC()})
 	if err := svc.Store.PutRun(run); err != nil {
 		t.Fatal(err)
@@ -79,7 +79,7 @@ func TestIndependentReportFailureUsesStandardMessage(t *testing.T) {
 		t.Fatal(err)
 	}
 	items, _ := svc.Store.NotificationDeliveries(bot.ProjectID)
-	if len(items) != 1 || items[0].ReportState != "fallback" || items[0].ReportError == "" || provider.sent != 1 || !strings.Contains(provider.content, "LOOP") || strings.Contains(provider.content, "节点输出") {
+	if len(items) != 1 || items[0].ReportState != "fallback" || items[0].ReportError == "" || provider.sent != 1 || !strings.Contains(provider.content, "LOOP") || strings.Contains(provider.content, "node output") {
 		t.Fatalf("%+v %s", items, provider.content)
 	}
 }
@@ -91,7 +91,7 @@ func TestReportFailureReasonDoesNotExposeRawCLIOutput(t *testing.T) {
 	if got := reportFailureReason(errors.New("raw key=private-secret")); strings.Contains(got, "private-secret") {
 		t.Fatal("leaked raw error")
 	}
-	if got := reportFailureReason(context.DeadlineExceeded); got != "整体汇报生成超时" {
+	if got := reportFailureReason(context.DeadlineExceeded); got != "overall report generation timed out" {
 		t.Fatal(got)
 	}
 }

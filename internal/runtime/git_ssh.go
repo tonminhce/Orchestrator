@@ -70,7 +70,7 @@ func bindSandboxGitSSH(ctx context.Context, sandbox Sandbox, workspace string, c
 
 func workspaceGitSSHUnavailable(env map[string]string, err error) {
 	env["GIT_SSH_VARIANT"] = "ssh"
-	env["GIT_SSH_COMMAND"] = "sh -c 'echo " + shellSingleQuoted("个人 Git SSH 密钥不可用："+err.Error()+"；可改用 HTTPS 地址（使用个人 Git Token）") + " >&2; exit 1' --"
+	env["GIT_SSH_COMMAND"] = "sh -c 'echo " + shellSingleQuoted("Personal Git SSH key is unavailable: "+err.Error()+"; use an HTTPS URL with a personal Git Token instead") + " >&2; exit 1' --"
 }
 
 func shellSingleQuoted(value string) string {
@@ -79,7 +79,7 @@ func shellSingleQuoted(value string) string {
 
 // terminalGitSSHUnavailable is the GIT_SSH_COMMAND of a terminal whose sandbox
 // cannot keep the requester's SSH agent private to that one terminal.
-const terminalGitSSHUnavailable = `sh -c 'echo "当前工作区环境无法把个人 Git SSH 密钥只开放给这个终端，终端内不能直接用 SSH 访问仓库；请使用平台的提交/推送" >&2; exit 1' --`
+const terminalGitSSHUnavailable = `sh -c 'echo "This workspace environment cannot expose your personal Git SSH key exclusively to this terminal, so SSH repository access is disabled here; use the platform submit/push flow instead" >&2; exit 1' --`
 
 // BindTerminalGitSSH gives one interactive terminal its requester's SSH
 // identity. Unlike BindGitSSH, the agent socket never lives in the workspace:

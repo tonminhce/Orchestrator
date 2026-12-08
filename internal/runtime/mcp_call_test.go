@@ -109,7 +109,7 @@ func TestMCPCallRequiresPersonalCredentialAtCallTime(t *testing.T) {
 		t.Setenv(key, value)
 	}
 	_, stderr, code := captureMCPCall(t, []string{"call", "github", "search"})
-	if code != 1 || !strings.Contains(stderr, "需要 GitHub Git Token") {
+	if code != 1 || !strings.Contains(stderr, "requires GitHub Git Token") {
 		t.Fatalf("exit %d stderr = %q", code, stderr)
 	}
 }

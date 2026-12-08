@@ -19,9 +19,9 @@ const CallTimeout = 30 * time.Second
 var (
 	// ErrConnectorNotFound is returned when a connector does not exist under
 	// the caller's user scope.
-	ErrConnectorNotFound = errors.New("知识库连接器不存在或无权访问")
+	ErrConnectorNotFound = errors.New("knowledge connector does not exist or access is denied")
 	// ErrConnectorDisabled is returned when a referenced connector is disabled.
-	ErrConnectorDisabled = errors.New("知识库连接器已停用")
+	ErrConnectorDisabled = errors.New("knowledge connector is disabled")
 )
 
 // Source represents one sub-knowledge-base/source inside a Connector.
@@ -64,7 +64,7 @@ func (s SourceScope) FilterIDs(requested []string) ([]string, error) {
 	allowed := s.Allowlist()
 	if len(allowed) == 0 {
 		if strings.TrimSpace(s.Mode) == "allowlist" {
-			return nil, errors.New("知识库范围为空")
+			return nil, errors.New("knowledge base scope is empty")
 		}
 		return req, nil
 	}
@@ -73,7 +73,7 @@ func (s SourceScope) FilterIDs(requested []string) ([]string, error) {
 	}
 	for _, id := range req {
 		if !slices.Contains(allowed, id) {
-			return nil, fmt.Errorf("知识库来源 %q 不在当前授权范围内", id)
+			return nil, fmt.Errorf("knowledge source %q is outside the authorized scope", id)
 		}
 	}
 	return req, nil

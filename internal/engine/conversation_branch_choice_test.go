@@ -92,7 +92,7 @@ func TestPushConversationWorkspaceRefusesAnotherCheckedOutBranch(t *testing.T) {
 		ID:               "run-drifted",
 		Kind:             domain.RunKindWorkspace,
 		Status:           "waiting",
-		Input:            "改文案",
+		Input:            "update copy",
 		WorkflowSnapshot: domain.WorkflowDefinition{ID: domain.ConversationWorkspaceWorkflowID},
 		ExecutionContext: domain.TelemetryContext{ProjectID: "platform", ExecutionMode: domain.ExecutionModeCloud},
 		Repositories: []domain.RepositoryContext{

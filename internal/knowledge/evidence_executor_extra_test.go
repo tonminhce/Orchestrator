@@ -61,7 +61,7 @@ func TestExtractEvidencesAndCatalogParsing(t *testing.T) {
 	}
 
 	// 4. Markdown extraction (skips [[knowledge:...]] markers).
-	mdRaw := "# 1. First Heading\n## 2) Sub Heading\n- **标题：** 架构总览\n- 文件：arch.md\n- [[knowledge:ev_1]] ignored"
+	mdRaw := "# 1. First Heading\n## 2) Sub Heading\n- **Title:** Architecture Overview\n- File: arch.md\n- [[knowledge:ev_1]] ignored"
 	mdTargets, mdEvs, mdIsJSON, _ := ExtractEvidences(mdRaw, "c1")
 	if mdIsJSON || len(mdEvs) != 0 || len(mdTargets) != 4 || mdTargets[0] != "First Heading" || mdTargets[3] != "arch.md" {
 		t.Fatalf("unexpected markdown target extraction: targets=%v evs=%+v", mdTargets, mdEvs)
@@ -209,7 +209,7 @@ func TestExecutorEdgeCasesAndCatalogBranches(t *testing.T) {
 			Locator:    "L1-L5",
 		}},
 	}, "Conn")
-	if !strings.Contains(suffixed, "Architecture (arch-spec.md)") || !strings.Contains(suffixed, "知识库「TeamKB」") {
+	if !strings.Contains(suffixed, "Architecture (arch-spec.md)") || !strings.Contains(suffixed, `Knowledge Base "TeamKB"`) {
 		t.Fatalf("unexpected formatted citation suffix: %s", suffixed)
 	}
 
@@ -306,7 +306,7 @@ func TestServiceCRUDNilUsageAndCheckOverrides(t *testing.T) {
 	if chk := svc.CheckConnector(ctx, 1, "", nil); chk.OK || chk.Error == "" {
 		t.Fatalf("expected error for empty ID and nil override, got %+v", chk)
 	}
-	if chk := svc.CheckConnector(ctx, 1, "missing", nil); chk.OK || !strings.Contains(chk.Error, "不存在") {
+	if chk := svc.CheckConnector(ctx, 1, "missing", nil); chk.OK || !strings.Contains(chk.Error, "does not exist") {
 		t.Fatalf("expected not found error, got %+v", chk)
 	}
 	if chk := svc.CheckConnector(ctx, 1, "", &ConnectorInput{Type: "nope"}); chk.OK {

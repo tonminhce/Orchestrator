@@ -22,8 +22,8 @@ func TestBuildFactsDetectsReworkAndToolStorm(t *testing.T) {
 			ID:   "wf-fix",
 			Name: "Issue fix",
 			Nodes: []domain.WorkflowNode{
-				{ID: "fix", Name: "修复", Type: "agent", AgentID: "fixer", MaxAttempts: 1, MaxReworks: 0},
-				{ID: "verify", Name: "验证", Type: "script", MaxAttempts: 1},
+				{ID: "fix", Name: "Fix", Type: "agent", AgentID: "fixer", MaxAttempts: 1, MaxReworks: 0},
+				{ID: "verify", Name: "Verify", Type: "script", MaxAttempts: 1},
 			},
 		},
 		Nodes: map[string]*domain.NodeRun{
@@ -73,10 +73,10 @@ func TestBuildFactsDetectsReworkAndToolStorm(t *testing.T) {
 func TestParseModelResultScoresByWeight(t *testing.T) {
 	raw := `{
 	  "score": 96.75,
-	  "summary": "返工过多，建议提高 maxAttempts 并收紧门禁。",
+	  "summary": "Too many reworks; recommend increasing maxAttempts and tightening gates.",
 	  "dimensions": {"control":40,"latency":80,"tools":50,"tokens":70,"recovery":30,"delivery":90},
-	  "findings":[{"severity":"error","dimension":"control","nodeId":"fix","message":"返工 2 次"}],
-	  "recommendations":[{"title":"提高重试","target":"workflow","action":"update_node","nodeId":"fix","set":{"maxAttempts":3}}]
+	  "findings":[{"severity":"error","dimension":"control","nodeId":"fix","message":"Reworked 2 times"}],
+	  "recommendations":[{"title":"Increase retries","target":"workflow","action":"update_node","nodeId":"fix","set":{"maxAttempts":3}}]
 	}`
 	got, err := ParseModelResult(raw, domain.RunEvalPolicy{})
 	if err != nil {
@@ -101,20 +101,20 @@ func TestApplyRecommendationUpdatesAgentGateAndWorkflowAttempts(t *testing.T) {
 	if wf.Nodes[0].MaxAttempts != 3 {
 		t.Fatalf("maxAttempts=%d", wf.Nodes[0].MaxAttempts)
 	}
-	agent := domain.AgentDefinition{ID: "fixer", Prompt: "修 bug", Verification: []domain.VerificationGate{{ID: "exists", Name: "文件存在", Commands: []string{"test -f a"}}}}
+	agent := domain.AgentDefinition{ID: "fixer", Prompt: "Fix bug", Verification: []domain.VerificationGate{{ID: "exists", Name: "File exists", Commands: []string{"test -f a"}}}}
 	if err := ApplyRecommendation(domain.RunEvalRecommendation{
 		Target: "agent", Action: "upsert_gate", TargetID: "fixer",
-		Gate: &domain.VerificationGate{ID: "exists", Name: "增量测试", Commands: []string{"go test ./..."}, Required: true, OnFailure: "reject"},
+		Gate: &domain.VerificationGate{ID: "exists", Name: "Incremental tests", Commands: []string{"go test ./..."}, Required: true, OnFailure: "reject"},
 	}, nil, &agent); err != nil {
 		t.Fatal(err)
 	}
-	if got := agent.Verification[0]; got.Name != "增量测试" || got.OnFailure != "reject" {
+	if got := agent.Verification[0]; got.Name != "Incremental tests" || got.OnFailure != "reject" {
 		t.Fatalf("gate = %+v", got)
 	}
-	if err := ApplyRecommendation(domain.RunEvalRecommendation{Target: "agent", Action: "append_instructions", Text: "不要空转 Read"}, nil, &agent); err != nil {
+	if err := ApplyRecommendation(domain.RunEvalRecommendation{Target: "agent", Action: "append_instructions", Text: "Avoid idle Read loops"}, nil, &agent); err != nil {
 		t.Fatal(err)
 	}
-	if agent.Prompt == "修 bug" {
+	if agent.Prompt == "Fix bug" {
 		t.Fatal("instructions should be appended")
 	}
 }

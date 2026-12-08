@@ -64,7 +64,7 @@ func TestExtractConflictBlocks(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(dir, "a.txt"), []byte(content), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	// 二进制文件应被跳过
+	// Binary files should be skipped.
 	if err := os.WriteFile(filepath.Join(dir, "bin.bin"), []byte{0x00, 0x01, '<', '<'}, 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -99,7 +99,7 @@ func TestParseConflictMarkersLongSideClipped(t *testing.T) {
 	if len(blocks) != 1 {
 		t.Fatalf("expected 1 block, got %d", len(blocks))
 	}
-	if !strings.Contains(blocks[0].Ours, "截断") {
+	if !strings.Contains(blocks[0].Ours, "truncated") {
 		t.Fatalf("long side must be clipped: %q", blocks[0].Ours)
 	}
 }
@@ -107,8 +107,8 @@ func TestParseConflictMarkersLongSideClipped(t *testing.T) {
 func TestAlignConflictErrorRenderBlocks(t *testing.T) {
 	t.Parallel()
 	e := &AlignConflictError{Integrate: "agentflow/integration", Default: "master", Blocks: []domain.ConflictBlock{{File: "a.txt", Ours: "ours content", Theirs: "theirs content"}}}
-	md := e.RenderBlocks(locale.Chinese)
-	for _, want := range []string{"### 冲突文件 a.txt", "ours（集成分支 agentflow/integration）", "theirs（默认分支 master）", "ours content", "theirs content"} {
+	md := e.RenderBlocks(locale.English)
+	for _, want := range []string{"### Conflicting file a.txt", "ours (integration branch agentflow/integration)", "theirs (default branch master)", "ours content", "theirs content"} {
 		if !strings.Contains(md, want) {
 			t.Fatalf("rendered blocks missing %q in:\n%s", want, md)
 		}

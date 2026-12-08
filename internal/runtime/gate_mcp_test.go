@@ -108,10 +108,10 @@ func TestMaterializeCursorGateMCPHintMatchesItsConfig(t *testing.T) {
 		t.Fatalf("cursor mcp.json misses the gate server:\n%s", raw)
 	}
 	system := compiled.SystemPrompt
-	if strings.Contains(system, "已写入 `--mcp-config") {
+	if strings.Contains(system, "written to `--mcp-config") {
 		t.Fatalf("cursor-agent has no --mcp-config; the hint must not claim it:\n%s", system)
 	}
-	for _, want := range []string{"$HOME/.cursor/mcp.json", "agentflow-gate-submit_gate_result", "不要根据进程命令行有没有 `--mcp-config`"} {
+	for _, want := range []string{"$HOME/.cursor/mcp.json", "agentflow-gate-submit_gate_result", "Do not infer availability from `--mcp-config`"} {
 		if !strings.Contains(system, want) {
 			t.Fatalf("cursor system prompt missing %q:\n%s", want, system)
 		}
@@ -125,7 +125,7 @@ func TestMaterializeCursorGateMCPHintMatchesItsConfig(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(string(raw), "已写入 `--mcp-config .agentflow/config/<agent>/mcp.json`") {
+	if !strings.Contains(string(raw), "written to `--mcp-config .agentflow/config/<agent>/mcp.json`") {
 		t.Fatalf("claude-code loads MCP through --mcp-config; the hint must say so:\n%s", raw)
 	}
 }
@@ -146,16 +146,16 @@ func TestMockGateDecisionSupportsAttemptSequence(t *testing.T) {
 func TestMockGateResultSupportsRealisticDetails(t *testing.T) {
 	agent := domain.AgentDefinition{Prompt: strings.Join([]string{
 		"[[mock:gate=human]]",
-		"[[mock:reason=自动化证据无法覆盖业务例外]]",
-		"[[mock:action=请产品负责人确认是否接受该例外]]",
-		"[[mock:summary=核心路径通过，例外策略待确认]]",
-		"[[mock:finding=warning|退款策略存在歧义|需求文档未定义超过 30 天退款的处理方式]]",
+		"[[mock:reason=automated evidence cannot cover business exceptions]]",
+		"[[mock:action=Ask the product owner whether to accept this exception]]",
+		"[[mock:summary=core path passed; exception policy pending confirmation]]",
+		"[[mock:finding=warning|Refund policy is ambiguous|Requirements doc does not define handling for refunds over 30 days]]",
 	}, "\n")}
 	result := mockGateResult(agent, ".agentflow/gate-results/review/attempt-1.json")
-	if result.Decision != "human" || result.ActionRequired != "请产品负责人确认是否接受该例外" || len(result.Findings) != 1 {
+	if result.Decision != "human" || result.ActionRequired != "Ask the product owner whether to accept this exception" || len(result.Findings) != 1 {
 		t.Fatalf("result=%+v", result)
 	}
-	if result.Findings[0].Severity != "warning" || !strings.Contains(result.Findings[0].Evidence, "30 天") {
+	if result.Findings[0].Severity != "warning" || !strings.Contains(result.Findings[0].Evidence, "30 days") {
 		t.Fatalf("finding=%+v", result.Findings[0])
 	}
 }

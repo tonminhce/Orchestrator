@@ -106,13 +106,13 @@ func InstallOnDemandCLI(ctx context.Context, engine string) (string, error) {
 func InstallOnDemandCLIWithProgress(ctx context.Context, engine string, report CLIInstallReporter) (string, error) {
 	spec, ok := onDemandCLICatalog()[engine]
 	if !ok {
-		return "", fmt.Errorf("不能从对话安装 %s", engine)
+		return "", fmt.Errorf("cannot install %s from chat", engine)
 	}
 	select {
 	case onDemandInstallSlot <- struct{}{}:
 		defer func() { <-onDemandInstallSlot }()
 	case <-ctx.Done():
-		return "", fmt.Errorf("等待安装超时或已取消：%w", ctx.Err())
+		return "", fmt.Errorf("installation timed out or canceled: %w", ctx.Err())
 	}
 	report.phase(CLIInstallPreparing)
 	if path, ok := OnDemandCLIPath(engine); ok {
@@ -128,14 +128,14 @@ func InstallOnDemandCLIWithProgress(ctx context.Context, engine string, report C
 	case spec.InstallerURL != "":
 		home, homeErr := os.UserHomeDir()
 		if homeErr != nil || strings.TrimSpace(home) == "" {
-			return "", errors.New("无法确定安装用户的主目录")
+			return "", errors.New("cannot determine home directory of install user")
 		}
 		path, err = installScriptCLI(ctx, spec, home, report)
 	default:
 		path, err = installNPMCLI(ctx, spec, report)
 	}
 	if err != nil {
-		return "", fmt.Errorf("安装 %s 失败：%w", onDemandCLILabel(spec.Engine), err)
+		return "", fmt.Errorf("failed to install %s: %w", onDemandCLILabel(spec.Engine), err)
 	}
 	return path, nil
 }
@@ -156,18 +156,18 @@ func onDemandCLILabel(engine string) string {
 func installNPMCLI(ctx context.Context, spec onDemandCLI, report CLIInstallReporter) (string, error) {
 	root := RuntimeCLIDir()
 	if root == "" {
-		return "", errors.New("没有配置 CLI 安装目录")
+		return "", errors.New("CLI installation directory is not configured")
 	}
 	if _, err := exec.LookPath("npm"); err != nil {
-		return "", errors.New("服务器上没有 npm，无法安装")
+		return "", errors.New("npm is not installed on the server")
 	}
 	parent := filepath.Join(root, spec.Engine)
 	if err := os.MkdirAll(parent, 0o755); err != nil {
-		return "", fmt.Errorf("准备安装目录失败：%w", err)
+		return "", fmt.Errorf("failed to prepare installation directory: %w", err)
 	}
 	stage, err := os.MkdirTemp(parent, ".install-")
 	if err != nil {
-		return "", fmt.Errorf("准备安装目录失败：%w", err)
+		return "", fmt.Errorf("failed to prepare installation directory: %w", err)
 	}
 	defer os.RemoveAll(stage)
 	if err := os.Chmod(stage, 0o755); err != nil {
@@ -199,14 +199,14 @@ func npmCLIInstallArgs(stage string, spec onDemandCLI) []string {
 func activateNPMStage(parent, stage, binary string) (string, error) {
 	staged := filepath.Join(stage, "node_modules", ".bin", binary)
 	if !fileIsExecutable(staged) {
-		return "", fmt.Errorf("安装后没有找到可执行文件 %s", binary)
+		return "", fmt.Errorf("executable %s not found after installation", binary)
 	}
 	target := filepath.Join(parent, "current")
 	if err := os.RemoveAll(target); err != nil {
 		return "", err
 	}
 	if err := os.Rename(stage, target); err != nil {
-		return "", fmt.Errorf("启用安装结果失败：%w", err)
+		return "", fmt.Errorf("failed to activate installed package: %w", err)
 	}
 	return filepath.Join(target, "node_modules", ".bin", binary), nil
 }
@@ -231,7 +231,7 @@ const installErrorLimit = 180
 
 func installCommandError(ctx context.Context, err error, out []byte) string {
 	if ctx.Err() != nil || errors.Is(err, context.DeadlineExceeded) || errors.Is(err, context.Canceled) {
-		return "安装超时或已取消"
+		return "installation timed out or canceled"
 	}
 	text := strings.Join(strings.Fields(tailOutput(out)), " ")
 	if text == "" {

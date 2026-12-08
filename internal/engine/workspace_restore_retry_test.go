@@ -153,14 +153,14 @@ func TestConversationWorkspaceRetryAfterLostRestoreReply(t *testing.T) {
 			if err := controller.RestoreConversationWorkspaceIfNeeded(context.Background(), id); err != nil {
 				t.Fatalf("retry could not reuse the restored workspace: %v", err)
 			}
-			if err := controller.RetryContext(context.Background(), id, "", "继续", "保留代码，重新核验收尾"); err != nil {
+			if err := controller.RetryContext(context.Background(), id, "", "Continue", "Keep code, re-verify wrap-up"); err != nil {
 				t.Fatal(err)
 			}
 			run, _ = worker.repo.RunState(id)
 			if run.Status != "running" || !run.WorkspaceCleanedAt.IsZero() || run.WorkspaceHost != worker.workspaceHost || run.WorkspaceRoot != worker.sandboxes.Root() {
 				t.Fatalf("retry lost workspace binding: %+v", run)
 			}
-			if run.Nodes["prepare"].Status != "succeeded" || run.Nodes["prepare"].Attempt != 1 || run.Nodes["prepare"].Output != "upstream result" || run.Nodes["close"].Status != "pending" || !strings.Contains(run.Nodes["close"].Feedback, "保留代码，重新核验收尾") {
+			if run.Nodes["prepare"].Status != "succeeded" || run.Nodes["prepare"].Attempt != 1 || run.Nodes["prepare"].Output != "upstream result" || run.Nodes["close"].Status != "pending" || !strings.Contains(run.Nodes["close"].Feedback, "Keep code, re-verify wrap-up") {
 				t.Fatalf("retry lost upstream results or human context: %+v", run.Nodes)
 			}
 			if _, err := os.Stat(filepath.Join(root, "README.md")); !os.IsNotExist(err) {
@@ -238,7 +238,7 @@ func TestConversationWorkspaceRunnerReusesSurvivingDirectory(t *testing.T) {
 			err := controller.RestoreConversationWorkspaceIfNeeded(context.Background(), id)
 			blocked := scenario == "leased-cleanup" || scenario == "running-cleanup"
 			if blocked || scenario == "corrupt-snapshot" {
-				if err == nil || blocked && !strings.Contains(err.Error(), "尚在回收") || !blocked && !strings.Contains(err.Error(), "校验失败") {
+				if err == nil || blocked && !strings.Contains(err.Error(), "still being reclaimed") || !blocked && !strings.Contains(err.Error(), "verification failed") {
 					t.Fatalf("unsafe workspace was reused: %v", err)
 				}
 			} else if err != nil {

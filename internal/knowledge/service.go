@@ -172,11 +172,11 @@ func (s *Service) CreateConnector(_ context.Context, ownerUserID int64, input Co
 	typ := strings.ToLower(strings.TrimSpace(input.Type))
 	factory, ok := s.registry.Factory(typ)
 	if !ok {
-		return domain.KnowledgeConnector{}, apperr.New(apperr.Invalid, fmt.Sprintf("不支持的知识库连接器类型 %q", input.Type))
+		return domain.KnowledgeConnector{}, apperr.New(apperr.Invalid, fmt.Sprintf("unsupported knowledge connector type %q", input.Type))
 	}
 	name := strings.TrimSpace(input.Name)
 	if name == "" {
-		return domain.KnowledgeConnector{}, apperr.New(apperr.Invalid, "连接器名称不能为空")
+		return domain.KnowledgeConnector{}, apperr.New(apperr.Invalid, "connector name cannot be empty")
 	}
 
 	var rawCfg domain.KnowledgeConnectorConfig
@@ -193,7 +193,7 @@ func (s *Service) CreateConnector(_ context.Context, ownerUserID int64, input Co
 		id = s.generateID(typ)
 	}
 	if _, exists := s.store.GetKnowledgeConnector(ownerUserID, id); exists {
-		return domain.KnowledgeConnector{}, apperr.New(apperr.Invalid, fmt.Sprintf("连接器标识 %q 已存在", id))
+		return domain.KnowledgeConnector{}, apperr.New(apperr.Invalid, fmt.Sprintf("connector ID %q already exists", id))
 	}
 
 	sealed, err := SealSecret(ownerUserID, id, secret)
@@ -248,11 +248,11 @@ func (s *Service) UpdateConnector(_ context.Context, ownerUserID int64, id strin
 	typ := strings.ToLower(strings.TrimSpace(firstNonEmpty(input.Type, existing.Type)))
 	factory, ok := s.registry.Factory(typ)
 	if !ok {
-		return domain.KnowledgeConnector{}, apperr.New(apperr.Invalid, fmt.Sprintf("不支持的知识库连接器类型 %q", typ))
+		return domain.KnowledgeConnector{}, apperr.New(apperr.Invalid, fmt.Sprintf("unsupported knowledge connector type %q", typ))
 	}
 	name := strings.TrimSpace(firstNonEmpty(input.Name, existing.Name))
 	if name == "" {
-		return domain.KnowledgeConnector{}, apperr.New(apperr.Invalid, "连接器名称不能为空")
+		return domain.KnowledgeConnector{}, apperr.New(apperr.Invalid, "connector name cannot be empty")
 	}
 	endpointIn := strings.TrimSpace(input.Endpoint)
 	if endpointIn == "" {
@@ -269,7 +269,7 @@ func (s *Service) UpdateConnector(_ context.Context, ownerUserID int64, id strin
 		return domain.KnowledgeConnector{}, err
 	}
 	if keepExistingSecret && strings.TrimSpace(existing.Endpoint) != "" && !sameConnectorEndpoint(existing.Endpoint, endpoint) {
-		return domain.KnowledgeConnector{}, apperr.New(apperr.Invalid, "修改连接器地址时必须重新填写凭据或清空旧凭据")
+		return domain.KnowledgeConnector{}, apperr.New(apperr.Invalid, "you must re-enter credentials or clear existing credentials when changing the connector URL")
 	}
 
 	var sealed string
@@ -376,7 +376,7 @@ func (s *Service) CheckConnector(ctx context.Context, ownerUserID int64, id stri
 		}
 		f, ok := s.registry.Factory(typ)
 		if !ok {
-			return CheckResult{ConnectorID: id, OK: false, Error: fmt.Sprintf("不支持的知识库连接器类型 %q", typ)}
+			return CheckResult{ConnectorID: id, OK: false, Error: fmt.Sprintf("unsupported knowledge connector type %q", typ)}
 		}
 		factory = f
 		normEndpoint, normCfg, normSecret, err := factory.ValidateAndNormalize(endpoint, cfg, secret, hasSavedSecret && useSavedSecret)
@@ -384,7 +384,7 @@ func (s *Service) CheckConnector(ctx context.Context, ownerUserID int64, id stri
 			return CheckResult{ConnectorID: id, OK: false, Error: err.Error()}
 		}
 		if useSavedSecret && strings.TrimSpace(saved.Endpoint) != "" && !sameConnectorEndpoint(saved.Endpoint, normEndpoint) {
-			return CheckResult{ConnectorID: id, OK: false, Error: "修改连接器地址进行测试时必须重新填写凭据"}
+			return CheckResult{ConnectorID: id, OK: false, Error: "you must re-enter credentials when testing a changed connector URL"}
 		}
 		if useSavedSecret {
 			normSecret = secret
@@ -406,11 +406,11 @@ func (s *Service) CheckConnector(ctx context.Context, ownerUserID int64, id stri
 		}
 	} else {
 		if override == nil {
-			return CheckResult{OK: false, Error: "请提供连接器配置参数"}
+			return CheckResult{OK: false, Error: "please provide connector configuration parameters"}
 		}
 		f, ok := s.registry.Factory(override.Type)
 		if !ok {
-			return CheckResult{OK: false, Error: fmt.Sprintf("不支持的知识库连接器类型 %q", override.Type)}
+			return CheckResult{OK: false, Error: fmt.Sprintf("unsupported knowledge connector type %q", override.Type)}
 		}
 		factory = f
 		var rawCfg domain.KnowledgeConnectorConfig
@@ -481,7 +481,7 @@ func (s *Service) resolveConnector(ownerUserID int64, id string, requireEnabled 
 
 	factory, ok := s.registry.Factory(saved.Type)
 	if !ok {
-		return domain.KnowledgeConnector{}, nil, apperr.New(apperr.Unavailable, fmt.Sprintf("不支持的知识库连接器类型 %q", saved.Type))
+		return domain.KnowledgeConnector{}, nil, apperr.New(apperr.Unavailable, fmt.Sprintf("unsupported knowledge connector type %q", saved.Type))
 	}
 	secret, err := OpenSecret(ownerUserID, saved.ID, saved.SecretEnc)
 	if err != nil {

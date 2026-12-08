@@ -17,7 +17,7 @@ import (
 
 func TestMaterializeInvocationInjectsBrowserMCP(t *testing.T) {
 	workspace := t.TempDir()
-	browser := domain.MCPServerDefinition{ID: BrowserMCPServerID, Name: "Agent 浏览器", Transport: "http", URL: "http://127.0.0.1:8931/mcp"}
+	browser := domain.MCPServerDefinition{ID: BrowserMCPServerID, Name: "Agent browser", Transport: "http", URL: "http://127.0.0.1:8931/mcp"}
 	compiled, err := materializeInvocation(workspace, "invoke-browser", domain.ExecutorDefinition{Kind: "codebuddy"}, domain.AgentDefinition{ID: "dev", Name: "Dev"}, domain.AgentAssetBundle{}, InvocationOptions{BrowserMCP: &browser})
 	if err != nil {
 		t.Fatal(err)
@@ -133,7 +133,7 @@ func TestEnsureSandboxBrowserUnwrapsAndSkipsUnknownSandboxes(t *testing.T) {
 
 func TestHandleBrowserReportsMissingBrowser(t *testing.T) {
 	state, err := HandleBrowser(context.Background(), "no-such-run-"+t.Name(), domain.BrowserRequest{Operation: "status"})
-	if err != nil || state.Available || !strings.Contains(state.Reason, "尚未启动") {
+	if err != nil || state.Available || !strings.Contains(state.Reason, "not started") {
 		t.Fatalf("state=%+v err=%v", state, err)
 	}
 }
@@ -193,7 +193,7 @@ func TestBrowserViewInputMapsToCDP(t *testing.T) {
 		{Type: "wheel", X: 2, Y: -1, DeltaY: 120},
 		{Type: "key", Action: "down", Key: "a", Code: "KeyA", KeyCode: 65, Text: "a"},
 		{Type: "key", Action: "down", Key: "Backspace", Code: "Backspace", KeyCode: 8},
-		{Type: "text", Text: "你好"},
+		{Type: "text", Text: "hello"},
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -233,7 +233,7 @@ func TestBrowserViewInputMapsToCDP(t *testing.T) {
 	if p := params(3); p["type"] != "rawKeyDown" || p["text"] != nil {
 		t.Fatalf("control key: %v", p)
 	}
-	if p := params(4); sent[4].Method != "Input.insertText" || p["text"] != "你好" {
+	if p := params(4); sent[4].Method != "Input.insertText" || p["text"] != "hello" {
 		t.Fatalf("text: %s %v", sent[4].Method, p)
 	}
 }

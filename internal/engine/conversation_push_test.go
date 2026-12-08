@@ -40,8 +40,8 @@ func TestPushConversationWorkspaceCommitsAndPushesWorkBranch(t *testing.T) {
 	run := domain.Run{
 		ID:               "run-direct-push",
 		Status:           "waiting",
-		Input:            "改文案",
-		WorkflowSnapshot: domain.WorkflowDefinition{ID: "free-collaboration", Name: "自由协作", CollaborationMode: "group"},
+		Input:            "update copy",
+		WorkflowSnapshot: domain.WorkflowDefinition{ID: "free-collaboration", Name: "Free collaboration", CollaborationMode: "group"},
 		ExecutionContext: domain.TelemetryContext{ProjectID: "platform", ExecutionMode: domain.ExecutionModeCloud},
 		Repositories:     []domain.RepositoryContext{{RepositoryID: "repo-1", Name: "app", CloneURL: remote, BaseBranch: "master", WorkBranch: "feature/direct", WorkspaceDir: "app"}},
 		Nodes:            map[string]*domain.NodeRun{},
@@ -58,7 +58,7 @@ func TestPushConversationWorkspaceCommitsAndPushesWorkBranch(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	heads, err := e.PushConversationWorkspace(context.Background(), run.ID, 0, "alice", "alice@example.com", "fix: 改文案", "")
+	heads, err := e.PushConversationWorkspace(context.Background(), run.ID, 0, "alice", "alice@example.com", "fix: update copy", "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -68,7 +68,7 @@ func TestPushConversationWorkspaceCommitsAndPushesWorkBranch(t *testing.T) {
 	if got := testGit(t, remote, "rev-parse", "refs/heads/feature/direct"); got != heads[0].Head {
 		t.Fatalf("remote %s != pushed %s", got, heads[0].Head)
 	}
-	if msg := testGit(t, remote, "log", "-1", "--format=%s|%an", "feature/direct"); msg != "fix: 改文案|alice" {
+	if msg := testGit(t, remote, "log", "-1", "--format=%s|%an", "feature/direct"); msg != "fix: update copy|alice" {
 		t.Fatalf("commit = %q", msg)
 	}
 	again, err := e.PushConversationWorkspace(context.Background(), run.ID, 0, "alice", "alice@example.com", "noop", "")
@@ -83,7 +83,7 @@ func TestPushConversationWorkspaceCommitsAndPushesWorkBranch(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(checkout, "app.txt"), []byte("shared\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	direct, err := e.PushConversationWorkspace(context.Background(), run.ID, 0, "alice", "alice@example.com", "feat: 直推 preview", "preview")
+	direct, err := e.PushConversationWorkspace(context.Background(), run.ID, 0, "alice", "alice@example.com", "feat: push directly to preview", "preview")
 	if err != nil {
 		t.Fatal(err)
 	}

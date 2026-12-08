@@ -90,7 +90,7 @@ func workspaceCheckpointResponseError(response domain.RunnerWorkspaceResponse) e
 	// An open terminal is an execution fence that waiting cannot clear: fail
 	// fast as workspace preparation does, never as retryable lease contention.
 	if response.Code == domain.WorkspaceErrorTerminalActive || response.Error == legacyCheckpointTerminalActive {
-		return fmt.Errorf("%w（%s）", errWorkspaceTerminalActive, response.Error)
+		return fmt.Errorf("%w (%s)", errWorkspaceTerminalActive, response.Error)
 	}
 	if runnerWorkspaceBusy(response) {
 		return repo.ErrWorkspaceInUse
@@ -163,7 +163,7 @@ func (e *Engine) downloadConversationCheckpoint(ctx context.Context, run domain.
 			return err
 		}
 		if len(legacy.Checkpoint) == 0 || len(legacy.Checkpoint) > runtime.WorkspaceCheckpointMaxBytes {
-			return fmt.Errorf("执行机器返回无效工作区快照；请更新执行器以支持分块快照")
+			return fmt.Errorf("runner returned an invalid workspace snapshot; update the runner to support chunked snapshots")
 		}
 		_, err = destination.Write(legacy.Checkpoint)
 		return err

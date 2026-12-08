@@ -8,8 +8,9 @@ import (
 	"testing"
 )
 
-// 一台机器上可能同时有控制面的 agentflow-run-* 和执行机的 agentflow-rt-*，
-// 后者由 runner 自己按工作区清理。归属只能看 /workspace 绑定，不能看名字。
+// A host may run both control-plane agentflow-run-* containers and runner
+// agentflow-rt-* containers, where the runner cleans up the latter by workspace.
+// Ownership must be determined strictly by /workspace mount binding, not name.
 func TestParseDockerSandboxMountsOnlyClaimsOwnRoot(t *testing.T) {
 	root := filepath.Clean("/data/app/skillhub-agent/workspaces")
 	out := "/agentflow-run-1\t" + root + "/run-1\n" +
@@ -32,8 +33,9 @@ func TestParseDockerSandboxMountsOnlyClaimsOwnRoot(t *testing.T) {
 	}
 }
 
-// 泄漏的根因就在这里：worker 重启后内存里的 sandbox 句柄没了，容器还在跑。
-// 回收必须只依据 run 是否还持有工作区，而不是本进程是否记得这个容器。
+// Root cause of container leaks: after a worker restarts, the in-memory sandbox
+// handle is gone while the container keeps running. Reclamation must depend only
+// on whether a run still owns its workspace, not whether this process remembers it.
 func TestStaleSandboxContainersKeepsOnlyLiveRuns(t *testing.T) {
 	found := map[string]string{
 		"agentflow-run-live":      "run-live",
@@ -54,8 +56,8 @@ func TestStaleSandboxContainersKeepsOnlyLiveRuns(t *testing.T) {
 	}
 }
 
-// 已经被删掉的 run 不会出现在 live 列表里，它的容器必须被回收；
-// 这类容器状态一直是 running，docker prune 永远碰不到。
+// Deleted runs do not appear in the live list, so their containers must be
+// reclaimed; such containers remain running forever and docker prune never touches them.
 func TestStaleSandboxContainersReclaimsDeletedRuns(t *testing.T) {
 	found := map[string]string{"agentflow-run-gone": "run-gone"}
 	if len(staleSandboxContainers(found, nil)) != 1 {

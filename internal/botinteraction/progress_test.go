@@ -39,7 +39,7 @@ func TestReceiptBeforeModelAndFinalReplacesSameStream(t *testing.T) {
 			}
 			_ = ws.WriteJSON(map[string]any{"headers": f.Headers, "errcode": 0})
 			if f.Cmd == "aibot_subscribe" {
-				_ = ws.WriteJSON(map[string]any{"cmd": "aibot_msg_callback", "headers": map[string]string{"req_id": "original-request"}, "body": map[string]any{"msgid": "message", "aibotid": "external", "chattype": "single", "from": map[string]string{"userid": "user"}, "msgtype": "text", "text": map[string]string{"content": "查询项目"}}})
+				_ = ws.WriteJSON(map[string]any{"cmd": "aibot_msg_callback", "headers": map[string]string{"req_id": "original-request"}, "body": map[string]any{"msgid": "message", "aibotid": "external", "chattype": "single", "from": map[string]string{"userid": "user"}, "msgtype": "text", "text": map[string]string{"content": "query project"}}})
 			}
 			if f.Cmd == "aibot_respond_msg" || f.Cmd == "aibot_send_msg" {
 				frames <- f
@@ -51,10 +51,10 @@ func TestReceiptBeforeModelAndFinalReplacesSameStream(t *testing.T) {
 	service.URL = "ws" + strings.TrimPrefix(srv.URL, "http")
 	release := make(chan struct{})
 	service.Generate = func(ctx context.Context, _ domain.NotificationBot, _ domain.BotConversation, _ []domain.BotInteraction, _ domain.BotInteraction) (string, error) {
-		ReportProgress(ctx, "正在查询平台")
+		ReportProgress(ctx, "Querying platform")
 		select {
 		case <-release:
-			return "实际查询结果", nil
+			return "Actual query result", nil
 		case <-ctx.Done():
 			return "", ctx.Err()
 		}
@@ -81,7 +81,7 @@ func TestReceiptBeforeModelAndFinalReplacesSameStream(t *testing.T) {
 	if err = json.Unmarshal(first.Body, &initial); err != nil {
 		t.Fatal(err)
 	}
-	if first.Cmd != "aibot_respond_msg" || first.Headers.RequestID != "original-request" || initial.Stream.Finish || initial.Stream.Content != "已收到，正在处理…" {
+	if first.Cmd != "aibot_respond_msg" || first.Headers.RequestID != "original-request" || initial.Stream.Finish || initial.Stream.Content != "Received, processing..." {
 		t.Fatalf("receipt: %+v %s", first, first.Body)
 	}
 	intermediate := read()
@@ -92,7 +92,7 @@ func TestReceiptBeforeModelAndFinalReplacesSameStream(t *testing.T) {
 		}
 	}
 	_ = json.Unmarshal(intermediate.Body, &progress)
-	if progress.Stream.ID != initial.Stream.ID || progress.Stream.Finish || !strings.Contains(progress.Stream.Content, "正在查询平台") {
+	if progress.Stream.ID != initial.Stream.ID || progress.Stream.Finish || !strings.Contains(progress.Stream.Content, "Querying platform") {
 		t.Fatalf("progress: %s", intermediate.Body)
 	}
 	close(release)
@@ -104,7 +104,7 @@ func TestReceiptBeforeModelAndFinalReplacesSameStream(t *testing.T) {
 		}
 	}
 	_ = json.Unmarshal(final.Body, &result)
-	if result.Stream.ID != initial.Stream.ID || !result.Stream.Finish || result.Stream.Content != "实际查询结果" || final.Headers.RequestID != first.Headers.RequestID {
+	if result.Stream.ID != initial.Stream.ID || !result.Stream.Finish || result.Stream.Content != "Actual query result" || final.Headers.RequestID != first.Headers.RequestID {
 		t.Fatalf("final: %s", final.Body)
 	}
 	eventually(t, func() bool {
@@ -147,15 +147,15 @@ func TestCanceledProgressStillFinishesOriginalStream(t *testing.T) {
 	}
 	defer ws.close()
 	item := domain.BotInteraction{ID: "original-stream", RequestID: "callback"}
-	if err = ws.stream(ctx, item, "正在处理", false); err != nil {
+	if err = ws.stream(ctx, item, "Processing", false); err != nil {
 		t.Fatal(err)
 	}
 	expired, stop := context.WithCancel(ctx)
 	stop()
-	if err = ws.stream(expired, item, "正在处理", false); err == nil {
+	if err = ws.stream(expired, item, "Processing", false); err == nil {
 		t.Fatal("expected cancellation")
 	}
-	if err = ws.stream(ctx, item, "本次处理已超时", true); err != nil {
+	if err = ws.stream(ctx, item, "This request timed out", true); err != nil {
 		t.Fatal(err)
 	}
 	for i := 0; i < 2; i++ {
@@ -168,7 +168,7 @@ func TestCanceledProgressStillFinishesOriginalStream(t *testing.T) {
 			}
 		}
 		_ = json.Unmarshal(f.Body, &body)
-		if body.Stream.ID != item.ID || (i == 1 && (!body.Stream.Finish || body.Stream.Content != "本次处理已超时")) {
+		if body.Stream.ID != item.ID || (i == 1 && (!body.Stream.Finish || body.Stream.Content != "This request timed out")) {
 			t.Fatal(string(f.Body))
 		}
 	}

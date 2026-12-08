@@ -68,7 +68,7 @@ func cliUpdateEnvironment(binary string) []string {
 }
 
 func cliUpdateManualResult() domain.RunnerMaintenanceResult {
-	return domain.RunnerMaintenanceResult{Status: "manual", Message: "请在执行机器上使用该 CLI 原来的安装方式更新"}
+	return domain.RunnerMaintenanceResult{Status: "manual", Message: "Please update on the runner machine using the original installation method for this CLI"}
 }
 
 func (d *Daemon) applyNativeCLIUpdate(ctx context.Context, rt domain.RunnerRuntime) domain.RunnerMaintenanceResult {
@@ -81,15 +81,15 @@ func (d *Daemon) applyNativeCLIUpdate(ctx context.Context, rt domain.RunnerRunti
 		return cliUpdateManualResult()
 	}
 	if !d.updateMu.TryLock() {
-		return domain.RunnerMaintenanceResult{Status: "failed", Message: "机器上有运行中的工作，请空闲后重试"}
+		return domain.RunnerMaintenanceResult{Status: "failed", Message: "jobs are running on this machine; retry when idle"}
 	}
 	defer d.updateMu.Unlock()
 	if d.updateReady.Load() || d.runnerExecutionActive() {
-		return domain.RunnerMaintenanceResult{Status: "failed", Message: "机器上有运行中的工作，请空闲后重试"}
+		return domain.RunnerMaintenanceResult{Status: "failed", Message: "jobs are running on this machine; retry when idle"}
 	}
 	dir, err := os.MkdirTemp("", "orqestra-cli-update-")
 	if err != nil {
-		return domain.RunnerMaintenanceResult{Status: "failed", Message: "无法创建 CLI 更新目录"}
+		return domain.RunnerMaintenanceResult{Status: "failed", Message: "failed to create CLI update directory"}
 	}
 	defer os.RemoveAll(dir)
 	cmd := exec.CommandContext(ctx, rt.BinaryPath, spec.Update)
@@ -100,7 +100,7 @@ func (d *Daemon) applyNativeCLIUpdate(ctx context.Context, rt domain.RunnerRunti
 	}
 	if err != nil {
 		log.Printf("native CLI update (%s): %v", rt.Provider, err)
-		return domain.RunnerMaintenanceResult{Status: "failed", Message: "CLI 自更新失败，请检查执行机器的网络和安装状态"}
+		return domain.RunnerMaintenanceResult{Status: "failed", Message: "CLI self-update failed; check the runner machine's network and installation status"}
 	}
 	d.refreshRuntimes(ctx)
 	select {
@@ -117,7 +117,7 @@ func (d *Daemon) applyNativeCLIUpdate(ctx context.Context, rt domain.RunnerRunti
 		}
 		return domain.RunnerMaintenanceResult{Status: status, Version: updated.Version}
 	}
-	return domain.RunnerMaintenanceResult{Status: "failed", Message: "CLI 更新后无法读取版本，请在执行机器上检查安装"}
+	return domain.RunnerMaintenanceResult{Status: "failed", Message: "unable to read version after CLI update; check the installation on the runner machine"}
 }
 
 func cliUpdateRequiresManual(output string) bool {

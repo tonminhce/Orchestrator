@@ -23,7 +23,7 @@ func commitOnBranch(t *testing.T, remote, branch, path, content string) {
 	runGitT(t, clone, "push", "-q", "origin", branch)
 }
 
-// 基线对齐也在云端执行机器上做：干净合并直接推送，冲突带着冲突片段返回，集成分支不动。
+// Baseline alignment also runs on cloud runners: clean merges push directly, while conflicts return with conflict snippets and leave the integration branch untouched.
 func TestAlignBaselineRunsOnPoolRunner(t *testing.T) {
 	server, s, e := newDaemonTestServer(t)
 	e.ConfigureCloudRunnerPool(engine.CloudRunnerPool{Label: "pool=cloud", Projects: []string{"*"}, Required: true})

@@ -38,14 +38,14 @@ func serviceFixture(t *testing.T) (*Service, *fakeProvider, domain.NotificationB
 	t.Cleanup(func() { store.Close() })
 	svc := New(store)
 	svc.PublicURL = "https://platform.example"
-	provider := &fakeProvider{chats: []domain.BotChat{{ID: "chat", Name: "研发群", Type: "group"}}}
+	provider := &fakeProvider{chats: []domain.BotChat{{ID: "chat", Name: "Engineering Group", Type: "group"}}}
 	svc.Provider = provider
 	bot := domain.NotificationBot{ID: "bot", ProjectID: "p", Name: "Bot", BotID: "wecom", Enabled: true, Target: &provider.chats[0], SecretConfigured: true}
 	if err = store.SaveNotificationBot(bot, "temporary-secret"); err != nil {
 		t.Fatal(err)
 	}
-	node := domain.WorkflowNode{ID: "n", Name: "开发", Type: "agent", Notifications: []domain.NodeNotification{{BotID: bot.ID, Events: []string{"waiting", "succeeded"}}}}
-	run := domain.Run{ID: "r", WorkflowSnapshot: domain.WorkflowDefinition{Name: "交付", Nodes: []domain.WorkflowNode{node}}, ExecutionContext: domain.TelemetryContext{ProjectID: "p"}, Status: "waiting", Nodes: map[string]*domain.NodeRun{"n": {NodeID: "n", Status: "waiting_approval", Attempt: 1}}, Events: []domain.RunEvent{{ID: "e", NodeID: "n", Type: "gate.waiting", Timestamp: time.Now().UTC()}}}
+	node := domain.WorkflowNode{ID: "n", Name: "Develop", Type: "agent", Notifications: []domain.NodeNotification{{BotID: bot.ID, Events: []string{"waiting", "succeeded"}}}}
+	run := domain.Run{ID: "r", WorkflowSnapshot: domain.WorkflowDefinition{Name: "Delivery", Nodes: []domain.WorkflowNode{node}}, ExecutionContext: domain.TelemetryContext{ProjectID: "p"}, Status: "waiting", Nodes: map[string]*domain.NodeRun{"n": {NodeID: "n", Status: "waiting_approval", Attempt: 1}}, Events: []domain.RunEvent{{ID: "e", NodeID: "n", Type: "gate.waiting", Timestamp: time.Now().UTC()}}}
 	if err = store.PutRun(run); err != nil {
 		t.Fatal(err)
 	}
@@ -172,7 +172,7 @@ func TestNodeRemindersIgnoreLegacyAIAndCompletion(t *testing.T) {
 			binding.ContentMode = "ai"
 			binding.Template = ""
 			binding.Events = []string{event}
-			run.Nodes["n"].Output = "报告\n```notification\n{\"title\":\"自由标题\",\"summary\":\"已有验证结果\",\"body\":\"模型编写的内容\"}\n```"
+			run.Nodes["n"].Output = "Report\n```notification\n{\"title\":\"Custom Title\",\"summary\":\"Verified results\",\"body\":\"Model-authored content\"}\n```"
 			run.Events[0].Type = map[string]string{"waiting": "gate.waiting", "succeeded": "node.succeeded", "failed": "node.failed"}[event]
 			run.Status = map[string]string{"waiting": "waiting", "succeeded": "succeeded", "failed": "failed"}[event]
 			run.Nodes["n"].Status = map[string]string{"waiting": "waiting_approval", "succeeded": "succeeded", "failed": "failed"}[event]
@@ -192,7 +192,7 @@ func TestNodeRemindersIgnoreLegacyAIAndCompletion(t *testing.T) {
 				return
 			}
 			item := requireDeliveryEvent(t, items, event)
-			if f.sent != 1 || item.Status != "sent" || item.ContentSource != "template" || strings.Contains(f.content, "模型编写") {
+			if f.sent != 1 || item.Status != "sent" || item.ContentSource != "template" || strings.Contains(f.content, "Model-authored") {
 				t.Fatalf("expected standard %s reminder: %+v %s", event, items, f.content)
 			}
 
@@ -245,17 +245,17 @@ func TestSOPCompletionSendsOnceAfterAllNodeEvents(t *testing.T) {
 	}
 	svc.GenerateReport = func(_ context.Context, actual domain.Run, model, prompt string) (domain.AINotificationContent, error) {
 		calls++
-		if actual.ID != "sop-report" || model != domain.DefaultNotificationReportModel || !strings.Contains(prompt, "校验通过") {
+		if actual.ID != "sop-report" || model != domain.DefaultNotificationReportModel || !strings.Contains(prompt, "verification passed") {
 			t.Fatal("missing report input")
 		}
-		return domain.AINotificationContent{Title: "需求已完成", Body: "已实现功能，校验通过"}, nil
+		return domain.AINotificationContent{Title: "Requirement Completed", Body: "Feature implemented, verification passed"}, nil
 	}
 	run.ID = "sop-report"
 	run.WorkflowSnapshot.Notifications = []domain.NotificationBinding{{BotID: bot.ID, Scope: "run", Events: []string{"succeeded"}, ContentMode: "ai"}}
-	run.WorkflowSnapshot.Nodes = append(run.WorkflowSnapshot.Nodes, domain.WorkflowNode{ID: "script", Name: "脚本校验", Type: "script"})
+	run.WorkflowSnapshot.Nodes = append(run.WorkflowSnapshot.Nodes, domain.WorkflowNode{ID: "script", Name: "Script Verification", Type: "script"})
 	run.Nodes["n"].Status = "succeeded"
-	run.Nodes["n"].Output = "```notification\n{\"title\":\"开发完成\",\"body\":\"已实现功能\"}\n```"
-	run.Nodes["script"] = &domain.NodeRun{Status: "succeeded", Output: "校验通过"}
+	run.Nodes["n"].Output = "```notification\n{\"title\":\"Development Complete\",\"body\":\"Feature implemented\"}\n```"
+	run.Nodes["script"] = &domain.NodeRun{Status: "succeeded", Output: "verification passed"}
 	run.Events = []domain.RunEvent{{ID: "node-done", NodeID: "n", Type: "node.succeeded", Timestamp: time.Now().UTC()}}
 	if err := svc.Store.PutRun(run); err != nil {
 		t.Fatal(err)
@@ -275,7 +275,7 @@ func TestSOPCompletionSendsOnceAfterAllNodeEvents(t *testing.T) {
 		t.Fatal(err)
 	}
 	items, _ = svc.Store.NotificationDeliveries(bot.ProjectID)
-	if calls != 1 || len(items) != 1 || f.sent != 1 || items[0].ReportState != "generated" || items[0].ReportRequest != "" || items[0].NodeID != "" || items[0].ContentSource != "ai" || !strings.Contains(f.content, "已实现功能") || !strings.Contains(f.content, "校验通过") {
+	if calls != 1 || len(items) != 1 || f.sent != 1 || items[0].ReportState != "generated" || items[0].ReportRequest != "" || items[0].NodeID != "" || items[0].ContentSource != "ai" || !strings.Contains(f.content, "Feature implemented") || !strings.Contains(f.content, "verification passed") {
 		t.Fatalf("%+v %s", items, f.content)
 	}
 }
@@ -288,10 +288,10 @@ func TestUnifiedSOPBotCoversNodesWithoutBindings(t *testing.T) {
 				t.Fatal(err)
 			}
 			run.ID = "unified-" + tc.kind
-			run.WorkflowSnapshot.Notifications = []domain.NotificationBinding{{BotID: bot.ID, Scope: "run", Events: []string{"succeeded"}, ContentMode: "ai", Template: "仅供完成汇报的自定义内容"}}
-			run.WorkflowSnapshot.Nodes = []domain.WorkflowNode{{ID: "n", Name: "当前步骤", Type: tc.kind}}
+			run.WorkflowSnapshot.Notifications = []domain.NotificationBinding{{BotID: bot.ID, Scope: "run", Events: []string{"succeeded"}, ContentMode: "ai", Template: "Custom content for completion report only"}}
+			run.WorkflowSnapshot.Nodes = []domain.WorkflowNode{{ID: "n", Name: "Current Step", Type: tc.kind}}
 			run.Nodes["n"].Status = tc.status
-			run.Nodes["n"].Error = "测试原因"
+			run.Nodes["n"].Error = "test reason"
 			run.Events[0].Type = tc.event
 			if err := svc.Store.PutRun(run); err != nil {
 				t.Fatal(err)
@@ -301,7 +301,7 @@ func TestUnifiedSOPBotCoversNodesWithoutBindings(t *testing.T) {
 			}
 			items, _ := svc.Store.NotificationDeliveries(bot.ProjectID)
 			item := requireDeliveryEvent(t, items, tc.trigger)
-			if f.sent != 1 || item.BotID != bot.ID || strings.Contains(f.content, "仅供完成") || !strings.Contains(f.content, "当前步骤") {
+			if f.sent != 1 || item.BotID != bot.ID || strings.Contains(f.content, "Custom content for completion") || !strings.Contains(f.content, "Current Step") {
 				t.Fatalf("%+v %s", items, f.content)
 			}
 		})
@@ -335,9 +335,9 @@ func TestUnifiedSOPSetupFailureUsesStandardReminder(t *testing.T) {
 	}
 	run.ID = "setup-failure"
 	run.Status = "failed"
-	run.WorkflowSnapshot.Notifications = []domain.NotificationBinding{{BotID: bot.ID, Scope: "run", Events: []string{"succeeded"}, Template: "完成汇报专用"}}
+	run.WorkflowSnapshot.Notifications = []domain.NotificationBinding{{BotID: bot.ID, Scope: "run", Events: []string{"succeeded"}, Template: "Completion report only"}}
 	run.WorkflowSnapshot.Nodes[0].Notifications = nil
-	run.Events = []domain.RunEvent{{ID: "failed", Type: "run.failed", Message: "沙箱启动失败", Timestamp: time.Now().UTC()}}
+	run.Events = []domain.RunEvent{{ID: "failed", Type: "run.failed", Message: "Sandbox startup failed", Timestamp: time.Now().UTC()}}
 	if err := svc.Store.PutRun(run); err != nil {
 		t.Fatal(err)
 	}
@@ -345,7 +345,7 @@ func TestUnifiedSOPSetupFailureUsesStandardReminder(t *testing.T) {
 		t.Fatal(err)
 	}
 	items, _ := svc.Store.NotificationDeliveries(bot.ProjectID)
-	if len(items) != 1 || f.sent != 1 || !strings.Contains(f.content, "沙箱启动失败") || strings.Contains(f.content, "完成汇报专用") {
+	if len(items) != 1 || f.sent != 1 || !strings.Contains(f.content, "Sandbox startup failed") || strings.Contains(f.content, "Completion report only") {
 		t.Fatalf("%+v %s", items, f.content)
 	}
 }
@@ -358,7 +358,7 @@ func TestWeComOriginDeliveryUsesTheLiveConnection(t *testing.T) {
 	svc, provider, bot, run := serviceFixture(t)
 	provider.err = context.Canceled // the CLI path must not be used
 	now := time.Now().UTC()
-	item := domain.NotificationDelivery{ID: "origin-done", ProjectID: "p", BotID: bot.ID, RunID: run.ID, EventType: "succeeded", SourceType: "run", SourceID: run.ID, Origin: domain.NotificationOriginChat, TargetID: "wr_group", TargetType: "group", Content: "### LOOP 已完成", Status: "pending", CreatedAt: now, NextAttemptAt: now}
+	item := domain.NotificationDelivery{ID: "origin-done", ProjectID: "p", BotID: bot.ID, RunID: run.ID, EventType: "succeeded", SourceType: "run", SourceID: run.ID, Origin: domain.NotificationOriginChat, TargetID: "wr_group", TargetType: "group", Content: "### LOOP completed", Status: "pending", CreatedAt: now, NextAttemptAt: now}
 	if err := svc.Store.CreateNotificationDelivery(item); err != nil {
 		t.Fatal(err)
 	}
@@ -371,7 +371,7 @@ func TestWeComOriginDeliveryUsesTheLiveConnection(t *testing.T) {
 	}
 	drain()
 	got, _ := svc.Store.NotificationDelivery(item.ID)
-	if got.Status != "target_unavailable" || !strings.Contains(got.LastError, "未开启对话") {
+	if got.Status != "target_unavailable" || !strings.Contains(got.LastError, "does not have chat enabled") {
 		t.Fatalf("without chat = %+v", got)
 	}
 	bot.InteractionEnabled = true
@@ -399,7 +399,7 @@ func TestWeComOriginDeliveryUsesTheLiveConnection(t *testing.T) {
 		}
 	}
 	conv, _ := svc.Store.BotConversation(post.ConversationID)
-	if post.Action != botinteraction.ActionChatPost || post.DeliveryID != item.ID || post.SendRoute != repo.BotSendRoutePushChat || conv.ChatType != "group" || conv.ChatID != "wr_group" || !strings.Contains(post.Content, "LOOP 已完成") {
+	if post.Action != botinteraction.ActionChatPost || post.DeliveryID != item.ID || post.SendRoute != repo.BotSendRoutePushChat || conv.ChatType != "group" || conv.ChatID != "wr_group" || !strings.Contains(post.Content, "LOOP completed") {
 		t.Fatalf("queued = %+v in %+v", post, conv)
 	}
 }
@@ -442,7 +442,7 @@ func TestWeComOriginDeliveryFollowsTheSendResult(t *testing.T) {
 	}
 	settlePending(t, svc)
 	now := time.Now().UTC()
-	item := domain.NotificationDelivery{ID: "origin-done", ProjectID: "p", BotID: bot.ID, RunID: run.ID, EventType: "succeeded", SourceType: "run", SourceID: run.ID, Origin: domain.NotificationOriginChat, TargetID: "wr_group", TargetType: "group", Content: "### LOOP 已完成", Status: "pending", CreatedAt: now, NextAttemptAt: now}
+	item := domain.NotificationDelivery{ID: "origin-done", ProjectID: "p", BotID: bot.ID, RunID: run.ID, EventType: "succeeded", SourceType: "run", SourceID: run.ID, Origin: domain.NotificationOriginChat, TargetID: "wr_group", TargetType: "group", Content: "### LOOP completed", Status: "pending", CreatedAt: now, NextAttemptAt: now}
 	if err := svc.Store.CreateNotificationDelivery(item); err != nil {
 		t.Fatal(err)
 	}
@@ -456,7 +456,7 @@ func TestWeComOriginDeliveryFollowsTheSendResult(t *testing.T) {
 		got, _ := svc.Store.NotificationDelivery(item.ID)
 		return got
 	}
-	if got := process(domain.BotReplyFailed); got.Status != "pending" || !strings.Contains(got.LastError, "发送失败") {
+	if got := process(domain.BotReplyFailed); got.Status != "pending" || !strings.Contains(got.LastError, "delivery failed") {
 		t.Fatalf("failed send = %+v", got)
 	}
 	if err := svc.Store.DB.Model(&domain.NotificationDelivery{}).Where("id = ?", item.ID).Update("next_attempt_at", time.Now().UTC().Add(-time.Second)).Error; err != nil {
@@ -509,7 +509,7 @@ func TestWeComPrivateOriginRechecksTheSender(t *testing.T) {
 	}
 	deliver := func(id string) domain.NotificationDelivery {
 		t.Helper()
-		item := domain.NotificationDelivery{ID: id, ProjectID: "p", BotID: bot.ID, RunID: run.ID, EventType: "succeeded", SourceType: "run", SourceID: run.ID, Origin: domain.NotificationOriginChat, TargetID: "zhangsan", TargetType: "single", Content: "### LOOP 已完成", Status: "pending", CreatedAt: now, NextAttemptAt: now}
+		item := domain.NotificationDelivery{ID: id, ProjectID: "p", BotID: bot.ID, RunID: run.ID, EventType: "succeeded", SourceType: "run", SourceID: run.ID, Origin: domain.NotificationOriginChat, TargetID: "zhangsan", TargetType: "single", Content: "### LOOP completed", Status: "pending", CreatedAt: now, NextAttemptAt: now}
 		if err := svc.Store.CreateNotificationDelivery(item); err != nil {
 			t.Fatal(err)
 		}
@@ -530,7 +530,7 @@ func TestWeComPrivateOriginRechecksTheSender(t *testing.T) {
 		t.Fatal(err)
 	}
 	got := deliver("removed")
-	if got.Status != "target_unavailable" || !strings.Contains(got.LastError, "没有该项目的权限") {
+	if got.Status != "target_unavailable" || !strings.Contains(got.LastError, "no longer has permission") {
 		t.Fatalf("removed member = %+v", got)
 	}
 	if _, err := svc.Store.BotInteraction(repo.BotMessageID(bot.ID, "chat-post:removed")); err == nil {
@@ -547,14 +547,14 @@ func TestWeComNodeQuestionIsSentAsText(t *testing.T) {
 	if err := svc.Store.SaveNotificationBot(bot, ""); err != nil {
 		t.Fatal(err)
 	}
-	run.Nodes["n"].Activity = "等待人工确认"
-	run.Nodes["n"].GateResult = &domain.GateResult{Decision: "human", Reason: "缺登录方式", ActionRequired: "登录要不要支持邮箱？"}
+	run.Nodes["n"].Activity = "Awaiting human approval"
+	run.Nodes["n"].GateResult = &domain.GateResult{Decision: "human", Reason: "missing login method", ActionRequired: "Should login support email?"}
 	run.Events = nil
 	if err := svc.Store.PutRun(run); err != nil {
 		t.Fatal(err)
 	}
 	ok, err := svc.ProcessOne(context.Background())
-	if err != nil || !ok || provider.sent != 1 || !strings.Contains(provider.content, "问题：登录要不要支持邮箱？") || !strings.Contains(provider.content, "回答方式：@我 发送「回答：你的答案」，或引用本条消息回复") {
+	if err != nil || !ok || provider.sent != 1 || !strings.Contains(provider.content, "Should login support email?") || !strings.Contains(provider.content, domain.NodeAnswerHint(domain.BotChannelWeCom, "group")) {
 		t.Fatalf("binding %v %v sent=%d %q", ok, err, provider.sent, provider.content)
 	}
 	items, _ := svc.Store.NotificationDeliveries("p")
@@ -566,7 +566,7 @@ func TestWeComNodeQuestionIsSentAsText(t *testing.T) {
 	}
 
 	now := time.Now().UTC()
-	origin := domain.NotificationDelivery{ID: "origin-q", ProjectID: "p", BotID: bot.ID, RunID: run.ID, NodeID: "n", Attempt: 1, EventType: "waiting", SourceType: "run", SourceID: run.ID, Origin: domain.NotificationOriginChat, TargetID: "wr_group", TargetType: "group", Content: "### 节点需要补充信息\n节点：开发", Status: "pending", CreatedAt: now, NextAttemptAt: now}
+	origin := domain.NotificationDelivery{ID: "origin-q", ProjectID: "p", BotID: bot.ID, RunID: run.ID, NodeID: "n", Attempt: 1, EventType: "waiting", SourceType: "run", SourceID: run.ID, Origin: domain.NotificationOriginChat, TargetID: "wr_group", TargetType: "group", Content: "### Node needs additional information\nNode: Develop", Status: "pending", CreatedAt: now, NextAttemptAt: now}
 	if err := svc.Store.CreateNotificationDelivery(origin); err != nil {
 		t.Fatal(err)
 	}
@@ -577,7 +577,7 @@ func TestWeComNodeQuestionIsSentAsText(t *testing.T) {
 	post, err := svc.Store.BotInteraction(repo.BotMessageID(bot.ID, "chat-post:"+origin.ID))
 	if err != nil || post.Action != botinteraction.ActionChatPost ||
 		!strings.HasPrefix(post.Content, botinteraction.WeComNodeQuestionRefPrefix+origin.ID+"\n") ||
-		!strings.Contains(post.Content, "问题：登录要不要支持邮箱？") {
+		!strings.Contains(post.Content, "Should login support email?") {
 		t.Fatalf("origin post = %+v %v", post, err)
 	}
 }

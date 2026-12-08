@@ -50,12 +50,12 @@ func TestFeishuPushCreatesOpenIDMessageWithUUID(t *testing.T) {
 	ch := newFeishuChannel()
 	ch.base = srv.URL
 	bot := domain.NotificationBot{ID: "cfg", Channel: domain.BotChannelFeishu, BotID: "cli_app"}
-	msg := OutboundMessage{ChatID: "ou_target", Text: "LOOP 已完成", SendKey: "send-key-for-test"}
+	msg := OutboundMessage{ChatID: "ou_target", Text: "LOOP completed", SendKey: "send-key-for-test"}
 	res := ch.Push(context.Background(), bot, Credential{Secret: "s"}, msg)
 	if res.Outcome != Delivered || res.PlatformMessageID != "om_push" {
 		t.Fatalf("push = %+v", res)
 	}
-	if got.idType != "open_id" || got.receiveID != "ou_target" || got.uuid != msg.SendKey || got.text != "LOOP 已完成" {
+	if got.idType != "open_id" || got.receiveID != "ou_target" || got.uuid != msg.SendKey || got.text != "LOOP completed" {
 		t.Fatalf("request = %+v", got)
 	}
 	code = 230013 // bot not available to the user
@@ -102,11 +102,11 @@ func TestDingTalkPushTokenCacheAndClassification(t *testing.T) {
 		json.NewEncoder(w).Encode(map[string]any{"processQueryKey": "pqk-1", "invalidStaffIdList": []string{}, "flowControlledStaffIdList": []string{}})
 	}
 	answer = ok
-	msg := OutboundMessage{ChatID: "staff-1", Text: "等待处理"}
+	msg := OutboundMessage{ChatID: "staff-1", Text: "Action needed"}
 	if res := ch.Push(context.Background(), bot, cred, msg); res.Outcome != Delivered || res.PlatformMessageID != "pqk-1" {
 		t.Fatalf("push = %+v", res)
 	}
-	if lastBody["robotCode"] != "ding-client" || lastBody["msgKey"] != "sampleText" || !strings.Contains(lastBody["msgParam"].(string), "等待处理") {
+	if lastBody["robotCode"] != "ding-client" || lastBody["msgKey"] != "sampleText" || !strings.Contains(lastBody["msgParam"].(string), "Action needed") {
 		t.Fatalf("body = %v", lastBody)
 	}
 	if ids, _ := lastBody["userIds"].([]any); len(ids) != 1 || ids[0] != "staff-1" {
@@ -132,7 +132,7 @@ func TestDingTalkPushTokenCacheAndClassification(t *testing.T) {
 		{"rate limit", func(w http.ResponseWriter) { w.WriteHeader(429) }, NotDelivered, "429"},
 		{"robot missing", func(w http.ResponseWriter) {
 			w.WriteHeader(400)
-			json.NewEncoder(w).Encode(map[string]any{"code": "resource.not.found", "message": "robot 不存在"})
+			json.NewEncoder(w).Encode(map[string]any{"code": "resource.not.found", "message": "robot not found"})
 		}, Rejected, "resource.not.found"},
 		{"no key", func(w http.ResponseWriter) { json.NewEncoder(w).Encode(map[string]any{}) }, Unknown, "unparsed"},
 	}

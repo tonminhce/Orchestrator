@@ -547,20 +547,20 @@ Read mr-body.md for the project, IID, and head SHA. Use get_commit_combined_stat
 		return hint
 	}
 	var b strings.Builder
-	b.WriteString("## MCP 怎么用\n\n")
-	b.WriteString("本节点的平台 MCP 配置已按 Agent allowlist 严格注入：")
-	b.WriteString(strings.Join(ids, "、"))
-	b.WriteString("。别名：gongfeng-delivery=gongfeng。\n")
+	b.WriteString("## How to use MCP\n\n")
+	b.WriteString("Platform MCP servers for this node have been strictly injected according to the Agent allowlist: ")
+	b.WriteString(strings.Join(ids, ", "))
+	b.WriteString(". Alias: gongfeng-delivery=gongfeng.\n")
 	b.WriteString(mcpDeliveryHint(kind))
-	b.WriteString("工具是否可用以当前工具列表为准，不要根据进程命令行有没有 `--mcp-config` 或环境变量推断（AGENTFLOW_MCP_CONFIG 只给 `agentflow mcp call` 用）。直接调原生工具。HTTP MCP 禁止用 curl 打网关，禁止 Bash mcporter：JSON body 容易丢，参数会被静默截断。\n")
+	b.WriteString("Determine tool availability from the current tool list. Do not infer availability from `--mcp-config` flags or environment variables (`AGENTFLOW_MCP_CONFIG` is only for `agentflow mcp call`). Call native tools directly. Never call an HTTP MCP gateway with curl or invoke mcporter via Bash (JSON bodies can be dropped and arguments silently truncated).\n")
 	if hasGongfeng {
-		b.WriteString("\n### 工蜂：看 MR / Checkers\n")
-		b.WriteString("真值是 commit status，不是审查报告是否 SUCCESS。\n")
-		b.WriteString("1. 读 mr-body.md，记下 project（group/repo）、iid、head SHA。\n")
-		b.WriteString("2. 原生 `get_commit_combined_status`（sha=当前 HEAD）。这是 Checkers 列表。轮询最多 20 轮、间隔 90s，直到应等项终态。\n")
-		b.WriteString("3. 失败项再 `search_merge_request_notes` 翻页对齐建议；`get_review_intelligent_result` 只表示审查意见，**不等于** MR审查 pipeline 绿。\n")
-		b.WriteString("4. 创建 MR 用 `create_merge_request`；更新已有本轮 MR 才 `update_merge_request`；讨论区回评用 `create_merge_request_note`。\n")
-		b.WriteString("自动代码审查类检查失败若是 401 / no permission 等鉴权错误且没有代码审查结论，记 SKIP_INFRA，不要当成业务缺陷打回。\n")
+		b.WriteString("\n### Gongfeng: MR / Checkers\n")
+		b.WriteString("The source of truth is commit status, not whether the review report is SUCCESS.\n")
+		b.WriteString("1. Read mr-body.md and note project (group/repo), iid, and head SHA.\n")
+		b.WriteString("2. Call native `get_commit_combined_status` (sha=current HEAD). This is the Checkers list. Poll up to 20 rounds at 90s intervals until required checks reach a terminal state.\n")
+		b.WriteString("3. For failed checks, paginate `search_merge_request_notes` to align suggestions; `get_review_intelligent_result` only indicates review comments and does **not** mean the MR review pipeline is green.\n")
+		b.WriteString("4. Use `create_merge_request` to create an MR, `update_merge_request` only to update an existing MR from this round, and `create_merge_request_note` to reply in discussion threads.\n")
+		b.WriteString("If an automated code review check fails with an authentication error such as 401 or no permission and has no code review findings, record it as SKIP_INFRA rather than rejecting it as a functional defect.\n")
 	}
 	return b.String()
 }
@@ -570,17 +570,17 @@ Read mr-body.md for the project, IID, and head SHA. Use get_commit_combined_stat
 func mcpDeliveryHint(kind string) string {
 	switch {
 	case kind == "claude-code" || kind == "codebuddy":
-		return "这些 MCP 已写入 `--mcp-config .agentflow/config/<agent>/mcp.json`，会以原生工具出现（名称常为 mcp__<server>__*）。"
+		return "These MCP servers are written to `--mcp-config .agentflow/config/<agent>/mcp.json` and appear as native tools (usually named `mcp__<server>__*`). "
 	case kind == "codex":
-		return "这些 MCP 已通过 Codex 启动参数 `-c mcp_servers.<server>.*` 注入，会以原生工具出现。"
+		return "These MCP servers are injected via Codex launch flag `-c mcp_servers.<server>.*` and appear as native tools. "
 	case kind == AgentCLICursor:
-		return "这些 MCP 已写入 Cursor CLI 自己读取的 `$HOME/" + agentCLIMCPPaths[kind] + "`（HOME 是平台为本 Agent 准备的私有目录）；Cursor CLI 没有 `--mcp-config` 参数，命令行里看不到属于正常情况。Cursor 按「服务 + 工具」调用 MCP，工具列表里名称形如 <server>-<tool>（例如 agentflow-gate-submit_gate_result）；没直接看到时先列出该服务的工具再调用。"
+		return "These MCP servers are written to `$HOME/" + agentCLIMCPPaths[kind] + "` for Cursor CLI to read directly (HOME is the private directory prepared by the platform for this Agent); Cursor CLI has no `--mcp-config` flag, so not seeing one on the command line is expected. Cursor invokes MCP by server + tool, with names like `<server>-<tool>` (e.g., `agentflow-gate-submit_gate_result`); list the server's tools first if you do not see them directly. "
 	case IsAgentCLI(kind):
 		if rel := agentCLIMCPPaths[kind]; rel != "" {
-			return "这些 MCP 已写入 " + AgentCLILabel(kind) + " 自己读取的 `$HOME/" + rel + "`（HOME 是平台为本 Agent 准备的私有目录），该 CLI 不使用 `--mcp-config` 参数，会以原生工具出现。"
+			return "These MCP servers are written to `$HOME/" + rel + "` for " + AgentCLILabel(kind) + " to read directly (HOME is the private directory prepared by the platform for this Agent); this CLI does not use `--mcp-config` and exposes them as native tools. "
 		}
 	}
-	return "这些 MCP 已按当前执行器的原生方式注入，会以原生工具出现。"
+	return "These MCP servers are injected natively for the current executor and appear as native tools. "
 }
 
 var secretPlaceholder = regexp.MustCompile(`\$\{secret:([^}]+)\}`)

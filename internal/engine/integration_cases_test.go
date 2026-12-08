@@ -56,7 +56,7 @@ func TestRunnerIntegrateAndConversationPushCanceled(t *testing.T) {
 	if _, err := e.PushConversationWorkspace(context.Background(), noRepos.ID, 0, "", "", "", ""); err == nil {
 		t.Fatal("repository-less run pushed")
 	}
-	if got := truncateCommitMessage(strings.Repeat("界", 2100)); len([]rune(got)) != 2000 {
+	if got := truncateCommitMessage(strings.Repeat("é", 2100)); len([]rune(got)) != 2000 {
 		t.Fatalf("truncated runes = %d", len([]rune(got)))
 	}
 	if truncateCommitMessage("short") != "short" {

@@ -34,7 +34,7 @@ func ConfigureConversationSandbox(ctx context.Context, sandbox Sandbox, root str
 	}
 	s, ok := unwrapSandbox(sandbox).(*dockerSandbox)
 	if !ok {
-		return fmt.Errorf("对话工作区只支持 Docker 或 native 沙箱")
+		return fmt.Errorf("conversation workspaces only support Docker or native sandboxes")
 	}
 	s.execGate.Lock()
 	defer s.execGate.Unlock()
@@ -58,7 +58,7 @@ func ConfigureConversationSandbox(ctx context.Context, sandbox Sandbox, root str
 // the run workspace, temps, and <root>/home with approval hooks write-protected.
 func configureProcessConversationSandbox(s *processSandbox, root string) error {
 	if s.driver != "bwrap" && s.driver != "seatbelt" {
-		return fmt.Errorf("对话工作区只支持 Docker 或 native 沙箱")
+		return fmt.Errorf("conversation workspaces only support Docker or native sandboxes")
 	}
 	if err := os.MkdirAll(filepath.Join(root, "home"), 0700); err != nil {
 		return err
@@ -153,7 +153,7 @@ func resolveNativeConversationBinary(provider string) (string, error) {
 	if onDemand, ok := OnDemandCLIPath(provider); ok {
 		return onDemand, nil
 	}
-	return "", fmt.Errorf("执行机器未安装 CLI %s：%w", provider, err)
+	return "", fmt.Errorf("CLI %s is not installed on the runner: %w", provider, err)
 }
 
 func ensureConversationCLI(ctx context.Context, sandbox Sandbox, provider, home string) (string, error) {
@@ -164,7 +164,7 @@ func ensureConversationCLI(ctx context.Context, sandbox Sandbox, provider, home 
 	}
 	s, ok := unwrapSandbox(sandbox).(*dockerSandbox)
 	if !ok {
-		return "", fmt.Errorf("对话工作区只支持 Docker 或 native 沙箱")
+		return "", fmt.Errorf("conversation workspaces only support Docker or native sandboxes")
 	}
 	s.execGate.RLock()
 	defer s.execGate.RUnlock()
@@ -202,15 +202,15 @@ func (s *dockerSandbox) ensureDockerCLI(ctx context.Context, provider, home stri
 	// Root preparation must preserve that identity when the native CLI starts.
 	identity, err := exec.CommandContext(ctx, "docker", "exec", "--workdir", "/", s.name, "sh", "-c", "id -u; id -g").CombinedOutput()
 	if err != nil {
-		return "", fmt.Errorf("读取工作区 CLI 用户失败: %w: %s", err, conversationSetupOutput(identity))
+		return "", fmt.Errorf("failed to read workspace CLI user: %w: %s", err, conversationSetupOutput(identity))
 	}
 	ids := strings.Fields(string(identity))
 	if len(ids) != 2 {
-		return "", fmt.Errorf("工作区 CLI 用户未返回 UID/GID")
+		return "", fmt.Errorf("workspace CLI user did not return UID/GID")
 	}
 	for _, id := range ids {
 		if value, err := strconv.ParseUint(id, 10, 32); err != nil || value == 1<<32-1 {
-			return "", fmt.Errorf("工作区 CLI 用户返回了无效 UID/GID")
+			return "", fmt.Errorf("workspace CLI user returned invalid UID/GID")
 		}
 	}
 	// Provision outside the private workspace as root even when the container
@@ -227,7 +227,7 @@ func (s *dockerSandbox) ensureDockerCLI(ctx context.Context, provider, home stri
 	installMode := "reuse"
 	if err != nil {
 		if !isDockerCLIMissing(err) {
-			return "", fmt.Errorf("探测工作区 CLI %s 失败：%w: %s", binary, err, conversationSetupOutput(probe))
+			return "", fmt.Errorf("failed to probe workspace CLI %s: %w: %s", binary, err, conversationSetupOutput(probe))
 		}
 		installMode = "install"
 		if provider == AgentCLICursor && goruntime.GOOS == "linux" {
@@ -253,18 +253,18 @@ func (s *dockerSandbox) ensureDockerCLI(ctx context.Context, provider, home stri
 	setupArgs = append(append(setupArgs, toolchain...), s.name, "sh", "-lc", setup, "orqestra-cli-setup", ids[0], ids[1], home, installMode)
 	output, err := exec.CommandContext(ctx, "docker", setupArgs...).CombinedOutput()
 	if err != nil {
-		return "", fmt.Errorf("准备 %s 原生CLI失败（工作区镜像需支持 Node.js/npm 和 Python3）：%w: %s", provider, err, conversationSetupOutput(output))
+		return "", fmt.Errorf("failed to prepare %s native CLI (workspace image must support Node.js/npm and Python 3): %w: %s", provider, err, conversationSetupOutput(output))
 	}
 	check := taskPathSetup + "python3 -c 'import os,pwd; pwd.getpwuid(os.geteuid())' || exit\n" + dockerCLIProbe
 	checkArgs := append(taskArgs, check, "orqestra-cli-verify", binary)
 	output, err = exec.CommandContext(ctx, "docker", checkArgs...).CombinedOutput()
 	if err != nil {
-		return "", fmt.Errorf("验证工作区执行用户可使用 CLI %s 失败：%w: %s", binary, err, conversationSetupOutput(output))
+		return "", fmt.Errorf("failed to verify that the workspace user can run CLI %s: %w: %s", binary, err, conversationSetupOutput(output))
 	}
 	lines := strings.Split(strings.TrimSpace(string(output)), "\n")
 	path := strings.TrimSpace(lines[len(lines)-1])
 	if !strings.HasPrefix(path, "/") || strings.ContainsAny(path, "\r\n\x00") {
-		return "", fmt.Errorf("工作区执行用户未返回 CLI %s 的可执行文件路径", binary)
+		return "", fmt.Errorf("workspace user did not return an executable path for CLI %s", binary)
 	}
 	return path, nil
 }
@@ -285,9 +285,9 @@ func dockerCLISetup(provider, binary string) (string, error) {
 		case AgentCLIZCode:
 			// The official CLI is shipped with ZCode or built from its source;
 			// it has no standalone npm package. Never install a namesake.
-			installer = "echo 'ZCode CLI 未安装；请在工作区镜像中预装官方 ZCode CLI 并将 zcode 加入 PATH' >&2; exit 1"
+			installer = "echo 'ZCode CLI is not installed; pre-install the official ZCode CLI in the workspace image and add zcode to PATH' >&2; exit 1"
 		default:
-			return "", fmt.Errorf("不支持的会话CLI %s", provider)
+			return "", fmt.Errorf("unsupported conversation CLI %s", provider)
 		}
 	}
 	// Setup runs as root in a --cap-drop=ALL container, where GNU tar's default

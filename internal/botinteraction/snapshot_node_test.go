@@ -25,7 +25,7 @@ func TestSnapshotNode(t *testing.T) {
 
 func TestCardReworkTargetMissing(t *testing.T) {
 	run := domain.Run{WorkflowSnapshot: domain.WorkflowDefinition{Nodes: []domain.WorkflowNode{
-		{ID: "review", RejectTo: "gone"}, {ID: "plain"}, {ID: "fix", Name: "修复"},
+		{ID: "review", RejectTo: "gone"}, {ID: "plain"}, {ID: "fix", Name: "Fix"},
 	}}}
 	for _, id := range []string{"review", "plain", "unknown"} {
 		if got := cardReworkTarget(run, id); got != "" {
@@ -61,8 +61,8 @@ func TestActionsForDeliverySnapshotButtons(t *testing.T) {
 		{"reject other node", domain.WorkflowNode{ID: "other", RejectTo: "fix"}, "waiting_approval", "waiting", "reject", false, ""},
 		{"skip script via advanced run recovery", domain.WorkflowNode{ID: "n", Type: "script"}, "failed", "failed", "pass", false, ""},
 		{"retry script remains available", domain.WorkflowNode{ID: "n", Type: "script"}, "failed", "failed", "retry", true, ""},
-		{"missing result cannot be used to approve", domain.WorkflowNode{ID: "n", Type: "agent"}, "waiting_approval", "waiting", "approve", false, "未收到 submit_gate_result"},
-		{"missing result can be retried", domain.WorkflowNode{ID: "n", Type: "agent"}, "waiting_approval", "waiting", "retry", true, "未收到 submit_gate_result"},
+		{"missing result cannot be used to approve", domain.WorkflowNode{ID: "n", Type: "agent"}, "waiting_approval", "waiting", "approve", false, "exited without a terminal result"},
+		{"missing result can be retried", domain.WorkflowNode{ID: "n", Type: "agent"}, "waiting_approval", "waiting", "retry", true, "exited without a terminal result"},
 	}
 	for i, tc := range cases {
 		run := domain.Run{

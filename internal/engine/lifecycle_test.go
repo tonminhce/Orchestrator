@@ -24,7 +24,7 @@ func TestContinuingInterruptedAttempt(t *testing.T) {
 	if continuingInterruptedAttempt(retry) {
 		t.Fatal("failed retry must increment")
 	}
-	parked := &domain.NodeRun{Attempt: 4, StartedAt: time.Now().UTC(), Activity: "执行实例退出，等待恢复"}
+	parked := &domain.NodeRun{Attempt: 4, StartedAt: time.Now().UTC(), Activity: "Execution instance exiting; awaiting resume"}
 	if !continuingInterruptedAttempt(parked) {
 		t.Fatal("parked node must keep the same attempt")
 	}
@@ -210,8 +210,8 @@ func TestResumePausedResumesAgentSessionAndRestartsScriptWithoutContext(t *testi
 		{ID: "script", Name: "script", Type: "script", Script: "echo rerun"},
 	}}
 	run := domain.Run{ID: "run-pause-resume", WorkflowID: wf.ID, WorkflowSnapshot: wf, Status: "waiting", PauseRequested: true, Nodes: map[string]*domain.NodeRun{
-		"agent":  {NodeID: "agent", Status: "waiting_approval", Activity: "已由用户暂停，等待补充信息", SessionID: "session-123"},
-		"script": {NodeID: "script", Status: "waiting_approval", Activity: "已由用户暂停，继续后脚本将从头执行", SessionID: "not-a-script-session"},
+		"agent":  {NodeID: "agent", Status: "waiting_approval", Activity: "Paused by user, waiting for additional context", SessionID: "session-123"},
+		"script": {NodeID: "script", Status: "waiting_approval", Activity: "Paused by user; script will restart from the beginning on resume", SessionID: "not-a-script-session"},
 	}}
 	if err := s.PutRun(run); err != nil {
 		t.Fatal(err)
@@ -240,7 +240,7 @@ func TestResumePausedScriptIgnoresSubmittedContext(t *testing.T) {
 	e.ConfigureExecution("test", "test", time.Second, false)
 	wf := domain.WorkflowDefinition{ID: "script-pause", Nodes: []domain.WorkflowNode{{ID: "script", Type: "command"}}}
 	run := domain.Run{ID: "run-script-pause", WorkflowID: wf.ID, WorkflowSnapshot: wf, Status: "waiting", PauseRequested: true, Nodes: map[string]*domain.NodeRun{
-		"script": {NodeID: "script", Status: "waiting_approval", Activity: "已由用户暂停，继续后脚本将从头执行"},
+		"script": {NodeID: "script", Status: "waiting_approval", Activity: "Paused by user; script will restart from the beginning on resume"},
 	}}
 	if err := s.PutRun(run); err != nil {
 		t.Fatal(err)
@@ -277,14 +277,14 @@ func TestPassPausedScriptContinuesDownstream(t *testing.T) {
 		Nodes: map[string]*domain.NodeRun{
 			// Paused mid-execution by a human (nodeCancelled/pauseAt), not
 			// because the script actually failed.
-			"hard": {NodeID: "hard", Status: "waiting_approval", Attempt: 1, Activity: "已由用户暂停，继续后脚本将从头执行"},
+			"hard": {NodeID: "hard", Status: "waiting_approval", Attempt: 1, Activity: "Paused by user; script will restart from the beginning on resume"},
 			"next": {NodeID: "next", Status: "pending"},
 		},
 	}
 	if err := s.PutRun(run); err != nil {
 		t.Fatal(err)
 	}
-	if err := e.Pass(run.ID, "hard", "脚本卡在环境问题上，人工确认跳过"); err != nil {
+	if err := e.Pass(run.ID, "hard", "Script stuck on environment issue; human confirmed skip"); err != nil {
 		t.Fatal(err)
 	}
 	waitFor(t, s, run.ID, "succeeded")
@@ -301,7 +301,7 @@ func TestPassPausedScriptContinuesDownstream(t *testing.T) {
 	if current.PauseRequested {
 		t.Fatalf("pause flag must be cleared after passing: %+v", current)
 	}
-	if current.HumanContext != "脚本卡在环境问题上，人工确认跳过" {
+	if current.HumanContext != "Script stuck on environment issue; human confirmed skip" {
 		t.Fatalf("humanContext = %q", current.HumanContext)
 	}
 }
@@ -318,9 +318,9 @@ func TestPassRejectsPausedAgentNode(t *testing.T) {
 		ID: "run-pass-paused-agent", WorkflowID: "wf", Status: "waiting", PauseRequested: true, CreatedAt: now, UpdatedAt: now,
 		WorkflowSnapshot: domain.WorkflowDefinition{
 			ID:    "wf",
-			Nodes: []domain.WorkflowNode{{ID: "agent", Name: "提交工蜂 MR", Type: "agent"}},
+			Nodes: []domain.WorkflowNode{{ID: "agent", Name: "Submit Gongfeng MR", Type: "agent"}},
 		},
-		Nodes: map[string]*domain.NodeRun{"agent": {NodeID: "agent", Status: "waiting_approval", Activity: "已由用户暂停，等待补充信息"}},
+		Nodes: map[string]*domain.NodeRun{"agent": {NodeID: "agent", Status: "waiting_approval", Activity: "Paused by user, waiting for additional context"}},
 	}
 	if err := s.PutRun(run); err != nil {
 		t.Fatal(err)
@@ -346,7 +346,7 @@ func TestRefreshRunSOPPreservesCompletedNodesAndAddsLatestNodes(t *testing.T) {
 	}
 	run := domain.Run{ID: "run-refresh-paused", WorkflowID: old.ID, WorkflowSnapshot: old, Status: "waiting", PauseRequested: true, Nodes: map[string]*domain.NodeRun{
 		"done": {NodeID: "done", Status: "succeeded"},
-		"work": {NodeID: "work", Status: "waiting_approval", Activity: "已由用户暂停，等待补充信息"},
+		"work": {NodeID: "work", Status: "waiting_approval", Activity: "Paused by user, waiting for additional context"},
 	}}
 	if err := s.PutRun(run); err != nil {
 		t.Fatal(err)
@@ -466,7 +466,7 @@ func TestRetryFromChosenNodeInStoppedRun(t *testing.T) {
 			if err := s.PutRun(run); err != nil {
 				t.Fatal(err)
 			}
-			err := e.Retry(run.ID, "first", "补充说明", "请重新检查约束")
+			err := e.Retry(run.ID, "first", "Additional context", "Please recheck constraints")
 			if (err != nil) != tc.wantError {
 				t.Fatalf("retry error = %v, wantError = %t", err, tc.wantError)
 			}
@@ -477,7 +477,7 @@ func TestRetryFromChosenNodeInStoppedRun(t *testing.T) {
 				}
 				return
 			}
-			if got.Status != "running" || got.Nodes["first"].Status != "pending" || got.Nodes["second"].Status != "pending" || got.PauseRequested || !got.WorkspaceCleanedAt.IsZero() || !strings.Contains(got.Nodes["first"].Feedback, "请重新检查约束") {
+			if got.Status != "running" || got.Nodes["first"].Status != "pending" || got.Nodes["second"].Status != "pending" || got.PauseRequested || !got.WorkspaceCleanedAt.IsZero() || !strings.Contains(got.Nodes["first"].Feedback, "Please recheck constraints") {
 				t.Fatalf("replayed run = %+v", got)
 			}
 		})
@@ -534,11 +534,11 @@ func TestFailedRunCanRefreshSOPThenReplayWithContext(t *testing.T) {
 	if err := e.RefreshRunSOP(run.ID); err != nil {
 		t.Fatal(err)
 	}
-	if err := e.Retry(run.ID, "broken", "LOOP 修正后重跑", "按新检查步骤执行"); err != nil {
+	if err := e.Retry(run.ID, "broken", "Rerun after LOOP fix", "Run with updated check steps"); err != nil {
 		t.Fatal(err)
 	}
 	got, _ := s.Run(run.ID)
-	if got.Status != "running" || got.WorkflowSnapshot.Version != 2 || got.Nodes["done"].Status != "succeeded" || got.Nodes["broken"].Status != "pending" || got.Nodes["added"].Status != "pending" || !strings.Contains(got.Nodes["broken"].Feedback, "按新检查步骤执行") {
+	if got.Status != "running" || got.WorkflowSnapshot.Version != 2 || got.Nodes["done"].Status != "succeeded" || got.Nodes["broken"].Status != "pending" || got.Nodes["added"].Status != "pending" || !strings.Contains(got.Nodes["broken"].Feedback, "Run with updated check steps") {
 		t.Fatalf("refreshed replay = %+v", got)
 	}
 }
@@ -547,7 +547,7 @@ func TestResumePausedAfterLastStepWithoutInterruptedNode(t *testing.T) {
 	t.Parallel()
 	e, s := newRecoveryEngine(t)
 	e.executeRuns = false
-	sop := domain.WorkflowDefinition{ID: "sop", Nodes: []domain.WorkflowNode{{ID: "close", Name: "交付收尾", Type: "agent"}}}
+	sop := domain.WorkflowDefinition{ID: "sop", Nodes: []domain.WorkflowNode{{ID: "close", Name: "Delivery wrap-up", Type: "agent"}}}
 	finished := domain.Run{ID: "run-sop-finished-paused", WorkflowID: sop.ID, WorkflowSnapshot: sop, Status: "waiting", PauseRequested: true, Nodes: map[string]*domain.NodeRun{
 		"close": {NodeID: "close", Status: "succeeded"},
 	}}
@@ -566,7 +566,7 @@ func TestResumePausedAfterLastStepWithoutInterruptedNode(t *testing.T) {
 	gated.ID = "run-gate-paused"
 	gated.Status = "waiting"
 	gated.PauseRequested = true
-	gated.Nodes = map[string]*domain.NodeRun{"close": {NodeID: "close", Status: "waiting_approval", Activity: "等待人工确认"}}
+	gated.Nodes = map[string]*domain.NodeRun{"close": {NodeID: "close", Status: "waiting_approval", Activity: "Awaiting human approval"}}
 	if err := s.PutRun(gated); err != nil {
 		t.Fatal(err)
 	}

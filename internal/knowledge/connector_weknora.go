@@ -41,27 +41,27 @@ func newWeKnoraFactory() ConnectorFactory { return weknoraFactory{} }
 func (weknoraFactory) Meta() domain.ConnectorTypeMeta {
 	return domain.ConnectorTypeMeta{
 		Type:               domain.ConnectorTypeWeKnora,
-		Name:               "WeKnora 知识库",
-		Description:        "通过只读 REST API 接入个人或团队 WeKnora 实例（支持列子库、混合检索与分块原文读取）",
+		Name:               "WeKnora Knowledge Base",
+		Description:        "Connect personal or team WeKnora instances via read-only REST API (supports listing sub-bases, hybrid search, and chunked full-text reading)",
 		SupportsSubSources: true,
 		DefaultAuthType:    domain.ConnectorAuthAPIKey,
 		Fields: []domain.ConnectorFieldSpec{
 			{
 				Key:         "endpoint",
-				Label:       "WeKnora 服务地址",
+				Label:       "WeKnora Service URL",
 				Kind:        "url",
 				Placeholder: "https://weknora.example.com",
 				Required:    true,
-				Help:        "填写 WeKnora 基础地址（例如 http://host:8080，不能带查询参数）",
+				Help:        "Enter WeKnora base URL (e.g., http://host:8080, without query parameters)",
 			},
 			{
 				Key:         "token",
 				Label:       "API Key",
 				Kind:        "secret",
-				Placeholder: "填写 WeKnora API Key（编辑留空则保留原密钥）",
+				Placeholder: "Enter WeKnora API Key (leave blank when editing to keep existing secret)",
 				Required:    true,
 				Secret:      true,
-				Help:        "使用 X-API-Key 请求头鉴权，保存后 AES-GCM 加密存储",
+				Help:        "Authenticates via X-API-Key header and stores encrypted with AES-GCM",
 			},
 		},
 	}
@@ -73,7 +73,7 @@ func (weknoraFactory) ValidateAndNormalize(endpoint string, cfg domain.Knowledge
 		return "", cfg, secret, err
 	}
 	if cfg.TimeoutSec < 0 || cfg.TimeoutSec > 300 {
-		return "", cfg, secret, apperr.New(apperr.Invalid, "超时时间须在 0~300 秒之间")
+		return "", cfg, secret, apperr.New(apperr.Invalid, "timeout must be between 0 and 300 seconds")
 	}
 	cfg.Headers = normalizeHeaderMap(cfg.Headers)
 	cfg.DefaultSources = CleanList(cfg.DefaultSources)
@@ -82,7 +82,7 @@ func (weknoraFactory) ValidateAndNormalize(endpoint string, cfg domain.Knowledge
 	secret.Token = stripBearer(secret.Token)
 	secret.Headers = normalizeHeaderMap(secret.Headers)
 	if !secret.HasCredential() && !hasExistingSecret {
-		return "", cfg, secret, apperr.New(apperr.Invalid, "请填写 WeKnora API Key")
+		return "", cfg, secret, apperr.New(apperr.Invalid, "please enter the WeKnora API Key")
 	}
 	return normalized, cfg, secret, nil
 }
@@ -93,7 +93,7 @@ func (weknoraFactory) New(spec ConnectorSpec) (Connector, error) {
 		return nil, err
 	}
 	if !spec.Secret.HasCredential() {
-		return nil, apperr.New(apperr.Invalid, "WeKnora 连接器缺少 API Key 凭据")
+		return nil, apperr.New(apperr.Invalid, "WeKnora connector is missing API Key credentials")
 	}
 	timeout := weknoraDefaultTimeout
 	if spec.Config.TimeoutSec > 0 {
@@ -118,35 +118,35 @@ func (weknoraFactory) New(spec ConnectorSpec) (Connector, error) {
 func ValidateOutboundWeKnoraURL(raw string) (string, error) {
 	raw = strings.TrimSpace(raw)
 	if raw == "" {
-		return "", apperr.New(apperr.Invalid, "WeKnora 服务地址不能为空")
+		return "", apperr.New(apperr.Invalid, "WeKnora service URL cannot be empty")
 	}
 	for _, r := range raw {
 		if r < 0x20 || r == 0x7f {
-			return "", apperr.New(apperr.Invalid, "WeKnora 地址包含非法控制字符")
+			return "", apperr.New(apperr.Invalid, "WeKnora URL contains invalid control characters")
 		}
 	}
 	u, err := url.Parse(raw)
 	if err != nil {
-		return "", apperr.New(apperr.Invalid, "WeKnora 地址无法解析，请检查格式")
+		return "", apperr.New(apperr.Invalid, "WeKnora URL could not be parsed; check the format")
 	}
 	if u.Scheme != "http" && u.Scheme != "https" {
-		return "", apperr.New(apperr.Invalid, "WeKnora 地址必须是 http(s)://host 形式")
+		return "", apperr.New(apperr.Invalid, "WeKnora URL must be in http(s)://host format")
 	}
 	if strings.TrimSpace(u.Host) == "" {
-		return "", apperr.New(apperr.Invalid, "WeKnora 地址缺少主机名")
+		return "", apperr.New(apperr.Invalid, "WeKnora URL is missing a hostname")
 	}
 	if u.User != nil {
-		return "", apperr.New(apperr.Invalid, "WeKnora 地址不能内嵌账号密码")
+		return "", apperr.New(apperr.Invalid, "WeKnora URL cannot embed username or password credentials")
 	}
 	if u.RawQuery != "" || u.ForceQuery {
-		return "", apperr.New(apperr.Invalid, "WeKnora 地址不能包含查询参数")
+		return "", apperr.New(apperr.Invalid, "WeKnora URL cannot contain query parameters")
 	}
 	u.Fragment = ""
 	s := strings.TrimRight(strings.TrimSpace(u.String()), "/")
 	s = strings.TrimSuffix(s, "/api/v1")
 	s = strings.TrimRight(s, "/")
 	if s == "" {
-		return "", apperr.New(apperr.Invalid, "WeKnora 服务地址不能为空")
+		return "", apperr.New(apperr.Invalid, "WeKnora service URL cannot be empty")
 	}
 	if err := validateConnectorEndpointIP(s, true, "WeKnora "); err != nil {
 		return "", err
@@ -163,11 +163,11 @@ func checkWeKnoraRedirect(req *http.Request, via []*http.Request) error {
 		return nil
 	}
 	if len(via) > weknoraMaxRedirects {
-		return fmt.Errorf("WeKnora 重定向次数超过 %d 次", weknoraMaxRedirects)
+		return fmt.Errorf("WeKnora exceeded %d redirects", weknoraMaxRedirects)
 	}
 	origin := via[0].URL
 	if origin == nil || !strings.EqualFold(req.URL.Scheme, origin.Scheme) || !strings.EqualFold(req.URL.Host, origin.Host) {
-		return errors.New("WeKnora 拒绝跨源重定向，避免凭据泄露")
+		return errors.New("WeKnora rejected cross-origin redirect to prevent credential leakage")
 	}
 	return nil
 }
@@ -294,7 +294,7 @@ func (c *weknoraConnector) callToolInner(ctx context.Context, tool string, args 
 	case WeKnoraToolSearchKnowledge:
 		query := strings.TrimSpace(argString(args["query"]))
 		if query == "" {
-			return CallResult{Status: domain.KnowledgeStatusUnavailable}, apperr.New(apperr.Invalid, "query 不能为空")
+			return CallResult{Status: domain.KnowledgeStatusUnavailable}, apperr.New(apperr.Invalid, "query cannot be empty")
 		}
 		reqIDs := argStringList(args["knowledge_base_ids"])
 		if len(reqIDs) == 0 {
@@ -323,7 +323,7 @@ func (c *weknoraConnector) callToolInner(ctx context.Context, tool string, args 
 		query := strings.TrimSpace(argString(args["query"]))
 		return c.execReadDoc(ctx, docID, offset, limit, query, scope)
 	default:
-		return CallResult{Status: domain.KnowledgeStatusUnavailable}, apperr.New(apperr.Invalid, fmt.Sprintf("知识库连接器不支持只读工具 %q", tool))
+		return CallResult{Status: domain.KnowledgeStatusUnavailable}, apperr.New(apperr.Invalid, fmt.Sprintf("knowledge connector does not support read-only tool %q", tool))
 	}
 }
 
@@ -493,12 +493,12 @@ func (c *weknoraConnector) execSearch(ctx context.Context, query string, reqIDs 
 
 	latency := time.Since(started).Milliseconds()
 	if succeeded == 0 && len(partialErrs) > 0 {
-		warning := strings.Join(partialErrs, "；")
+		warning := strings.Join(partialErrs, "; ")
 		return CallResult{
 			Status:    domain.KnowledgeStatusUnavailable,
 			Warning:   warning,
 			LatencyMs: latency,
-		}, apperr.New(apperr.Upstream, "检索失败："+partialErrs[0])
+		}, apperr.New(apperr.Upstream, "Search failed: "+partialErrs[0])
 	}
 
 	sort.SliceStable(all, func(i, j int) bool {
@@ -569,7 +569,7 @@ func (c *weknoraConnector) execSearch(ctx context.Context, query string, reqIDs 
 	warning := ""
 	if len(partialErrs) > 0 {
 		status = domain.KnowledgeStatusPartial
-		warning = "部分知识库检索失败，结果可能不完整：" + strings.Join(partialErrs, "；")
+		warning = "Some knowledge base searches failed; results may be incomplete: " + strings.Join(partialErrs, "; ")
 	} else if len(results) == 0 {
 		status = domain.KnowledgeStatusEmpty
 	}
@@ -600,10 +600,10 @@ func (c *weknoraConnector) execSearch(ctx context.Context, query string, reqIDs 
 
 func (c *weknoraConnector) execListDocs(ctx context.Context, kbID, keyword string, page, pageSize int, scope SourceScope) (CallResult, error) {
 	if kbID == "" {
-		return CallResult{Status: domain.KnowledgeStatusUnavailable}, apperr.New(apperr.Invalid, "knowledge_base_id 不能为空")
+		return CallResult{Status: domain.KnowledgeStatusUnavailable}, apperr.New(apperr.Invalid, "knowledge_base_id cannot be empty")
 	}
 	if !scope.Allows(kbID) {
-		return CallResult{Status: domain.KnowledgeStatusUnavailable}, apperr.New(apperr.Forbidden, fmt.Sprintf("知识库来源 %q 不在当前授权范围内", kbID))
+		return CallResult{Status: domain.KnowledgeStatusUnavailable}, apperr.New(apperr.Forbidden, fmt.Sprintf("knowledge source %q is outside the authorized scope", kbID))
 	}
 	if page <= 0 {
 		page = 1
@@ -664,7 +664,7 @@ func (c *weknoraConnector) execListDocs(ctx context.Context, kbID, keyword strin
 
 func (c *weknoraConnector) execReadDoc(ctx context.Context, docID string, offset, limit int, query string, scope SourceScope) (CallResult, error) {
 	if docID == "" {
-		return CallResult{Status: domain.KnowledgeStatusUnavailable}, apperr.New(apperr.Invalid, "knowledge_id 不能为空")
+		return CallResult{Status: domain.KnowledgeStatusUnavailable}, apperr.New(apperr.Invalid, "knowledge_id cannot be empty")
 	}
 	if offset < 0 {
 		offset = 0
@@ -683,7 +683,7 @@ func (c *weknoraConnector) execReadDoc(ctx context.Context, docID string, offset
 			return CallResult{Status: domain.KnowledgeStatusUnavailable, LatencyMs: time.Since(started).Milliseconds()}, metaErr
 		}
 		if !scope.Allows(docMeta.KnowledgeBaseID) {
-			return CallResult{Status: domain.KnowledgeStatusUnavailable}, apperr.New(apperr.Forbidden, fmt.Sprintf("文档 %q 所属知识库 %q 不在当前授权范围内", docID, docMeta.KnowledgeBaseID))
+			return CallResult{Status: domain.KnowledgeStatusUnavailable}, apperr.New(apperr.Forbidden, fmt.Sprintf("knowledge base %q for document %q is outside the authorized scope", docMeta.KnowledgeBaseID, docID))
 		}
 	}
 
@@ -936,10 +936,10 @@ func (c *weknoraConnector) doJSON(ctx context.Context, method, pathStr string, p
 	}
 	raw, err := io.ReadAll(io.LimitReader(resp.Body, weknoraMaxResponseBytes))
 	if err != nil {
-		return fmt.Errorf("WeKnora %s 响应读取失败：%w", pathStr, err)
+		return fmt.Errorf("failed to read WeKnora %s response: %w", pathStr, err)
 	}
 	if err := json.Unmarshal(raw, out); err != nil {
-		return fmt.Errorf("WeKnora %s 返回无法解析：%s", pathStr, clipText(string(raw), 200))
+		return fmt.Errorf("failed to parse WeKnora %s response: %s", pathStr, clipText(string(raw), 200))
 	}
 	return nil
 }

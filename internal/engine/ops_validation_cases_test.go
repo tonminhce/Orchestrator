@@ -171,7 +171,7 @@ func TestRunOperationsAdditionalValidationAndSettling(t *testing.T) {
 	paused := domain.Run{
 		ID: "ops-resume-paused-more", Status: "waiting", PauseRequested: true,
 		WorkflowSnapshot: domain.WorkflowDefinition{ID: "paused-wf", Nodes: []domain.WorkflowNode{pausedNode}},
-		Nodes:            map[string]*domain.NodeRun{"paused": {NodeID: "paused", Status: "waiting_approval", Activity: "已由用户暂停", SessionID: "session"}},
+		Nodes:            map[string]*domain.NodeRun{"paused": {NodeID: "paused", Status: "waiting_approval", Activity: "Paused by user", SessionID: "session"}},
 	}
 	if err := st.PutRun(paused); err != nil {
 		t.Fatal(err)
@@ -269,7 +269,7 @@ func TestSOPHandoffArchiveValidationFallbacks(t *testing.T) {
 	if err := validateSOPHandoffRunnerPayload(hugeRun, domain.RunnerTask{Prompt: strings.Repeat("x", (8 << 20))}); err == nil {
 		t.Fatal("oversized runner payload accepted")
 	}
-	artifacts, err := buildSOPHandoffArtifacts("run", "handoff", "summary", []byte(strings.Repeat("界", maxArtifactBytes/3+10)))
+	artifacts, err := buildSOPHandoffArtifacts("run", "handoff", "summary", []byte(strings.Repeat("€", maxArtifactBytes/3+10)))
 	if err != nil || len(artifacts) < 3 {
 		t.Fatalf("multipart artifacts=%d err=%v", len(artifacts), err)
 	}

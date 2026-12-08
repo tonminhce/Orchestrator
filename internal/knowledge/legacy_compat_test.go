@@ -247,9 +247,9 @@ func TestLegacyCheckSourcesSearchDocumentAndMCPClient(t *testing.T) {
 			var payload string
 			switch name {
 			case ToolListSources:
-				payload = `{"sources":[{"id":"src-eng","name":"研发文档","status":"ready","doc_count":10},{"id":"src-sec","name":"安全规范","status":"ready","doc_count":2}]}`
+				payload = `{"sources":[{"id":"src-eng","name":"Engineering Docs","status":"ready","doc_count":10},{"id":"src-sec","name":"Security Guidelines","status":"ready","doc_count":2}]}`
 			case ToolSearch:
-				payload = `{"query":"` + argString(args["query"]) + `","mode":"hybrid","results":[{"source":"src-eng","path":"guides/api.md","title":"API 规范","start_line":1,"end_line":20,"snippet":"Bearer auth","score":0.9}]}`
+				payload = `{"query":"` + argString(args["query"]) + `","mode":"hybrid","results":[{"source":"src-eng","path":"guides/api.md","title":"API Guidelines","start_line":1,"end_line":20,"snippet":"Bearer auth","score":0.9}]}`
 			case ToolFetch:
 				payload = `{"source":"src-eng","path":"guides/api.md","start_line":1,"end_line":2,"line_count":2,"lines":[{"number":1,"text":"# API"},{"number":2,"text":"Details"}]}`
 			case legacyToolWrite:
@@ -334,7 +334,7 @@ func TestLegacyCheckSourcesSearchDocumentAndMCPClient(t *testing.T) {
 
 	// Malformed JSON and upstream HTTP errors map to Upstream / failed Check.
 	forceBadJSON.Store(true)
-	if _, err := svc.Document(ctx, "proj-1", "src-eng", "guides/api.md", 0, 0); !isAppErrKind(err, apperr.Upstream) || !strings.Contains(err.Error(), "无法解析") {
+	if _, err := svc.Document(ctx, "proj-1", "src-eng", "guides/api.md", 0, 0); !isAppErrKind(err, apperr.Upstream) || !strings.Contains(err.Error(), "failed to parse") {
 		t.Fatalf("expected Upstream parse error, got %v", err)
 	}
 	forceBadJSON.Store(false)

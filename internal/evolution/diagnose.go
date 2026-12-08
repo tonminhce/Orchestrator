@@ -96,7 +96,6 @@ func signalWeight(kind string) int {
 // Diagnose groups failure / rework / low-eval / feedback signals by the role
 // or rule they point at and returns one finding per affected asset.
 func Diagnose(in DiagnoseInput) []domain.EvoFinding {
-	lang := in.Language
 	if in.Now.IsZero() {
 		in.Now = time.Now().UTC()
 	}
@@ -216,7 +215,7 @@ func Diagnose(in DiagnoseInput) []domain.EvoFinding {
 				add(b, run.WorkflowID, domain.EvoSignal{RunID: run.ID, NodeID: node.ID, Kind: SignalNodeFailed, Detail: domain.TrimEvoText(firstText(nr.Error, nr.Activity), 400), CreatedAt: at})
 			}
 			if nr.ReworkCount > 0 {
-				add(b, run.WorkflowID, domain.EvoSignal{RunID: run.ID, NodeID: node.ID, Kind: SignalRework, Detail: domain.TrimEvoText(firstText(nr.Feedback, fmt.Sprintf(lang.Text("被打回 %d 次", "Sent back for rework %d times"), nr.ReworkCount)), 400), CreatedAt: at})
+				add(b, run.WorkflowID, domain.EvoSignal{RunID: run.ID, NodeID: node.ID, Kind: SignalRework, Detail: domain.TrimEvoText(firstText(nr.Feedback, fmt.Sprintf("Sent back for rework %d times", nr.ReworkCount)), 400), CreatedAt: at})
 			}
 		}
 		if detection, ok := in.SOPDetections[run.ID]; ok {
@@ -333,25 +332,25 @@ func (b *assetBucket) finding(in DiagnoseInput, baseline float64) domain.EvoFind
 	})
 	lang := in.Language
 	triage := evalTriage(lang, b.stats(in.Now, in.WindowDays), baseline)
-	kindLabel := lang.Text("角色", "Role")
+	kindLabel := "Role"
 	if b.ref.Kind == domain.EvoAssetRule {
-		kindLabel = lang.Text("规则", "Rule")
+		kindLabel = "Rule"
 	}
 	parts := []string{}
 	if b.failures > 0 {
-		parts = append(parts, fmt.Sprintf(lang.Text("%d 次节点失败", "%d node failures"), b.failures))
+		parts = append(parts, fmt.Sprintf("%d node failures", b.failures))
 	}
 	if b.reworks > 0 {
-		parts = append(parts, fmt.Sprintf(lang.Text("%d 次被打回", "%d rework requests"), b.reworks))
+		parts = append(parts, fmt.Sprintf("%d rework requests", b.reworks))
 	}
 	if b.detections > 0 {
-		parts = append(parts, fmt.Sprintf(lang.Text("%d 条 LOOP 自动检测问题", "%d LOOP trace findings"), b.detections))
+		parts = append(parts, fmt.Sprintf("%d LOOP trace findings", b.detections))
 	}
 	other := len(b.signals) - b.failures - b.reworks - b.detections
 	if other > 0 {
-		parts = append(parts, fmt.Sprintf(lang.Text("%d 条评测/反馈问题", "%d evaluation or feedback findings"), other))
+		parts = append(parts, fmt.Sprintf("%d evaluation or feedback findings", other))
 	}
-	title := fmt.Sprintf(lang.Text("%s「%s」在 %d 次运行中出现 %s", "%s %q across %d runs: %s"), kindLabel, firstText(b.name, b.ref.ID), len(runIDs), strings.Join(parts, lang.Text("、", ", ")))
+	title := fmt.Sprintf("%s %q across %d runs: %s", kindLabel, firstText(b.name, b.ref.ID), len(runIDs), strings.Join(parts, lang.Text("、", ", ")))
 	workflows := make([]string, 0, len(b.workflows))
 	for id := range b.workflows {
 		workflows = append(workflows, id)

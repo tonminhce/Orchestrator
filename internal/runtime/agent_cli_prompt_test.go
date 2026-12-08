@@ -12,7 +12,7 @@ import (
 )
 
 func TestAgentCLIConversationLongPrompt(t *testing.T) {
-	prompt := strings.Repeat("项目记录 λ\n", 12_000)
+	prompt := strings.Repeat("project log λ\n", 12_000)
 	for _, kind := range AgentCLIKinds {
 		t.Run(kind, func(t *testing.T) {
 			root := t.TempDir()

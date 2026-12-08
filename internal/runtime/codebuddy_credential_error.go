@@ -13,23 +13,23 @@ import (
 // without repeating provider text or any part of the credential.
 func CodeBuddyCredentialRejectionMessage(credential CodeBuddyCredential, status int) string {
 	if strings.TrimSpace(credential.BaseURL) != "" {
-		return fmt.Sprintf("自定义网关拒绝了 CodeBuddy API Key（HTTP %d）。请核对网关的 Base URL、密钥和模型权限，再测试连接。", status)
+		return fmt.Sprintf("The custom gateway rejected the CodeBuddy API Key (HTTP %d). Check the gateway Base URL, key, and model permissions, then test the connection again.", status)
 	}
-	site := "国际站"
+	site := "International"
 	switch strings.TrimSpace(credential.InternetEnvironment) {
 	case "internal":
-		site = "国内站"
+		site = "China"
 	case "ioa":
 		site = "iOA"
 	}
 	if credential.Sponsored {
-		return fmt.Sprintf("%s拒绝平台共享 CodeBuddy API Key（HTTP %d）。请联系管理员检查签发站点与模型权限。", site, status)
+		return fmt.Sprintf("%s rejected the platform shared CodeBuddy API Key (HTTP %d). Contact an administrator to check the issuing site and model permissions.", site, status)
 	}
-	detail := "鉴权失败"
+	detail := "authentication failed"
 	if status == http.StatusForbidden {
-		detail = "拒绝访问，请同时确认 Key 的模型权限"
+		detail = "access denied; please also check the key's model permissions"
 	}
-	return fmt.Sprintf("CodeBuddy API Key 在%s%s（HTTP %d）。Key 只在签发站点有效。请在个人配置核对站点和密钥，再测试连接。", site, detail, status)
+	return fmt.Sprintf("CodeBuddy API Key %s on %s (HTTP %d). A key is only valid on the site where it was issued. Check the site and key in Personal settings, then test the connection again.", detail, site, status)
 }
 
 var codeBuddyCredentialStatus = regexp.MustCompile(`(?i)\b(?:HTTP(?:/[0-9.]+)?\s+|status(?:\s+code)?[\s:=]+)(40[13])\b`)

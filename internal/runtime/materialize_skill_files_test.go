@@ -82,10 +82,10 @@ func TestMaterializeUploadedSkillMdGetsFrontmatterWhenMissing(t *testing.T) {
 	workspace := t.TempDir()
 	assets := domain.AgentAssetBundle{
 		Skills: []domain.SkillDefinition{{
-			ID: "sop", Name: "LOOP", Description: "Issue 修复 LOOP", Content: "payload should not win",
+			ID: "sop", Name: "LOOP", Description: "Requirement Fix LOOP", Content: "payload should not win",
 			FileRefs: []domain.SkillFileRef{{Path: "SKILL.md", Size: 12, Mode: 0o644}},
 		}},
-		SkillFiles: map[string]map[string][]byte{"sop": {"SKILL.md": []byte("# DemoDNS Issue 修复\n")}},
+		SkillFiles: map[string]map[string][]byte{"sop": {"SKILL.md": []byte("# DemoDNS Issue Fix\n")}},
 	}
 	agent := domain.AgentDefinition{ID: "tester", Name: "Tester"}
 	if _, err := materialize(workspace, "invoke-sop", domain.ExecutorDefinition{Kind: "codex"}, agent, assets); err != nil {
@@ -96,7 +96,7 @@ func TestMaterializeUploadedSkillMdGetsFrontmatterWhenMissing(t *testing.T) {
 		t.Fatal(err)
 	}
 	text := string(content)
-	if !strings.HasPrefix(strings.TrimSpace(text), "---") || !strings.Contains(text, "name: sop") || !strings.Contains(text, "# DemoDNS Issue 修复") {
+	if !strings.HasPrefix(strings.TrimSpace(text), "---") || !strings.Contains(text, "name: sop") || !strings.Contains(text, "# DemoDNS Issue Fix") {
 		t.Fatalf("missing frontmatter on uploaded SKILL.md: %q", text)
 	}
 }
@@ -105,14 +105,14 @@ func TestMaterializeSelectedSkillsListsInvocationNameAndRoot(t *testing.T) {
 	workspace := t.TempDir()
 	assets := domain.AgentAssetBundle{
 		Skills: []domain.SkillDefinition{
-			{ID: "unit-test-gen", Name: "单元测试生成", Description: "单元测试生成", Content: "unused"},
-			{ID: "demodns-issue-fix", Name: "Issue 修复", Description: "LOOP overview", Content: "# LOOP\n"},
+			{ID: "unit-test-gen", Name: "Unit Test Generator", Description: "Unit Test Generator", Content: "unused"},
+			{ID: "demodns-issue-fix", Name: "Issue Fix", Description: "LOOP overview", Content: "# LOOP\n"},
 		},
 		SkillFiles: map[string]map[string][]byte{
-			"unit-test-gen": {"SKILL.md": []byte("---\nname: unit-test\ndescription: 单测治理总线（迁移增强版）\n---\n\n# Unit Test\n")},
+			"unit-test-gen": {"SKILL.md": []byte("---\nname: unit-test\ndescription: Unit test governance bus (migrated enhanced edition)\n---\n\n# Unit Test\n")},
 		},
 	}
-	agent := domain.AgentDefinition{ID: "demodns-unit-test-engineer", Name: "DemoDNS 单元测试工程师", Prompt: "写增量单测。"}
+	agent := domain.AgentDefinition{ID: "demodns-unit-test-engineer", Name: "DemoDNS Unit Test Engineer", Prompt: "Write incremental unit tests."}
 	if _, err := materialize(workspace, "invoke-skills", domain.ExecutorDefinition{Kind: "codebuddy"}, agent, assets); err != nil {
 		t.Fatal(err)
 	}
@@ -125,7 +125,7 @@ func TestMaterializeSelectedSkillsListsInvocationNameAndRoot(t *testing.T) {
 		"If this CLI exposes a native Skill tool or slash command",
 		"Otherwise read SKILL.md, then follow it using the skill root",
 		"name: `unit-test-gen` (id: unit-test-gen)",
-		"description: 单测治理总线（迁移增强版）",
+		"description: Unit test governance bus (migrated enhanced edition)",
 		"root: `.agentflow/demodns-unit-test-engineer/skills/unit-test-gen`",
 		"name: `demodns-issue-fix` (id: demodns-issue-fix)",
 		"root: `.agentflow/demodns-unit-test-engineer/skills/demodns-issue-fix`",

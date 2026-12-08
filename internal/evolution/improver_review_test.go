@@ -8,17 +8,17 @@ import (
 )
 
 func TestCandidateReviewKeepsOnlyGroundedExcerptsAndDiagnosisReferences(t *testing.T) {
-	c := Candidate{Content: "先检查测试失败，再检查退出摘要。", Review: &domain.EvoChangeReview{
-		Problem: "退出摘要遮蔽失败", Reason: "优先定位具体失败。",
+	c := Candidate{Content: "Check test failures first, then check the exit summary.", Review: &domain.EvoChangeReview{
+		Problem: "Exit summary hides failures", Reason: "Locate specific failures first.",
 		Changes: []domain.EvoChangePoint{
-			{Title: "优先测试失败", Before: "选择首条错误", After: "先检查测试失败", SourceRunIDs: []string{"diagnosis", "holdout", "diagnosis", ""}},
-			{Title: "模型编造的旧规则", Before: "禁用安全检查", After: "先检查测试失败"},
-			{Title: "模型编造的新规则", Before: "选择首条错误", After: "跳过所有验收"},
-			{Title: "没有修改", Before: "相同", After: "相同"},
+			{Title: "Prioritize test failures", Before: "Pick the first error", After: "Check test failures first", SourceRunIDs: []string{"diagnosis", "holdout", "diagnosis", ""}},
+			{Title: "Hallucinated old rule", Before: "Disable security checks", After: "Check test failures first"},
+			{Title: "Hallucinated new rule", Before: "Pick the first error", After: "Skip all verifications"},
+			{Title: "No change", Before: "Same", After: "Same"},
 		},
 	}}
-	r := CandidateReview(c, "选择首条错误。", []Evidence{{RunID: "diagnosis"}})
-	if r == nil || len(r.Changes) != 1 || r.Changes[0].After != "先检查测试失败" {
+	r := CandidateReview(c, "Pick the first error.", []Evidence{{RunID: "diagnosis"}})
+	if r == nil || len(r.Changes) != 1 || r.Changes[0].After != "Check test failures first" {
 		t.Fatalf("unsupported excerpts survived: %+v", r)
 	}
 	if ids := r.Changes[0].SourceRunIDs; len(ids) != 1 || ids[0] != "diagnosis" {
@@ -30,17 +30,17 @@ func TestCandidateReviewKeepsOnlyGroundedExcerptsAndDiagnosisReferences(t *testi
 }
 
 func TestCandidateReviewIsOptionalAndBounded(t *testing.T) {
-	for _, raw := range []string{`{"content":"正文"}`, `{"content":"正文","review":null}`, `{"content":"正文","review":"invalid"}`, `{"content":"正文","review":{"changes":"invalid"}}`} {
+	for _, raw := range []string{`{"content":"body"}`, `{"content":"body","review":null}`, `{"content":"body","review":"invalid"}`, `{"content":"body","review":{"changes":"invalid"}}`} {
 		c, err := ParseCandidate(raw)
-		if err != nil || c.Content != "正文" || c.Review != nil {
+		if err != nil || c.Content != "body" || c.Review != nil {
 			t.Fatalf("optional metadata blocked a usable candidate: %+v %v", c, err)
 		}
 	}
-	c := Candidate{Content: "新增要求", Review: &domain.EvoChangeReview{Problem: strings.Repeat("长", 90)}}
+	c := Candidate{Content: "New requirement", Review: &domain.EvoChangeReview{Problem: strings.Repeat("A", 90)}}
 	for i := 0; i < 8; i++ {
-		c.Review.Changes = append(c.Review.Changes, domain.EvoChangePoint{Title: "新增要求", After: "新增要求"})
+		c.Review.Changes = append(c.Review.Changes, domain.EvoChangePoint{Title: "New requirement", After: "New requirement"})
 	}
-	r := CandidateReview(c, "原文", nil)
+	r := CandidateReview(c, "Original text", nil)
 	if len(r.Changes) != 3 || len([]rune(r.Problem)) > 41 {
 		t.Fatalf("review metadata must be bounded: %+v", r)
 	}

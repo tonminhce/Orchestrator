@@ -15,10 +15,10 @@ func evoReplayTestWorkflow() domain.WorkflowDefinition {
 	return domain.WorkflowDefinition{
 		ID: "evo-replay", Name: "evo replay", SandboxProfileID: repo.TestNativeSandboxID,
 		Nodes: []domain.WorkflowNode{
-			{ID: "clarify", Name: "需求定型", Type: "agent", AgentID: "developer", ExecutorID: "mock", MaxAttempts: 1,
+			{ID: "clarify", Name: "Clarify requirements", Type: "agent", AgentID: "developer", ExecutorID: "mock", MaxAttempts: 1,
 				ArtifactOutputs: []domain.ArtifactContract{{Name: "clarify", Path: "requirement.md", MediaType: "text/markdown", Required: true}}},
-			{ID: "accept", Name: "验收", Type: "approval"},
-			{ID: "review", Name: "独立评审", Type: "agent", AgentID: "developer", ExecutorID: "mock", MaxAttempts: 1},
+			{ID: "accept", Name: "Accept", Type: "approval"},
+			{ID: "review", Name: "Independent review", Type: "agent", AgentID: "developer", ExecutorID: "mock", MaxAttempts: 1},
 		},
 		Edges: []domain.WorkflowEdge{{ID: "e1", Source: "clarify", Target: "accept", When: "success"}, {ID: "e2", Source: "accept", Target: "review", When: "success"}},
 	}
@@ -42,15 +42,15 @@ func TestStartEvolutionReplayReusesUpstreamNodes(t *testing.T) {
 	}
 	now := time.Now().UTC()
 	source := domain.Run{
-		ID: "evo-src", WorkflowID: wf.ID, WorkflowSnapshot: wf, Status: "succeeded", Input: "做一个个人主页",
+		ID: "evo-src", WorkflowID: wf.ID, WorkflowSnapshot: wf, Status: "succeeded", Input: "Build a personal homepage",
 		ExecutionContext: domain.TelemetryContext{ProjectID: "welcome"},
 		Nodes: map[string]*domain.NodeRun{
-			"clarify": {NodeID: "clarify", Status: "succeeded", Attempt: 1, Output: "需求已定型", Usage: domain.TokenUsage{TotalTokens: 900}},
+			"clarify": {NodeID: "clarify", Status: "succeeded", Attempt: 1, Output: "Requirements finalized", Usage: domain.TokenUsage{TotalTokens: 900}},
 			"accept":  {NodeID: "accept", Status: "succeeded", Attempt: 1},
-			"review":  {NodeID: "review", Status: "succeeded", Attempt: 1, Output: "评审通过"},
+			"review":  {NodeID: "review", Status: "succeeded", Attempt: 1, Output: "Review passed"},
 		},
 		Artifacts: []domain.Artifact{
-			newArtifact("evo-src", "clarify", 1, "clarify", "requirement.md", "text/markdown", []byte("# 需求\n\n关键路径：访问主页、点击拨号")),
+			newArtifact("evo-src", "clarify", 1, "clarify", "requirement.md", "text/markdown", []byte("# Requirements\n\nCritical path: visit homepage, click dial")),
 			newArtifact("evo-src", "review", 1, "review", "review.md", "text/markdown", []byte("PASS")),
 		},
 		CreatedAt: now, UpdatedAt: now,
@@ -70,7 +70,7 @@ func TestStartEvolutionReplayReusesUpstreamNodes(t *testing.T) {
 	waitFor(t, s, run.ID, "succeeded")
 	got, _ := s.RunState(run.ID)
 	clarify := got.Nodes["clarify"]
-	if clarify.Status != "succeeded" || !strings.Contains(clarify.Activity, "沿用原运行 evo-src") || clarify.Usage.TotalTokens != 0 || clarify.Output != "需求已定型" {
+	if clarify.Status != "succeeded" || !strings.Contains(clarify.Activity, "Reused outputs from source run evo-src") || clarify.Usage.TotalTokens != 0 || clarify.Output != "Requirements finalized" {
 		t.Fatalf("clarify should be taken over from the source run: %+v", clarify)
 	}
 	if got.Nodes["accept"].Status != "succeeded" {
@@ -84,7 +84,7 @@ func TestStartEvolutionReplayReusesUpstreamNodes(t *testing.T) {
 	for _, a := range got.Artifacts {
 		if a.NodeID == "clarify" && a.Path == "requirement.md" {
 			copied++
-			if a.RunID != run.ID || !strings.Contains(a.Content, "点击拨号") {
+			if a.RunID != run.ID || !strings.Contains(a.Content, "click dial") {
 				t.Fatalf("reused artifact should be copied onto the replay run: %+v", a)
 			}
 		}
@@ -97,7 +97,7 @@ func TestStartEvolutionReplayReusesUpstreamNodes(t *testing.T) {
 	}
 	reusedEvent := false
 	for _, ev := range got.Events {
-		if ev.Type == "evolution.replay.reused" && strings.Contains(ev.Message, "需求定型") {
+		if ev.Type == "evolution.replay.reused" && strings.Contains(ev.Message, "Clarify requirements") {
 			reusedEvent = true
 		}
 	}

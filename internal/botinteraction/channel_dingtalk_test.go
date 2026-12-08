@@ -43,9 +43,9 @@ func dingtalkCallbackJSON(msgID, convType, msgType, text string, extra map[strin
 
 func TestDingTalkEventMapping(t *testing.T) {
 	bot := domain.NotificationBot{ID: "cfg", Channel: domain.BotChannelDingTalk, BotID: "ding-app"}
-	ev, reason := dingtalkEvent(bot, dingtalkCallbackJSON("msg-1", "1", "text", "  项目状态 ", nil), "frame-1", officialDingTalkWebhook)
+	ev, reason := dingtalkEvent(bot, dingtalkCallbackJSON("msg-1", "1", "text", "  project status ", nil), "frame-1", officialDingTalkWebhook)
 	if reason != "" || ev.AppID != "ding-app" || ev.TenantKey != "ding-corp" || ev.MessageID != "msg-1" || ev.EventID != "frame-1" ||
-		ev.SenderID != "staff-1" || ev.ChatID != "cid-1" || ev.ChatType != "single" || ev.MsgType != "text" || ev.Text != "项目状态" ||
+		ev.SenderID != "staff-1" || ev.ChatID != "cid-1" || ev.ChatType != "single" || ev.MsgType != "text" || ev.Text != "project status" ||
 		ev.Route.Webhook != dingtalkWebhook || !ev.Route.ExpiresAt.Equal(time.UnixMilli(1_900_000_000_000).UTC()) {
 		t.Fatalf("event = %+v %s", ev, reason)
 	}
@@ -260,14 +260,14 @@ func TestDingTalkStreamPingCallbackAndAck(t *testing.T) {
 	if a := f.ack(t); a.Code != 200 || a.Headers["messageId"] != "ping-1" || a.Data != `{"opaque":"42"}` {
 		t.Fatalf("pong = %+v", a)
 	}
-	f.send(server, "CALLBACK", payload.BotMessageCallbackTopic, "frame-1", dingtalkCallbackJSON("msg-1", "1", "text", "你好", nil))
+	f.send(server, "CALLBACK", payload.BotMessageCallbackTopic, "frame-1", dingtalkCallbackJSON("msg-1", "1", "text", "hello", nil))
 	if a := f.ack(t); a.Code != 200 || a.Headers["messageId"] != "frame-1" {
 		t.Fatalf("stored ack = %+v", a)
 	}
 	mu.Lock()
 	mode = "fail"
 	mu.Unlock()
-	f.send(server, "CALLBACK", payload.BotMessageCallbackTopic, "frame-2", dingtalkCallbackJSON("msg-2", "1", "text", "再来", nil))
+	f.send(server, "CALLBACK", payload.BotMessageCallbackTopic, "frame-2", dingtalkCallbackJSON("msg-2", "1", "text", "again", nil))
 	if a := f.ack(t); a.Code != 500 || a.Headers["messageId"] != "frame-2" {
 		t.Fatalf("failed ack = %+v", a)
 	}
@@ -275,7 +275,7 @@ func TestDingTalkStreamPingCallbackAndAck(t *testing.T) {
 	mode = "block"
 	mu.Unlock()
 	start := time.Now()
-	f.send(server, "CALLBACK", payload.BotMessageCallbackTopic, "frame-3", dingtalkCallbackJSON("msg-3", "1", "text", "慢", nil))
+	f.send(server, "CALLBACK", payload.BotMessageCallbackTopic, "frame-3", dingtalkCallbackJSON("msg-3", "1", "text", "slow", nil))
 	if a := f.ack(t); a.Code != 500 || time.Since(start) > time.Second {
 		t.Fatalf("blocked sink ack = %+v after %s", a, time.Since(start))
 	}
@@ -289,7 +289,7 @@ func TestDingTalkStreamPingCallbackAndAck(t *testing.T) {
 		t.Fatalf("unknown topic = %+v", a)
 	}
 	mu.Lock()
-	if len(got) != 3 || got[0].MessageID != "msg-1" || got[0].Text != "你好" || got[0].Route.Webhook != dingtalkWebhook {
+	if len(got) != 3 || got[0].MessageID != "msg-1" || got[0].Text != "hello" || got[0].Route.Webhook != dingtalkWebhook {
 		t.Fatalf("events = %+v", got)
 	}
 	mu.Unlock()
@@ -384,7 +384,7 @@ func TestDingTalkStreamLifecycle(t *testing.T) {
 		f.endpointOK.Store(true)
 		ch := f.channel()
 		ch.allowInsecureStream = false
-		if _, err := ch.Connect(context.Background(), dingtalkBot, Credential{Secret: "secret"}, sink); err == nil || !strings.Contains(err.Error(), "地址无效") {
+		if _, err := ch.Connect(context.Background(), dingtalkBot, Credential{Secret: "secret"}, sink); err == nil || !strings.Contains(err.Error(), "invalid DingTalk Stream endpoint URL") {
 			t.Fatalf("ws:// in production mode = %v", err)
 		}
 	})
@@ -393,14 +393,14 @@ func TestDingTalkStreamLifecycle(t *testing.T) {
 func TestDingTalkReplyClassification(t *testing.T) {
 	f := newFakeDingTalk(t)
 	ch := f.channel()
-	msg := OutboundMessage{InteractionID: "i", Text: "答复", Route: ReplyRoute{Webhook: f.webhookURL(), ExpiresAt: time.Now().Add(time.Hour)}}
+	msg := OutboundMessage{InteractionID: "i", Text: "reply", Route: ReplyRoute{Webhook: f.webhookURL(), ExpiresAt: time.Now().Add(time.Hour)}}
 	if got := ch.replyWebhook(context.Background(), msg); got.Outcome != Delivered {
 		t.Fatalf("reply = %+v", got)
 	}
 	f.mu.Lock()
 	body := f.requests[0]
 	f.mu.Unlock()
-	if body["msgtype"] != "text" || body["text"].(map[string]any)["content"] != "答复" {
+	if body["msgtype"] != "text" || body["text"].(map[string]any)["content"] != "reply" {
 		t.Fatalf("body = %v", body)
 	}
 	cases := []struct {

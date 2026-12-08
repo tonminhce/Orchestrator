@@ -24,8 +24,8 @@ func testRun(id, status string, nodes map[string]*domain.NodeRun) domain.Run {
 
 func testInput(runs []domain.Run) DiagnoseInput {
 	agents := map[string]domain.AgentDefinition{
-		"planner": {ID: "planner", Name: "规划师", Rules: []string{"r1"}},
-		"coder":   {ID: "coder", Name: "开发"},
+		"planner": {ID: "planner", Name: "Planner", Rules: []string{"r1"}},
+		"coder":   {ID: "coder", Name: "Developer"},
 	}
 	return DiagnoseInput{
 		ProjectID: "p1",
@@ -36,7 +36,7 @@ func testInput(runs []domain.Run) DiagnoseInput {
 		},
 		Rule: func(id string) (domain.RuleDefinition, bool) {
 			if id == "r1" {
-				return domain.RuleDefinition{ID: "r1", Name: "提交规范"}, true
+				return domain.RuleDefinition{ID: "r1", Name: "Commit conventions"}, true
 			}
 			return domain.RuleDefinition{}, false
 		},
@@ -46,9 +46,9 @@ func testInput(runs []domain.Run) DiagnoseInput {
 
 func TestDiagnoseAttributesFailuresToAgents(t *testing.T) {
 	runs := []domain.Run{
-		testRun("r-a", "failed", map[string]*domain.NodeRun{"plan": {Status: "succeeded"}, "code": {Status: "failed", Error: "编译失败"}}),
-		testRun("r-b", "failed", map[string]*domain.NodeRun{"plan": {Status: "succeeded"}, "code": {Status: "failed", Error: "测试失败"}}),
-		testRun("r-c", "succeeded", map[string]*domain.NodeRun{"plan": {Status: "succeeded", ReworkCount: 1, Feedback: "计划太粗"}, "code": {Status: "succeeded"}}),
+		testRun("r-a", "failed", map[string]*domain.NodeRun{"plan": {Status: "succeeded"}, "code": {Status: "failed", Error: "Compile failed"}}),
+		testRun("r-b", "failed", map[string]*domain.NodeRun{"plan": {Status: "succeeded"}, "code": {Status: "failed", Error: "Tests failed"}}),
+		testRun("r-c", "succeeded", map[string]*domain.NodeRun{"plan": {Status: "succeeded", ReworkCount: 1, Feedback: "Plan too coarse"}, "code": {Status: "succeeded"}}),
 	}
 	found := Diagnose(testInput(runs))
 	if len(found) != 1 {
@@ -58,10 +58,10 @@ func TestDiagnoseAttributesFailuresToAgents(t *testing.T) {
 	if f.AssetKind != domain.EvoAssetAgent || f.AssetID != "coder" || f.Status != domain.EvoFindingOpen || f.ProjectID != "p1" {
 		t.Fatalf("unexpected finding %+v", f)
 	}
-	if f.Severity != "medium" || len(f.SampleRunIDs) != 2 || !strings.Contains(f.Title, "2 次节点失败") {
+	if f.Severity != "medium" || len(f.SampleRunIDs) != 2 || !strings.Contains(f.Title, "2 node failures") {
 		t.Fatalf("unexpected severity/samples/title %+v", f)
 	}
-	if !strings.Contains(f.Summary, "编译失败") {
+	if !strings.Contains(f.Summary, "Compile failed") {
 		t.Fatalf("summary should quote details: %q", f.Summary)
 	}
 }
@@ -73,14 +73,14 @@ func TestDiagnoseEvalAndFeedbackSignals(t *testing.T) {
 	})
 	in := testInput([]domain.Run{run})
 	in.Evals = map[string]domain.RunEvalRecord{"r-a": {Status: domain.RunEvalSucceeded, Passed: false, Result: domain.RunEvalResult{Findings: []domain.RunEvalFinding{
-		{Severity: "high", RuleID: "r1", Message: "提交信息不符合规范"},
-		{Severity: "medium", RuleID: "r1", Message: "缺少 issue 号"},
-		{Severity: "info", NodeID: "plan", Message: "忽略"},
+		{Severity: "high", RuleID: "r1", Message: "Commit message violates convention"},
+		{Severity: "medium", RuleID: "r1", Message: "Missing issue ID"},
+		{Severity: "info", NodeID: "plan", Message: "Ignore"},
 	}}}}
 	in.Feedback = []domain.EvoSignal{
-		{RunID: "r-a", Detail: "代码风格差"},
-		{RunID: "r-a", NodeID: "code", Detail: "没有写测试"},
-		{RunID: "other", Detail: "不在窗口内"},
+		{RunID: "r-a", Detail: "Poor code style"},
+		{RunID: "r-a", NodeID: "code", Detail: "No tests written"},
+		{RunID: "other", Detail: "Outside window"},
 	}
 	found := Diagnose(in)
 	byID := map[string]domain.EvoFinding{}
@@ -103,7 +103,7 @@ func TestDiagnoseEvalAndFeedbackSignals(t *testing.T) {
 func TestDiagnoseKeepsOneExplicitFeedbackOnSuccessfulRun(t *testing.T) {
 	run := testRun("feedback-once", "succeeded", map[string]*domain.NodeRun{"code": {Status: "succeeded"}})
 	in := testInput([]domain.Run{run})
-	in.Feedback = []domain.EvoSignal{{ID: "human", RunID: run.ID, NodeID: "code", Kind: SignalUserFeedback, Detail: "预期定位第 4 行，实际选择第 1 行"}}
+	in.Feedback = []domain.EvoSignal{{ID: "human", RunID: run.ID, NodeID: "code", Kind: SignalUserFeedback, Detail: "Expected line 4, actually picked line 1"}}
 	found := Diagnose(in)
 	if len(found) != 1 || found[0].AssetID != "coder" || len(found[0].Signals) != 1 || found[0].Signals[0].ID != "human" {
 		t.Fatalf("one explicit feedback must form a visible finding: %+v", found)
@@ -169,15 +169,15 @@ func TestSummarizeFeedbackOnlyFinding(t *testing.T) {
 		return domain.EvoReplay{Group: group, SourceScore: 2, Outcome: outcome}
 	}
 	s := Summarize([]domain.EvoReplay{clean(domain.EvoGroupDiagnosis, domain.EvoOutcomeSame), clean(domain.EvoGroupRegression, domain.EvoOutcomeSame)})
-	if !s.Passed || !strings.Contains(s.Verdict, "反馈类问题") || !strings.Contains(s.Verdict, "结论也没有变化") {
+	if !s.Passed || !strings.Contains(s.Verdict, "Passed feedback replay") || !strings.Contains(s.Verdict, "no regressions or changes to the conclusions") {
 		t.Fatalf("feedback-only finding without regressions should pass with a review hint: %+v", s)
 	}
 	s = Summarize([]domain.EvoReplay{clean(domain.EvoGroupDiagnosis, domain.EvoOutcomeChanged), clean(domain.EvoGroupRegression, domain.EvoOutcomeSame)})
-	if !s.Passed || s.Changed != 1 || s.Unchanged != 1 || !strings.Contains(s.Verdict, "1 个回放按新正文改变了结论") {
+	if !s.Passed || s.Changed != 1 || s.Unchanged != 1 || !strings.Contains(s.Verdict, "1 replay conclusions changed") {
 		t.Fatalf("a changed verdict on a feedback sample should pass and be reported: %+v", s)
 	}
 	s = Summarize([]domain.EvoReplay{clean(domain.EvoGroupDiagnosis, domain.EvoOutcomeRegressed), clean(domain.EvoGroupRegression, domain.EvoOutcomeSame)})
-	if s.Passed || !strings.Contains(s.Verdict, "1 个退化") {
+	if s.Passed || !strings.Contains(s.Verdict, "1 regressions") {
 		t.Fatalf("feedback-only regression must fail: %+v", s)
 	}
 	s = Summarize([]domain.EvoReplay{{Group: domain.EvoGroupDiagnosis, SourceScore: 0, Outcome: domain.EvoOutcomeSame}, clean(domain.EvoGroupDiagnosis, domain.EvoOutcomeSame)})
@@ -207,14 +207,14 @@ func TestSummarizeVerdict(t *testing.T) {
 		passed bool
 		prefix string
 	}{
-		{"empty", nil, false, "没有可回放"},
-		{"in progress", replays(domain.EvoOutcomeFixed, ""), false, "回放进行中 1/2"},
-		{"fixed", replays(domain.EvoOutcomeFixed, domain.EvoOutcomeSame), true, "通过"},
-		{"fixed with one regression", replays(domain.EvoOutcomeFixed, domain.EvoOutcomeFixed, domain.EvoOutcomeRegressed), true, "通过"},
-		{"tie", replays(domain.EvoOutcomeFixed, domain.EvoOutcomeRegressed), false, "未通过：修好 1"},
-		{"two regressions", replays(domain.EvoOutcomeFixed, domain.EvoOutcomeFixed, domain.EvoOutcomeFixed, domain.EvoOutcomeRegressed, domain.EvoOutcomeRegressed), false, "未通过"},
-		{"nothing fixed", replays(domain.EvoOutcomeSame), false, "未通过：没有修好"},
-		{"all blocked", replays(domain.EvoOutcomeBlocked), false, "全部回放被"},
+		{"empty", nil, false, "No samples are available"},
+		{"in progress", replays(domain.EvoOutcomeFixed, ""), false, "Replays in progress (1 of 2 complete)"},
+		{"fixed", replays(domain.EvoOutcomeFixed, domain.EvoOutcomeSame), true, "Passed:"},
+		{"fixed with one regression", replays(domain.EvoOutcomeFixed, domain.EvoOutcomeFixed, domain.EvoOutcomeRegressed), true, "Passed:"},
+		{"tie", replays(domain.EvoOutcomeFixed, domain.EvoOutcomeRegressed), false, "Failed: 1 fixed"},
+		{"two regressions", replays(domain.EvoOutcomeFixed, domain.EvoOutcomeFixed, domain.EvoOutcomeFixed, domain.EvoOutcomeRegressed, domain.EvoOutcomeRegressed), false, "Failed:"},
+		{"nothing fixed", replays(domain.EvoOutcomeSame), false, "Failed to fix a failing sample"},
+		{"all blocked", replays(domain.EvoOutcomeBlocked), false, "All replays were blocked"},
 	}
 	for _, c := range cases {
 		s := Summarize(c.in)
@@ -223,7 +223,7 @@ func TestSummarizeVerdict(t *testing.T) {
 		}
 	}
 	s := Summarize(replays(domain.EvoOutcomeFixed, domain.EvoOutcomeBlocked))
-	if !s.Passed || s.Blocked != 1 || !strings.Contains(s.Verdict, "1 个样本被阻塞") {
+	if !s.Passed || s.Blocked != 1 || !strings.Contains(s.Verdict, "1 samples were blocked") {
 		t.Fatalf("blocked samples should be reported but not fail: %+v", s)
 	}
 }
@@ -280,20 +280,20 @@ func TestReplayRepositoriesIsolatesBranches(t *testing.T) {
 }
 
 func TestParseCandidate(t *testing.T) {
-	c, err := ParseCandidate("好的，结果如下：\n```json\n{\"title\":\" 补充测试要求 \",\"rationale\":\"r\",\"content\":\" 新正文 \"}\n```")
-	if err != nil || c.Title != "补充测试要求" || c.Content != "新正文" {
+	c, err := ParseCandidate("Sure, here is the result:\n```json\n{\"title\":\" Add test requirements \",\"rationale\":\"r\",\"content\":\" New body \"}\n```")
+	if err != nil || c.Title != "Add test requirements" || c.Content != "New body" {
 		t.Fatalf("fenced JSON: %+v %v", c, err)
 	}
-	if c, err := ParseCandidate(`{"content":"x"}`); err != nil || c.Title != "改进正文" {
+	if c, err := ParseCandidate(`{"content":"x"}`); err != nil || c.Title != "Improved content" {
 		t.Fatalf("default title: %+v %v", c, err)
 	}
-	raw := "{\"title\":\"补充 e2e\",\"rationale\":\"第一行\n第二行\",\"content\":\"工作领域：评审。\n\t- 必须检查 \\\"端到端\\\" 用例\r\n- 缺失即 REJECT\"}"
-	if c, err := ParseCandidate(raw); err != nil || c.Content != "工作领域：评审。\n\t- 必须检查 \"端到端\" 用例\r\n- 缺失即 REJECT" || c.Rationale != "第一行\n第二行" {
+	raw := "{\"title\":\"Add e2e\",\"rationale\":\"Line 1\nLine 2\",\"content\":\"Domain: review.\n\t- Must check \\\"end-to-end\\\" cases\r\n- Missing means REJECT\"}"
+	if c, err := ParseCandidate(raw); err != nil || c.Content != "Domain: review.\n\t- Must check \"end-to-end\" cases\r\n- Missing means REJECT" || c.Rationale != "Line 1\nLine 2" {
 		t.Fatalf("raw newlines inside strings should be tolerated: %+v %v", c, err)
 	}
-	raw = `{"title":"修正定位策略","rationale":"原策略取第一条以 "ERROR/FAIL" 开头的行, 会误判","content":"取最后一条 "FAIL:" 行，再看 "ERROR"。","review":{"problem":"定位错行","changes":[{"title":"改为取末条","before":"","after":"取最后一条 "FAIL:" 行"}]}}`
-	if c, err := ParseCandidate(raw); err != nil || c.Content != `取最后一条 "FAIL:" 行，再看 "ERROR"。` ||
-		c.Rationale != `原策略取第一条以 "ERROR/FAIL" 开头的行, 会误判` || c.Review == nil || c.Review.Changes[0].After != `取最后一条 "FAIL:" 行` {
+	raw = `{"title":"Fix log lookup strategy","rationale":"Picking the first line starting with "ERROR/FAIL" causes false positives","content":"Pick the last "FAIL:" line, then check "ERROR".","review":{"problem":"Wrong line matched","changes":[{"title":"Pick last match","before":"","after":"Pick the last "FAIL:" line"}]}}`
+	if c, err := ParseCandidate(raw); err != nil || c.Content != `Pick the last "FAIL:" line, then check "ERROR".` ||
+		c.Rationale != `Picking the first line starting with "ERROR/FAIL" causes false positives` || c.Review == nil || c.Review.Changes[0].After != `Pick the last "FAIL:" line` {
 		t.Fatalf("unescaped quotes inside strings should be tolerated: %+v %v", c, err)
 	}
 	for _, raw := range []string{"", "no json", `{"title":"t","content":"  "}`, `{"title":`} {
@@ -304,16 +304,16 @@ func TestParseCandidate(t *testing.T) {
 }
 
 func TestStaticCheck(t *testing.T) {
-	base := "请根据 {{input}} 完成任务。" + strings.Repeat("保持原有要求。", 40)
-	if err := StaticCheck(base, base+"\n补充：必须写单元测试。"); err != nil {
+	base := "Complete the task according to {{input}}." + strings.Repeat("Preserve all existing requirements.", 10)
+	if err := StaticCheck(base, base+"\nNote: unit tests are required."); err != nil {
 		t.Fatalf("valid candidate rejected: %v", err)
 	}
 	bad := map[string]string{
 		"empty":       "  ",
 		"unchanged":   " " + base + " ",
 		"oversized":   base + strings.Repeat("x", maxCandidateBytes),
-		"stub":        "请根据 {{input}} 完成任务。",
-		"placeholder": strings.ReplaceAll(base, "{{input}}", "输入") + "补充",
+		"stub":        "Complete the task according to {{input}}.",
+		"placeholder": strings.ReplaceAll(base, "{{input}}", "input") + " extra",
 	}
 	for name, candidate := range bad {
 		if err := StaticCheck(base, candidate); err == nil {
@@ -323,18 +323,18 @@ func TestStaticCheck(t *testing.T) {
 }
 
 func TestBuildEvidenceAndPrompt(t *testing.T) {
-	run := testRun("r-a", "failed", map[string]*domain.NodeRun{"code": {Status: "failed", Error: "节点错误", Output: "输出"}})
-	run.Input = "做一个登录页"
-	finding := domain.EvoFinding{AssetID: "coder", Title: "开发角色失败", Signals: []domain.EvoSignal{{RunID: "r-a", NodeID: "code", Kind: SignalNodeFailed, Detail: "编译失败"}}}
+	run := testRun("r-a", "failed", map[string]*domain.NodeRun{"code": {Status: "failed", Error: "node error", Output: "output"}})
+	run.Input = "Build a login page"
+	finding := domain.EvoFinding{AssetID: "coder", Title: "Developer role failed", Signals: []domain.EvoSignal{{RunID: "r-a", NodeID: "code", Kind: SignalNodeFailed, Detail: "Compile failed"}}}
 	ev := BuildEvidence(run, finding)
-	if ev.NodeID != "code" || ev.Error != "编译失败" || ev.Output != "输出" || ev.Input != "做一个登录页" {
+	if ev.NodeID != "code" || ev.Error != "Compile failed" || ev.Output != "output" || ev.Input != "Build a login page" {
 		t.Fatalf("evidence: %+v", ev)
 	}
-	system, prompt := BuildImproverPrompt(locale.Chinese, domain.EvoAssetRule, "提交规范", "旧正文", finding, []Evidence{ev}, []string{"上次补充了自测清单"})
-	if !strings.Contains(system, "规则正文") || !strings.Contains(system, `"content"`) {
+	system, prompt := BuildImproverPrompt(locale.English, domain.EvoAssetRule, "Commit conventions", "Old body", finding, []Evidence{ev}, []string{"Added self-check list previously"})
+	if !strings.Contains(system, "Rule body") && !strings.Contains(system, "rule") || !strings.Contains(system, `"content"`) {
 		t.Fatalf("system prompt: %s", system)
 	}
-	for _, want := range []string{"旧正文", "开发角色失败", "上次补充了自测清单", "编译失败"} {
+	for _, want := range []string{"Old body", "Developer role failed", "Added self-check list previously", "Compile failed"} {
 		if !strings.Contains(prompt, want) {
 			t.Fatalf("prompt missing %q:\n%s", want, prompt)
 		}

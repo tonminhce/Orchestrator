@@ -88,7 +88,7 @@ func CommandSpecWithCredentialEnv(spec CommandSpec, credentialEnv map[string]str
 		return spec, nil
 	}
 	if missing := MissingExtraCredentialKinds(credentialEnv, credentials.Extra); len(missing) > 0 {
-		return spec, fmt.Errorf("需求责任人未配置凭证 %s，请先在个人配置中保存", strings.Join(missing, "、"))
+		return spec, fmt.Errorf("Requirement assignee has not configured credential %s; configure it in Personal settings", strings.Join(missing, ", "))
 	}
 	spec.CredentialBindings = append(append([]CredentialBinding(nil), spec.CredentialBindings...), BindExtra)
 	spec.ExtraCredentialEnv = credentialEnv

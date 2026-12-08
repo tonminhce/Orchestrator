@@ -125,7 +125,7 @@ func TestRankAndClipHelpers(t *testing.T) {
 	errors := map[string]*domain.RunEvalErrorFact{}
 	for i := 0; i < 15; i++ {
 		tools[string(rune('a'+i))] = &domain.RunEvalToolRepeat{Tool: "x", Count: i, Failed: i % 3}
-		bumpError(errors, "n", strings.Repeat(" 错 ", i+1))
+		bumpError(errors, "n", strings.Repeat(" err ", i+1))
 	}
 	tools["skip"] = &domain.RunEvalToolRepeat{Count: 1}
 	if len(rankedTools(tools)) > maxToolRepeats || len(rankedErrors(errors)) > maxErrorFacts {
@@ -134,7 +134,7 @@ func TestRankAndClipHelpers(t *testing.T) {
 	if got := appendUnique([]string{"a"}, "a"); len(got) != 1 {
 		t.Fatal("duplicate appended")
 	}
-	if got := clip("你好世界", 2); got != "你好…" {
+	if got := clip("résumé", 2); got != "ré…" {
 		t.Fatalf("clip = %q", got)
 	}
 }

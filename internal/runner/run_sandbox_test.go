@@ -88,7 +88,7 @@ func TestSharedRunTasksReuseOneSandboxUntilCleanup(t *testing.T) {
 	}
 }
 
-// 子 LOOP 在父流程的检出目录里跑，但沙箱是自己的，按子流程回收。
+// A child LOOP runs in the parent flow's checkout directory, but has its own sandbox reclaimed per child run.
 func TestChildRunSandboxInParentCheckout(t *testing.T) {
 	d := &Daemon{cfg: Config{DefaultWorkspaceRoot: t.TempDir()}}
 	spec := &domain.RunnerSandboxSpec{Profile: domain.SandboxProfile{ID: "p", Driver: "local"}}
@@ -114,7 +114,7 @@ func TestChildRunSandboxInParentCheckout(t *testing.T) {
 	}
 }
 
-// 失败后没人删除的运行不会收到 cleanup_run，空闲太久的共享沙箱要自动回收，正在用的不能回收。
+// A failed run that nobody deletes will not receive cleanup_run; idle shared sandboxes are automatically reaped while active ones are kept.
 func TestIdleSharedRunSandboxIsReaped(t *testing.T) {
 	d := &Daemon{cfg: Config{DefaultWorkspaceRoot: t.TempDir()}}
 	spec := &domain.RunnerSandboxSpec{Profile: domain.SandboxProfile{ID: "p", Driver: "local"}}

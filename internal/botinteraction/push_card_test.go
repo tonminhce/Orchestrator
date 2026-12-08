@@ -18,7 +18,7 @@ import (
 )
 
 func testCard() *PushCard {
-	return &PushCard{DeliveryID: "d-1", Title: "登录优化", Tag: "待人工确认", Reason: "请确认 **方案**", Rows: [][2]string{{"节点", "评审"}, {"LOOP", "研发交付"}}, Actions: []PushCardAction{{Key: "approve", Text: "通过并继续"}, {Key: "reject", Text: "返工", Danger: true}}, DetailsURL: "https://platform.example/#/runs/r"}
+	return &PushCard{DeliveryID: "d-1", Title: "Login optimization", Tag: "Human approval", Reason: "Please confirm **plan**", Rows: [][2]string{{"Node", "Review"}, {"LOOP", "R&D delivery"}}, Actions: []PushCardAction{{Key: "approve", Text: "Approve & continue"}, {Key: "reject", Text: "Rework", Danger: true}}, DetailsURL: "https://platform.example/#/runs/r"}
 }
 
 func TestFeishuPushSendsActionCard(t *testing.T) {
@@ -58,7 +58,7 @@ func TestFeishuPushSendsActionCard(t *testing.T) {
 	if err := json.Unmarshal([]byte(content), &card); err != nil {
 		t.Fatal(err)
 	}
-	if card.Header.Title.Content != "待人工确认：登录优化" || card.Header.Title.Tag != "plain_text" {
+	if card.Header.Title.Content != "Human approval: Login optimization" || card.Header.Title.Tag != "plain_text" {
 		t.Fatalf("header = %+v", card.Header)
 	}
 	if !strings.Contains(content, `"af_action":"approve"`) || !strings.Contains(content, `"af_delivery":"d-1"`) || !strings.Contains(content, `"type":"danger"`) || !strings.Contains(content, `"url":"https://platform.example/#/runs/r"`) {
@@ -101,7 +101,7 @@ func TestDingTalkPushCardNeedsTemplate(t *testing.T) {
 	ch.api = srv.URL
 	bot := domain.NotificationBot{ID: "cfg-card", Channel: domain.BotChannelDingTalk, BotID: "ding-app", CredentialVersion: 1}
 	forgetDingTalkToken(bot)
-	msg := OutboundMessage{ChatID: "staff-1", Text: "文字", SendKey: "generation-one-key", Card: testCard()}
+	msg := OutboundMessage{ChatID: "staff-1", Text: "text", SendKey: "generation-one-key", Card: testCard()}
 	if res := ch.Push(context.Background(), bot, Credential{Secret: "s"}, msg); res.Outcome != Delivered || paths[len(paths)-1] != "/v1.0/robot/oToMessages/batchSend" {
 		t.Fatalf("without template = %+v %v", res, paths)
 	}
@@ -117,10 +117,10 @@ func TestDingTalkPushCardNeedsTemplate(t *testing.T) {
 		t.Fatalf("deliver = %v", deliver)
 	}
 	params := cardBody["cardData"].(map[string]any)["cardParamMap"].(map[string]any)
-	if params["show_approve"] != "true" || params["show_reject"] != "true" || params["show_retry"] != "false" || params["text_approve"] != "通过并继续" || params["detail_url"] != "https://platform.example/#/runs/r" {
+	if params["show_approve"] != "true" || params["show_reject"] != "true" || params["show_retry"] != "false" || params["text_approve"] != "Approve & continue" || params["detail_url"] != "https://platform.example/#/runs/r" {
 		t.Fatalf("params = %v", params)
 	}
-	if !strings.Contains(params["content"].(string), "请确认 ＊＊方案＊＊") {
+	if !strings.Contains(params["content"].(string), "Please confirm ＊＊plan＊＊") {
 		t.Fatalf("markdown not neutralized: %v", params["content"])
 	}
 	if dingtalkCardDelivery("d-1.generation-o") != "d-1" {
@@ -142,7 +142,7 @@ func TestDingTalkPushCardNeedsTemplate(t *testing.T) {
 			t.Errorf("%d %s = %+v", c.status, c.body, got)
 		}
 	}
-	if got := classifyDingTalkCard(400, []byte(`{"code":"param.templateNotExist"}`)); !strings.Contains(got.SafeDetail, "模板") {
+	if got := classifyDingTalkCard(400, []byte(`{"code":"param.templateNotExist"}`)); !strings.Contains(got.SafeDetail, "template") {
 		t.Errorf("template hint missing: %+v", got)
 	}
 }
@@ -196,7 +196,7 @@ func TestCardActionClickRunsActionAndRepliesPrivately(t *testing.T) {
 		mu.Lock()
 		seen[item.SenderID] = conv
 		mu.Unlock()
-		return "「评审」操作已完成：" + item.Action, nil
+		return `"Review" action completed: ` + item.Action, nil
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	service.Start(ctx)
@@ -211,7 +211,7 @@ func TestCardActionClickRunsActionAndRepliesPrivately(t *testing.T) {
 	click("staff-1", "f1")
 	select {
 	case msg := <-ch.pushes:
-		if msg.ChatID != "staff-1" || !strings.Contains(msg.Text, "操作已完成：approve") {
+		if msg.ChatID != "staff-1" || !strings.Contains(msg.Text, "action completed: approve") {
 			t.Fatalf("reply = %+v", msg)
 		}
 	case <-time.After(10 * time.Second):
@@ -246,7 +246,7 @@ func TestDingTalkCardCallbackFrameAnswersWithStatus(t *testing.T) {
 	}}
 	frame := &payload.DataFrame{Type: "CALLBACK", Headers: payload.DataFrameHeader{payload.DataFrameHeaderKTopic: payload.CardInstanceCallbackTopic, payload.DataFrameHeaderKMessageId: "m1"}, Data: `{"outTrackId":"d-9.k","userId":"u","corpId":"c","content":"{\"cardPrivateData\":{\"params\":{\"action\":\"pass\"}}}"}`}
 	resp := c.handleCardCallback(frame)
-	if got.Action != "pass" || got.DeliveryID != "d-9" || resp.Code != payload.DataFrameResponseStatusCodeKOK || !strings.Contains(resp.Data, "已提交") || !strings.Contains(resp.Data, `"show_pass":"false"`) || !strings.Contains(resp.Data, "updateCardDataByKey") {
+	if got.Action != "pass" || got.DeliveryID != "d-9" || resp.Code != payload.DataFrameResponseStatusCodeKOK || !strings.Contains(resp.Data, "Submitted") || !strings.Contains(resp.Data, `"show_pass":"false"`) || !strings.Contains(resp.Data, "updateCardDataByKey") {
 		t.Fatalf("event %+v resp %+v", got, resp)
 	}
 }
@@ -258,16 +258,16 @@ func TestDraftCardForReplyWithPendingDraft(t *testing.T) {
 	}
 	defer store.Close()
 	svc := New(store)
-	item := domain.BotInteraction{ID: "turn-1", Reply: "我会创建这个需求。\n\n以下操作需要你在平台确认后才会执行（30 分钟内有效）：\n1. 保存需求：登录优化（LOOP：研发交付）\n在平台确认这些操作：\nhttps://p.example/bot-approve.html#draft=x"}
+	item := domain.BotInteraction{ID: "turn-1", Reply: "I will create this requirement.\n\nThe following actions require your confirmation on the platform before execution (valid for 30 minutes):\n1. Save requirement: Login optimization (LOOP: R&D delivery)\nConfirm these actions on the platform:\nhttps://p.example/bot-approve.html#draft=x"}
 	if svc.DraftCardFor(item, "https://p.example") != nil {
 		t.Fatal("card without a draft")
 	}
-	d, err := store.CreateBotPendingDraft(domain.BotPendingDraft{ConfigID: "c", UserID: 7, InteractionID: "turn-1", Summary: "1. 保存需求：登录优化（LOOP：研发交付）", Drafts: "[]"}, time.Now().UTC())
+	d, err := store.CreateBotPendingDraft(domain.BotPendingDraft{ConfigID: "c", UserID: 7, InteractionID: "turn-1", Summary: "1. Save requirement: Login optimization (LOOP: R&D delivery)", Drafts: "[]"}, time.Now().UTC())
 	if err != nil {
 		t.Fatal(err)
 	}
 	card := svc.DraftCardFor(item, "https://p.example")
-	if card == nil || card.DraftID != d.ID || card.Body != "我会创建这个需求。" || len(card.Rows) != 1 || card.DetailsURL != "https://p.example/bot-approve.html#draft="+d.ID {
+	if card == nil || card.DraftID != d.ID || card.Body != "I will create this requirement." || len(card.Rows) != 1 || card.DetailsURL != "https://p.example/bot-approve.html#draft="+d.ID {
 		t.Fatalf("card = %+v", card)
 	}
 	keys := []string{}
@@ -278,7 +278,7 @@ func TestDraftCardForReplyWithPendingDraft(t *testing.T) {
 		t.Fatalf("actions = %v", keys)
 	}
 	raw := string(feishuCardJSON(card))
-	if !strings.Contains(raw, `"af_draft":"`+d.ID+`"`) || strings.Contains(raw, "af_delivery") || !strings.Contains(raw, "在平台确认") {
+	if !strings.Contains(raw, `"af_draft":"`+d.ID+`"`) || strings.Contains(raw, "af_delivery") || !strings.Contains(raw, "Confirm on platform") {
 		t.Fatalf("card json = %s", raw)
 	}
 	// A cancelled draft falls back to the text reply.
@@ -317,7 +317,7 @@ func TestFeishuReplySendsCardWhenGiven(t *testing.T) {
 	ch.base = srv.URL
 	bot := domain.NotificationBot{ID: "cfg", Channel: domain.BotChannelFeishu, BotID: "cli"}
 	conn := &feishuConn{channel: ch, bot: bot, api: ch.client(bot, Credential{Secret: "s"})}
-	card := &PushCard{DraftID: "d", Tag: "待你确认", Title: "1 项操作", Body: "x", Actions: []PushCardAction{{Key: DraftActionConfirm, Text: "确认执行"}}}
+	card := &PushCard{DraftID: "d", Tag: "Pending confirmation", Title: "1 action", Body: "x", Actions: []PushCardAction{{Key: DraftActionConfirm, Text: "Confirm & execute"}}}
 	if res := conn.Reply(context.Background(), OutboundMessage{Text: "t", Route: ReplyRoute{MessageID: "om_1"}, Card: card}); res.Outcome != Delivered || msgType != "interactive" {
 		t.Fatalf("card reply = %+v %s", res, msgType)
 	}
@@ -341,19 +341,19 @@ func TestDraftCardSOPSelectionAndGroupClick(t *testing.T) {
 		t.Fatal(err)
 	}
 	// The request was made in a group.
-	origin := domain.BotInteraction{ID: repo.BotMessageID(bot.IdentityScope(), "om_ask"), BotID: bot.ID, SenderID: "ou_req", Content: "建个需求", ReplyRoute: "om_ask"}
+	origin := domain.BotInteraction{ID: repo.BotMessageID(bot.IdentityScope(), "om_ask"), BotID: bot.ID, SenderID: "ou_req", Content: "Create a requirement", ReplyRoute: "om_ask"}
 	if _, err := store.EnqueueBotInteraction(origin, "group", "oc_group"); err != nil {
 		t.Fatal(err)
 	}
 	now := time.Now().UTC()
-	sop := &domain.BotDraftSOP{Index: 0, DefaultName: "研发交付", Workflows: []domain.BotDraftSOPOption{{ID: "wf-dev", Name: "研发交付"}, {ID: "wf-fix", Name: "缺陷修复"}}}
-	draft, err := store.CreateBotPendingDraft(domain.BotPendingDraft{ConfigID: bot.ID, SenderID: "ou_req", UserID: 7, InteractionID: origin.ID, Summary: "1. 保存需求：登录优化（LOOP：项目默认 · 研发交付）", Drafts: "[]", SOP: sop}, now)
+	sop := &domain.BotDraftSOP{Index: 0, DefaultName: "R&D delivery", Workflows: []domain.BotDraftSOPOption{{ID: "wf-dev", Name: "R&D delivery"}, {ID: "wf-fix", Name: "Bug fix"}}}
+	draft, err := store.CreateBotPendingDraft(domain.BotPendingDraft{ConfigID: bot.ID, SenderID: "ou_req", UserID: 7, InteractionID: origin.ID, Summary: "1. Save requirement: Login optimization (LOOP: Project default · R&D delivery)", Drafts: "[]", SOP: sop}, now)
 	if err != nil {
 		t.Fatal(err)
 	}
 	svc := New(store)
 	card := svc.draftCardByID(draft)
-	if len(card.Selects) != 1 || card.Selects[0].Label != "LOOP" || card.Selects[0].Initial != domain.BotDraftDefaultSOP || len(card.Selects[0].Options) != 3 || card.Rows[0][1] != "1. 保存需求：登录优化" {
+	if len(card.Selects) != 1 || card.Selects[0].Label != "LOOP" || card.Selects[0].Initial != domain.BotDraftDefaultSOP || len(card.Selects[0].Options) != 3 || card.Rows[0][1] != "1. Save requirement: Login optimization" {
 		t.Fatalf("card = %+v selects %+v", card, card.Selects)
 	}
 	raw := string(feishuCardJSON(card))
@@ -365,11 +365,11 @@ func TestDraftCardSOPSelectionAndGroupClick(t *testing.T) {
 	}
 	// Someone else cannot pick or confirm.
 	ack, err := svc.accept(context.Background(), bot, event("ou_other", DraftActionSOP, "wf-fix", "e1"))
-	if err != nil || ack.Accepted || !strings.Contains(ack.Toast, "只有发起人") {
+	if err != nil || ack.Accepted || !strings.Contains(ack.Toast, "Only the requester") {
 		t.Fatalf("other = %+v %v", ack, err)
 	}
 	// An unknown LOOP is refused, a listed one is stored.
-	if ack, _ := svc.accept(context.Background(), bot, event("ou_req", DraftActionSOP, "wf-foreign", "e2")); !strings.Contains(ack.Toast, "不可选") {
+	if ack, _ := svc.accept(context.Background(), bot, event("ou_req", DraftActionSOP, "wf-foreign", "e2")); !strings.Contains(ack.Toast, "cannot be selected") {
 		t.Fatalf("foreign = %+v", ack)
 	}
 	ack, err = svc.accept(context.Background(), bot, event("ou_req", DraftActionSOP, "wf-fix", "e3"))
@@ -382,7 +382,7 @@ func TestDraftCardSOPSelectionAndGroupClick(t *testing.T) {
 	// Confirm: queued in the group conversation, threaded under the card,
 	// and the answer card has no buttons left.
 	ack, err = svc.accept(context.Background(), bot, event("ou_req", DraftActionConfirmStart, "", "e4"))
-	if err != nil || !ack.Accepted || ack.Card == nil || len(ack.Card.Actions) != 0 || len(ack.Card.Selects) != 0 || !strings.Contains(ack.Card.Status, "确认并启动 LOOP") {
+	if err != nil || !ack.Accepted || ack.Card == nil || len(ack.Card.Actions) != 0 || len(ack.Card.Selects) != 0 || !strings.Contains(ack.Card.Status, "Confirm & start LOOP") {
 		t.Fatalf("confirm = %+v %v", ack, err)
 	}
 	item, _ := store.BotInteraction(ack.InteractionID)
@@ -390,7 +390,7 @@ func TestDraftCardSOPSelectionAndGroupClick(t *testing.T) {
 	if conv.ChatType != "group" || conv.ChatID != "oc_group" || item.ReplyRoute != "om_card" || item.SendRoute != "" || item.Action != DraftActionConfirmStart {
 		t.Fatalf("queued = %+v in %+v", item, conv)
 	}
-	if out := string(feishuCardJSON(ack.Card)); strings.Contains(out, `"tag":"button","text":{"content":"确认执行"`) || !strings.Contains(out, `"tag":"note"`) {
+	if out := string(feishuCardJSON(ack.Card)); strings.Contains(out, `"tag":"button","text":{"content":"Confirm & execute"`) || !strings.Contains(out, `"tag":"note"`) {
 		t.Fatalf("handled card = %s", out)
 	}
 	resp := feishuCardAnswer(ack)
@@ -412,34 +412,34 @@ func TestDraftCardRepositorySelection(t *testing.T) {
 	if _, err := store.SaveNotificationBotChecked(bot, "secret", nil); err != nil {
 		t.Fatal(err)
 	}
-	origin := domain.BotInteraction{ID: "ask-repo", BotID: bot.ID, SenderID: "ou_req", Content: "建个需求", ReplyRoute: "om_ask"}
+	origin := domain.BotInteraction{ID: "ask-repo", BotID: bot.ID, SenderID: "ou_req", Content: "Create a requirement", ReplyRoute: "om_ask"}
 	store.EnqueueBotInteraction(origin, "single", "oc_p2p")
 	now := time.Now().UTC()
-	sop := &domain.BotDraftSOP{DefaultName: "研发交付", DefaultRepositoryName: "lf-loop-sandbox", Repositories: []domain.BotDraftSOPOption{{ID: "repo-main", Name: "lf-loop-sandbox"}, {ID: "repo-web", Name: "web-console"}}}
-	draft, err := store.CreateBotPendingDraft(domain.BotPendingDraft{ConfigID: bot.ID, SenderID: "ou_req", UserID: 7, InteractionID: origin.ID, Summary: "1. 保存需求：登录优化（仓库：项目默认 · lf-loop-sandbox）（LOOP：项目默认 · 研发交付）", Drafts: "[]", SOP: sop}, now)
+	sop := &domain.BotDraftSOP{DefaultName: "R&D delivery", DefaultRepositoryName: "lf-loop-sandbox", Repositories: []domain.BotDraftSOPOption{{ID: "repo-main", Name: "lf-loop-sandbox"}, {ID: "repo-web", Name: "web-console"}}}
+	draft, err := store.CreateBotPendingDraft(domain.BotPendingDraft{ConfigID: bot.ID, SenderID: "ou_req", UserID: 7, InteractionID: origin.ID, Summary: "1. Save requirement: Login optimization (Repository: Project default · lf-loop-sandbox) (LOOP: Project default · R&D delivery)", Drafts: "[]", SOP: sop}, now)
 	if err != nil {
 		t.Fatal(err)
 	}
 	svc := New(store)
 	card := svc.draftCardByID(draft)
-	if len(card.Selects) != 2 || card.Selects[0].Key != DraftActionRepo || card.Selects[0].Label != "仓库" || card.Selects[0].Options[0].Text != "项目默认仓库（lf-loop-sandbox）" || card.Selects[0].Initial != domain.BotDraftDefaultSOP || card.Rows[0][1] != "1. 保存需求：登录优化" {
+	if len(card.Selects) != 2 || card.Selects[0].Key != DraftActionRepo || card.Selects[0].Label != "Repository" || card.Selects[0].Options[0].Text != "Project default repository (lf-loop-sandbox)" || card.Selects[0].Initial != domain.BotDraftDefaultSOP || card.Rows[0][1] != "1. Save requirement: Login optimization" {
 		t.Fatalf("card = %+v selects %+v", card, card.Selects)
 	}
 	raw := string(feishuCardJSON(card))
-	if !strings.Contains(raw, `"af_action":"draft_repo"`) || !strings.Contains(raw, `"content":"仓库"`) {
+	if !strings.Contains(raw, `"af_action":"draft_repo"`) || !strings.Contains(raw, `"content":"Repository"`) {
 		t.Fatalf("json = %s", raw)
 	}
 	event := func(sender, option, id string) InboundEvent {
 		return InboundEvent{Channel: ChannelFeishu, AppID: "cli_r", TenantKey: "tk", EventID: id, MessageID: "card:" + id, SenderID: sender, ChatID: sender, ChatType: "single", MsgType: "card_action", Action: DraftActionRepo, DeliveryID: draft.ID, Option: option, Route: ReplyRoute{MessageID: "om_card"}}
 	}
-	if ack, _ := svc.accept(context.Background(), bot, event("ou_other", "repo-web", "r1")); !strings.Contains(ack.Toast, "只有发起人") {
+	if ack, _ := svc.accept(context.Background(), bot, event("ou_other", "repo-web", "r1")); !strings.Contains(ack.Toast, "Only the requester") {
 		t.Fatalf("other = %+v", ack)
 	}
-	if ack, _ := svc.accept(context.Background(), bot, event("ou_req", "repo-foreign", "r2")); !strings.Contains(ack.Toast, "不可选") {
+	if ack, _ := svc.accept(context.Background(), bot, event("ou_req", "repo-foreign", "r2")); !strings.Contains(ack.Toast, "cannot be selected") {
 		t.Fatalf("foreign = %+v", ack)
 	}
 	ack, err := svc.accept(context.Background(), bot, event("ou_req", "repo-web", "r3"))
-	if err != nil || ack.Card == nil || ack.Card.Selects[0].Initial != "repo-web" || ack.Toast != "已选择仓库" {
+	if err != nil || ack.Card == nil || ack.Card.Selects[0].Initial != "repo-web" || ack.Toast != "Repository selected" {
 		t.Fatalf("pick = %+v %v", ack, err)
 	}
 	if stored, _ := store.BotPendingDraft(draft.ID, now); stored.RepoChoice != "repo-web" || stored.SelectedRepository() != "repo-web" {
@@ -469,28 +469,28 @@ func TestFeishuQuestionCardTakesTheAnswer(t *testing.T) {
 	if _, err := store.SaveNotificationBotChecked(bot, "secret", nil); err != nil {
 		t.Fatal(err)
 	}
-	run := domain.Run{ID: "r-q", Status: "waiting", WorkflowID: "wf", ExecutionContext: domain.TelemetryContext{ProjectID: "p"}, WorkflowSnapshot: domain.WorkflowDefinition{ID: "wf", Name: "交付", Nodes: []domain.WorkflowNode{{ID: "n", Name: "需求定型", Type: "agent"}}},
-		Nodes: map[string]*domain.NodeRun{"n": {NodeID: "n", Status: "waiting_approval", Attempt: 1, Activity: "等待人工确认", GateResult: &domain.GateResult{Decision: "human", Reason: "缺登录方式", ActionRequired: "登录要不要支持邮箱？"}}}}
+	run := domain.Run{ID: "r-q", Status: "waiting", WorkflowID: "wf", ExecutionContext: domain.TelemetryContext{ProjectID: "p"}, WorkflowSnapshot: domain.WorkflowDefinition{ID: "wf", Name: "Delivery", Nodes: []domain.WorkflowNode{{ID: "n", Name: "Clarify requirements", Type: "agent"}}},
+		Nodes: map[string]*domain.NodeRun{"n": {NodeID: "n", Status: "waiting_approval", Attempt: 1, Activity: "Awaiting human approval", GateResult: &domain.GateResult{Decision: "human", Reason: "Missing login method", ActionRequired: "Should login support email?"}}}}
 	if err := store.PutRun(run); err != nil {
 		t.Fatal(err)
 	}
 	now := time.Now().UTC()
-	delivery := domain.NotificationDelivery{ID: "d-q", ProjectID: "p", BotID: bot.ID, RunID: run.ID, NodeID: "n", Attempt: 1, EventType: "waiting", TargetID: "ou_1", TargetType: "single", Content: "需求：登录优化", Status: "sent", CreatedAt: now, NextAttemptAt: now}
+	delivery := domain.NotificationDelivery{ID: "d-q", ProjectID: "p", BotID: bot.ID, RunID: run.ID, NodeID: "n", Attempt: 1, EventType: "waiting", TargetID: "ou_1", TargetType: "single", Content: "Requirement: Login optimization", Status: "sent", CreatedAt: now, NextAttemptAt: now}
 	if err := store.CreateNotificationDelivery(delivery); err != nil {
 		t.Fatal(err)
 	}
 	service := New(store)
 	card := service.PushCardFor(delivery, delivery.Content, "https://platform.example/#/runs/r-q")
-	if card == nil || card.Tag != "需要补充信息" || len(card.Actions) != 1 || card.Actions[0].Key != "answer" || !strings.Contains(card.Hint, "在下方填写答案") {
+	if card == nil || card.Tag != "More info needed" || len(card.Actions) != 1 || card.Actions[0].Key != "answer" || !strings.Contains(card.Hint, "Enter your answer below") {
 		t.Fatalf("card = %+v", card)
 	}
 	content := string(feishuCardJSON(card))
-	for _, want := range []string{`"tag":"form"`, `"tag":"input"`, `"name":"answer"`, `"action_type":"form_submit"`, `"af_action":"answer"`, `"af_delivery":"d-q"`, "问题：登录要不要支持邮箱？", "查看详情"} {
+	for _, want := range []string{`"tag":"form"`, `"tag":"input"`, `"name":"answer"`, `"action_type":"form_submit"`, `"af_action":"answer"`, `"af_delivery":"d-q"`, "Question: Should login support email?", "View details"} {
 		if !strings.Contains(content, want) {
 			t.Fatalf("missing %s in %s", want, content)
 		}
 	}
-	if strings.Contains(content, `"af_action":"approve"`) || strings.Contains(content, `"af_action":"retry"`) || strings.Contains(content, "待处理") {
+	if strings.Contains(content, `"af_action":"approve"`) || strings.Contains(content, `"af_action":"retry"`) || strings.Contains(content, "Action needed") {
 		t.Fatalf("question card offers approve/retry: %s", content)
 	}
 
@@ -503,22 +503,22 @@ func TestFeishuQuestionCardTakesTheAnswer(t *testing.T) {
 		}
 		return mapped
 	}
-	if ev := click("e0", "  都要  "); ev.Action != "answer" || ev.Text != "都要" {
+	if ev := click("e0", "  both  "); ev.Action != "answer" || ev.Text != "both" {
 		t.Fatalf("mapped = %+v", ev)
 	}
 	ack, err := service.accept(context.Background(), bot, click("e1", " "))
-	if err != nil || ack.Accepted || ack.Toast != "请先填写答案" {
+	if err != nil || ack.Accepted || ack.Toast != "Please enter an answer first" {
 		t.Fatalf("empty = %+v %v", ack, err)
 	}
-	ack, err = service.accept(context.Background(), bot, click("e2", "手机号和邮箱都要"))
-	if err != nil || !ack.Accepted || ack.Card == nil || !strings.Contains(ack.Card.Status, "已提交答案：手机号和邮箱都要") {
+	ack, err = service.accept(context.Background(), bot, click("e2", "Support both phone and email"))
+	if err != nil || !ack.Accepted || ack.Card == nil || !strings.Contains(ack.Card.Status, "submitted answer: Support both phone and email") {
 		t.Fatalf("answer = %+v %v", ack, err)
 	}
 	if done := string(feishuCardJSON(ack.Card)); strings.Contains(done, `"tag":"form"`) {
 		t.Fatalf("handled card keeps the form: %s", done)
 	}
 	stored, err := store.BotInteraction(ack.InteractionID)
-	if err != nil || stored.Action != "answer" || stored.Content != "手机号和邮箱都要" || stored.DeliveryID != "d-q" {
+	if err != nil || stored.Action != "answer" || stored.Content != "Support both phone and email" || stored.DeliveryID != "d-q" {
 		t.Fatalf("stored = %+v %v", stored, err)
 	}
 }
@@ -536,15 +536,15 @@ func TestFeishuGroupReplyToNodeQuestionPassesWithoutMention(t *testing.T) {
 	if _, err := store.SaveNotificationBotChecked(bot, "secret", nil); err != nil {
 		t.Fatal(err)
 	}
-	run := domain.Run{ID: "r-gq", Status: "waiting", WorkflowID: "wf", ExecutionContext: domain.TelemetryContext{ProjectID: "p"}, WorkflowSnapshot: domain.WorkflowDefinition{ID: "wf", Name: "交付", Nodes: []domain.WorkflowNode{{ID: "n", Name: "需求定型", Type: "agent"}}},
-		Nodes: map[string]*domain.NodeRun{"n": {NodeID: "n", Status: "waiting_approval", Attempt: 1, Activity: "等待人工确认", GateResult: &domain.GateResult{Decision: "human", Reason: "缺登录方式", ActionRequired: "登录要不要支持邮箱？"}}}}
+	run := domain.Run{ID: "r-gq", Status: "waiting", WorkflowID: "wf", ExecutionContext: domain.TelemetryContext{ProjectID: "p"}, WorkflowSnapshot: domain.WorkflowDefinition{ID: "wf", Name: "Delivery", Nodes: []domain.WorkflowNode{{ID: "n", Name: "Clarify requirements", Type: "agent"}}},
+		Nodes: map[string]*domain.NodeRun{"n": {NodeID: "n", Status: "waiting_approval", Attempt: 1, Activity: "Awaiting human approval", GateResult: &domain.GateResult{Decision: "human", Reason: "Missing login method", ActionRequired: "Should login support email?"}}}}
 	if err := store.PutRun(run); err != nil {
 		t.Fatal(err)
 	}
 	now := time.Now().UTC()
 	for _, d := range []domain.NotificationDelivery{
-		{ID: "d-gq", ProjectID: "p", BotID: bot.ID, RunID: run.ID, NodeID: "n", Attempt: 1, EventType: "waiting", TargetID: "oc_group", TargetType: "group", Content: "需求：登录优化", Status: "sent", PlatformMessageID: "om_question", CreatedAt: now, NextAttemptAt: now},
-		{ID: "d-other", ProjectID: "p", BotID: bot.ID, RunID: run.ID, NodeID: "n", Attempt: 1, EventType: "waiting", TargetID: "oc_other", TargetType: "group", Content: "需求：登录优化", Status: "sent", PlatformMessageID: "om_other", CreatedAt: now, NextAttemptAt: now},
+		{ID: "d-gq", ProjectID: "p", BotID: bot.ID, RunID: run.ID, NodeID: "n", Attempt: 1, EventType: "waiting", TargetID: "oc_group", TargetType: "group", Content: "Requirement: Login optimization", Status: "sent", PlatformMessageID: "om_question", CreatedAt: now, NextAttemptAt: now},
+		{ID: "d-other", ProjectID: "p", BotID: bot.ID, RunID: run.ID, NodeID: "n", Attempt: 1, EventType: "waiting", TargetID: "oc_other", TargetType: "group", Content: "Requirement: Login optimization", Status: "sent", PlatformMessageID: "om_other", CreatedAt: now, NextAttemptAt: now},
 	} {
 		if err := store.CreateNotificationDelivery(d); err != nil {
 			t.Fatal(err)
@@ -553,7 +553,7 @@ func TestFeishuGroupReplyToNodeQuestionPassesWithoutMention(t *testing.T) {
 	service := New(store)
 	saved, _ := store.NotificationBot(bot.ID)
 	reply := func(id, parent string) InboundAck {
-		ack, err := service.accept(context.Background(), saved, InboundEvent{Channel: ChannelFeishu, AppID: "cli_gq", TenantKey: "tk", EventID: "e-" + id, MessageID: id, SenderID: "ou_1", ChatID: "oc_group", ChatType: "group", MsgType: "text", Text: "都要", ParentID: parent, Route: ReplyRoute{MessageID: id}})
+		ack, err := service.accept(context.Background(), saved, InboundEvent{Channel: ChannelFeishu, AppID: "cli_gq", TenantKey: "tk", EventID: "e-" + id, MessageID: id, SenderID: "ou_1", ChatID: "oc_group", ChatType: "group", MsgType: "text", Text: "both", ParentID: parent, Route: ReplyRoute{MessageID: id}})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -577,13 +577,13 @@ func TestFeishuGroupReplyToNodeQuestionPassesWithoutMention(t *testing.T) {
 	}
 }
 
-// A draft summary written before the rename notes the LOOP as （SOP：…）; its
+// A draft summary written before the rename notes the LOOP as (SOP: ...); its
 // card still strips the note and offers confirm-and-start.
 func TestDraftCardAcceptsLOOPAndLegacySOPNote(t *testing.T) {
 	for _, label := range []string{"LOOP", "SOP"} {
-		draft := domain.BotPendingDraft{ID: "d", Status: repo.BotDraftPending, Summary: "1. 保存需求：登录优化（仓库：main）（" + label + "：研发交付）", SOP: &domain.BotDraftSOP{DefaultName: "研发交付"}}
+		draft := domain.BotPendingDraft{ID: "d", Status: repo.BotDraftPending, Summary: "1. Save requirement: Login optimization (Repository: main) (" + label + ": R&D delivery)", SOP: &domain.BotDraftSOP{DefaultName: "R&D delivery"}}
 		card := draftCard(draft, "", "")
-		if len(card.Rows) != 1 || card.Rows[0][1] != "1. 保存需求：登录优化" {
+		if len(card.Rows) != 1 || card.Rows[0][1] != "1. Save requirement: Login optimization" {
 			t.Fatalf("%s rows = %v", label, card.Rows)
 		}
 		keys := []string{}

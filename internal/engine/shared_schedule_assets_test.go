@@ -190,7 +190,7 @@ func TestSharedScheduleRejectsPrivateNestedSOPSandboxResources(t *testing.T) {
 	parent, err := e.StartWithRepositoriesContext("shared-parent", "inspect", nil, exec)
 	check(err)
 	exec.ParentRunID, exec.ParentNodeID = parent.ID, "child"
-	if _, err := e.StartWithRepositoriesContext("shared-child", "inspect", nil, exec); err == nil || !strings.Contains(err.Error(), "沙箱") {
+	if _, err := e.StartWithRepositoriesContext("shared-child", "inspect", nil, exec); err == nil || !strings.Contains(err.Error(), "sandbox") {
 		t.Fatalf("private nested sandbox was admitted: %v", err)
 	}
 	if runs := st.Runs(); len(runs) != 1 {
@@ -249,7 +249,7 @@ func TestSharedScheduleRejectsPrivateNestedDependencies(t *testing.T) {
 	}{
 		{
 			name:     "private role node",
-			expected: "角色",
+			expected: "role",
 			setupChild: func(st *repo.Store) (domain.WorkflowDefinition, error) {
 				if err := st.PutAgent(domain.AgentDefinition{
 					ID: "private-role", Name: "Private role", ProjectID: "source", ExecutorID: "mock",

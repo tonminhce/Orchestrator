@@ -15,7 +15,7 @@ func composeHumanFeedback(reason, context string) string {
 	// The web folds the context into the reason as well as sending it on its
 	// own (withHumanContext), so the block is already there; appending it
 	// again would hand the agent and the timeline the same context twice.
-	if context != "" && strings.HasSuffix(reason, "\n\n人工补充上下文：\n"+context) {
+	if context != "" && strings.HasSuffix(reason, "\n\nHuman-supplied context:\n"+context) {
 		return reason
 	}
 	if context != "" && len(context) > maxHumanContextBytes {
@@ -25,9 +25,9 @@ func composeHumanFeedback(reason, context string) string {
 	case context == "":
 		return reason
 	case reason == "":
-		return "人工补充上下文：\n" + context
+		return "Human-supplied context:\n" + context
 	default:
-		return reason + "\n\n人工补充上下文：\n" + context
+		return reason + "\n\nHuman-supplied context:\n" + context
 	}
 }
 
@@ -49,7 +49,7 @@ func recordHumanContext(r *domain.Run, nodeID, reason, context string) string {
 	if nr := r.Nodes[nodeID]; nr != nil {
 		attempt = nr.Attempt
 	}
-	appendArtifact(r, nodeID, attempt, "human-context", "human-context.md", "text/markdown", []byte("# 人工补充上下文\n\n"+ctx+"\n"))
+	appendArtifact(r, nodeID, attempt, "human-context", "human-context.md", "text/markdown", []byte("# Human context\n\n"+ctx+"\n"))
 	return note
 }
 
@@ -61,7 +61,7 @@ func writeHumanContextFile(workspace, note string) error {
 	// Replace through a rename: a parallel branch's CLI may be reading the
 	// file and must never see it truncated.
 	target := filepath.Join(workspace, "human-context.md")
-	content := []byte("# 人工补充上下文\n\n" + note + "\n")
+	content := []byte("# Human context\n\n" + note + "\n")
 	if existing, err := os.ReadFile(target); err == nil && string(existing) == string(content) {
 		return nil
 	}

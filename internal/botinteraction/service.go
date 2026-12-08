@@ -204,7 +204,7 @@ func (s *Service) run(ctx context.Context, c *connection) {
 	if err != nil {
 		// Keep the lease so the error stays visible until the configuration
 		// changes or the service stops; releasing would report "offline".
-		s.state(lease, "error", "该渠道尚未接入")
+		s.state(lease, "error", "This channel is not integrated yet")
 		<-runCtx.Done()
 		return
 	}
@@ -213,7 +213,7 @@ func (s *Service) run(ctx context.Context, c *connection) {
 	for runCtx.Err() == nil {
 		secret, err := s.Store.BotCredential(c.bot.ID)
 		if err != nil {
-			s.state(lease, "error", "机器人凭据不可用")
+			s.state(lease, "error", "Bot credential unavailable")
 			return
 		}
 		var conn Conn
@@ -236,7 +236,7 @@ func (s *Service) run(ctx context.Context, c *connection) {
 		if runCtx.Err() != nil {
 			return
 		}
-		s.state(lease, "reconnecting", "连接中断，正在重连")
+		s.state(lease, "reconnecting", "Connection lost; reconnecting")
 		timer := time.NewTimer(backoff)
 		select {
 		case <-runCtx.Done():
@@ -253,19 +253,16 @@ func (s *Service) state(lease repo.BotLease, state, detail string) {
 	_, _ = s.Store.RenewBotConnection(lease, state, detail)
 }
 
-var ErrCardActionDeferred = errors.New("等待账号确认或项目授权")
+var ErrCardActionDeferred = errors.New("waiting for account confirmation or project permission")
 
 func newConversationCommand(content string) bool {
 	text := strings.TrimSpace(content)
 	if strings.HasPrefix(text, "@") {
-		if _, rest, ok := strings.Cut(text, " "); ok {
-			text = strings.TrimSpace(rest)
-		}
-		if _, rest, ok := strings.Cut(text, "\n"); ok {
-			text = strings.TrimSpace(rest)
+		if i := strings.IndexAny(text, " \t\r\n"); i >= 0 {
+			text = strings.TrimSpace(text[i+1:])
 		}
 	}
-	return text == "/new" || text == "开启新会话" || text == "新会话"
+	return text == "/new" || strings.EqualFold(text, "New conversation") || strings.EqualFold(text, "New chat")
 }
 func (s *Service) process(ctx context.Context, bot domain.NotificationBot, lease repo.BotLease, conn Conn, policy repo.BotSendPolicy) error {
 	ticker := time.NewTicker(300 * time.Millisecond)
@@ -275,7 +272,7 @@ func (s *Service) process(ctx context.Context, bot domain.NotificationBot, lease
 		case <-ctx.Done():
 			return ctx.Err()
 		case <-conn.Done():
-			return errors.New("连接中断")
+			return errors.New("connection lost")
 		case <-ticker.C:
 		}
 		item, err := s.Store.ClaimBotInteraction(bot.ID, lease, policy)
@@ -384,14 +381,14 @@ func (s *Service) runTurn(ctx context.Context, bot domain.NotificationBot, item 
 		// Prepared by the platform; sent as is.
 		reply = item.Content
 	} else if time.Since(item.CreatedAt) > 10*time.Minute {
-		reply = "这条消息等待处理的时间较长，已停止自动执行。请重新发送当前请求。"
+		reply = "This message waited too long to be processed and automatic execution was stopped. Please resend your request."
 	} else if item.Action == actionSystemNotice {
 		reply = item.Content
 	} else if newConversationCommand(item.Content) {
 		if err = s.Store.NewBotConversation(*item, lease); errors.Is(err, repo.ErrBotLeaseLost) {
 			return err
 		}
-		reply = "已开启新会话。当前聊天将从新的上下文开始，历史记录保留。"
+		reply = "Started a new conversation. This chat will start with fresh context while keeping history."
 	} else if item.Content == unsupportedMessageText {
 		reply = item.Content
 	} else {
@@ -402,7 +399,7 @@ func (s *Service) runTurn(ctx context.Context, bot domain.NotificationBot, item 
 		}
 		if item.Action != "" {
 			if s.Action == nil {
-				err = errors.New("操作服务未就绪")
+				err = errors.New("action service not ready")
 			} else {
 				reply, err = s.Action(turnCtx, bot, *item, conv)
 			}
@@ -411,7 +408,7 @@ func (s *Service) runTurn(ctx context.Context, bot domain.NotificationBot, item 
 			err = historyErr
 			if err == nil {
 				if s.Generate == nil {
-					err = errors.New("助手服务未就绪")
+					err = errors.New("assistant service not ready")
 				} else {
 					reply, err = s.Generate(turnCtx, bot, conv, history, *item)
 				}
@@ -425,16 +422,16 @@ func (s *Service) runTurn(ctx context.Context, bot domain.NotificationBot, item 
 	if errors.Is(err, ErrCardActionDeferred) {
 		detail = ErrCardActionDeferred.Error()
 	} else if err != nil {
-		detail = "本次处理失败"
-		reply = "本次处理未完成，请稍后重试或到平台查看状态。"
+		detail = "processing failed"
+		reply = "Processing did not complete. Please try again later or check the status on the platform."
 		if errors.Is(err, context.DeadlineExceeded) {
-			detail = "模型回复提交超时"
-			reply = "本次处理已超时，未能提交最终回复。请重新发送请求；若涉及修改操作，请先在平台核对状态，避免重复执行。"
+			detail = "model reply timed out"
+			reply = "Processing timed out before a final reply could be submitted. Please resend your request; if it involved changes, check the platform status first to avoid duplicate execution."
 		}
 	}
 	if strings.TrimSpace(reply) == "" {
-		detail = "助手未提交回复"
-		reply = "本次没有得到有效回复，请稍后重试。"
+		detail = "assistant returned no reply"
+		reply = "No valid reply was received. Please try again later."
 	}
 	reply = domain.NotificationText(reply, 16000)
 	if reply, detail, err = s.saveReply(*item, lease, reply, detail); err != nil {
@@ -453,7 +450,7 @@ func (s *Service) processCard(ctx context.Context, bot domain.NotificationBot, i
 	}
 	var card map[string]any
 	if json.Unmarshal([]byte(item.Quote), &card) != nil {
-		return errors.New("通知卡片无效")
+		return errors.New("invalid notification card")
 	}
 	if item.Status != domain.BotReady {
 		if err := s.Store.SaveBotReply(*item, lease, "", ""); err != nil {
@@ -462,7 +459,7 @@ func (s *Service) processCard(ctx context.Context, bot domain.NotificationBot, i
 	}
 	cards, ok := conn.(cardConn)
 	if !ok {
-		return s.Store.FailBotReply(item.ID, lease, "当前渠道暂不支持交互卡片")
+		return s.Store.FailBotReply(item.ID, lease, "Interactive cards are not supported on this channel")
 	}
 	// A task_id may not be reused by the same Bot across sent cards.
 	// Keep the delivery prefix for callback routing; suffix each send attempt.

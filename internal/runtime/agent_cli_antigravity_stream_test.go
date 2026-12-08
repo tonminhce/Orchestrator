@@ -17,15 +17,15 @@ func translateAntigravity(raws ...string) []string {
 func TestAntigravityStreamAgentResponseAccumulatesUntilDone(t *testing.T) {
 	lines := translateAntigravity(
 		`{"event":"init","conversation_id":"c-1","init":{"model":"gemini-x"}}`,
-		`{"event":"step_update","step_update":{"step_index":0,"step_type":"agent_response","text_delta":"你好，"}}`,
-		`{"event":"step_update","step_update":{"step_index":0,"step_type":"agent_response","text_delta":"世界","state":"DONE","usage":{"input_tokens":3,"output_tokens":4}}}`,
-		`{"event":"result","result":{"status":"SUCCESS","response":"你好，世界"}}`,
+		`{"event":"step_update","step_update":{"step_index":0,"step_type":"agent_response","text_delta":"Hello, "}}`,
+		`{"event":"step_update","step_update":{"step_index":0,"step_type":"agent_response","text_delta":"world","state":"DONE","usage":{"input_tokens":3,"output_tokens":4}}}`,
+		`{"event":"result","result":{"status":"SUCCESS","response":"Hello, world"}}`,
 	)
 	joined := strings.Join(lines, "\n")
 	if !strings.Contains(lines[0], `"session_id":"c-1"`) || !strings.Contains(lines[0], `"model":"gemini-x"`) {
 		t.Fatalf("init line: %s", lines[0])
 	}
-	if !strings.Contains(joined, `"text":"你好，世界"`) {
+	if !strings.Contains(joined, `"text":"Hello, world"`) {
 		t.Fatalf("accumulated text block missing:\n%s", joined)
 	}
 	last := lines[len(lines)-1]
@@ -68,7 +68,7 @@ func TestAntigravityStreamFailureFallsBackToStepError(t *testing.T) {
 		t.Fatalf("result: %s", last)
 	}
 	lines = translateAntigravity(`{"event":"result","result":{"status":"FAILED"}}`)
-	if last := lines[len(lines)-1]; !strings.Contains(last, "Antigravity 运行失败") {
+	if last := lines[len(lines)-1]; !strings.Contains(last, "Antigravity run failed") {
 		t.Fatalf("default failure text: %s", last)
 	}
 	if lines := translateAntigravity(`{"event":"step_update","step_update":{"step_type":"unknown"}}`); len(lines) != 0 {

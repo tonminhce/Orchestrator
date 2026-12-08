@@ -80,33 +80,33 @@ func validateNativeBaseURL(raw, defaultURL, label string) (string, error) {
 		raw = strings.TrimSpace(defaultURL)
 	}
 	if raw == "" {
-		return "", apperr.New(apperr.Invalid, label+"服务地址不能为空")
+		return "", apperr.New(apperr.Invalid, label+" service URL cannot be empty")
 	}
 	for _, r := range raw {
 		if r < 0x20 || r == 0x7f {
-			return "", apperr.New(apperr.Invalid, label+"地址包含非法控制字符")
+			return "", apperr.New(apperr.Invalid, label+" URL contains invalid control characters")
 		}
 	}
 	u, err := url.Parse(raw)
 	if err != nil {
-		return "", apperr.New(apperr.Invalid, label+"地址无法解析，请检查格式")
+		return "", apperr.New(apperr.Invalid, label+" URL could not be parsed; check the format")
 	}
 	if u.Scheme != "http" && u.Scheme != "https" {
-		return "", apperr.New(apperr.Invalid, label+"地址必须是 http(s)://host 形式")
+		return "", apperr.New(apperr.Invalid, label+" URL must be in http(s)://host format")
 	}
 	if strings.TrimSpace(u.Host) == "" {
-		return "", apperr.New(apperr.Invalid, label+"地址缺少主机名")
+		return "", apperr.New(apperr.Invalid, label+" URL is missing a hostname")
 	}
 	if u.User != nil {
-		return "", apperr.New(apperr.Invalid, label+"地址不能内嵌账号密码")
+		return "", apperr.New(apperr.Invalid, label+" URL cannot embed username or password credentials")
 	}
 	if u.RawQuery != "" || u.ForceQuery {
-		return "", apperr.New(apperr.Invalid, label+"地址不能包含查询参数")
+		return "", apperr.New(apperr.Invalid, label+" URL cannot contain query parameters")
 	}
 	u.Fragment = ""
 	s := strings.TrimRight(strings.TrimSpace(u.String()), "/")
 	if s == "" {
-		return "", apperr.New(apperr.Invalid, label+"服务地址不能为空")
+		return "", apperr.New(apperr.Invalid, label+" service URL cannot be empty")
 	}
 	if err := validateConnectorEndpointIP(s, true, label); err != nil {
 		return "", err
@@ -171,12 +171,12 @@ func isBlockedConnectorIP(ip net.IP, allowLocalOrPrivate bool) bool {
 func validateConnectorEndpointIP(rawURL string, allowLocalOrPrivate bool, label string) error {
 	u, err := url.Parse(strings.TrimSpace(rawURL))
 	if err != nil || u.Host == "" {
-		return apperr.New(apperr.Invalid, label+"地址格式无效")
+		return apperr.New(apperr.Invalid, label+" URL format is invalid")
 	}
 	host := strings.Trim(u.Hostname(), "[]")
 	if ip := net.ParseIP(host); ip != nil {
 		if isBlockedConnectorIP(ip, allowLocalOrPrivate) {
-			return apperr.New(apperr.Invalid, label+"地址不允许访问受保护的网络网段")
+			return apperr.New(apperr.Invalid, label+" URL is not allowed to access protected network ranges")
 		}
 	}
 	return nil
@@ -190,18 +190,18 @@ func newSSRFGuardedDialContext(timeout time.Duration, allowLocalOrPrivate bool, 
 	return func(ctx context.Context, network, addr string) (net.Conn, error) {
 		host, port, err := net.SplitHostPort(addr)
 		if err != nil {
-			return nil, fmt.Errorf("%s地址无效", label)
+			return nil, fmt.Errorf("%s address is invalid", label)
 		}
 		host = strings.Trim(host, "[]")
 		if ip := net.ParseIP(host); ip != nil {
 			if isBlockedConnectorIP(ip, allowLocalOrPrivate) {
-				return nil, fmt.Errorf("%s地址不允许访问", label)
+				return nil, fmt.Errorf("%s address is not allowed", label)
 			}
 			return dialer.DialContext(ctx, network, net.JoinHostPort(ip.String(), port))
 		}
 		ips, err := net.DefaultResolver.LookupIPAddr(ctx, host)
 		if err != nil {
-			return nil, fmt.Errorf("%s地址无法解析", label)
+			return nil, fmt.Errorf("%s address could not be resolved", label)
 		}
 		for _, candidate := range ips {
 			if isBlockedConnectorIP(candidate.IP, allowLocalOrPrivate) {
@@ -209,7 +209,7 @@ func newSSRFGuardedDialContext(timeout time.Duration, allowLocalOrPrivate bool, 
 			}
 			return dialer.DialContext(ctx, network, net.JoinHostPort(candidate.IP.String(), port))
 		}
-		return nil, fmt.Errorf("%s地址不允许访问", label)
+		return nil, fmt.Errorf("%s address is not allowed", label)
 	}
 }
 
@@ -258,15 +258,15 @@ func newNativeHTTPClientWithPolicy(timeout time.Duration, endpoint string, allow
 	}
 	u, err := url.Parse(strings.TrimSpace(endpoint))
 	if err != nil || u.Host == "" {
-		return nil, apperr.New(apperr.Invalid, "连接器服务地址格式无效")
+		return nil, apperr.New(apperr.Invalid, "connector service URL format is invalid")
 	}
-	if err := validateConnectorEndpointIP(endpoint, allowLocalOrPrivate, "连接器"); err != nil {
+	if err := validateConnectorEndpointIP(endpoint, allowLocalOrPrivate, "Connector"); err != nil {
 		return nil, err
 	}
-	transport := newGuardedHTTPTransport(allowLocalOrPrivate, "连接器")
+	transport := newGuardedHTTPTransport(allowLocalOrPrivate, "Connector")
 	if allowLocalInsecureTLS {
 		if !isLocalOrPrivateHost(u.Hostname()) {
-			return nil, apperr.New(apperr.Invalid, "仅允许对本地或内网地址跳过自签名证书校验")
+			return nil, apperr.New(apperr.Invalid, "skipping self-signed certificate verification is only allowed for local or private network addresses")
 		}
 		transport.TLSClientConfig = &tls.Config{
 			InsecureSkipVerify: true, //nolint:gosec // Explicitly restricted to local/private hosts above.
@@ -281,11 +281,11 @@ func newNativeHTTPClientWithPolicy(timeout time.Duration, endpoint string, allow
 				return nil
 			}
 			if len(via) > nativeMaxRedirects {
-				return fmt.Errorf("上游重定向次数超过 %d 次", nativeMaxRedirects)
+				return fmt.Errorf("upstream exceeded %d redirects", nativeMaxRedirects)
 			}
 			origin := via[0].URL
 			if origin == nil || !strings.EqualFold(req.URL.Scheme, origin.Scheme) || !strings.EqualFold(req.URL.Host, origin.Host) {
-				return errors.New("拒绝跨源重定向，避免凭据泄露")
+				return errors.New("cross-origin redirects are rejected to prevent credential leakage")
 			}
 			return nil
 		},

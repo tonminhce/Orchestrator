@@ -1227,7 +1227,7 @@ func TestRunnerBoundRoleRunsGatesOnRunnerMachine(t *testing.T) {
 		t.Fatal("seed agent developer missing")
 	}
 	agent.ExecutorID = "mock"
-	agent.Verification = []domain.VerificationGate{{ID: "check", Name: "检查", Mode: "command", Commands: []string{"echo gate-ran-on-runner"}, Required: true, ExecutionScope: domain.ExecutionScopeRun}}
+	agent.Verification = []domain.VerificationGate{{ID: "check", Name: "Check", Mode: "command", Commands: []string{"echo gate-ran-on-runner"}, Required: true, ExecutionScope: domain.ExecutionScopeRun}}
 	if err := s.PutAgent(agent); err != nil {
 		t.Fatal(err)
 	}

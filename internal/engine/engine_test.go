@@ -207,8 +207,9 @@ func TestResolveAssetsBindsPlatformMCP(t *testing.T) {
 	t.Cleanup(func() { st.Close() })
 	e := &Engine{repo: st}
 	agent := domain.AgentDefinition{PlatformMCP: true}
-	// 未配置平台基地址（例如未设置地址的 worker）时只带路径：执行机器改写到自己的
-	// server 地址，云端执行丢弃并告警。
+	// When platform base URL is unconfigured (e.g., a worker without an address),
+	// emit path-only: execution machines rebase onto their own server URL, while
+	// cloud runs drop it with a warning.
 	assets := e.resolveAssets(agent, "p1", "", 1)
 	if len(assets.MCPServers) != 1 || assets.MCPServers[0].URL != "/mcp" {
 		t.Fatalf("platform MCP without a base should be path-only: %#v", assets.MCPServers)
@@ -228,7 +229,7 @@ func TestResolveAssetsBindsPlatformMCP(t *testing.T) {
 	if server.Headers["Authorization"] != "Bearer secret-token" {
 		t.Fatalf("platform MCP auth header = %#v", server.Headers)
 	}
-	// 未开启开关的角色不注入。
+	// Roles without the toggle enabled are not injected.
 	assets = e.resolveAssets(domain.AgentDefinition{}, "p1", "", 1)
 	if len(assets.MCPServers) != 0 {
 		t.Fatalf("platform MCP bound for a role that did not opt in: %#v", assets.MCPServers)
@@ -245,13 +246,13 @@ func TestResolveAssetsBindsKnowledgeMCP(t *testing.T) {
 	e := &Engine{repo: st}
 	e.ConfigurePlatformMCP("http://agentflow.local/", "")
 	agent := domain.AgentDefinition{ID: "dev", KnowledgeBase: true}
-	// 未接入个人连接器时开关退化为无操作，不影响运行。
+	// When no personal connector is configured, the toggle degrades to a no-op without affecting the run.
 	if assets := e.resolveAssets(agent, "p1", "", 3); len(assets.MCPServers) != 0 || len(assets.Rules) != 0 {
 		t.Fatalf("knowledge bound before user has an enabled connector: %#v", assets)
 	}
 	svc := knowledge.NewService(st, nil)
 	conn, err := svc.CreateConnector(context.Background(), 3, knowledge.ConnectorInput{
-		Name:     "我的知识库",
+		Name:     "My knowledge",
 		Type:     domain.ConnectorTypeMCP,
 		Endpoint: "http://kb.local/mcp",
 		Secret:   domain.KnowledgeConnectorSecret{Token: "upstream-secret"},
@@ -261,7 +262,7 @@ func TestResolveAssetsBindsKnowledgeMCP(t *testing.T) {
 	}
 	// Other user's connector must never bind for user 3.
 	if _, err := svc.CreateConnector(context.Background(), 99, knowledge.ConnectorInput{
-		Name:     "别人的知识库",
+		Name:     "Someone else's knowledge base",
 		Type:     domain.ConnectorTypeMCP,
 		Endpoint: "http://other.local/mcp",
 		Secret:   domain.KnowledgeConnectorSecret{Token: "other-secret"},
@@ -304,19 +305,19 @@ func TestKnowledgeMCPWithoutPlatformBase(t *testing.T) {
 	t.Cleanup(func() { st.Close() })
 	e := &Engine{repo: st}
 	agent := domain.AgentDefinition{ID: "dev", KnowledgeBase: true}
-	if warning := knowledgeSkippedWarning(agent, e.resolveAssets(agent, "p1", "", 3)); !strings.Contains(warning, "未配置已启用的个人知识库连接器") {
+	if warning := knowledgeSkippedWarning(agent, e.resolveAssets(agent, "p1", "", 3)); !strings.Contains(warning, "no enabled personal knowledge base connector") {
 		t.Fatalf("knowledge not connected should explain itself, got %q", warning)
 	}
 	svc := knowledge.NewService(st, nil)
 	if _, err := svc.CreateConnector(context.Background(), 3, knowledge.ConnectorInput{
-		Name:     "我的知识库",
+		Name:     "My knowledge",
 		Type:     domain.ConnectorTypeMCP,
 		Endpoint: "http://kb.local/mcp",
 		Secret:   domain.KnowledgeConnectorSecret{Token: "upstream-secret"},
 	}); err != nil {
 		t.Fatal(err)
 	}
-	// 独立 worker 未配置平台地址：执行机器仍能改写使用，云端执行丢弃并说明原因。
+	// Standalone worker without platform base URL: runners can still rebase and use it; cloud runs drop it and explain why.
 	assets := e.resolveAssets(agent, "p1", "", 3)
 	if len(assets.MCPServers) != 1 || assets.MCPServers[0].URL != knowledge.ProxyPath {
 		t.Fatalf("knowledge MCP without a base should be path-only: %#v", assets.MCPServers)
@@ -520,7 +521,7 @@ func TestShellAndPythonScriptNodesExecuteInOrder(t *testing.T) {
 	}
 	for _, nodeID := range []string{"shell", "python"} {
 		output := finished.Nodes[nodeID].Output
-		if !strings.Contains(output, "# 脚本执行结果") || !strings.Contains(output, "标准输出：无") {
+		if !strings.Contains(output, "# Script result") || !strings.Contains(output, "Standard output: None") {
 			t.Fatalf("script %s did not retain an execution summary: %q", nodeID, output)
 		}
 	}
@@ -695,7 +696,7 @@ func TestMaterializeInputsMountsAncestorE2ECases(t *testing.T) {
 		{Source: "checkers", Target: "verify"},
 	}}
 	run := domain.Run{Artifacts: []domain.Artifact{
-		{NodeID: "test", Attempt: 1, Name: "e2e-cases", Path: "e2e-cases.md", MediaType: "text/markdown", SHA256: "abc", Content: "SKIP_INCREMENTAL_E2E\n原因：仅文档"},
+		{NodeID: "test", Attempt: 1, Name: "e2e-cases", Path: "e2e-cases.md", MediaType: "text/markdown", SHA256: "abc", Content: "SKIP_INCREMENTAL_E2E\nReason: docs only"},
 		{NodeID: "checkers", Attempt: 1, Name: "checkers-report", Path: "checkers-report.md", MediaType: "text/markdown", SHA256: "def", Content: "all green"},
 	}}
 	manifest, err := materializeInputs(dir, wf, domain.WorkflowNode{ID: "verify"}, run)
@@ -1607,7 +1608,7 @@ func TestSubmitReworkBudgetExhaustedWaitsForHuman(t *testing.T) {
 	if review.Status != "waiting_approval" {
 		t.Fatalf("review status = %s", review.Status)
 	}
-	if !strings.Contains(review.Error, "返工次数已用尽") || !strings.Contains(review.Error, "MaxReworks=1") {
+	if !strings.Contains(review.Error, "rework limit") || !strings.Contains(review.Error, "MaxReworks=1") {
 		t.Fatalf("budget-exhausted rework must explain itself: %q", review.Error)
 	}
 	// A human approval accepts the upstream output and completes the run.
@@ -1805,7 +1806,7 @@ func TestHumanGateFailureRetryRerunsNode(t *testing.T) {
 		t.Fatal(err)
 	}
 	waitFor(t, s, r.ID, "waiting")
-	if err := e.Retry(r.ID, "check", "人工确认重试本节点", ""); err != nil {
+	if err := e.Retry(r.ID, "check", "Human-approved retry for this node", ""); err != nil {
 		t.Fatal(err)
 	}
 	waitFor(t, s, r.ID, "waiting")
@@ -1897,12 +1898,12 @@ func TestRetryCancelledRunFromNodeAfterImmediateCleanup(t *testing.T) {
 	if err := e.Retry(r.ID, "", "", ""); err == nil || !strings.Contains(err.Error(), "workspace has been cleaned") {
 		t.Fatalf("retry error = %v", err)
 	}
-	if err := e.Retry(r.ID, "fix", "从指定节点重跑", "确认上游方案后继续"); err != nil {
+	if err := e.Retry(r.ID, "fix", "Rerun from step", "Confirm upstream design before continuing"); err != nil {
 		t.Fatalf("retry cancelled run from chosen node: %v", err)
 	}
 	waitFor(t, s, r.ID, "succeeded")
 	replayed, _ := s.Run(r.ID)
-	if replayed.Nodes["analyze"].Status != "succeeded" || replayed.Nodes["fix"].Status != "succeeded" || strings.Contains(replayed.Nodes["fix"].Feedback, "确认上游方案后继续") || strings.Contains(replayed.HumanContext, "确认上游方案后继续") {
+	if replayed.Nodes["analyze"].Status != "succeeded" || replayed.Nodes["fix"].Status != "succeeded" || strings.Contains(replayed.Nodes["fix"].Feedback, "Confirm upstream design before continuing") || strings.Contains(replayed.HumanContext, "Confirm upstream design before continuing") {
 		t.Fatalf("replayed run = %+v", replayed)
 	}
 }
@@ -1932,7 +1933,7 @@ func TestRetrySucceededRunFromNodeAfterCleanup(t *testing.T) {
 	if cleaned.WorkspaceCleanedAt.IsZero() {
 		t.Fatal("expected succeeded run workspace to be cleaned before replay")
 	}
-	if err := e.Retry(r.ID, "second", "结果不符合预期", "请按补充说明重做第二步"); err != nil {
+	if err := e.Retry(r.ID, "second", "Result did not match expectations", "Please redo step 2 per the additional notes"); err != nil {
 		t.Fatalf("retry succeeded run: %v", err)
 	}
 	waitFor(t, s, r.ID, "succeeded")
@@ -1943,7 +1944,7 @@ func TestRetrySucceededRunFromNodeAfterCleanup(t *testing.T) {
 	if current.Nodes["second"].Status != "succeeded" {
 		t.Fatalf("replayed node = %+v", current.Nodes["second"])
 	}
-	if strings.Contains(current.Nodes["second"].Feedback, "请按补充说明重做第二步") || strings.Contains(current.HumanContext, "请按补充说明重做第二步") {
+	if strings.Contains(current.Nodes["second"].Feedback, "Please redo step 2 per the additional notes") || strings.Contains(current.HumanContext, "Please redo step 2 per the additional notes") {
 		t.Fatalf("script replay saved human context: feedback=%q humanContext=%q", current.Nodes["second"].Feedback, current.HumanContext)
 	}
 }
@@ -1991,7 +1992,7 @@ func TestRetryLegacySucceededRunAfterMainBotMissingSnapshot(t *testing.T) {
 	if err = e.RestoreConversationWorkspaceIfNeeded(context.Background(), r.ID); err != nil {
 		t.Fatal(err)
 	}
-	if err := e.Retry(r.ID, "second", "结果不符合预期", "请按补充说明重做第二步"); err != nil {
+	if err := e.Retry(r.ID, "second", "Result did not match expectations", "Please redo step 2 per the additional notes"); err != nil {
 		t.Fatalf("retry succeeded run: %v", err)
 	}
 	waitFor(t, s, r.ID, "succeeded")
@@ -2002,7 +2003,7 @@ func TestRetryLegacySucceededRunAfterMainBotMissingSnapshot(t *testing.T) {
 	if current.Nodes["second"].Status != "succeeded" {
 		t.Fatalf("replayed node = %+v", current.Nodes["second"])
 	}
-	if strings.Contains(current.Nodes["second"].Feedback, "请按补充说明重做第二步") || strings.Contains(current.HumanContext, "请按补充说明重做第二步") {
+	if strings.Contains(current.Nodes["second"].Feedback, "Please redo step 2 per the additional notes") || strings.Contains(current.HumanContext, "Please redo step 2 per the additional notes") {
 		t.Fatalf("script replay saved human context: feedback=%q humanContext=%q", current.Nodes["second"].Feedback, current.HumanContext)
 	}
 }
@@ -2052,18 +2053,18 @@ func TestRenderPromptAppendsIssueIdentityFromStore(t *testing.T) {
 	if err := s.PutIssue(issue); err != nil {
 		t.Fatal(err)
 	}
-	if err := s.PutAgent(domain.AgentDefinition{ID: "product-tapd", Name: "TAPD", Prompt: "任务输入：{{input}}"}); err != nil {
+	if err := s.PutAgent(domain.AgentDefinition{ID: "product-tapd", Name: "TAPD", Prompt: "Task input: {{input}}"}); err != nil {
 		t.Fatal(err)
 	}
 	wf := domain.WorkflowDefinition{ID: "generic-product-delivery", Nodes: []domain.WorkflowNode{{ID: "tapd", AgentID: "product-tapd"}}}
 	node := domain.WorkflowNode{ID: "tapd", AgentID: "product-tapd"}
-	run := domain.Run{Input: "在soul广场页面新增一个banner", ExecutionContext: domain.TelemetryContext{IssueID: issue.ID}}
+	run := domain.Run{Input: "Add a banner to the soul square page", ExecutionContext: domain.TelemetryContext{IssueID: issue.ID}}
 	got := renderPromptWithStore(s, wf, node, run)
-	if !strings.Contains(got, "外部 ID：1010000000100001887") || strings.Contains(got, "回写") {
+	if !strings.Contains(got, "External ID: 1010000000100001887") || strings.Contains(got, "write back") {
 		t.Fatalf("old run prompt must receive live TAPD identity:\n%s", got)
 	}
 	dup := renderPromptWithStore(s, wf, node, domain.Run{Input: issue.IdentityBlock(), ExecutionContext: domain.TelemetryContext{IssueID: issue.ID}})
-	if strings.Count(dup, "需求身份（平台权威，禁止忽略）") != 1 {
+	if strings.Count(dup, "Requirement identity:") != 1 {
 		t.Fatalf("identity block must not be appended twice:\n%s", dup)
 	}
 }
@@ -2105,8 +2106,8 @@ func TestGenericRequirementPlaybookIncludesIssueInput(t *testing.T) {
 	if node.ID == "" {
 		t.Fatal("requirement node missing")
 	}
-	got := renderPromptWithStore(s, wf, node, domain.Run{Input: "超时告警\n\n连接池打满后 droplet 无响应"})
-	if !strings.Contains(got, "超时告警") || !strings.Contains(got, "连接池打满后 droplet 无响应") {
+	got := renderPromptWithStore(s, wf, node, domain.Run{Input: "Timeout alert\n\nConnection pool exhausted and droplet stopped responding"})
+	if !strings.Contains(got, "Timeout alert") || !strings.Contains(got, "Connection pool exhausted and droplet stopped responding") {
 		t.Fatalf("generic requirement playbook dropped issue body:\n%s", got)
 	}
 }
@@ -2115,12 +2116,12 @@ func TestRenderPromptSubstitutesRejectToAndSubject(t *testing.T) {
 	t.Parallel()
 	wf := domain.WorkflowDefinition{ID: "issue-fix-production"}
 	node := domain.WorkflowNode{ID: "review", RejectTo: "fix"}
-	got := renderPromptSpec(wf, node, "失败打回 {{rejectTo}}；主题={{subject}}", domain.Run{})
-	if !strings.Contains(got, "失败打回 fix") || !strings.Contains(got, "主题=本次 Issue") {
+	got := renderPromptSpec(wf, node, "reject to {{rejectTo}}; subject={{subject}}", domain.Run{})
+	if !strings.Contains(got, "reject to fix") || !strings.Contains(got, "subject=this issue") {
 		t.Fatalf("placeholders not substituted: %s", got)
 	}
-	req := renderPromptSpec(domain.WorkflowDefinition{ID: "requirement-development-production"}, domain.WorkflowNode{RejectTo: "code"}, "打回 {{rejectTo}} {{subject}}", domain.Run{})
-	if !strings.Contains(req, "打回 code") || !strings.Contains(req, "本次需求") {
+	req := renderPromptSpec(domain.WorkflowDefinition{ID: "requirement-development-production"}, domain.WorkflowNode{RejectTo: "code"}, "reject {{rejectTo}} {{subject}}", domain.Run{})
+	if !strings.Contains(req, "reject code") || !strings.Contains(req, "this requirement") {
 		t.Fatalf("requirement placeholders not substituted: %s", req)
 	}
 }
@@ -2131,8 +2132,8 @@ func TestCompileTaskPromptFillsDeliverablesFromNodeContracts(t *testing.T) {
 		ID:              "fix",
 		ArtifactOutputs: []domain.ArtifactContract{{Name: "fix-report", Path: "fix-report.md"}},
 	}
-	got := compileTaskPrompt(node, "修复工程师", "最小修复", []domain.VerificationGate{{Name: "修复证据门禁"}})
-	if !strings.Contains(got, "fix-report.md") || !strings.Contains(got, "修复证据门禁") {
+	got := compileTaskPrompt(node, "Fix engineer", "Minimal fix", []domain.VerificationGate{{Name: "Fix evidence gate"}})
+	if !strings.Contains(got, "fix-report.md") || !strings.Contains(got, "Fix evidence gate") {
 		t.Fatalf("compiled taskbook missing node contracts: %s", got)
 	}
 }
@@ -2212,18 +2213,18 @@ func TestRolePromptCompilesTaskbook(t *testing.T) {
 	t.Parallel()
 	node := domain.WorkflowNode{ID: "build", RetryStrategy: "targeted_fix", CarryOver: []string{"failed_checks", "last_error"}, ArtifactOutputs: []domain.ArtifactContract{{Name: "change-report", Path: "change-report.json"}}}
 	role := &domain.AgentDefinition{
-		Name:         "开发工程师",
-		Prompt:       "实现登录限流。仓库：{{repository}}\n需求：{{input}}\n先修改实现，再运行测试。",
-		Verification: []domain.VerificationGate{{Name: "单测门禁"}},
+		Name:         "Developer",
+		Prompt:       "Implement login rate limiting. Repo: {{repository}}\nRequirement: {{input}}\nUpdate the implementation first, then run tests.",
+		Verification: []domain.VerificationGate{{Name: "Unit test gate"}},
 	}
-	run := domain.Run{Input: "每分钟最多 10 次", Repository: domain.RepositoryContext{RepositoryID: "repo", Name: "service", GongfengProjectID: "team/service", BaseBranch: "main"}, Nodes: map[string]*domain.NodeRun{"build": {Feedback: "补充边界用例"}}}
+	run := domain.Run{Input: "At most 10 requests per minute", Repository: domain.RepositoryContext{RepositoryID: "repo", Name: "service", GongfengProjectID: "team/service", BaseBranch: "main"}, Nodes: map[string]*domain.NodeRun{"build": {Feedback: "Add boundary cases"}}}
 	got := applyPromptPlaceholders(nil, domain.WorkflowDefinition{}, node, role, run)
-	for _, want := range []string{"# 节点任务书", "## 执行角色\n\n开发工程师", "## 任务说明\n\n实现登录限流", "每分钟最多 10 次", "service (team/service), 最新远端基线 main, 本次工作分支", "先修改实现", "change-report.json", "单测门禁必须通过", "仅修复失败项", "补充边界用例"} {
+	for _, want := range []string{"# Node task brief", "## Assigned role\n\nDeveloper", "## Instructions\n\nImplement login rate limiting", "At most 10 requests per minute", "service (team/service), current remote base main, work branch", "Update the implementation", "change-report.json", "Unit test gate must pass", "Fix failed items only", "Add boundary cases"} {
 		if !strings.Contains(got, want) {
 			t.Fatalf("compiled taskbook does not contain %q:\n%s", want, got)
 		}
 	}
-	if got := applyPromptPlaceholders(nil, domain.WorkflowDefinition{}, node, &domain.AgentDefinition{Name: "开发工程师"}, run); strings.Contains(got, "# 节点任务书") {
+	if got := applyPromptPlaceholders(nil, domain.WorkflowDefinition{}, node, &domain.AgentDefinition{Name: "Developer"}, run); strings.Contains(got, "# Node task brief") {
 		t.Fatalf("a role without a prompt must not get an empty taskbook:\n%s", got)
 	}
 }
@@ -2255,7 +2256,7 @@ func TestNodeFailureAutomaticallyRejectsToConfiguredTarget(t *testing.T) {
 	}
 	found := false
 	for _, event := range current.Events {
-		if event.Type == "gate.rejected" && strings.Contains(event.Message, "节点失败自动打回") {
+		if event.Type == "gate.rejected" && strings.Contains(event.Message, "Node failed; automatically rejected") {
 			found = true
 		}
 	}
@@ -2290,7 +2291,7 @@ func TestPassFailedScriptContinuesDownstream(t *testing.T) {
 		t.Fatalf("hard status = %s", before.Nodes["hard"].Status)
 	}
 	attempt := before.Nodes["hard"].Attempt
-	if err := e.Pass(r.ID, "hard", "人工确认脚本误报"); err != nil {
+	if err := e.Pass(r.ID, "hard", "Human confirmed false-positive script failure"); err != nil {
 		t.Fatal(err)
 	}
 	waitFor(t, s, r.ID, "succeeded")
@@ -2304,7 +2305,7 @@ func TestPassFailedScriptContinuesDownstream(t *testing.T) {
 	if current.Nodes["next"].Status != "succeeded" {
 		t.Fatalf("downstream should continue, next=%+v", current.Nodes["next"])
 	}
-	if current.HumanContext != "人工确认脚本误报" {
+	if current.HumanContext != "Human confirmed false-positive script failure" {
 		t.Fatalf("humanContext = %q", current.HumanContext)
 	}
 }
@@ -2360,7 +2361,7 @@ func TestPassRejectsAgentNode(t *testing.T) {
 		ID: "run-pass-agent", WorkflowID: "wf", Status: "failed", CreatedAt: now, UpdatedAt: now,
 		WorkflowSnapshot: domain.WorkflowDefinition{
 			ID:    "wf",
-			Nodes: []domain.WorkflowNode{{ID: "agent", Name: "提交工蜂 MR", Type: "agent"}},
+			Nodes: []domain.WorkflowNode{{ID: "agent", Name: "Submit Gongfeng MR", Type: "agent"}},
 		},
 		Nodes: map[string]*domain.NodeRun{"agent": {NodeID: "agent", Status: "failed"}},
 	}
@@ -2368,7 +2369,7 @@ func TestPassRejectsAgentNode(t *testing.T) {
 		t.Fatal(err)
 	}
 	e := New(s, runtime.NewManager(t.TempDir()))
-	if err := e.Pass(run.ID, "agent", "补充信息"); err == nil || !strings.Contains(err.Error(), "script") {
+	if err := e.Pass(run.ID, "agent", "additional context"); err == nil || !strings.Contains(err.Error(), "script") {
 		t.Fatalf("Pass error = %v, want script-only", err)
 	}
 }
@@ -3010,8 +3011,8 @@ func TestOverlayLatestNodeBindingsRefreshesNonRoutingNodeInConditionalWorkflow(t
 	current := domain.WorkflowDefinition{
 		ID: "conditional-overlay-partial", Name: "Conditional overlay", SandboxProfileID: "test-native", Version: 2,
 		Nodes: []domain.WorkflowNode{
-			{ID: "classify", Type: "agent", AgentID: "router-v2", NodePrompt: "新的提示词", ArtifactOutputs: []domain.ArtifactContract{{Name: "classification-v2", Path: "v2.json"}}},
-			{ID: "report", Type: "agent", AgentID: "agent-v2", NodePrompt: "新的提示词", ArtifactOutputs: []domain.ArtifactContract{{Name: "report", Path: "report.md"}}},
+			{ID: "classify", Type: "agent", AgentID: "router-v2", NodePrompt: "new prompt", ArtifactOutputs: []domain.ArtifactContract{{Name: "classification-v2", Path: "v2.json"}}},
+			{ID: "report", Type: "agent", AgentID: "agent-v2", NodePrompt: "new prompt", ArtifactOutputs: []domain.ArtifactContract{{Name: "report", Path: "report.md"}}},
 		},
 	}
 	if err := s.PutWorkflow(current); err != nil {
@@ -3020,8 +3021,8 @@ func TestOverlayLatestNodeBindingsRefreshesNonRoutingNodeInConditionalWorkflow(t
 	run := domain.Run{WorkflowID: current.ID, WorkflowSnapshot: domain.WorkflowDefinition{
 		ID: current.ID, Version: 1,
 		Nodes: []domain.WorkflowNode{
-			{ID: "classify", Type: "agent", AgentID: "router-v1", NodePrompt: "旧的提示词", ArtifactOutputs: []domain.ArtifactContract{{Name: "classification", Path: "v1.json"}}},
-			{ID: "report", Type: "agent", AgentID: "agent-v1", NodePrompt: "旧的提示词", ArtifactOutputs: []domain.ArtifactContract{{Name: "report", Path: "old.md"}}},
+			{ID: "classify", Type: "agent", AgentID: "router-v1", NodePrompt: "old prompt", ArtifactOutputs: []domain.ArtifactContract{{Name: "classification", Path: "v1.json"}}},
+			{ID: "report", Type: "agent", AgentID: "agent-v1", NodePrompt: "old prompt", ArtifactOutputs: []domain.ArtifactContract{{Name: "report", Path: "old.md"}}},
 		},
 		Edges: []domain.WorkflowEdge{{ID: "route", Source: "classify", Target: "report", Condition: &domain.WorkflowCondition{Type: "artifact", Artifact: "classification", Pointer: "/size", Equals: []byte(`"small"`)}}},
 	}}
@@ -3029,11 +3030,11 @@ func TestOverlayLatestNodeBindingsRefreshesNonRoutingNodeInConditionalWorkflow(t
 	// The node an artifact condition resolves by name keeps its whole binding:
 	// a newer role would write the renamed artifact the frozen edge never sees.
 	router := run.WorkflowSnapshot.Nodes[0]
-	if router.AgentID != "router-v1" || router.NodePrompt != "旧的提示词" || router.ArtifactOutputs[0].Name != "classification" {
+	if router.AgentID != "router-v1" || router.NodePrompt != "old prompt" || router.ArtifactOutputs[0].Name != "classification" {
 		t.Fatalf("routing source binding drifted: agent=%q prompt=%q artifacts=%+v", router.AgentID, router.NodePrompt, router.ArtifactOutputs)
 	}
 	report := run.WorkflowSnapshot.Nodes[1]
-	if report.AgentID != "agent-v2" || report.NodePrompt != "新的提示词" || report.ArtifactOutputs[0].Path != "report.md" {
+	if report.AgentID != "agent-v2" || report.NodePrompt != "new prompt" || report.ArtifactOutputs[0].Path != "report.md" {
 		t.Fatalf("non-routing node kept stale bindings: agent=%q prompt=%q artifacts=%+v", report.AgentID, report.NodePrompt, report.ArtifactOutputs)
 	}
 	if run.WorkflowSnapshot.Version != 1 {
@@ -3088,20 +3089,20 @@ func TestShouldRecordLogSkipsModelGeneration(t *testing.T) {
 	if !shouldRecordLog(domain.TelemetryEvent{Category: "tool", Name: "tool.call", Phase: "start", Message: "Write fix-plan.md"}) {
 		t.Fatal("tool starts should remain in worker logs")
 	}
-	if shouldRecordLog(domain.TelemetryEvent{Category: "tool", Name: "tool.call", Phase: "finish", Message: "Read 完成"}) {
+	if shouldRecordLog(domain.TelemetryEvent{Category: "tool", Name: "tool.call", Phase: "finish", Message: "Read completed"}) {
 		t.Fatal("successful tool finishes are heartbeat noise")
 	}
-	if shouldRecordLog(domain.TelemetryEvent{Category: "tool", Name: "tool.call", Phase: "finish", Message: "工具完成"}) {
+	if shouldRecordLog(domain.TelemetryEvent{Category: "tool", Name: "tool.call", Phase: "finish", Message: "tool result"}) {
 		t.Fatal("generic tool-complete lines are heartbeat noise")
 	}
-	if !shouldRecordLog(domain.TelemetryEvent{Category: "tool", Name: "tool.call", Phase: "finish", Level: "error", Message: "Bash 失败: signal: killed"}) {
+	if !shouldRecordLog(domain.TelemetryEvent{Category: "tool", Name: "tool.call", Phase: "finish", Level: "error", Message: "Bash failed: signal: killed"}) {
 		t.Fatal("failed tool finishes should stay in worker logs")
 	}
 }
 
 func TestDockerImageBuildNotice(t *testing.T) {
 	t.Parallel()
-	if dockerImageBuildLabel(nil) != "沙箱镜像" {
+	if dockerImageBuildLabel(nil) != "sandbox image" {
 		t.Fatalf("empty snap label = %q", dockerImageBuildLabel(nil))
 	}
 	snap := &domain.RunnerSandboxSpec{Dockerfile: &domain.DockerfileDefinition{ID: "skillhub-backend", Name: "Skillhub Backend", Content: "FROM debian"}}
@@ -3115,10 +3116,10 @@ func TestDockerImageBuildNotice(t *testing.T) {
 	if !e.dockerImageNeedsBuild(context.Background(), snap) {
 		t.Fatal("unknown image tag must look like a first build")
 	}
-	if formatElapsedCN(12*time.Second) != "12 秒" || formatElapsedCN(2*time.Minute) != "2 分钟" || formatElapsedCN(2*time.Minute+15*time.Second) != "2 分 15 秒" {
+	if formatElapsedCN(12*time.Second) != "12s" || formatElapsedCN(2*time.Minute) != "2m" || formatElapsedCN(2*time.Minute+15*time.Second) != "2m 15s" {
 		t.Fatalf("elapsed = %q / %q / %q", formatElapsedCN(12*time.Second), formatElapsedCN(2*time.Minute), formatElapsedCN(2*time.Minute+15*time.Second))
 	}
-	if !shouldRecordLog(domain.TelemetryEvent{Category: "sandbox", Name: "sandbox.image.building", Message: "首次运行：正在构建沙箱镜像（Skillhub Backend），通常需要数分钟，完成后才会开始执行"}) {
+	if !shouldRecordLog(domain.TelemetryEvent{Category: "sandbox", Name: "sandbox.image.building", Message: "First run: building sandbox image (Skillhub Backend). This usually takes a few minutes; execution will start once complete"}) {
 		t.Fatal("image-build notice must appear in realtime logs")
 	}
 }
@@ -3192,7 +3193,7 @@ func TestCollectRepositoryPatchSkipsQuotedAgentflowModuleCache(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(workspace, ".git", "agentflow-baseline"), bytes.TrimSpace(head), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	modDoc := filepath.Join(workspace, ".agentflow", "private-home", "codebuddy", "go", "pkg", "mod", "github.com", "tjfoc", "gmsm@v1.4.1", "API使用说明.md")
+	modDoc := filepath.Join(workspace, ".agentflow", "private-home", "codebuddy", "go", "pkg", "mod", "github.com", "tjfoc", "gmsm@v1.4.1", "API-guide.md")
 	if err := os.MkdirAll(filepath.Dir(modDoc), 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -3211,7 +3212,7 @@ func TestCollectRepositoryPatchSkipsQuotedAgentflowModuleCache(t *testing.T) {
 	if !strings.Contains(text, "handler_skill_frontmatter_e2e_test.go") {
 		t.Fatalf("patch missing untracked test file:\n%s", text)
 	}
-	if strings.Contains(text, "使用说明") || strings.Contains(text, "gmsm") || strings.Contains(text, ".agentflow") {
+	if strings.Contains(text, "API-guide") || strings.Contains(text, "gmsm") || strings.Contains(text, ".agentflow") {
 		t.Fatalf("module cache leaked into repository patch:\n%s", text)
 	}
 }
@@ -3306,7 +3307,7 @@ func TestCollectRepositoryPatchUsesNearerUpstreamAfterMerge(t *testing.T) {
 
 func TestUnquoteGitLsFilesPathDecodesOctalChineseName(t *testing.T) {
 	t.Parallel()
-	want := ".agentflow/private-home/codebuddy/go/pkg/mod/github.com/tjfoc/gmsm@v1.4.1/API使用说明.md"
+	want := ".agentflow/private-home/codebuddy/go/pkg/mod/github.com/tjfoc/gmsm@v1.4.1/API\u4f7f\u7528\u8bf4\u660e.md"
 	raw := quoteGitCStyle(want)
 	got := gitwork.UnquoteLsFilesPath(raw)
 	if got != want {
@@ -3895,7 +3896,7 @@ func quoteGitCStyle(rel string) string {
 func TestBuildLoopRetroDoesNotBlameMaxTurnsOnMissingResult(t *testing.T) {
 	t.Parallel()
 	body := buildLoopRetro(domain.Run{}, "comments", 1, fmt.Errorf("executor exited without a terminal result"), "")
-	if strings.Contains(body, "检查 `--max-turns`") {
+	if strings.Contains(body, "check `--max-turns`") {
 		t.Fatalf("loop retro still blamed max-turns:\n%s", body)
 	}
 	if !strings.Contains(body, "type:result") {
@@ -3928,7 +3929,7 @@ func TestVerdictGrepIgnoresMentionAndMatchesConclusionLine(t *testing.T) {
 		t.Fatalf("verdict grep was not anchored: %s", cmd)
 	}
 	dir := t.TempDir()
-	report := "说明里写了 `NEED_HUMAN = true` 均不适用。\nALL_GREEN = true\n"
+	report := "The explanation mentions `NEED_HUMAN = true` does not apply.\nALL_GREEN = true\n"
 	if err := os.WriteFile(filepath.Join(dir, "checkers-report.md"), []byte(report), 0o600); err != nil {
 		t.Fatal(err)
 	}
@@ -3988,7 +3989,7 @@ func TestRecordHumanContextPersistsForRetryAndPrompt(t *testing.T) {
 		t.Fatal(err)
 	}
 	waitFor(t, s, r.ID, "waiting")
-	if err := e.Retry(r.ID, "check", "人工确认重试本节点", "QTA 失败用例 TestCanonicalPayloadMarshal"); err != nil {
+	if err := e.Retry(r.ID, "check", "Human-approved retry for this node", "QTA failing test TestCanonicalPayloadMarshal"); err != nil {
 		t.Fatal(err)
 	}
 	waitFor(t, s, r.ID, "waiting")
@@ -4010,7 +4011,7 @@ func TestRecordHumanContextPersistsForRetryAndPrompt(t *testing.T) {
 		t.Fatal("missing human-context artifact")
 	}
 	prompt := renderPromptSpec(wf, domain.WorkflowNode{ID: "check"}, "do work {{feedback}}", current)
-	if !strings.Contains(prompt, "人工补充上下文") || !strings.Contains(prompt, "TestCanonicalPayloadMarshal") {
+	if !strings.Contains(prompt, "Human context") || !strings.Contains(prompt, "TestCanonicalPayloadMarshal") {
 		t.Fatalf("prompt missing human context: %s", prompt)
 	}
 	if err := writeHumanContextFile(dir, current.HumanContext); err != nil {
@@ -4047,7 +4048,7 @@ func TestApproveWithHumanContextReachesDownstream(t *testing.T) {
 		t.Fatal(err)
 	}
 	waitFor(t, s, r.ID, "waiting")
-	if err := e.Approve(r.ID, "gate", "QTA 失败用例 TestFoo"); err != nil {
+	if err := e.Approve(r.ID, "gate", "QTA failing test TestFoo"); err != nil {
 		t.Fatal(err)
 	}
 	waitFor(t, s, r.ID, "succeeded")
@@ -4055,7 +4056,7 @@ func TestApproveWithHumanContextReachesDownstream(t *testing.T) {
 	if current.Nodes["next"].Status != "succeeded" {
 		t.Fatalf("downstream should see human-context.md, next=%+v", current.Nodes["next"])
 	}
-	if current.HumanContext != "QTA 失败用例 TestFoo" {
+	if current.HumanContext != "QTA failing test TestFoo" {
 		t.Fatalf("humanContext = %q", current.HumanContext)
 	}
 }
@@ -4078,7 +4079,7 @@ func TestGateOnFailureIsConfiguredNotInferred(t *testing.T) {
 		t.Fatal("non-loop gates must not self-correct")
 	}
 	node := domain.WorkflowNode{MaxAttempts: 3, RejectTo: "fix"}
-	verdict := fmt.Errorf(`verification 独立评审门禁 command "grep -Eqi 'blocking[^0-9]*0' review-report.md": exit status 1`)
+	verdict := fmt.Errorf(`verification independent review gate command "grep -Eqi 'blocking[^0-9]*0' review-report.md": exit status 1`)
 	if shouldRetryFailedAttempt(node, 1, verdict) {
 		t.Fatal("verification failures are handled by gate onFailure, not extra node attempts")
 	}
@@ -4118,17 +4119,17 @@ func TestApplyUsagePropagatesCostStatus(t *testing.T) {
 	t.Parallel()
 	run := domain.Run{}
 	nr := domain.NodeRun{}
-	// 真实零成本：适配器显式上报 0 且标记 reported，不应被当成"未识别"。
+	// True zero cost: adapter explicitly reports 0 with status "reported"; must not be treated as "unrecognized".
 	applyUsage(&run, &nr, "s1", domain.TokenUsage{InputTokens: 10, OutputTokens: 2, CostUSD: 0, CostStatus: "reported"})
 	if run.Usage.CostStatus != "reported" || nr.Usage.CostStatus != "reported" {
 		t.Fatalf("cost status = run:%q node:%q, want reported", run.Usage.CostStatus, nr.Usage.CostStatus)
 	}
-	// 状态跟随最近一次快照。
+	// Status follows the latest snapshot.
 	applyUsage(&run, &nr, "s1", domain.TokenUsage{InputTokens: 20, OutputTokens: 4, CostUSD: 0.01, CostStatus: "estimated"})
 	if run.Usage.CostStatus != "estimated" {
 		t.Fatalf("cost status = %q, want estimated", run.Usage.CostStatus)
 	}
-	// 未带状态的快照不覆盖既有识别状态（成本保持累计口径）。
+	// Snapshot without CostStatus does not overwrite an existing status (cost remains cumulative).
 	applyUsage(&run, &nr, "s1", domain.TokenUsage{InputTokens: 30, OutputTokens: 6, CostUSD: 0.01})
 	if run.Usage.CostStatus != "estimated" {
 		t.Fatalf("cost status = %q, want estimated to persist", run.Usage.CostStatus)
@@ -4136,7 +4137,7 @@ func TestApplyUsagePropagatesCostStatus(t *testing.T) {
 	if run.Usage.InputTokens != 30 || run.Usage.OutputTokens != 6 || run.Usage.CostUSD != 0.01 {
 		t.Fatalf("run usage = %+v", run.Usage)
 	}
-	// 只有状态、无数值变化的快照也应更新识别状态。
+	// A status-only snapshot with no numeric change should also update CostStatus.
 	applyUsage(&run, &nr, "s1", domain.TokenUsage{CostStatus: "reported"})
 	if run.Usage.InputTokens != 30 || run.Usage.CostStatus != "reported" {
 		t.Fatalf("status-only update: usage=%+v status=%q", run.Usage, run.Usage.CostStatus)
@@ -4155,7 +4156,7 @@ func TestExistingMRBlurbDoesNotReusePreviousSOP(t *testing.T) {
 		t.Fatal(err)
 	}
 	got := existingMRBlurb(s, domain.Run{ID: "run-new", ExecutionContext: domain.TelemetryContext{IssueID: "gf-5"}})
-	if strings.Contains(got, "merge_requests/138") || strings.Contains(got, "必须在此 MR") {
+	if strings.Contains(got, "merge_requests/138") || strings.Contains(got, "must use this MR") {
 		t.Fatalf("new LOOP still bound to previous MR: %s", got)
 	}
 }

@@ -17,7 +17,7 @@ func TestDeepSeekOversizedPromptReachesCLIOnStdin(t *testing.T) {
 	}
 
 	const system = "Follow the project instructions."
-	prompt := strings.Repeat("长对话", 24_000) + "\nend"
+	prompt := strings.Repeat("long chat ", 24_000) + "\nend"
 	for _, tc := range []struct {
 		name   string
 		resume string
@@ -139,7 +139,7 @@ func TestApplyDeepSeekCredentialDefaultModel(t *testing.T) {
 				command.AgentCLI, HostAgentCLIHome(home), home, command.Argv)
 			path := filepath.Join(home, ".dsh", "agentflow-model.json")
 			if tc.baseURL != "" {
-				if err == nil || !strings.Contains(err.Error(), "需要指定模型") {
+				if err == nil || !strings.Contains(err.Error(), "requires a model") {
 					t.Fatalf("custom gateway should require a model ID, got %v", err)
 				}
 				if _, err := os.Stat(path); !os.IsNotExist(err) {

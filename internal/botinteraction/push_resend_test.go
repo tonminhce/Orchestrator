@@ -47,13 +47,13 @@ func TestDingTalkExpiredReplyResentAsPush(t *testing.T) {
 	ch := pushKindChannel{kindChannel{fake, ChannelDingTalk}, make(chan OutboundMessage, 4)}
 	service.RegisterChannel(ch)
 	service.Generate = func(ctx context.Context, b domain.NotificationBot, c domain.BotConversation, h []domain.BotInteraction, item domain.BotInteraction) (string, error) {
-		return "答复：" + item.Content, nil
+		return "Reply: " + item.Content, nil
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	service.Start(ctx)
 	defer func() { cancel(); <-service.Done }()
 	conn := waitConn(t, fake)
-	conn.push(t, InboundEvent{Channel: ChannelDingTalk, AppID: "ding-app", TenantKey: "ding-corp", EventID: "f-x", MessageID: "mx", SenderID: "staff-1", ChatID: "cid-1", ChatType: "single", MsgType: "text", Text: "进度", Route: ReplyRoute{Webhook: "https://oapi.dingtalk.com/robot/sendBySession?session=s", ExpiresAt: time.Now().Add(5 * time.Second)}})
+	conn.push(t, InboundEvent{Channel: ChannelDingTalk, AppID: "ding-app", TenantKey: "ding-corp", EventID: "f-x", MessageID: "mx", SenderID: "staff-1", ChatID: "cid-1", ChatType: "single", MsgType: "text", Text: "progress", Route: ReplyRoute{Webhook: "https://oapi.dingtalk.com/robot/sendBySession?session=s", ExpiresAt: time.Now().Add(5 * time.Second)}})
 	id := repo.BotMessageID(bot.ID, "mx")
 	eventually(t, func() bool { it, _ := store.BotInteraction(id); return it.Status == domain.BotReplyFailed })
 	expired, _ := store.BotInteraction(id)
@@ -71,13 +71,13 @@ func TestDingTalkExpiredReplyResentAsPush(t *testing.T) {
 	if _, err := store.PushResendBotInteraction(id, 42, 44, "k-2", "x"); !errors.Is(err, repo.ErrBotPushTargetUnverified) {
 		t.Fatalf("other user = %v", err)
 	}
-	out, err := store.PushResendBotInteraction(id, 42, 43, "k-3", "会话回复已过期")
+	out, err := store.PushResendBotInteraction(id, 42, 43, "k-3", "session reply expired")
 	if err != nil || out.SendRoute != repo.BotSendRoutePush || out.DeliveryGeneration != expired.DeliveryGeneration+1 || out.SendKey == expired.SendKey {
 		t.Fatalf("push resend = %+v %v", out, err)
 	}
 	select {
 	case msg := <-ch.pushes:
-		if msg.ChatID != "staff-1" || msg.Text != "答复：进度" || msg.SendKey != out.SendKey {
+		if msg.ChatID != "staff-1" || msg.Text != "Reply: progress" || msg.SendKey != out.SendKey {
 			t.Fatalf("push = %+v", msg)
 		}
 	case <-time.After(10 * time.Second):

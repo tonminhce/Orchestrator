@@ -55,7 +55,7 @@ func AgentCLITaskPrompt(system, systemFile, task string) string {
 		return task
 	}
 	if len(system)+len(task) > maxArgvPromptBytes && systemFile != "" {
-		return "先完整阅读并严格遵守 `" + systemFile + "` 中的系统指令，然后完成下面的任务。\n\n" + task
+		return "First read and strictly follow the system instructions in `" + systemFile + "`, then complete the task below.\n\n" + task
 	}
 	return "<system_instructions>\n" + system + "\n</system_instructions>\n\n" + task
 }
@@ -100,7 +100,7 @@ type AgentCLICommandOptions struct {
 	// text as a path the process can read.
 	SystemPrompt, SystemPromptFile string
 	Extra                          []string
-	// Chat runs the CLI for AI 对话 on the control plane: MCP tools stay
+	// Chat runs the CLI for AI chat on the control plane: MCP tools stay
 	// available, shell, file writes and web access do not. The MCP
 	// configuration (WriteAgentCLIMCPConfig ReadOnly) completes the policy.
 	Chat        bool
@@ -413,7 +413,7 @@ func agyModelForEffort(model, effort string) string {
 // MCP gateway or spawn further agents.
 var kimiChatDisallowedTools = []string{"Bash", "Edit", "Write", "FetchURL", "WebSearch", "Agent", "AgentSwarm", "CronCreate", "CronDelete", "CronList", "TaskOutput", "TaskStop", "WaitFor"}
 
-// WriteKimiChatAgent writes the Kimi Code agent definition for AI 对话: the
+// WriteKimiChatAgent writes the Kimi Code agent definition for AI chat: the
 // system prompt as its body and the chat's tool restrictions.
 func WriteKimiChatAgent(path, systemPrompt string) error {
 	return WriteKimiConversationAgent(path, systemPrompt, true)

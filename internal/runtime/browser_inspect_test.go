@@ -12,7 +12,7 @@ import (
 func TestInspectReportsTheElementAtAPoint(t *testing.T) {
 	transport := newFakeCDPTransport()
 	transport.results = map[string]string{
-		"Runtime.evaluate": `{"result":{"value":{"label":"button.btn 「保存」","rect":{"x":10,"y":20,"width":55,"height":35},"viewport":{"width":1280,"height":800},
+		"Runtime.evaluate": `{"result":{"value":{"label":"button.btn 「Save」","rect":{"x":10,"y":20,"width":55,"height":35},"viewport":{"width":1280,"height":800},
 			"element":{"url":"https://example.com/","selector":"#save","tag":"button","source":"src/Save.tsx:3"}}}}`,
 	}
 	view := &browserView{targets: map[string]*browserTarget{}, changed: make(chan struct{}), session: "page-1", active: "t1"}
@@ -26,7 +26,7 @@ func TestInspectReportsTheElementAtAPoint(t *testing.T) {
 	if err != nil || got == nil {
 		t.Fatalf("got=%+v err=%v", got, err)
 	}
-	if got.Label != "button.btn 「保存」" || got.Rect.Width != 55 || got.Viewport.Width != 1280 || got.Element == nil || got.Element.Source != "src/Save.tsx:3" {
+	if got.Label != "button.btn 「Save」" || got.Rect.Width != 55 || got.Viewport.Width != 1280 || got.Element == nil || got.Element.Source != "src/Save.tsx:3" {
 		t.Fatalf("inspection %+v %+v", got, got.Element)
 	}
 	transport.mu.Lock()

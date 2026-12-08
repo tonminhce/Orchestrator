@@ -114,7 +114,7 @@ func PromptFitsArgv(bytes int) bool {
 
 func positionalPrompt(in providerInvocation) string {
 	if rel := strings.TrimSpace(in.PromptFile); rel != "" && len(in.Prompt) > maxArgvPromptBytes {
-		return "执行系统提示中的「本次节点任务书」（完整正文也在 `" + rel + "`）。不要等待更多输入。"
+		return "Execute the \"Task prompt\" section in the system prompt (full text is also in `" + rel + "`). Do not wait for further input."
 	}
 	return in.Prompt
 }

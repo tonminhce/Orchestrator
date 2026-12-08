@@ -162,7 +162,7 @@ func (f *fakeOAuthProvider) serveMCP(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		text, _ := json.Marshal(map[string]any{"results": []map[string]any{{
-			"source": "src-1", "source_name": "规范", "path": "a.md",
+			"source": "src-1", "source_name": "Guidelines", "path": "a.md",
 			"title": "A", "file_name": "a.md", "start_line": 1, "end_line": 3,
 		}}})
 		writeJSONBody(w, map[string]any{
@@ -254,7 +254,7 @@ func TestMCPOAuthAutoFlowUsesDiscoveryDCRAndSession(t *testing.T) {
 
 	endpoint := srv.URL + "/mcp?company_from=xxx"
 	connector, err := svc.CreateConnector(ctx, 7, ConnectorInput{
-		Name:     "团队 MCP",
+		Name:     "Team MCP",
 		Type:     domain.ConnectorTypeMCP,
 		Endpoint: endpoint,
 		Config: &domain.KnowledgeConnectorConfig{
@@ -467,7 +467,7 @@ func (f *feishuFake) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			}}}})
 		case "tools/call":
 			text, _ := json.Marshal(map[string]any{"results": []map[string]any{{
-				"source": "s1", "source_name": "飞书", "path": "a.md", "title": "A", "file_name": "a.md",
+				"source": "s1", "source_name": "Feishu", "path": "a.md", "title": "A", "file_name": "a.md",
 			}}})
 			writeJSONBody(w, map[string]any{"jsonrpc": "2.0", "id": 3, "result": map[string]any{"content": []map[string]any{{"type": "text", "text": string(text)}}}})
 		default:
@@ -498,7 +498,7 @@ func TestMCPOAuthFeishuRefreshRotatesOnceUnderConcurrency(t *testing.T) {
 	ctx := context.Background()
 
 	connector, err := svc.CreateConnector(ctx, 9, ConnectorInput{
-		Name:     "飞书知识库",
+		Name:     "Feishu Knowledge Base",
 		Type:     domain.ConnectorTypeMCP,
 		Endpoint: srv.URL + "/mcp",
 		Config: &domain.KnowledgeConnectorConfig{Extra: map[string]string{
@@ -701,7 +701,7 @@ func (f *refresh401Fake) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 				return
 			}
 			text, _ := json.Marshal(map[string]any{"results": []map[string]any{{
-				"source": "s1", "source_name": "规范", "path": "a.md", "title": "A", "file_name": "a.md",
+				"source": "s1", "source_name": "Guidelines", "path": "a.md", "title": "A", "file_name": "a.md",
 			}}})
 			writeJSONBody(w, map[string]any{"jsonrpc": "2.0", "id": 3, "result": map[string]any{"content": []map[string]any{{"type": "text", "text": string(text)}}}})
 		default:
@@ -917,7 +917,7 @@ func newRotationGateFake() *rotationGateFake {
 func seedExpiredOAuthConnector(t *testing.T, svc *Service, store *memoryConnectorStore, uid int64, endpoint, tokenURL string) domain.KnowledgeConnector {
 	t.Helper()
 	connector, err := svc.CreateConnector(context.Background(), uid, ConnectorInput{
-		Name:     "P0 连接器",
+		Name:     "P0 Connector",
 		Type:     domain.ConnectorTypeMCP,
 		Endpoint: endpoint,
 		Config: &domain.KnowledgeConnectorConfig{Extra: map[string]string{
@@ -1045,7 +1045,7 @@ func TestOAuthRefreshKeepsConcurrentConnectorEdits(t *testing.T) {
 	// Another process edits the record while the refresh waits on the token
 	// endpoint (an in-process UpdateConnector now shares the connector lock and
 	// would serialize, which is the P0 fix).
-	newName := "用户改名后的连接器"
+	newName := "User Renamed Connector"
 	newEndpoint := srv.URL + "/mcp?company_from=edited"
 	latest, ok := store.GetKnowledgeConnector(uid, connector.ID)
 	if !ok {
@@ -1383,7 +1383,7 @@ func TestOAuthClientIgnoresEnvironmentProxy(t *testing.T) {
 	ctx, cancel = context.WithTimeout(context.Background(), 2*time.Second)
 	defer cancel()
 	if _, _, _, err := oauthFetch(ctx, http.MethodGet, "http://192.168.255.1:9/blocked", "", nil, "", ""); err == nil ||
-		!strings.Contains(err.Error(), "不允许访问") {
+		!strings.Contains(err.Error(), "not allowed") {
 		t.Fatalf("private address must be blocked, got %v", err)
 	}
 }
@@ -1462,7 +1462,7 @@ func (f *late401Fake) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 				return
 			}
 			text, _ := json.Marshal(map[string]any{"results": []map[string]any{{
-				"source": "s1", "source_name": "规范", "path": "a.md", "title": "A", "file_name": "a.md",
+				"source": "s1", "source_name": "Guidelines", "path": "a.md", "title": "A", "file_name": "a.md",
 			}}})
 			writeJSONBody(w, map[string]any{"jsonrpc": "2.0", "id": 3, "result": map[string]any{"content": []map[string]any{{"type": "text", "text": string(text)}}}})
 		default:
@@ -1784,7 +1784,7 @@ func TestOAuthStartConfigWriteKeepsConcurrentRename(t *testing.T) {
 	ctx := context.Background()
 	const uid = int64(43)
 	connector, err := svc.CreateConnector(ctx, uid, ConnectorInput{
-		Name:     "旧名称",
+		Name:     "Old Name",
 		Type:     domain.ConnectorTypeMCP,
 		Endpoint: "http://127.0.0.1:1/mcp",
 		Config: &domain.KnowledgeConnectorConfig{Extra: map[string]string{
@@ -1814,7 +1814,7 @@ func TestOAuthStartConfigWriteKeepsConcurrentRename(t *testing.T) {
 	// Simulate another process renaming the connector while the config CAS is
 	// in flight (an in-process UpdateConnector now shares the connector lock and
 	// would wait, which is exactly the P0 fix).
-	newName := "并发改名"
+	newName := "Concurrent Rename"
 	latest, ok := store.GetKnowledgeConnector(uid, connector.ID)
 	if !ok {
 		t.Fatal("connector missing")
@@ -1945,7 +1945,7 @@ func TestOAuthStartAllowsConcurrentRenameDuringDCR(t *testing.T) {
 	ctx := context.Background()
 	const uid = int64(52)
 	connector, err := svc.CreateConnector(ctx, uid, ConnectorInput{
-		Name:     "旧名",
+		Name:     "Old Name",
 		Type:     domain.ConnectorTypeMCP,
 		Endpoint: srv.URL + "/mcp",
 		Config:   &domain.KnowledgeConnectorConfig{Extra: map[string]string{"oauthMode": OAuthModeAuto}},
@@ -1961,7 +1961,7 @@ func TestOAuthStartAllowsConcurrentRenameDuringDCR(t *testing.T) {
 	}()
 	<-provider.started
 
-	newName := "授权期间改名"
+	newName := "Renamed During Auth"
 	if _, err := svc.UpdateConnector(ctx, uid, connector.ID, ConnectorInput{Name: newName}); err != nil {
 		t.Fatalf("rename during DCR: %v", err)
 	}

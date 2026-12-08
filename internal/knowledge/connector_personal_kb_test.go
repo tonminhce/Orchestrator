@@ -76,9 +76,9 @@ func TestSiYuanConnectorAuthScopeAndEvidence(t *testing.T) {
 				"msg":  "",
 				"data": map[string]any{
 					"notebooks": []map[string]any{
-						{"id": "nb-work", "name": "工作笔记", "closed": false},
-						{"id": "nb-private", "name": "私密日记", "closed": false},
-						{"id": "nb-closed", "name": "已关闭", "closed": true},
+						{"id": "nb-work", "name": "Work Notes", "closed": false},
+						{"id": "nb-private", "name": "Private Diary", "closed": false},
+						{"id": "nb-closed", "name": "Closed", "closed": true},
 					},
 				},
 			})
@@ -87,7 +87,7 @@ func TestSiYuanConnectorAuthScopeAndEvidence(t *testing.T) {
 				"code": 0,
 				"data": map[string]any{
 					"files": []map[string]any{
-						{"id": "doc-1", "name": "架构规范.sy", "path": "/doc-1.sy"},
+						{"id": "doc-1", "name": "arch-spec.sy", "path": "/doc-1.sy"},
 					},
 				},
 			})
@@ -100,16 +100,16 @@ func TestSiYuanConnectorAuthScopeAndEvidence(t *testing.T) {
 							"id":       "blk-1",
 							"rootID":   "doc-1",
 							"box":      "nb-work",
-							"hPath":    "/架构规范",
+							"hPath":    "/Architecture Spec",
 							"markdown": "",
-							"content":  "采用 <mark>Go 原生</mark> 只读架构",
+							"content":  "Uses <mark>Go native</mark> read-only architecture",
 						},
 						{
 							"id":       "blk-2",
 							"rootID":   "doc-secret",
 							"box":      "nb-private",
-							"hPath":    "/私密计划",
-							"markdown": "未授权笔记本内容",
+							"hPath":    "/Private Plan",
+							"markdown": "Unauthorized notebook content",
 						},
 					},
 				},
@@ -117,10 +117,10 @@ func TestSiYuanConnectorAuthScopeAndEvidence(t *testing.T) {
 		case "/api/block/getBlockInfo":
 			id, _ := body["id"].(string)
 			box := "nb-work"
-			hPath := "/架构规范"
+			hPath := "/Architecture Spec"
 			if id == "doc-secret" {
 				box = "nb-private"
-				hPath = "/私密计划"
+				hPath = "/Private Plan"
 			}
 			_ = json.NewEncoder(w).Encode(map[string]any{
 				"code": 0,
@@ -130,8 +130,8 @@ func TestSiYuanConnectorAuthScopeAndEvidence(t *testing.T) {
 			_ = json.NewEncoder(w).Encode(map[string]any{
 				"code": 0,
 				"data": map[string]any{
-					"hPath":   "/架构规范",
-					"content": "# 架构规范\n\nOrqestra 使用原生只读连接器。",
+					"hPath":   "/Architecture Spec",
+					"content": "# Architecture Spec\n\nOrqestra uses native read-only connectors.",
 				},
 			})
 		default:
@@ -159,7 +159,7 @@ func TestSiYuanConnectorAuthScopeAndEvidence(t *testing.T) {
 
 	// 2. Create connector (with "Bearer " prefix stripped) and verify Check + tools.
 	created, err := svc.CreateConnector(ctx, 1, ConnectorInput{
-		Name:     "我的思源",
+		Name:     "My SiYuan",
 		Type:     domain.ConnectorTypeSiYuan,
 		Endpoint: srv.URL,
 		Secret:   domain.KnowledgeConnectorSecret{Token: "Bearer " + rawSecret},
@@ -189,7 +189,7 @@ func TestSiYuanConnectorAuthScopeAndEvidence(t *testing.T) {
 	}
 
 	// 4. search_knowledge strips <mark>, filters out nb-private, produces citation evidences.
-	searchRead, searchText, err := exec.ExecuteReferenceTool(ctx, 1, ref, WeKnoraToolSearchKnowledge, map[string]any{"query": "只读"}, "")
+	searchRead, searchText, err := exec.ExecuteReferenceTool(ctx, 1, ref, WeKnoraToolSearchKnowledge, map[string]any{"query": "read-only"}, "")
 	if err != nil {
 		t.Fatalf("search_knowledge: %v", err)
 	}
@@ -293,7 +293,7 @@ func TestObsidianConnectorSelfSignedTLSAuthAndScope(t *testing.T) {
 		},
 		Secret: domain.KnowledgeConnectorSecret{Token: apiKey},
 	})
-	if err == nil || !strings.Contains(err.Error(), "仅允许对本地或内网地址跳过自签名证书校验") {
+	if err == nil || !strings.Contains(err.Error(), "only allowed for local or private") {
 		t.Fatalf("expected public host self-signed TLS rejection, got %v", err)
 	}
 
@@ -307,7 +307,7 @@ func TestObsidianConnectorSelfSignedTLSAuthAndScope(t *testing.T) {
 		},
 		Secret: domain.KnowledgeConnectorSecret{Token: "wrong-key"},
 	})
-	if unauthRes.OK || !strings.Contains(unauthRes.Error, "鉴权未通过") {
+	if unauthRes.OK || !strings.Contains(unauthRes.Error, "authentication failed") {
 		t.Fatalf("expected Check failure when authenticated=false, got %+v", unauthRes)
 	}
 
@@ -403,7 +403,7 @@ func TestNotionConnectorHeadersBlocksAnd429Retry(t *testing.T) {
 						"properties": map[string]any{
 							"title": map[string]any{
 								"type":  "title",
-								"title": []map[string]any{{"plain_text": "研发手册"}},
+								"title": []map[string]any{{"plain_text": "Engineering Handbook"}},
 							},
 						},
 					},
@@ -418,7 +418,7 @@ func TestNotionConnectorHeadersBlocksAnd429Retry(t *testing.T) {
 				"properties": map[string]any{
 					"title": map[string]any{
 						"type":  "title",
-						"title": []map[string]any{{"plain_text": "研发手册"}},
+						"title": []map[string]any{{"plain_text": "Engineering Handbook"}},
 					},
 				},
 			})
@@ -449,7 +449,7 @@ func TestNotionConnectorHeadersBlocksAnd429Retry(t *testing.T) {
 	svc := NewService(newMemoryConnectorStore(), nil)
 	ctx := context.Background()
 	created, err := svc.CreateConnector(ctx, 1, ConnectorInput{
-		Name:     "我的 Notion",
+		Name:     "My Notion",
 		Type:     domain.ConnectorTypeNotion,
 		Endpoint: srv.URL,
 		Secret:   domain.KnowledgeConnectorSecret{Token: token},
@@ -478,7 +478,7 @@ func TestNotionConnectorHeadersBlocksAnd429Retry(t *testing.T) {
 	if !strings.Contains(readText, "[[knowledge:") {
 		t.Fatalf("expected citation marker in notion read_document output, got:\n%s", readText)
 	}
-	jsonPart, _, _ := strings.Cut(readText, "\n证据引用编号")
+	jsonPart, _, _ := strings.Cut(readText, "\nEvidence citation IDs")
 	var payload struct {
 		Chunks []struct {
 			Content string `json:"content"`
@@ -534,8 +534,8 @@ func TestFeishuConnectorTATCacheRefreshPermErrorAndCitation(t *testing.T) {
 				"code": 0,
 				"data": map[string]any{
 					"items": []map[string]any{
-						{"space_id": "sp-eng", "name": "产研知识库", "description": "研发规范"},
-						{"space_id": "sp-hr", "name": "人事制度", "description": "HR"},
+						{"space_id": "sp-eng", "name": "R&D Knowledge Base", "description": "Engineering Guidelines"},
+						{"space_id": "sp-hr", "name": "HR Policies", "description": "HR"},
 					},
 					"has_more": false,
 				},
@@ -550,7 +550,7 @@ func TestFeishuConnectorTATCacheRefreshPermErrorAndCitation(t *testing.T) {
 							"node_token":    "wikcnDeploy01",
 							"obj_token":     "doxcnDeploy01",
 							"obj_type":      "docx",
-							"title":         "发布流程规范",
+							"title":         "Release Process Guide",
 							"obj_edit_time": "1730000000",
 							"has_child":     false,
 						},
@@ -568,7 +568,7 @@ func TestFeishuConnectorTATCacheRefreshPermErrorAndCitation(t *testing.T) {
 							"node_token": "wikcnSecretHR",
 							"obj_token":  "doxcnSecretHR",
 							"obj_type":   "docx",
-							"title":      "薪酬保密制度",
+							"title":      "Compensation Policy",
 						},
 					},
 				})
@@ -579,7 +579,7 @@ func TestFeishuConnectorTATCacheRefreshPermErrorAndCitation(t *testing.T) {
 			_ = json.NewEncoder(w).Encode(map[string]any{
 				"code": 0,
 				"data": map[string]any{
-					"content": "发布前必须完成灰度验证与回滚演练。",
+					"content": "Canary verification and rollback drills must be completed before release.",
 				},
 			})
 		default:
@@ -591,7 +591,7 @@ func TestFeishuConnectorTATCacheRefreshPermErrorAndCitation(t *testing.T) {
 	svc := NewService(newMemoryConnectorStore(), nil)
 	ctx := context.Background()
 	created, err := svc.CreateConnector(ctx, 1, ConnectorInput{
-		Name:     "飞书知识库",
+		Name:     "Feishu Knowledge Base",
 		Type:     domain.ConnectorTypeFeishu,
 		Endpoint: srv.URL,
 		Config: &domain.KnowledgeConnectorConfig{
@@ -630,7 +630,7 @@ func TestFeishuConnectorTATCacheRefreshPermErrorAndCitation(t *testing.T) {
 		Mode:        "allowlist",
 		Sources:     []string{"sp-eng"},
 	}
-	searchRead, searchText, err := exec.ExecuteReferenceTool(ctx, 1, ref, WeKnoraToolSearchKnowledge, map[string]any{"query": "灰度验证"}, "")
+	searchRead, searchText, err := exec.ExecuteReferenceTool(ctx, 1, ref, WeKnoraToolSearchKnowledge, map[string]any{"query": "canary verification"}, "")
 	if err != nil {
 		t.Fatalf("feishu search_knowledge: %v", err)
 	}
@@ -646,11 +646,11 @@ func TestFeishuConnectorTATCacheRefreshPermErrorAndCitation(t *testing.T) {
 		t.Fatalf("expected Forbidden for unauthorized feishu space node, got %v", err)
 	}
 
-	// 4. Error code 1770032 returns actionable Chinese hint and redacts appSecret.
+	// 4. Error code 1770032 returns actionable permission hint and redacts appSecret.
 	forcePermDenied.Store(true)
 	_, err = svc.ListConnectorSources(ctx, 1, created.ID)
-	if err == nil || !strings.Contains(err.Error(), "成员设置") {
-		t.Fatalf("expected actionable 1770032 message containing 成员设置, got %v", err)
+	if err == nil || !strings.Contains(err.Error(), "Members") {
+		t.Fatalf("expected actionable 1770032 message containing Members, got %v", err)
 	}
 	if strings.Contains(err.Error(), appSecret) {
 		t.Fatalf("appSecret leaked in error message: %v", err)
@@ -678,7 +678,7 @@ func TestNativeHTTPClientRejectsCrossOriginRedirect(t *testing.T) {
 	if resp != nil {
 		resp.Body.Close()
 	}
-	if err == nil || !strings.Contains(err.Error(), "跨源重定向") {
+	if err == nil || !strings.Contains(err.Error(), "cross-origin") {
 		t.Fatalf("expected cross-origin redirect rejection, got %v", err)
 	}
 	var unwrapped error = err

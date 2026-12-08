@@ -27,20 +27,20 @@ func TestEnsureSkillFrontmatterFillsMissingDescription(t *testing.T) {
 }
 
 func TestEnsureSkillFrontmatterAddsNameAndDescription(t *testing.T) {
-	got := string(ensureSkillFrontmatter([]byte("# DemoDNS Issue 修复\n"), "demodns-issue-fix", "openclaw-universal SMALL"))
+	got := string(ensureSkillFrontmatter([]byte("# DemoDNS Issue Fix\n"), "demodns-issue-fix", "openclaw-universal SMALL"))
 	if !strings.HasPrefix(got, "---\nname: demodns-issue-fix\n") {
 		t.Fatalf("missing name frontmatter: %q", got)
 	}
 	if !strings.Contains(got, `description: "openclaw-universal SMALL"`) && !strings.Contains(got, "description: openclaw-universal SMALL") {
 		t.Fatalf("missing description: %q", got)
 	}
-	if !strings.Contains(got, "# DemoDNS Issue 修复") {
+	if !strings.Contains(got, "# DemoDNS Issue Fix") {
 		t.Fatalf("body was dropped: %q", got)
 	}
 }
 
 func TestEnsureSkillFrontmatterAlignsMismatchedName(t *testing.T) {
-	raw := []byte("---\nname: unit-test\ndescription: 单测治理总线\ncompatibility: php\n---\n\n# Unit Test\n")
+	raw := []byte("---\nname: unit-test\ndescription: Unit test governance bus\ncompatibility: php\n---\n\n# Unit Test\n")
 	got := string(ensureSkillFrontmatter(raw, "unit-test-gen", "ignored catalog desc"))
 	if !strings.Contains(got, "name: unit-test-gen\n") {
 		t.Fatalf("name was not aligned to catalog id: %q", got)
@@ -48,7 +48,7 @@ func TestEnsureSkillFrontmatterAlignsMismatchedName(t *testing.T) {
 	if strings.Contains(got, "name: unit-test\n") {
 		t.Fatalf("stale frontmatter name kept: %q", got)
 	}
-	if !strings.Contains(got, "description: 单测治理总线") {
+	if !strings.Contains(got, "description: Unit test governance bus") {
 		t.Fatalf("original description was dropped: %q", got)
 	}
 	if !strings.Contains(got, "compatibility: php") {
@@ -60,23 +60,23 @@ func TestEnsureSkillFrontmatterAlignsMismatchedName(t *testing.T) {
 }
 
 func TestParseSkillFrontmatterPrefersUploadedName(t *testing.T) {
-	name, desc := parseSkillFrontmatter([]byte("---\nname: unit-test\ndescription: \"单测治理总线\"\n---\n\n# Unit Test\n"))
-	if name != "unit-test" || desc != "单测治理总线" {
+	name, desc := parseSkillFrontmatter([]byte("---\nname: unit-test\ndescription: \"Unit test governance bus\"\n---\n\n# Unit Test\n"))
+	if name != "unit-test" || desc != "Unit test governance bus" {
 		t.Fatalf("parsed %q %q", name, desc)
 	}
 }
 
 func TestCompileSelectedSkillAlignsNameToCatalogID(t *testing.T) {
 	item, err := compileSelectedSkill(".agentflow/tester", domain.SkillDefinition{
-		ID: "unit-test-gen", Description: "单元测试生成", Content: "ignored",
-	}, map[string][]byte{"SKILL.md": []byte("---\nname: unit-test\ndescription: 单测治理总线\n---\n\n# Unit Test\n")})
+		ID: "unit-test-gen", Description: "Unit Test Generator", Content: "ignored",
+	}, map[string][]byte{"SKILL.md": []byte("---\nname: unit-test\ndescription: Unit test governance bus\n---\n\n# Unit Test\n")})
 	if err != nil {
 		t.Fatal(err)
 	}
 	if item.name != "unit-test-gen" || item.id != "unit-test-gen" {
 		t.Fatalf("name/id = %q %q", item.name, item.id)
 	}
-	if item.desc != "单测治理总线" {
+	if item.desc != "Unit test governance bus" {
 		t.Fatalf("desc = %q", item.desc)
 	}
 	if !strings.Contains(string(item.body), "name: unit-test-gen\n") || strings.Contains(string(item.body), "name: unit-test\n") {

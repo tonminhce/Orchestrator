@@ -25,7 +25,7 @@ func TestBrowserScrollEndsOnASharpFrame(t *testing.T) {
 	}
 	page := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		fmt.Fprint(w, `<title>静态</title><h1>不会动的页面</h1>`)
+		fmt.Fprint(w, `<title>Static</title><h1>Non-moving page</h1>`)
 	}))
 	defer page.Close()
 	workspace := t.TempDir()

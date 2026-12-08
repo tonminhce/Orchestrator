@@ -37,10 +37,10 @@ func TestRepositorySandboxPreferenceForAutomaticSelection(t *testing.T) {
 	}
 	first := domain.RepositoryContext{RepositoryID: "first"}
 	profile, source, err := selectProfile(first)
-	if err != nil || profile.ID != "first" || !strings.Contains(source, "仓库首选沙箱") {
+	if err != nil || profile.ID != "first" || !strings.Contains(source, "repository preferred sandbox") {
 		t.Fatalf("selected %q (%s), err=%v", profile.ID, source, err)
 	}
-	if _, _, err := selectProfile(first, domain.RepositoryContext{RepositoryID: "second"}); err == nil || !strings.Contains(err.Error(), "首选沙箱不同") {
+	if _, _, err := selectProfile(first, domain.RepositoryContext{RepositoryID: "second"}); err == nil || !strings.Contains(err.Error(), "different preferred sandboxes") {
 		t.Fatalf("expected a shared-sandbox conflict, got %v", err)
 	}
 }

@@ -103,7 +103,7 @@ func TestMaterializeExpandsMCPBearerSecret(t *testing.T) {
 	t.Setenv("AGENTFLOW_MCP_TOKEN", "tai_live")
 	_, err := materialize(dir, "secret-ok", domain.ExecutorDefinition{Kind: "codebuddy"}, domain.AgentDefinition{ID: "checker", Name: "Checker"}, domain.AgentAssetBundle{
 		MCPServers: []domain.MCPServerDefinition{{
-			ID: "gongfeng-delivery", Name: "工蜂", Transport: "http",
+			ID: "gongfeng-delivery", Name: "Gongfeng", Transport: "http",
 			URL:     "https://mcp-gateway.example.com/gongfeng",
 			Headers: map[string]string{"Authorization": "Bearer ${secret:AGENTFLOW_MCP_TOKEN}"},
 		}},
@@ -129,7 +129,7 @@ func TestMaterializeFailsWhenMCPSecretMissing(t *testing.T) {
 	t.Setenv("AGENTFLOW_MCP_TOKEN", "")
 	_, err := materialize(dir, "secret-missing", domain.ExecutorDefinition{Kind: "codebuddy"}, domain.AgentDefinition{ID: "checker", Name: "Checker"}, domain.AgentAssetBundle{
 		MCPServers: []domain.MCPServerDefinition{{
-			ID: "gongfeng-delivery", Name: "工蜂", Transport: "http",
+			ID: "gongfeng-delivery", Name: "Gongfeng", Transport: "http",
 			URL:     "https://mcp-gateway.example.com/gongfeng",
 			Headers: map[string]string{"Authorization": "Bearer ${secret:AGENTFLOW_MCP_TOKEN}"},
 		}},
@@ -147,7 +147,7 @@ func TestMaterializeUsesPlainMCPHeaders(t *testing.T) {
 	t.Setenv("AGENTFLOW_MCP_TOKEN", "")
 	_, err := materialize(dir, "plain-headers", domain.ExecutorDefinition{Kind: "codebuddy"}, domain.AgentDefinition{ID: "checker", Name: "Checker"}, domain.AgentAssetBundle{
 		MCPServers: []domain.MCPServerDefinition{{
-			ID: "gongfeng-delivery", Name: "工蜂", Transport: "http",
+			ID: "gongfeng-delivery", Name: "Gongfeng", Transport: "http",
 			URL:     "https://mcp-gateway.example.com/gongfeng",
 			Headers: map[string]string{"Authorization": "Bearer tai_plain_in_mcp"},
 		}},
@@ -1330,7 +1330,7 @@ func TestCompactCommandKeepsShortCommandsAndBoundsPrompts(t *testing.T) {
 	if got := compactCommand(short); got != "sh -lc test -f result.json" {
 		t.Fatalf("short command changed: %q", got)
 	}
-	longPrompt := strings.Repeat("需求", 2_000)
+	longPrompt := strings.Repeat("requirement ", 2_000)
 	got := compactCommand([]string{"codebuddy", "-p", longPrompt})
 	if len([]rune(got)) > 1_100 || !strings.Contains(got, "arguments truncated") {
 		t.Fatalf("long command was not bounded: %d runes", len([]rune(got)))
@@ -1607,7 +1607,7 @@ func TestMaterializeInjectsHTTPMCPAliases(t *testing.T) {
 	assets := domain.AgentAssetBundle{
 		MCPServers: []domain.MCPServerDefinition{
 			{ID: "ci-pipeline", Name: "CI", Transport: "http", URL: "https://mcp.example.com/ci", Headers: map[string]string{"Authorization": "Bearer test-token"}},
-			{ID: "gongfeng-delivery", Name: "工蜂", Transport: "http", URL: "https://mcp.example.com/gongfeng", Headers: map[string]string{"Authorization": "Bearer test-token"}},
+			{ID: "gongfeng-delivery", Name: "Gongfeng", Transport: "http", URL: "https://mcp.example.com/gongfeng", Headers: map[string]string{"Authorization": "Bearer test-token"}},
 		},
 	}
 	_, err := materialize(dir, "invoke-1", domain.ExecutorDefinition{Kind: "codebuddy"}, domain.AgentDefinition{ID: "checker", Name: "Checker"}, assets)
@@ -1632,7 +1632,7 @@ func TestMaterializeInjectsHTTPMCPAliases(t *testing.T) {
 		t.Fatal(err)
 	}
 	hint := string(sys)
-	for _, want := range []string{"ci-pipeline", "get_commit_combined_status", "SKIP_INFRA", "别名：gongfeng-delivery=gongfeng"} {
+	for _, want := range []string{"ci-pipeline", "get_commit_combined_status", "SKIP_INFRA", "Alias: gongfeng-delivery=gongfeng"} {
 		if !strings.Contains(hint, want) {
 			t.Fatalf("system prompt missing MCP rule %q:\n%s", want, hint)
 		}
@@ -1864,7 +1864,7 @@ func TestCodeBuddyDropsToolsAllowlistWhenHTTPMCPPresent(t *testing.T) {
 	}
 	assets := domain.AgentAssetBundle{
 		MCPServers: []domain.MCPServerDefinition{
-			{ID: "gongfeng-delivery", Name: "工蜂", Transport: "http", URL: "https://mcp-gateway.example.com/gongfeng", Headers: map[string]string{"Authorization": "Bearer test-token"}},
+			{ID: "gongfeng-delivery", Name: "Gongfeng", Transport: "http", URL: "https://mcp-gateway.example.com/gongfeng", Headers: map[string]string{"Authorization": "Bearer test-token"}},
 		},
 	}
 	if _, err := NewExecutorRunner().Run(context.Background(), sb, "invoke-mcp", ex, domain.AgentDefinition{ID: "closer", Name: "Closer"}, assets, "probe", InvocationOptions{}, nil); err != nil {
@@ -1894,8 +1894,8 @@ func TestClipExecutorOutputBoundsRawCLIStreams(t *testing.T) {
 }
 
 func TestClipExecutorOutputKeepsMultiByteRunesWhole(t *testing.T) {
-	// "失" is 3 bytes, so one leading byte puts the cut inside a rune.
-	raw := "x" + strings.Repeat("失", maxExecutorOutputBytes/3+10)
+	// "✓" is 3 bytes, so one leading byte puts the cut inside a rune.
+	raw := "x" + strings.Repeat("✓", maxExecutorOutputBytes/3+10)
 	got := clipExecutorOutput(raw)
 	if !utf8.ValidString(got) {
 		t.Fatalf("clipped output is not valid UTF-8: %q", got[maxExecutorOutputBytes-4:maxExecutorOutputBytes+4])
@@ -1907,7 +1907,7 @@ func TestClipExecutorOutputKeepsMultiByteRunesWhole(t *testing.T) {
 
 func TestClipToolMsgKeepsMultiByteRunesWhole(t *testing.T) {
 	// 180 bytes is 60 three-byte runes; one leading byte moves the cut inside one.
-	got := clipToolMsg("x" + strings.Repeat("失败", 100))
+	got := clipToolMsg("x" + strings.Repeat("✓✗", 100))
 	if !utf8.ValidString(got) {
 		t.Fatalf("clipped tool message is not valid UTF-8: %q", got)
 	}
@@ -1928,19 +1928,19 @@ func TestClipOnRuneBoundaryBoundsBackoffOnMalformedInput(t *testing.T) {
 func TestOversizedPromptMovesOffArgvIntoSystemFile(t *testing.T) {
 	sb := &capturingSandbox{workspace: t.TempDir(), driver: "local"}
 	ex := domain.ExecutorDefinition{Kind: "codebuddy", Binary: "codebuddy", Args: []string{"-p"}}
-	prompt := strings.Repeat("产物正文", maxArgvPromptBytes/12+100)
+	prompt := strings.Repeat("artifact body ", maxArgvPromptBytes/12+100)
 	if _, err := NewExecutorRunner().Run(context.Background(), sb, "invoke-big", ex, domain.AgentDefinition{ID: "closer", Name: "Closer"}, domain.AgentAssetBundle{}, prompt, InvocationOptions{}, nil); err != nil {
 		t.Fatal(err)
 	}
 	last := sb.argv[len(sb.argv)-1]
-	if strings.Contains(last, "产物正文") {
+	if strings.Contains(last, "artifact body") {
 		t.Fatalf("oversized prompt leaked onto argv (%d bytes)", len(last))
 	}
 	sys, err := os.ReadFile(filepath.Join(sb.workspace, ".agentflow", "closer", "agent-system.md"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(string(sys), "本次节点任务书") || !strings.Contains(string(sys), "产物正文") {
+	if !strings.Contains(string(sys), "Task prompt") || !strings.Contains(string(sys), "artifact body") {
 		t.Fatalf("system prompt missing spilled task book")
 	}
 }

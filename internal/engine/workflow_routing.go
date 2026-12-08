@@ -56,13 +56,13 @@ func captureRoutingRoleFingerprints(st *repo.Store, wf domain.WorkflowDefinition
 }
 
 func missingRoutingRoleFingerprint(nodeID string) error {
-	return fmt.Errorf("节点「%s」没有保存原路由角色的配置，无法安全重跑；请新建 Run", nodeID)
+	return fmt.Errorf("node %q does not have its original routing role configuration saved and cannot be safely rerun; start a new Run", nodeID)
 }
 
 func (e *Engine) checkedRoutingRole(wf domain.WorkflowDefinition, node domain.WorkflowNode, expected string) (domain.AgentDefinition, error) {
 	role, ok := workflowAgent(e.repo, wf, node.AgentID)
 	if !ok || !matchesRoutingRoleFingerprint(role, expected) {
-		return domain.AgentDefinition{}, fmt.Errorf("节点「%s」的路由角色配置已变更或不可用；请恢复原角色配置，或新建 Run", node.ID)
+		return domain.AgentDefinition{}, fmt.Errorf("routing role configuration for node %q has changed or is unavailable; restore the original role configuration or start a new Run", node.ID)
 	}
 	return role, nil
 }
@@ -135,7 +135,7 @@ func missingRouteDecision(wf domain.WorkflowDefinition, run domain.Run) string {
 }
 
 func missingRouteDecisionMessage(nodeID string) string {
-	return fmt.Sprintf("节点「%s」已成功但缺少路由决策，请从该节点重新运行", nodeID)
+	return fmt.Sprintf("node %q succeeded but is missing a routing decision; rerun from this node", nodeID)
 }
 
 // Prefixed namespaces keep numeric IDs distinct from index fallbacks.
@@ -196,12 +196,12 @@ func (e *Engine) decideNodeRoute(ctx context.Context, runID string, wf domain.Wo
 		if artifact.BlobID != "" && artifact.Content == "" {
 			_, body, err := e.repo.OpenArtifactBlob(ctx, runID, artifact.BlobID)
 			if err != nil {
-				return nil, fmt.Errorf("%w：读取路由产物 %s: %w", errArtifactTransfer, artifact.Name, err)
+				return nil, fmt.Errorf("%w: read routing artifact %s: %w", errArtifactTransfer, artifact.Name, err)
 			}
 			content, err := readWorkspaceOutput(body)
 			_ = body.Close()
 			if err != nil {
-				return nil, fmt.Errorf("%w：读取路由产物 %s: %w", errArtifactTransfer, artifact.Name, err)
+				return nil, fmt.Errorf("%w: read routing artifact %s: %w", errArtifactTransfer, artifact.Name, err)
 			}
 			artifact.Content = string(content)
 		}
@@ -218,7 +218,7 @@ func decideRoute(wf domain.WorkflowDefinition, node domain.WorkflowNode, route d
 	}
 	for _, value := range route {
 		if len(labels) > 0 && !allowed[value] {
-			return nil, fmt.Errorf("节点 %s 路由值无效：可选值 %v，实际提交 %v", node.ID, labels, route)
+			return nil, fmt.Errorf("invalid route value for node %s: allowed %v, submitted %v", node.ID, labels, route)
 		}
 	}
 	decision := &domain.RouteDecision{Values: route, SelectedEdges: map[string]bool{}, EdgeKeyVersion: 1}
@@ -246,19 +246,19 @@ func decideRoute(wf domain.WorkflowDefinition, node domain.WorkflowNode, route d
 				}
 				var value any
 				if err := json.Unmarshal([]byte(artifact.Content), &value); err != nil {
-					return nil, fmt.Errorf("产物 %s 不是有效 JSON: %w", condition.Artifact, err)
+					return nil, fmt.Errorf("artifact %s is not valid JSON: %w", condition.Artifact, err)
 				}
 				value, found := jsonPointer(value, condition.Pointer)
 				var expected any
 				if err := json.Unmarshal(condition.Equals, &expected); err != nil {
-					return nil, fmt.Errorf("条件值无效: %w", err)
+					return nil, fmt.Errorf("invalid condition value: %w", err)
 				}
 				if found && jsonEqual(value, expected) {
 					selected = true
 				}
 			}
 		default:
-			return nil, fmt.Errorf("不支持的条件类型 %q", condition.Type)
+			return nil, fmt.Errorf("unsupported condition type %q", condition.Type)
 		}
 		decision.SelectedEdges[routeEdgeKey(edge, i)] = selected
 		matched = matched || selected
@@ -275,7 +275,7 @@ func decideRoute(wf domain.WorkflowDefinition, node domain.WorkflowNode, route d
 		}
 	}
 	if !matched {
-		return nil, fmt.Errorf("节点 %s 没有匹配的条件且没有默认分支；可选路由 %v，实际提交 %v", node.ID, labels, route)
+		return nil, fmt.Errorf("no matching condition and no default branch for node %s; available routes %v, submitted %v", node.ID, labels, route)
 	}
 	return decision, nil
 }
@@ -331,9 +331,9 @@ func nodeReadiness(wf domain.WorkflowDefinition, run domain.Run, node domain.Wor
 		switch up.Status {
 		case "skipped":
 			skipped++
-			reason := edge.Source + " 已跳过"
+			reason := edge.Source + " skipped"
 			if up.SkipReason != "" {
-				reason += "（" + up.SkipReason + "）"
+				reason += " (" + up.SkipReason + ")"
 			}
 			reasons = append(reasons, reason)
 		case "succeeded":
@@ -351,11 +351,11 @@ func nodeReadiness(wf domain.WorkflowDefinition, run domain.Run, node domain.Wor
 				if !routeEdgeSelected(up.RouteDecision, edge, i) {
 					skipped++
 					if edge.Condition != nil && edge.Condition.Type == "artifact" {
-						reasons = append(reasons, fmt.Sprintf("%s 的产物 %s 字段 %s 未匹配条件 %s", edge.Source, edge.Condition.Artifact, edge.Condition.Pointer, edge.Condition.Equals))
+						reasons = append(reasons, fmt.Sprintf("%s artifact %s field %s did not match condition %s", edge.Source, edge.Condition.Artifact, edge.Condition.Pointer, edge.Condition.Equals))
 					} else if edge.Condition == nil {
-						reasons = append(reasons, fmt.Sprintf("%s 已命中其他条件，未选择默认分支", edge.Source))
+						reasons = append(reasons, fmt.Sprintf("%s matched another condition; default branch not selected", edge.Source))
 					} else {
-						reasons = append(reasons, fmt.Sprintf("%s 路由 %v 未选择此分支", edge.Source, up.RouteDecision.Values))
+						reasons = append(reasons, fmt.Sprintf("%s route %v did not select this branch", edge.Source, up.RouteDecision.Values))
 					}
 					continue
 				}
@@ -374,7 +374,7 @@ func nodeReadiness(wf domain.WorkflowDefinition, run domain.Run, node domain.Wor
 	if skipped == 0 {
 		return true, false, ""
 	}
-	return false, true, strings.Join(reasons, "；")
+	return false, true, strings.Join(reasons, "; ")
 }
 
 func validateJoinRule(node domain.WorkflowNode) error {
@@ -542,7 +542,7 @@ func WorkflowRoutingWarnings(wf domain.WorkflowDefinition) []string {
 	var warnings []string
 	for _, node := range wf.Nodes {
 		if branched[node.ID] && incoming[node.ID] > 1 && (node.JoinRule == "" || node.JoinRule == "all_success") {
-			warnings = append(warnings, fmt.Sprintf("节点 %s 是条件分支的汇合点，all_success 会在上游跳过时跳过此节点", node.ID))
+			warnings = append(warnings, fmt.Sprintf("node %s is a join of conditional branches; all_success will skip this node when an upstream branch is skipped", node.ID))
 		}
 	}
 	return warnings

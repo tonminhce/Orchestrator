@@ -52,12 +52,12 @@ func TestConditionalRoutingReplayChecksOnlySelectedRoles(t *testing.T) {
 		wantLargeAttempt                int
 	}{
 		{name: "retry keeps Small", routes: "small small", status: "succeeded"},
-		{name: "retry now selects Large", routes: "small large", status: "failed", wantError: "路由角色配置已变更"},
+		{name: "retry now selects Large", routes: "small large", status: "failed", wantError: "routing role configuration"},
 		{name: "reject keeps Small", routes: "small small", status: "waiting", reject: true},
-		{name: "reject now selects Large", routes: "small large", status: "failed", reject: true, wantError: "路由角色配置已变更"},
+		{name: "reject now selects Large", routes: "small large", status: "failed", reject: true, wantError: "routing role configuration"},
 		{name: "legacy first visit to Large", routes: "small large", status: "succeeded", legacy: true, wantLargeAttempt: 1},
 		{name: "legacy previously executed Large is skipped", routes: "large small", status: "succeeded", legacy: true, wantLargeAttempt: 1},
-		{name: "legacy previously executed Large is selected", routes: "large large", status: "failed", legacy: true, wantLargeAttempt: 1, wantError: "没有保存原路由角色的配置"},
+		{name: "legacy previously executed Large is selected", routes: "large large", status: "failed", legacy: true, wantLargeAttempt: 1, wantError: "does not have its original routing role configuration saved"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			s, err := repo.OpenTest()

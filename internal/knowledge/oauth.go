@@ -71,7 +71,7 @@ func BuiltinOAuthPresets() []OAuthProviderPreset {
 	return []OAuthProviderPreset{
 		{
 			Key:          "feishu",
-			Name:         "飞书 / Lark",
+			Name:         "Feishu / Lark",
 			AuthorizeURL: "https://accounts.feishu.cn/open-apis/authen/v1/authorize",
 			TokenURL:     "https://mcp.feishu.cn/oauth/token",
 			AuthMethod:   OAuthAuthMethodJSON,
@@ -82,7 +82,7 @@ func BuiltinOAuthPresets() []OAuthProviderPreset {
 		},
 		{
 			Key:          "tencent_docs",
-			Name:         "腾讯文档",
+			Name:         "Tencent Docs",
 			AuthorizeURL: "https://docs.qq.com/oauth/v2/authorize",
 			TokenURL:     "https://docs.qq.com/oauth/v2/token",
 			Scopes:       []string{"all"},
@@ -94,7 +94,7 @@ func BuiltinOAuthPresets() []OAuthProviderPreset {
 		},
 		{
 			Key:          "lexiang",
-			Name:         "乐享知识库",
+			Name:         "Lexiang Knowledge Base",
 			AuthorizeURL: "https://lexiang.tencent.com/oauth2/authorize",
 			TokenURL:     "https://lexiang.tencent.com/oauth2/token",
 			Scopes:       []string{"knowledge:read"},
@@ -165,7 +165,7 @@ var oauthRandReader io.Reader = rand.Reader
 func newPKCE() (verifier, challenge string, err error) {
 	buf := make([]byte, 32)
 	if _, err := io.ReadFull(oauthRandReader, buf); err != nil {
-		return "", "", fmt.Errorf("生成 PKCE 校验值失败：%w", err)
+		return "", "", fmt.Errorf("failed to generate PKCE verifier: %w", err)
 	}
 	verifier = base64.RawURLEncoding.EncodeToString(buf)
 	sum := sha256.Sum256([]byte(verifier))
@@ -205,21 +205,21 @@ func verifyState(secret, state string) (oauthStatePayload, error) {
 func verifyStateAt(secret, state string, now time.Time) (oauthStatePayload, error) {
 	parts := strings.Split(strings.TrimSpace(state), ".")
 	if len(parts) != 3 || parts[0] == "" || parts[1] == "" || parts[2] == "" {
-		return oauthStatePayload{}, errors.New("授权状态格式无效")
+		return oauthStatePayload{}, errors.New("invalid authorization state format")
 	}
 	raw := parts[0] + "." + parts[1]
 	mac := hmac.New(sha256.New, []byte(secret))
 	mac.Write([]byte(raw))
 	expected := hex.EncodeToString(mac.Sum(nil))
 	if subtle.ConstantTimeCompare([]byte(expected), []byte(parts[2])) != 1 {
-		return oauthStatePayload{}, errors.New("授权状态签名无效")
+		return oauthStatePayload{}, errors.New("invalid authorization state signature")
 	}
 	exp, err := strconv.ParseInt(parts[1], 36, 64)
 	if err != nil {
-		return oauthStatePayload{}, errors.New("授权状态格式无效")
+		return oauthStatePayload{}, errors.New("invalid authorization state format")
 	}
 	if now.Unix() > exp {
-		return oauthStatePayload{}, errors.New("授权状态已过期")
+		return oauthStatePayload{}, errors.New("authorization state expired")
 	}
 	return oauthStatePayload{Nonce: parts[0], Exp: exp}, nil
 }
@@ -242,13 +242,13 @@ func VerifyOAuthStateNonce(state string) (string, error) {
 func validateAuthURL(raw string) error {
 	u, err := url.Parse(strings.TrimSpace(raw))
 	if err != nil {
-		return errors.New("OAuth 地址无法解析")
+		return errors.New("OAuth URL could not be parsed")
 	}
 	if u.Scheme != "http" && u.Scheme != "https" {
-		return errors.New("OAuth 地址仅支持 http/https")
+		return errors.New("OAuth URL only supports http/https")
 	}
 	if strings.TrimSpace(u.Host) == "" {
-		return errors.New("OAuth 地址缺少主机名")
+		return errors.New("OAuth URL is missing a hostname")
 	}
 	return nil
 }
@@ -290,12 +290,12 @@ func oauthHTTPClient() *http.Client {
 			Timeout: oauthHTTPTimeout,
 			CheckRedirect: func(req *http.Request, via []*http.Request) error {
 				if len(via) >= 5 {
-					return errors.New("OAuth 请求重定向次数过多")
+					return errors.New("OAuth request exceeded maximum redirects")
 				}
 				if len(via) > 0 {
 					origin := via[0].URL
 					if origin == nil || !strings.EqualFold(req.URL.Scheme, origin.Scheme) || !strings.EqualFold(req.URL.Host, origin.Host) {
-						return errors.New("OAuth 请求禁止跨源重定向")
+						return errors.New("OAuth cross-origin redirects are forbidden")
 					}
 				}
 				return validateAuthURL(req.URL.String())
@@ -310,17 +310,17 @@ func oauthHTTPClient() *http.Client {
 				DialContext: func(ctx context.Context, network, addr string) (net.Conn, error) {
 					host, port, err := net.SplitHostPort(addr)
 					if err != nil {
-						return nil, errors.New("OAuth 地址无效")
+						return nil, errors.New("OAuth address is invalid")
 					}
 					if ip := net.ParseIP(host); ip != nil {
 						if blockedOAuthIP(ip) {
-							return nil, errors.New("OAuth 地址不允许访问")
+							return nil, errors.New("OAuth address is not allowed")
 						}
 						return dialer.DialContext(ctx, network, addr)
 					}
 					ips, err := net.DefaultResolver.LookupIPAddr(ctx, host)
 					if err != nil {
-						return nil, errors.New("OAuth 地址无法解析")
+						return nil, errors.New("OAuth address could not be resolved")
 					}
 					for _, candidate := range ips {
 						if blockedOAuthIP(candidate.IP) {
@@ -328,7 +328,7 @@ func oauthHTTPClient() *http.Client {
 						}
 						return dialer.DialContext(ctx, network, net.JoinHostPort(candidate.IP.String(), port))
 					}
-					return nil, errors.New("OAuth 地址不允许访问")
+					return nil, errors.New("OAuth address is not allowed")
 				},
 			},
 		}
@@ -395,7 +395,7 @@ type tokenResponse struct {
 func exchangeToken(ctx context.Context, req tokenRequest) (tokenResponse, error) {
 	tokenURL := strings.TrimSpace(req.TokenURL)
 	if tokenURL == "" {
-		return tokenResponse{}, errors.New("缺少 OAuth Token 地址")
+		return tokenResponse{}, errors.New("missing OAuth Token URL")
 	}
 	grant := firstNonEmpty(req.GrantType, "authorization_code")
 	method := strings.ToLower(strings.TrimSpace(req.AuthMethod))
@@ -456,13 +456,13 @@ func exchangeToken(ctx context.Context, req tokenRequest) (tokenResponse, error)
 
 	status, _, respBody, err := oauthFetch(ctx, http.MethodPost, tokenURL, contentType, body, basicUser, basicPass)
 	if err != nil {
-		return tokenResponse{}, fmt.Errorf("OAuth 令牌请求失败：%w", err)
+		return tokenResponse{}, fmt.Errorf("OAuth token request failed: %w", err)
 	}
 	if status < 200 || status >= 300 {
 		if desc := oauthErrorDescription(respBody); desc != "" {
-			return tokenResponse{}, fmt.Errorf("OAuth 令牌请求失败（HTTP %d）：%s", status, desc)
+			return tokenResponse{}, fmt.Errorf("OAuth token request failed (HTTP %d): %s", status, desc)
 		}
-		return tokenResponse{}, fmt.Errorf("OAuth 令牌请求失败（HTTP %d）", status)
+		return tokenResponse{}, fmt.Errorf("OAuth token request failed (HTTP %d)", status)
 	}
 	return parseTokenResponse(respBody)
 }
@@ -480,7 +480,7 @@ func encodeOAuthForm(values map[string]string) string {
 func parseTokenResponse(raw []byte) (tokenResponse, error) {
 	var top map[string]json.RawMessage
 	if err := json.Unmarshal(raw, &top); err != nil {
-		return tokenResponse{}, errors.New("OAuth 令牌响应无法解析")
+		return tokenResponse{}, errors.New("failed to parse OAuth token response")
 	}
 	if rawCode, ok := top["code"]; ok {
 		if code := jsonInt(rawCode); code != 0 {
@@ -488,12 +488,12 @@ func parseTokenResponse(raw []byte) (tokenResponse, error) {
 			if desc == "" {
 				desc = fmt.Sprintf("code=%d", code)
 			}
-			return tokenResponse{}, fmt.Errorf("OAuth 令牌接口返回错误：%s", truncateRunes(desc, 200))
+			return tokenResponse{}, fmt.Errorf("OAuth token endpoint returned error: %s", truncateRunes(desc, 200))
 		}
 	}
 	if errText := jsonString(top["error"]); errText != "" {
 		desc := firstNonEmpty(jsonString(top["error_description"]), errText)
-		return tokenResponse{}, fmt.Errorf("OAuth 令牌接口返回错误：%s", truncateRunes(desc, 200))
+		return tokenResponse{}, fmt.Errorf("OAuth token endpoint returned error: %s", truncateRunes(desc, 200))
 	}
 
 	candidates := []map[string]json.RawMessage{top}
@@ -520,9 +520,9 @@ func parseTokenResponse(raw []byte) (tokenResponse, error) {
 		return out, nil
 	}
 	if desc := oauthErrorDescription(raw); desc != "" {
-		return tokenResponse{}, fmt.Errorf("OAuth 令牌接口返回错误：%s", desc)
+		return tokenResponse{}, fmt.Errorf("OAuth token endpoint returned error: %s", desc)
 	}
-	return tokenResponse{}, errors.New("OAuth 令牌响应缺少 access_token")
+	return tokenResponse{}, errors.New("OAuth token response is missing access_token")
 }
 
 func oauthErrorDescription(raw []byte) string {

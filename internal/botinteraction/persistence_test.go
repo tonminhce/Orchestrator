@@ -44,7 +44,7 @@ func TestEmojiPersistenceFailureFinishesWithActionableReply(t *testing.T) {
 				t.Fatal(err)
 			}
 			service := New(store)
-			reply, detail, err := service.saveReply(item, lease, "你好 👋", "")
+			reply, detail, err := service.saveReply(item, lease, "Hello 👋", "")
 			if err != nil || failures != 1 || !strings.Contains(reply, "utf8mb4") || !strings.Contains(detail, fmt.Sprint(code)) {
 				t.Fatal(reply, detail, err, failures)
 			}

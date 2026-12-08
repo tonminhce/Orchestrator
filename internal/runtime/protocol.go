@@ -394,7 +394,7 @@ func (a *protocolAdapter) handleClaudeStream(raw map[string]any) {
 		a.recordResult(result, failed)
 		usage := tokenUsage(raw["usage"])
 		usage.CostUSD = float64Value(raw["total_cost_usd"])
-		// 适配器显式上报成本时标记 reported，用于区分"真实零成本"与"成本未识别"。
+		// Mark cost as reported when the adapter reports it explicitly, to distinguish "true zero cost" from "unknown cost".
 		if _, ok := raw["total_cost_usd"]; ok && (a.ex.Kind != "codebuddy" || usage.CostUSD != 0) {
 			usage.CostStatus = "reported"
 		}

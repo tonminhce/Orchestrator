@@ -12,7 +12,7 @@ import (
 )
 
 func TestInstallCommandErrorKeepsFinalCause(t *testing.T) {
-	const cause = "下载失败：连接已关闭"
+	const cause = "download failed: connection closed"
 	output := strings.Repeat("### 19.6%\r", 90) + cause
 	got := installCommandError(context.Background(), errors.New("exit status 1"), []byte(output))
 	if len([]rune(got)) != installErrorLimit || !strings.HasSuffix(got, cause) {
@@ -206,12 +206,12 @@ func TestInstallOnDemandCLIRejectsUnknownEngineAndEmptyDirectory(t *testing.T) {
 	if OnDemandInstallable("not-a-cli") {
 		t.Fatal("unknown engine must not be installable")
 	}
-	if _, err := InstallOnDemandCLI(context.Background(), "not-a-cli"); err == nil || !strings.Contains(err.Error(), "不能从对话安装") {
+	if _, err := InstallOnDemandCLI(context.Background(), "not-a-cli"); err == nil || !strings.Contains(err.Error(), "cannot install") {
 		t.Fatalf("error %v", err)
 	}
 	t.Setenv("AGENTFLOW_RUNTIME_CLI_DIR", "")
 	useFakeCommands(t, map[string]string{"npm": genericFakeNPM})
-	if _, err := InstallOnDemandCLI(context.Background(), "pi"); err == nil || !strings.Contains(err.Error(), "没有配置 CLI 安装目录") {
+	if _, err := InstallOnDemandCLI(context.Background(), "pi"); err == nil || !strings.Contains(err.Error(), "CLI installation directory is not configured") {
 		t.Fatalf("error %v", err)
 	}
 }

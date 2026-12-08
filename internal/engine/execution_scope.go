@@ -48,7 +48,7 @@ func executionTargets(run domain.Run, scope string) ([]executionTarget, error) {
 		return []executionTarget{{Scope: scope, Repositories: repositories}}, nil
 	}
 	if len(repositories) == 0 {
-		return nil, errors.New("逐仓库执行需要 Run 至少绑定一个代码仓库")
+		return nil, errors.New("per-repository execution requires the Run to have at least one bound code repository")
 	}
 	targets := make([]executionTarget, 0, len(repositories))
 	for i := range repositories {

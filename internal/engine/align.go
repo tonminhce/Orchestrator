@@ -55,7 +55,7 @@ func (e *AlignConflictError) Error() string {
 	if files == "" {
 		files = "unknown"
 	}
-	return fmt.Sprintf("集成分支 %s 与默认分支 %s 存在冲突（%s）。已暂停该仓库的定时派发；对齐 Agent 正在自动解决并合入基线，完成后定时任务会继续", e.Integrate, e.Default, files)
+	return fmt.Sprintf("integration branch %s conflicts with default branch %s (%s). Scheduled dispatch for this repository has been paused; the alignment agent is resolving and merging into the baseline automatically, and scheduled tasks will resume once complete", e.Integrate, e.Default, files)
 }
 
 func alignOnlyRun(r domain.Run) bool {
@@ -120,8 +120,7 @@ func (e *AlignConflictError) RenderBlocks(lang locale.Language) string {
 	}
 	var b strings.Builder
 	for _, blk := range e.Blocks {
-		fmt.Fprintf(&b, lang.Text("\n### 冲突文件 %s\n```text\n<<<<<<< ours（集成分支 %s）\n%s\n=======\n%s\n>>>>>>> theirs（默认分支 %s）\n```\n",
-			"\n### Conflicting file %s\n```text\n<<<<<<< ours (integration branch %s)\n%s\n=======\n%s\n>>>>>>> theirs (default branch %s)\n```\n"),
+		fmt.Fprintf(&b, "\n### Conflicting file %s\n```text\n<<<<<<< ours (integration branch %s)\n%s\n=======\n%s\n>>>>>>> theirs (default branch %s)\n```\n",
 			blk.File, e.Integrate, blk.Ours, blk.Theirs, e.Default)
 	}
 	return b.String()

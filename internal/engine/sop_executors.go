@@ -18,7 +18,7 @@ type SOPExecutorRequirement struct {
 	CredentialSource string `json:"credentialSource,omitempty"`
 }
 
-var errSOPExecutorUnconfigured = errors.New("请在个人配置中添加当前执行环境可用的执行器，再重试此节点")
+var errSOPExecutorUnconfigured = errors.New("add an executor usable in the current execution environment in Personal settings, then retry this node")
 
 type sopExecutorAccess struct {
 	user            domain.User

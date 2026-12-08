@@ -149,7 +149,7 @@ func TestFeishuTATAndAPIErrorHandling(t *testing.T) {
 		t.Fatalf("expected Check failure with TAT redacted, got %+v", chk)
 	}
 	apiMode.Store(4)
-	if err := fc.doAPI(ctx, http.MethodGet, "/open-apis/wiki/v2/spaces", nil); err == nil || !strings.Contains(err.Error(), "无法解析") {
+	if err := fc.doAPI(ctx, http.MethodGet, "/open-apis/wiki/v2/spaces", nil); err == nil || !strings.Contains(err.Error(), "failed to parse") {
 		t.Fatalf("expected parse error, got %v", err)
 	}
 	apiMode.Store(5)
@@ -160,7 +160,7 @@ func TestFeishuTATAndAPIErrorHandling(t *testing.T) {
 	var out struct {
 		Items []string `json:"items"`
 	}
-	if err := fc.doAPI(ctx, http.MethodGet, "/open-apis/wiki/v2/spaces", &out); err == nil || !strings.Contains(err.Error(), "数据解析失败") {
+	if err := fc.doAPI(ctx, http.MethodGet, "/open-apis/wiki/v2/spaces", &out); err == nil || !strings.Contains(err.Error(), "failed to parse") {
 		t.Fatalf("expected data unmarshal error, got %v", err)
 	}
 }

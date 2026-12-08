@@ -151,7 +151,7 @@ func newDTGateway(t *testing.T) *dtGateway {
 				return
 			}
 		}
-		fmt.Fprint(w, "答复："+text)
+		fmt.Fprint(w, "Reply: "+text)
 	})
 	g.srv = httptest.NewServer(mux)
 	return g
@@ -378,7 +378,7 @@ func TestDingTalkFaultMySQL(t *testing.T) {
 	if posts := g.sentFor("md4"); len(posts) != 1 {
 		t.Fatalf("D4 resent automatically: %v", posts)
 	}
-	if _, err := store.ResendBotInteraction(repo.BotMessageID(bot.ID, "md4"), 1, "d4-manual", "核对后补发"); err != nil {
+	if _, err := store.ResendBotInteraction(repo.BotMessageID(bot.ID, "md4"), 1, "d4-manual", "manual resend after check"); err != nil {
 		t.Fatal(err)
 	}
 	waitFor(t, "D4 manual resend", 20*time.Second, status("md4", domain.BotReplied))
@@ -394,7 +394,7 @@ func TestDingTalkFaultMySQL(t *testing.T) {
 	time.Sleep(4 * time.Second)
 	close(g5)
 	waitFor(t, "D5 route_expired", 20*time.Second, status("md5", domain.BotReplyFailed))
-	if it := item("md5"); it.TerminalReason != "route_expired" || it.Reply != "答复：D5" || it.ReplyRoute != "" || len(g.sentFor("md5")) != 0 {
+	if it := item("md5"); it.TerminalReason != "route_expired" || it.Reply != "Reply: D5" || it.ReplyRoute != "" || len(g.sentFor("md5")) != 0 {
 		t.Fatalf("D5 = %+v posts=%v", it, g.sentFor("md5"))
 	}
 	report("D5 expired session webhook", "md5", "D5")

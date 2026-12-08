@@ -36,11 +36,11 @@ func TestProjectCredentialsReserveRuntimeSettings(t *testing.T) {
 func TestProjectCredentialEnvironmentRejectsOccupiedNames(t *testing.T) {
 	ctx := WithProjectCredentialEnv(t.Context(), map[string]string{"FIXTURE_SETTING": "fixture-value"})
 	command := CommandSpec{environment: map[string]string{"FIXTURE_SETTING": ""}}
-	if _, err := projectCommandEnvironment(ctx, command, nil); err == nil || !strings.Contains(err.Error(), "冲突") {
+	if _, err := projectCommandEnvironment(ctx, command, nil); err == nil || !strings.Contains(err.Error(), "conflicts") {
 		t.Fatalf("empty command binding did not reserve its name: %v", err)
 	}
 	profile := map[string]string{"fixture_setting": ""}
-	if _, err := projectCommandEnvironment(ctx, CommandSpec{}, profile); err == nil || !strings.Contains(err.Error(), "冲突") {
+	if _, err := projectCommandEnvironment(ctx, CommandSpec{}, profile); err == nil || !strings.Contains(err.Error(), "conflicts") {
 		t.Fatalf("case variant of a sandbox setting did not reserve its name: %v", err)
 	}
 }

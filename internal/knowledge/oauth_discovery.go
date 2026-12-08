@@ -144,7 +144,7 @@ func fetchOAuthJSON(ctx context.Context, rawURL string, target any) error {
 		return fmt.Errorf("HTTP %d", status)
 	}
 	if err := json.Unmarshal(body, target); err != nil {
-		return errors.New("响应不是合法 JSON")
+		return errors.New("response is not valid JSON")
 	}
 	return nil
 }
@@ -155,7 +155,7 @@ func fetchOAuthJSON(ctx context.Context, rawURL string, target any) error {
 func DiscoverProtectedResource(ctx context.Context, endpoint, wwwAuth string) (*resourceMeta, error) {
 	u, err := url.Parse(strings.TrimSpace(endpoint))
 	if err != nil || u.Scheme == "" || u.Host == "" {
-		return nil, errors.New("MCP 服务地址无效，无法发现 OAuth 元数据")
+		return nil, errors.New("invalid MCP service URL; cannot discover OAuth metadata")
 	}
 	if raw := parseAuthParam(wwwAuth, "resource_metadata"); raw != "" {
 		var meta resourceMeta
@@ -190,7 +190,7 @@ func DiscoverProtectedResource(ctx context.Context, endpoint, wwwAuth string) (*
 func DiscoverAuthServer(ctx context.Context, issuer string) (*authServerMeta, error) {
 	base, err := url.Parse(strings.TrimSpace(issuer))
 	if err != nil || base.Scheme == "" || base.Host == "" {
-		return nil, errors.New("OAuth 授权服务器地址无效")
+		return nil, errors.New("invalid OAuth authorization server URL")
 	}
 	candidates := append(
 		oauthWellKnownCandidates(base, "oauth-authorization-server"),
@@ -204,11 +204,11 @@ func DiscoverAuthServer(ctx context.Context, issuer string) (*authServerMeta, er
 			continue
 		}
 		if strings.TrimSpace(meta.AuthorizationEndpoint) == "" || strings.TrimSpace(meta.TokenEndpoint) == "" {
-			lastErr = errors.New("授权服务器元数据缺少 endpoint")
+			lastErr = errors.New("authorization server metadata is missing endpoint")
 			continue
 		}
 		if validateAuthURL(meta.AuthorizationEndpoint) != nil || validateAuthURL(meta.TokenEndpoint) != nil {
-			lastErr = errors.New("授权服务器 endpoint 不是 http/https")
+			lastErr = errors.New("authorization server endpoint is not http/https")
 			continue
 		}
 		if meta.Issuer == "" {
@@ -217,7 +217,7 @@ func DiscoverAuthServer(ctx context.Context, issuer string) (*authServerMeta, er
 		return &meta, nil
 	}
 	if lastErr == nil {
-		lastErr = errors.New("未找到授权服务器元数据")
+		lastErr = errors.New("authorization server metadata not found")
 	}
 	return nil, lastErr
 }
@@ -258,13 +258,13 @@ func RegisterClient(ctx context.Context, regEndpoint, redirectURI, clientName st
 	}
 	status, _, body, err := oauthFetch(ctx, http.MethodPost, regEndpoint, "application/json", payload, "", "")
 	if err != nil {
-		return nil, fmt.Errorf("OAuth 动态客户端注册失败：%w", err)
+		return nil, fmt.Errorf("OAuth dynamic client registration failed: %w", err)
 	}
 	if status < 200 || status >= 300 {
 		if desc := oauthErrorDescription(body); desc != "" {
-			return nil, fmt.Errorf("OAuth 动态客户端注册失败（HTTP %d）：%s", status, desc)
+			return nil, fmt.Errorf("OAuth dynamic client registration failed (HTTP %d): %s", status, desc)
 		}
-		return nil, fmt.Errorf("OAuth 动态客户端注册失败（HTTP %d）", status)
+		return nil, fmt.Errorf("OAuth dynamic client registration failed (HTTP %d)", status)
 	}
 	var parsed struct {
 		ClientID                string `json:"client_id"`
@@ -274,13 +274,13 @@ func RegisterClient(ctx context.Context, regEndpoint, redirectURI, clientName st
 		ErrorDescription        string `json:"error_description"`
 	}
 	if err := json.Unmarshal(body, &parsed); err != nil {
-		return nil, errors.New("OAuth 动态客户端注册响应无法解析")
+		return nil, errors.New("failed to parse OAuth dynamic client registration response")
 	}
 	if parsed.Error != "" {
-		return nil, fmt.Errorf("OAuth 动态客户端注册失败：%s", truncateRunes(firstNonEmpty(parsed.ErrorDescription, parsed.Error), 200))
+		return nil, fmt.Errorf("OAuth dynamic client registration failed: %s", truncateRunes(firstNonEmpty(parsed.ErrorDescription, parsed.Error), 200))
 	}
 	if strings.TrimSpace(parsed.ClientID) == "" {
-		return nil, errors.New("OAuth 动态客户端注册响应缺少 client_id")
+		return nil, errors.New("OAuth dynamic client registration response is missing client_id")
 	}
 	method := strings.TrimSpace(parsed.TokenEndpointAuthMethod)
 	if method == "" {

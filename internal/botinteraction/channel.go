@@ -141,7 +141,7 @@ func (r SendResult) err() error {
 	if r.SafeDetail != "" {
 		return errors.New(r.SafeDetail)
 	}
-	return errors.New("回复发送失败：" + string(r.Outcome))
+	return errors.New("reply delivery failed: " + string(r.Outcome))
 }
 
 // Channel is one IM platform adapter.

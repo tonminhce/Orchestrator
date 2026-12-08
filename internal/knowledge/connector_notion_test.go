@@ -472,9 +472,9 @@ func TestNotionErrorMappingAndRateLimit(t *testing.T) {
 	nc := conn.(*notionConnector)
 	ctx := context.Background()
 
-	// 401 -> apperr.Upstream ("Token 无效")
+	// 401 -> apperr.Upstream ("is invalid")
 	mode.Store(1)
-	if err := nc.doJSON(ctx, http.MethodGet, "/v1/users/me", nil, nil); !isAppErrKind(err, apperr.Upstream) || !strings.Contains(err.Error(), "Token 无效") {
+	if err := nc.doJSON(ctx, http.MethodGet, "/v1/users/me", nil, nil); !isAppErrKind(err, apperr.Upstream) || !strings.Contains(err.Error(), "is invalid") {
 		t.Fatalf("expected Upstream 401 message, got %v", err)
 	}
 	if chk := nc.Check(ctx); chk.OK || strings.Contains(chk.Error, secretTok) {
@@ -497,7 +497,7 @@ func TestNotionErrorMappingAndRateLimit(t *testing.T) {
 	// 200 invalid JSON -> parse error
 	mode.Store(4)
 	var out map[string]any
-	if err := nc.doJSON(ctx, http.MethodGet, "/v1/users/me", nil, &out); err == nil || !strings.Contains(err.Error(), "无法解析") {
+	if err := nc.doJSON(ctx, http.MethodGet, "/v1/users/me", nil, &out); err == nil || !strings.Contains(err.Error(), "failed to parse") {
 		t.Fatalf("expected parse error, got %v", err)
 	}
 

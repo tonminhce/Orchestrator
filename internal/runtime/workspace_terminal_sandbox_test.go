@@ -101,7 +101,7 @@ func TestWorkspaceTerminalRejectsUnknownDriverWithoutReleasingCaller(t *testing.
 	var pool TerminalPool
 	var released atomic.Int32
 	_, err := pool.HandleSandbox(context.Background(), unsupportedTerminalSandbox{t.TempDir()}, "run:1", domain.WorkspaceTerminalRequest{Operation: "open"}, func() { released.Add(1) })
-	if err == nil || !strings.Contains(err.Error(), "不能降级") {
+	if err == nil || !strings.Contains(err.Error(), "cannot fall back") {
 		t.Fatalf("unexpected error %v", err)
 	}
 	if released.Load() != 0 || pool.HasScope("run:1") {
@@ -224,7 +224,7 @@ func TestWorkspaceTerminalDockerRealPTY(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	wf := domain.WorkflowDefinition{Nodes: []domain.WorkflowNode{{ID: "environment", Name: "准备环境", Type: "script", RunOnWorkspaceRebuild: true, Script: `mkdir -p .agentflow/prep
+	wf := domain.WorkflowDefinition{Nodes: []domain.WorkflowNode{{ID: "environment", Name: "Prepare environment", Type: "script", RunOnWorkspaceRebuild: true, Script: `mkdir -p .agentflow/prep
 printf 'run\n' >> .agentflow/prep/environment-count
 printf ready > /tmp/preparation-marker`}}}
 	for i := 0; i < 2; i++ {

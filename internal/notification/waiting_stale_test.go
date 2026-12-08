@@ -78,7 +78,7 @@ func TestApprovalReminderAfterOneHour(t *testing.T) {
 					t.Fatal(err)
 				}
 			case "target changed":
-				bot.Target = &domain.BotChat{ID: "another-chat", Name: "新研发群", Type: "group"}
+				bot.Target = &domain.BotChat{ID: "another-chat", Name: "New Engineering Group", Type: "group"}
 				if err := svc.Store.SaveNotificationBot(bot, ""); err != nil {
 					t.Fatal(err)
 				}
@@ -98,7 +98,7 @@ func TestApprovalReminderAfterOneHour(t *testing.T) {
 			}
 			switch outcome {
 			case "waiting":
-				if got.Status != "sent" || provider.sent != 2 || !strings.Contains(provider.content, "至少 1 小时") ||
+				if got.Status != "sent" || provider.sent != 2 || !strings.Contains(provider.content, "at least 1 hour") ||
 					!strings.Contains(provider.content, "https://platform.example/#/runs/r") {
 					t.Fatalf("reminder: status=%s sends=%d content=%q", got.Status, provider.sent, provider.content)
 				}
@@ -119,7 +119,7 @@ func TestApprovalReminderAfterOneHour(t *testing.T) {
 // carry WaitingPolicy "event". Those record the transition itself, so they are
 // delivered even after the wait ends, but must tell the reader it is over.
 func TestLegacyEventPolicyWaitingReminderMarksEndedWait(t *testing.T) {
-	const endedNote = "当前该次等待已结束"
+	const endedNote = "that wait has now ended"
 	for _, tc := range []struct {
 		name    string
 		resolve bool
@@ -146,8 +146,8 @@ func TestLegacyEventPolicyWaitingReminderMarksEndedWait(t *testing.T) {
 			legacy := domain.NotificationDelivery{
 				ID: "legacy-event", ProjectID: bot.ProjectID, BotID: bot.ID, RunID: run.ID, NodeID: "n",
 				SourceType: "run", SourceID: run.ID, EventType: "waiting", WaitingPolicy: "event",
-				TargetID: "chat", TargetType: "group", TargetName: "研发群", ContentSource: "template",
-				Content: "节点进入等待", Status: "pending", Attempt: 1, CreatedAt: now, NextAttemptAt: now,
+				TargetID: "chat", TargetType: "group", TargetName: "Engineering Group", ContentSource: "template",
+				Content: "Node entered waiting state", Status: "pending", Attempt: 1, CreatedAt: now, NextAttemptAt: now,
 			}
 			if err := svc.Store.CreateNotificationDelivery(legacy); err != nil {
 				t.Fatal(err)

@@ -82,7 +82,7 @@ func TestWeKnoraValidateURLFactoryAndRedirect(t *testing.T) {
 		t.Fatalf("same-origin redirect should be allowed: %v", err)
 	}
 	crossReq, _ := http.NewRequest(http.MethodGet, "https://evil.example.com/steal", nil)
-	if err := checkWeKnoraRedirect(crossReq, []*http.Request{originReq}); err == nil || !strings.Contains(err.Error(), "跨源重定向") {
+	if err := checkWeKnoraRedirect(crossReq, []*http.Request{originReq}); err == nil || !strings.Contains(err.Error(), "cross-origin") {
 		t.Fatalf("expected cross-origin redirect rejection, got %v", err)
 	}
 	tooMany := make([]*http.Request, weknoraMaxRedirects+1)
@@ -338,7 +338,7 @@ func TestWeKnoraErrorMessageParsing(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := conn.ListSources(context.Background()); err == nil || !strings.Contains(err.Error(), "无法解析") {
+	if _, err := conn.ListSources(context.Background()); err == nil || !strings.Contains(err.Error(), "failed to parse") {
 		t.Fatalf("expected JSON parse error, got %v", err)
 	}
 }

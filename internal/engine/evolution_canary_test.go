@@ -41,7 +41,7 @@ func TestEvolutionCanarySplitsNewRuns(t *testing.T) {
 
 	var canaryRun, controlRun domain.Run
 	for i := 0; i < 40 && (canaryRun.ID == "" || controlRun.ID == ""); i++ {
-		run, err := e.StartWithExecutionContext(wf.ID, fmt.Sprintf("任务 %d", i), domain.RepositoryContext{}, domain.TelemetryContext{ProjectID: "welcome"})
+		run, err := e.StartWithExecutionContext(wf.ID, fmt.Sprintf("Task %d", i), domain.RepositoryContext{}, domain.TelemetryContext{ProjectID: "welcome"})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -97,7 +97,7 @@ func TestEvolutionCanarySplitsNewRuns(t *testing.T) {
 		t.Fatal(err)
 	}
 	for i := 0; i < 6; i++ {
-		run, err := e.StartWithExecutionContext(wf.ID, "停止后", domain.RepositoryContext{}, domain.TelemetryContext{ProjectID: "welcome"})
+		run, err := e.StartWithExecutionContext(wf.ID, "after stop", domain.RepositoryContext{}, domain.TelemetryContext{ProjectID: "welcome"})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -106,7 +106,7 @@ func TestEvolutionCanarySplitsNewRuns(t *testing.T) {
 		}
 		waitFor(t, s, run.ID, "succeeded")
 	}
-	replay, err := e.StartWithExecutionContext(wf.ID, "回放", domain.RepositoryContext{}, domain.TelemetryContext{ProjectID: "welcome", Purpose: domain.RunPurposeEvolutionReplay})
+	replay, err := e.StartWithExecutionContext(wf.ID, "replay", domain.RepositoryContext{}, domain.TelemetryContext{ProjectID: "welcome", Purpose: domain.RunPurposeEvolutionReplay})
 	if err != nil {
 		t.Fatal(err)
 	}

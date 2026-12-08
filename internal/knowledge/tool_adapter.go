@@ -54,7 +54,7 @@ var builtinToolRules = []KnowledgeToolRule{
 		DocIDArgs: []string{"knowledge_id", "document_id", "doc_id", "path", "id"},
 	},
 	{
-		// 腾讯文档 MCP: get_content / smartcanvas.read / sheet.get_cell_data
+		// Tencent Docs MCP: get_content / smartcanvas.read / sheet.get_cell_data
 		Tool:      "get_content",
 		Role:      ToolRoleRead,
 		DocIDArgs: []string{"file_id", "doc_id", "document_id", "url", "path", "id"},
@@ -70,7 +70,7 @@ var builtinToolRules = []KnowledgeToolRule{
 		DocIDArgs: []string{"file_id", "doc_id", "document_id", "url", "id"},
 	},
 	{
-		// 腾讯文档 MCP: manage.search_file
+		// Tencent Docs MCP: manage.search_file
 		Tool:         "manage.search_file",
 		Role:         ToolRoleSearch,
 		ListKeys:     []string{"file_list", "files", "docs", "list"},
@@ -79,7 +79,7 @@ var builtinToolRules = []KnowledgeToolRule{
 		FileNameKeys: []string{"file_name", "name"},
 	},
 	{
-		// 飞书 / Notion / 通用正文读取工具
+		// Feishu / Notion / generic full-text read tools
 		Tool:      "fetch-doc",
 		Role:      ToolRoleRead,
 		DocIDArgs: []string{"doc_id", "document_id", "file_id", "url", "id"},

@@ -58,7 +58,7 @@ func (e *Engine) knowledgeConnectorMCP(claims knowledge.ProxyClaims) (domain.MCP
 		return domain.MCPServerDefinition{}, domain.KnowledgeConnector{}, false
 	}
 	serverID := domain.KnowledgeMCPServerID + "-" + conn.ID
-	desc := fmt.Sprintf("个人只读知识库连接器（%s）：%s", conn.Type, conn.Name)
+	desc := fmt.Sprintf("Personal read-only knowledge base connector (%s): %s", conn.Type, conn.Name)
 	return knowledge.MCPServerDefinition(base, serverID, conn.Name, desc, token), conn, true
 }
 
@@ -73,7 +73,7 @@ func knowledgeSkippedWarning(agent domain.AgentDefinition, assets domain.AgentAs
 			return ""
 		}
 	}
-	return "角色开启了知识库，但当前执行人未配置已启用的个人知识库连接器（" + domain.KnowledgeMCPServerID + "）"
+	return "Knowledge base is enabled for this role, but the current assignee has no enabled personal knowledge base connector configured (" + domain.KnowledgeMCPServerID + ")"
 }
 
 // RoleAssets resolves a role's assets outside any LOOP run, for a chat
@@ -135,8 +135,8 @@ func (e *Engine) resolveAssets(agent domain.AgentDefinition, projectID, workflow
 			bundle.MCPServers = append(bundle.MCPServers, v)
 		}
 	}
-	// 平台 MCP 是角色级独立开关（不进 mcpServers 列表）：开启即注入
-	// agentflow-platform，让本次调用拿到平台侧操作工具。
+	// Platform MCP is an independent role-level toggle (not stored in mcpServers):
+	// when enabled, inject agentflow-platform so the invocation receives platform tools.
 	if agent.PlatformMCP {
 		bundle.MCPServers = append(bundle.MCPServers, e.platformMCPServer())
 	}
@@ -223,8 +223,8 @@ func (e *Engine) resolveNodeAssets(ctx context.Context, agent domain.AgentDefini
 		}
 		bundle.Rules = append(bundle.Rules, domain.RuleDefinition{
 			ID:          domain.SOPKnowledgeUsageRuleID,
-			Name:        "节点知识库使用规范",
-			Description: "SOP 节点执行前先核对并检索当前执行人绑定的个人知识库，引用附精准出处",
+			Name:        "Node knowledge base usage guide",
+			Description: "Before executing an SOP node, check and query the assignee's bound personal knowledge base, and cite exact sources.",
 			Content:     domain.SOPKnowledgeLookupInstruction + "\n" + catalog,
 			Priority:    60,
 		})

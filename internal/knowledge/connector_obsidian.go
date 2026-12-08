@@ -20,7 +20,7 @@ import (
 
 const (
 	obsidianRootSourceID   = "__root__"
-	obsidianRootSourceName = "Vault 根目录文档"
+	obsidianRootSourceName = "Vault Root Documents"
 	obsidianMaxListDepth   = 3
 	obsidianMaxListDocs    = 200
 )
@@ -32,35 +32,35 @@ func newObsidianFactory() ConnectorFactory { return obsidianFactory{} }
 func (obsidianFactory) Meta() domain.ConnectorTypeMeta {
 	return domain.ConnectorTypeMeta{
 		Type:               domain.ConnectorTypeObsidian,
-		Name:               "Obsidian 本地知识库",
-		Description:        "通过 Local REST API 插件只读检索 Obsidian Vault 目录、笔记全文与标签元数据",
+		Name:               "Obsidian Local Vault",
+		Description:        "Read-only search of Obsidian Vault folders, full-text notes and tags via Local REST API plugin",
 		SupportsSubSources: true,
 		DefaultAuthType:    domain.ConnectorAuthBearer,
 		Fields: []domain.ConnectorFieldSpec{
 			{
 				Key:         "endpoint",
-				Label:       "Local REST API 地址",
+				Label:       "Local REST API URL",
 				Kind:        "url",
 				Placeholder: "https://127.0.0.1:27124",
 				Required:    true,
-				Help:        "Local REST API 地址（HTTPS 默认 27124，HTTP 默认 27123；Docker 部署需在插件设置绑定 0.0.0.0）",
+				Help:        "Local REST API address (HTTPS defaults to 27124, HTTP defaults to 27123; for Docker deployments, bind 0.0.0.0 in plugin settings)",
 			},
 			{
 				Key:         "token",
 				Label:       "API Key",
 				Kind:        "secret",
-				Placeholder: "填写 Local REST API Key（编辑留空则保留原密钥）",
+				Placeholder: "Enter Local REST API Key (leave blank when editing to keep existing secret)",
 				Required:    true,
 				Secret:      true,
-				Help:        "在 Obsidian「设置 → Local REST API → Copy API Key」获取",
+				Help:        "Copy from Obsidian Settings -> Local REST API -> Copy API Key",
 			},
 			{
 				Key:         "tlsInsecureSkipVerify",
-				Label:       "信任本地自签名证书（true/false）",
+				Label:       "Trust local self-signed TLS (true/false)",
 				Kind:        "text",
 				Placeholder: "true",
 				Required:    false,
-				Help:        "默认 true（仅对本地/内网地址生效），用于直连插件默认的 27124 自签名 HTTPS 端口",
+				Help:        "Defaults to true (only effective for local/private addresses) to connect directly to the plugin's default self-signed HTTPS port 27124",
 			},
 		},
 	}
@@ -83,7 +83,7 @@ func (obsidianFactory) ValidateAndNormalize(endpoint string, cfg domain.Knowledg
 		return "", cfg, secret, err
 	}
 	if cfg.TimeoutSec < 0 || cfg.TimeoutSec > 300 {
-		return "", cfg, secret, apperr.New(apperr.Invalid, "超时时间须在 0~300 秒之间")
+		return "", cfg, secret, apperr.New(apperr.Invalid, "timeout must be between 0 and 300 seconds")
 	}
 	cfg.Headers = normalizeHeaderMap(cfg.Headers)
 	cfg.DefaultSources = CleanList(cfg.DefaultSources)
@@ -99,7 +99,7 @@ func (obsidianFactory) ValidateAndNormalize(endpoint string, cfg domain.Knowledg
 	secret.Token = stripTokenPrefix(secret.Token)
 	secret.Headers = normalizeHeaderMap(secret.Headers)
 	if strings.TrimSpace(secret.Token) == "" && !hasExistingSecret {
-		return "", cfg, secret, apperr.New(apperr.Invalid, "请填写 Obsidian Local REST API Key")
+		return "", cfg, secret, apperr.New(apperr.Invalid, "please enter the Obsidian Local REST API Key")
 	}
 	return normalized, cfg, secret, nil
 }
@@ -111,7 +111,7 @@ func (obsidianFactory) New(spec ConnectorSpec) (Connector, error) {
 	}
 	tok := stripTokenPrefix(spec.Secret.Token)
 	if tok == "" {
-		return nil, apperr.New(apperr.Invalid, "Obsidian 连接器缺少 API Key 凭据")
+		return nil, apperr.New(apperr.Invalid, "Obsidian connector is missing API Key credentials")
 	}
 	timeout := nativeDefaultTimeout
 	if spec.Config.TimeoutSec > 0 {
@@ -164,7 +164,7 @@ func (c *obsidianConnector) Check(ctx context.Context) CheckResult {
 		return CheckResult{
 			ConnectorID: c.spec.ID,
 			OK:          false,
-			Error:       "Obsidian API Key 鉴权未通过，请核对 Local REST API 插件密钥",
+			Error:       "Obsidian API Key authentication failed; verify your Local REST API plugin secret",
 			LatencyMs:   time.Since(started).Milliseconds(),
 		}
 	}
@@ -262,7 +262,7 @@ func (c *obsidianConnector) callToolInner(ctx context.Context, tool string, args
 	case WeKnoraToolSearchKnowledge:
 		query := strings.TrimSpace(argString(args["query"]))
 		if query == "" {
-			return CallResult{Status: domain.KnowledgeStatusUnavailable}, apperr.New(apperr.Invalid, "query 不能为空")
+			return CallResult{Status: domain.KnowledgeStatusUnavailable}, apperr.New(apperr.Invalid, "query cannot be empty")
 		}
 		reqIDs := extractSearchKBIDs(args)
 		limit := argInt(args["limit"], 10)
@@ -274,7 +274,7 @@ func (c *obsidianConnector) callToolInner(ctx context.Context, tool string, args
 		query := strings.TrimSpace(argString(args["query"]))
 		return c.execReadDoc(ctx, docID, offset, limit, query, scope)
 	default:
-		return CallResult{Status: domain.KnowledgeStatusUnavailable}, apperr.New(apperr.Invalid, fmt.Sprintf("Obsidian 连接器不支持只读工具 %q", tool))
+		return CallResult{Status: domain.KnowledgeStatusUnavailable}, apperr.New(apperr.Invalid, fmt.Sprintf("Obsidian connector does not support read-only tool %q", tool))
 	}
 }
 
@@ -285,10 +285,10 @@ func cleanVaultRelPath(raw string) (relPath string, topSource string, err error)
 func cleanVaultPath(raw string, requireMarkdown bool) (relPath string, topSource string, err error) {
 	raw = strings.TrimSpace(raw)
 	if raw == "" {
-		return "", "", apperr.New(apperr.Invalid, "文档路径不能为空")
+		return "", "", apperr.New(apperr.Invalid, "document path cannot be empty")
 	}
 	if strings.Contains(raw, "\\") || strings.ContainsRune(raw, 0) {
-		return "", "", apperr.New(apperr.Invalid, "文档路径包含非法字符")
+		return "", "", apperr.New(apperr.Invalid, "document path contains invalid characters")
 	}
 	trimmed := strings.TrimPrefix(raw, "/")
 	parts := strings.Split(trimmed, "/")
@@ -298,19 +298,19 @@ func cleanVaultPath(raw string, requireMarkdown bool) (relPath string, topSource
 			continue
 		}
 		if seg == ".." {
-			return "", "", apperr.New(apperr.Invalid, "文档路径不允许包含 .. 穿越")
+			return "", "", apperr.New(apperr.Invalid, "document path cannot contain .. traversal")
 		}
 		if strings.HasPrefix(seg, ".") {
-			return "", "", apperr.New(apperr.Invalid, "文档路径不允许访问隐藏目录或文件")
+			return "", "", apperr.New(apperr.Invalid, "document path cannot access hidden directories or files")
 		}
 		cleaned = append(cleaned, seg)
 	}
 	if len(cleaned) == 0 {
-		return "", "", apperr.New(apperr.Invalid, "文档路径不能为空")
+		return "", "", apperr.New(apperr.Invalid, "document path cannot be empty")
 	}
 	relPath = strings.Join(cleaned, "/")
 	if requireMarkdown && !strings.HasSuffix(strings.ToLower(relPath), ".md") {
-		return "", "", apperr.New(apperr.Invalid, "Obsidian 连接器仅允许读取 .md 文档")
+		return "", "", apperr.New(apperr.Invalid, "Obsidian connector only allows reading .md documents")
 	}
 	if len(cleaned) == 1 {
 		topSource = obsidianRootSourceID
@@ -361,10 +361,10 @@ func (c *obsidianConnector) listVaultDir(ctx context.Context, relDir string) ([]
 
 func (c *obsidianConnector) execListDocs(ctx context.Context, kbID, keyword string, page, pageSize int, scope SourceScope) (CallResult, error) {
 	if kbID == "" {
-		return CallResult{Status: domain.KnowledgeStatusUnavailable}, apperr.New(apperr.Invalid, "knowledge_base_id 不能为空")
+		return CallResult{Status: domain.KnowledgeStatusUnavailable}, apperr.New(apperr.Invalid, "knowledge_base_id cannot be empty")
 	}
 	if !scope.Allows(kbID) {
-		return CallResult{Status: domain.KnowledgeStatusUnavailable}, apperr.New(apperr.Forbidden, fmt.Sprintf("知识库来源 %q 不在当前授权范围内", kbID))
+		return CallResult{Status: domain.KnowledgeStatusUnavailable}, apperr.New(apperr.Forbidden, fmt.Sprintf("knowledge source %q is outside the authorized scope", kbID))
 	}
 	started := time.Now()
 	cctx, cancel := context.WithTimeout(ctx, CallTimeout)
@@ -596,7 +596,7 @@ func (c *obsidianConnector) execReadDoc(ctx context.Context, docID string, offse
 		return CallResult{Status: domain.KnowledgeStatusUnavailable}, err
 	}
 	if !scope.Allows(topSource) {
-		return CallResult{Status: domain.KnowledgeStatusUnavailable}, apperr.New(apperr.Forbidden, fmt.Sprintf("文档 %q 所属目录 %q 不在当前授权范围内", relPath, topSource))
+		return CallResult{Status: domain.KnowledgeStatusUnavailable}, apperr.New(apperr.Forbidden, fmt.Sprintf("directory %q for document %q is outside the authorized scope", topSource, relPath))
 	}
 
 	started := time.Now()
@@ -661,7 +661,7 @@ func (c *obsidianConnector) doRaw(ctx context.Context, method, pathStr, accept s
 
 	resp, err := doRequestWithDockerFallback(c.http, req)
 	if err != nil {
-		return nil, "", fmt.Errorf("Obsidian 请求失败：%s", RedactSecrets(err.Error(), c.spec.Secret))
+		return nil, "", fmt.Errorf("Obsidian request failed: %s", RedactSecrets(err.Error(), c.spec.Secret))
 	}
 	defer resp.Body.Close()
 
@@ -669,7 +669,7 @@ func (c *obsidianConnector) doRaw(ctx context.Context, method, pathStr, accept s
 		raw, _ := io.ReadAll(io.LimitReader(resp.Body, nativeMaxErrorBytes))
 		msg := RedactSecrets(clipText(strings.TrimSpace(string(raw)), 240), c.spec.Secret)
 		if resp.StatusCode == http.StatusUnauthorized || resp.StatusCode == http.StatusForbidden {
-			return nil, "", apperr.New(apperr.Upstream, "Obsidian API Key 鉴权失败，请核对 Local REST API 插件密钥")
+			return nil, "", apperr.New(apperr.Upstream, "Obsidian API Key authentication failed; verify your Local REST API plugin secret")
 		}
 		if msg == "" {
 			msg = resp.Status
@@ -679,7 +679,7 @@ func (c *obsidianConnector) doRaw(ctx context.Context, method, pathStr, accept s
 
 	raw, err := io.ReadAll(io.LimitReader(resp.Body, nativeMaxResponseBytes))
 	if err != nil {
-		return nil, "", fmt.Errorf("Obsidian %s 响应读取失败：%s", pathStr, RedactSecrets(err.Error(), c.spec.Secret))
+		return nil, "", fmt.Errorf("failed to read Obsidian %s response: %s", pathStr, RedactSecrets(err.Error(), c.spec.Secret))
 	}
 	return raw, resp.Header.Get("Content-Type"), nil
 }
@@ -691,7 +691,7 @@ func (c *obsidianConnector) doJSON(ctx context.Context, method, pathStr, accept 
 	}
 	if out != nil && len(raw) > 0 {
 		if err := json.Unmarshal(raw, out); err != nil {
-			return fmt.Errorf("Obsidian %s 返回无法解析：%s", pathStr, RedactSecrets(clipText(string(raw), 200), c.spec.Secret))
+			return fmt.Errorf("failed to parse Obsidian %s response: %s", pathStr, RedactSecrets(clipText(string(raw), 200), c.spec.Secret))
 		}
 	}
 	return nil

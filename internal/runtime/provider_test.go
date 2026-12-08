@@ -154,7 +154,7 @@ func TestPositionalPromptKeepsShortTaskOnArgv(t *testing.T) {
 }
 
 func TestPositionalPromptPrefersTaskFileOverInlineBody(t *testing.T) {
-	long := strings.Repeat("上游产物", 20_000)
+	long := strings.Repeat("upstream artifact ", 20_000)
 	command, err := providerForKind("codebuddy").Prepare(providerInvocation{
 		Executor:   domain.ExecutorDefinition{Kind: "codebuddy", Binary: "codebuddy"},
 		Compiled:   compiledConfig{AgentRoot: ".agentflow/closer"},

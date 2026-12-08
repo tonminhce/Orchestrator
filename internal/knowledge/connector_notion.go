@@ -39,18 +39,18 @@ func newNotionFactory() ConnectorFactory { return notionFactory{} }
 func (notionFactory) Meta() domain.ConnectorTypeMeta {
 	return domain.ConnectorTypeMeta{
 		Type:               domain.ConnectorTypeNotion,
-		Name:               "Notion 知识库",
-		Description:        "通过 Notion Internal Integration Token 只读检索已授权的页面、数据库与结构化块正文",
+		Name:               "Notion Knowledge Base",
+		Description:        "Read-only search of authorized Notion pages, databases and block content via Internal Integration Token",
 		SupportsSubSources: true,
 		DefaultAuthType:    domain.ConnectorAuthBearer,
 		Fields: []domain.ConnectorFieldSpec{
 			{
 				Key:         "endpoint",
-				Label:       "Notion API 地址（可选）",
+				Label:       "Notion API URL (Optional)",
 				Kind:        "url",
 				Placeholder: notionDefaultBaseURL,
 				Required:    false,
-				Help:        "默认 https://api.notion.com，留空自动使用官方地址",
+				Help:        "Defaults to https://api.notion.com if left blank",
 			},
 			{
 				Key:         "token",
@@ -59,7 +59,7 @@ func (notionFactory) Meta() domain.ConnectorTypeMeta {
 				Placeholder: "ntn_...",
 				Required:    true,
 				Secret:      true,
-				Help:        "填入 Notion Internal Integration Secret，并在目标页面右上角 ••• → Connections 添加该集成",
+				Help:        "Enter your Notion Internal Integration Secret and add the integration via ... -> Connections on target pages",
 			},
 		},
 	}
@@ -71,7 +71,7 @@ func (notionFactory) ValidateAndNormalize(endpoint string, cfg domain.KnowledgeC
 		return "", cfg, secret, err
 	}
 	if cfg.TimeoutSec < 0 || cfg.TimeoutSec > 300 {
-		return "", cfg, secret, apperr.New(apperr.Invalid, "超时时间须在 0~300 秒之间")
+		return "", cfg, secret, apperr.New(apperr.Invalid, "timeout must be between 0 and 300 seconds")
 	}
 	cfg.Headers = normalizeHeaderMap(cfg.Headers)
 	cfg.DefaultSources = CleanList(cfg.DefaultSources)
@@ -81,7 +81,7 @@ func (notionFactory) ValidateAndNormalize(endpoint string, cfg domain.KnowledgeC
 	secret.Token = stripTokenPrefix(secret.Token)
 	secret.Headers = normalizeHeaderMap(secret.Headers)
 	if strings.TrimSpace(secret.Token) == "" && !hasExistingSecret {
-		return "", cfg, secret, apperr.New(apperr.Invalid, "请填写 Notion Integration Token")
+		return "", cfg, secret, apperr.New(apperr.Invalid, "please enter the Notion Integration Token")
 	}
 	return normalized, cfg, secret, nil
 }
@@ -93,7 +93,7 @@ func (notionFactory) New(spec ConnectorSpec) (Connector, error) {
 	}
 	tok := stripTokenPrefix(spec.Secret.Token)
 	if tok == "" {
-		return nil, apperr.New(apperr.Invalid, "Notion 连接器缺少 Integration Token 凭据")
+		return nil, apperr.New(apperr.Invalid, "Notion connector is missing Integration Token credentials")
 	}
 	timeout := nativeDefaultTimeout
 	if spec.Config.TimeoutSec > 0 {
@@ -160,7 +160,7 @@ func notionFilterScopeIDs(scope SourceScope, requested []string) ([]string, erro
 	allowed := scope.Allowlist()
 	if len(allowed) == 0 {
 		if strings.TrimSpace(scope.Mode) == "allowlist" {
-			return nil, apperr.New(apperr.Forbidden, "知识库范围为空")
+			return nil, apperr.New(apperr.Forbidden, "knowledge base scope is empty")
 		}
 		out := make([]string, 0, len(req))
 		for _, id := range req {
@@ -179,7 +179,7 @@ func notionFilterScopeIDs(scope SourceScope, requested []string) ([]string, erro
 	for _, id := range req {
 		nid := normalizeNotionID(id)
 		if !slices.Contains(normAllowed, nid) {
-			return nil, apperr.New(apperr.Forbidden, fmt.Sprintf("知识库来源 %q 不在当前授权范围内", id))
+			return nil, apperr.New(apperr.Forbidden, fmt.Sprintf("knowledge source %q is outside the authorized scope", id))
 		}
 		out = append(out, nid)
 	}
@@ -455,7 +455,7 @@ func (c *notionConnector) callToolInner(ctx context.Context, tool string, args m
 	case WeKnoraToolSearchKnowledge:
 		query := strings.TrimSpace(argString(args["query"]))
 		if query == "" {
-			return CallResult{Status: domain.KnowledgeStatusUnavailable}, apperr.New(apperr.Invalid, "query 不能为空")
+			return CallResult{Status: domain.KnowledgeStatusUnavailable}, apperr.New(apperr.Invalid, "query cannot be empty")
 		}
 		reqIDs := extractSearchKBIDs(args)
 		limit := argInt(args["limit"], 10)
@@ -467,16 +467,16 @@ func (c *notionConnector) callToolInner(ctx context.Context, tool string, args m
 		query := strings.TrimSpace(argString(args["query"]))
 		return c.execReadDoc(ctx, docID, offset, limit, query, scope)
 	default:
-		return CallResult{Status: domain.KnowledgeStatusUnavailable}, apperr.New(apperr.Invalid, fmt.Sprintf("Notion 连接器不支持只读工具 %q", tool))
+		return CallResult{Status: domain.KnowledgeStatusUnavailable}, apperr.New(apperr.Invalid, fmt.Sprintf("Notion connector does not support read-only tool %q", tool))
 	}
 }
 
 func (c *notionConnector) execListDocs(ctx context.Context, kbID, keyword string, page, pageSize int, scope SourceScope) (CallResult, error) {
 	if kbID == "" {
-		return CallResult{Status: domain.KnowledgeStatusUnavailable}, apperr.New(apperr.Invalid, "knowledge_base_id 不能为空")
+		return CallResult{Status: domain.KnowledgeStatusUnavailable}, apperr.New(apperr.Invalid, "knowledge_base_id cannot be empty")
 	}
 	if !notionScopeAllows(scope, kbID) {
-		return CallResult{Status: domain.KnowledgeStatusUnavailable}, apperr.New(apperr.Forbidden, fmt.Sprintf("知识库来源 %q 不在当前授权范围内", kbID))
+		return CallResult{Status: domain.KnowledgeStatusUnavailable}, apperr.New(apperr.Forbidden, fmt.Sprintf("knowledge source %q is outside the authorized scope", kbID))
 	}
 	started := time.Now()
 	cctx, cancel := context.WithTimeout(ctx, CallTimeout)
@@ -697,7 +697,7 @@ func (c *notionConnector) execSearch(ctx context.Context, query string, reqIDs [
 
 func (c *notionConnector) execReadDoc(ctx context.Context, docID string, offset, limit int, query string, scope SourceScope) (CallResult, error) {
 	if docID == "" {
-		return CallResult{Status: domain.KnowledgeStatusUnavailable}, apperr.New(apperr.Invalid, "knowledge_id 不能为空")
+		return CallResult{Status: domain.KnowledgeStatusUnavailable}, apperr.New(apperr.Invalid, "knowledge_id cannot be empty")
 	}
 	started := time.Now()
 	cctx, cancel := context.WithTimeout(ctx, CallTimeout)
@@ -708,14 +708,14 @@ func (c *notionConnector) execReadDoc(ctx context.Context, docID string, offset,
 		return CallResult{Status: domain.KnowledgeStatusUnavailable, LatencyMs: time.Since(started).Milliseconds()}, err
 	}
 	if pageObj.InTrash || pageObj.Archived {
-		return CallResult{Status: domain.KnowledgeStatusUnavailable}, apperr.New(apperr.NotFound, "目标 Notion 页面已归档或已删除")
+		return CallResult{Status: domain.KnowledgeStatusUnavailable}, apperr.New(apperr.NotFound, "target Notion page is archived or deleted")
 	}
 
 	snap, _ := c.loadHierarchy(cctx, false)
 	nid := normalizeNotionID(firstNonEmpty(pageObj.ID, docID))
 	rootID := c.resolveRootForObject(cctx, pageObj, snap)
 	if !notionScopeAllows(scope, rootID) && !notionScopeAllows(scope, nid) {
-		return CallResult{Status: domain.KnowledgeStatusUnavailable}, apperr.New(apperr.Forbidden, fmt.Sprintf("页面 %q 不在当前授权知识库范围内", docID))
+		return CallResult{Status: domain.KnowledgeStatusUnavailable}, apperr.New(apperr.Forbidden, fmt.Sprintf("page %q is outside the authorized knowledge base scope", docID))
 	}
 
 	budget := notionMaxBlockChildReqs
@@ -992,7 +992,7 @@ func (c *notionConnector) doJSON(ctx context.Context, method, pathStr string, pa
 
 		resp, err := c.http.Do(req)
 		if err != nil {
-			return fmt.Errorf("Notion 请求失败：%s", RedactSecrets(err.Error(), c.spec.Secret))
+			return fmt.Errorf("Notion request failed: %s", RedactSecrets(err.Error(), c.spec.Secret))
 		}
 
 		if resp.StatusCode == http.StatusTooManyRequests && attempt < notionMax429Retries {
@@ -1015,26 +1015,26 @@ func (c *notionConnector) doJSON(ctx context.Context, method, pathStr string, pa
 			msg := parseNotionError(raw, resp.Status)
 			msg = RedactSecrets(msg, c.spec.Secret)
 			if resp.StatusCode == http.StatusUnauthorized {
-				return apperr.New(apperr.Upstream, "Notion Integration Token 无效，请核对密钥")
+				return apperr.New(apperr.Upstream, "Notion Integration Token is invalid; please verify your secret")
 			}
 			if resp.StatusCode == http.StatusForbidden {
-				return apperr.New(apperr.Upstream, "Notion 集成无权访问目标页面，请在页面右上角 ••• → Connections 关联该集成")
+				return apperr.New(apperr.Upstream, "Notion integration lacks access to the target page; please connect it via ... -> Connections on the page")
 			}
 			return fmt.Errorf("Notion HTTP %d: %s", resp.StatusCode, msg)
 		}
 
 		raw, err := io.ReadAll(io.LimitReader(resp.Body, nativeMaxResponseBytes))
 		if err != nil {
-			return fmt.Errorf("Notion %s 响应读取失败：%s", pathStr, RedactSecrets(err.Error(), c.spec.Secret))
+			return fmt.Errorf("failed to read Notion %s response: %s", pathStr, RedactSecrets(err.Error(), c.spec.Secret))
 		}
 		if out != nil && len(raw) > 0 {
 			if err := json.Unmarshal(raw, out); err != nil {
-				return fmt.Errorf("Notion %s 返回无法解析：%s", pathStr, RedactSecrets(clipText(string(raw), 200), c.spec.Secret))
+				return fmt.Errorf("failed to parse Notion %s response: %s", pathStr, RedactSecrets(clipText(string(raw), 200), c.spec.Secret))
 			}
 		}
 		return nil
 	}
-	return apperr.New(apperr.Upstream, "Notion API 触发频控（429），请稍后重试")
+	return apperr.New(apperr.Upstream, "Notion API rate limit exceeded (429); please retry later")
 }
 
 func parseRetryAfter(raw string) time.Duration {

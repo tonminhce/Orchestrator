@@ -159,7 +159,7 @@ func TestMySQLNodeArtifactCommit(t *testing.T) {
 		TEXT CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL`).Error; err != nil {
 		t.Fatal(err)
 	}
-	boundary := strings.Repeat("界", 21845) // 65,535 UTF-8 bytes.
+	boundary := strings.Repeat("€", 21845) // 65,535 UTF-8 bytes.
 	legacy := runArtifactSOP(t, store, boundary, "waiting")
 	assertArchivedPlan(t, store, legacy, boundary)
 	overflow := runArtifactSOP(t, store, boundary+"x", "waiting")

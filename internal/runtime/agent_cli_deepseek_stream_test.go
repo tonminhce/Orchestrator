@@ -81,10 +81,10 @@ func TestDSHReasoningMarksOnlyUncommittedAttempts(t *testing.T) {
   chunk('third', 'abandoned');
   end(root, 'third', {kind: 'abandoned'});
   const text = key => events.filter(e => e.block === key + '/0').map(e => e.text).join('');
-  assert.match(text('first'), /^first part pending[\s\S]*此尝试未完成/);
+  assert.match(text('first'), /^first part pending[\s\S]*This attempt did not complete/);
   assert.equal(text('second'), 'successful');
-  assert.match(text('third'), /^abandoned[\s\S]*此尝试未完成/);
-  assert.equal(events.filter(e => e.text.includes('此尝试未完成')).length, 2);
+  assert.match(text('third'), /^abandoned[\s\S]*This attempt did not complete/);
+  assert.equal(events.filter(e => e.text.includes('This attempt did not complete')).length, 2);
   assert.ok(events.every(e => e.type === 'thinking_delta' && e.sessionId === 'root'));
  `
 	if output, err := exec.Command(node, "--input-type=module", "-e", script, dshReasoningModuleURL).CombinedOutput(); err != nil {
@@ -115,7 +115,7 @@ func TestDSHLoopEmitsLiveReasoning(t *testing.T) {
 }
 
 func TestAgentCLITranslatorDeepSeekFlushesHeldTruncatedText(t *testing.T) {
-	// kinds 把翻译出的事件压成 "块类型:文本" 序列，便于断言顺序。
+	// kinds collapses translated events into a "blockType:text" sequence for ordering assertions.
 	kinds := func(lines []string) []string {
 		var out []string
 		for _, line := range lines {
@@ -158,39 +158,39 @@ func TestAgentCLITranslatorDeepSeekFlushesHeldTruncatedText(t *testing.T) {
 		{
 			name: "thinking flushes the held text first",
 			raws: []string{
-				`{"type":"text","truncated":true,"text":"截断A"}`,
-				`{"type":"thinking","text":"想一想"}`,
+				`{"type":"text","truncated":true,"text":"truncatedA"}`,
+				`{"type":"thinking","text":"let me think"}`,
 			},
-			want: []string{"text:截断A", "thinking:想一想"},
+			want: []string{"text:truncatedA", "thinking:let me think"},
 		},
 		{
 			name: "tool result flushes the held text first",
 			raws: []string{
-				`{"type":"text","truncated":true,"text":"截断A"}`,
+				`{"type":"text","truncated":true,"text":"truncatedA"}`,
 				`{"type":"tool_result","callId":"c1","status":"completed","result":"ok"}`,
 			},
-			want: []string{"text:截断A", "tool_result:"},
+			want: []string{"text:truncatedA", "tool_result:"},
 		},
 		{
 			name: "a second truncated text flushes the first and is held itself",
 			raws: []string{
-				`{"type":"text","truncated":true,"text":"截断A"}`,
-				`{"type":"text","truncated":true,"text":"截断B"}`,
+				`{"type":"text","truncated":true,"text":"truncatedA"}`,
+				`{"type":"text","truncated":true,"text":"truncatedB"}`,
 			},
-			want: []string{"text:截断A"},
+			want: []string{"text:truncatedA"},
 		},
 		{
 			name: "final that does not extend the held text keeps the held text",
 			raws: []string{
-				`{"type":"text","truncated":true,"text":"截断A"}`,
-				`{"type":"final","reason":{"kind":"completed"},"text":"另一段总结"}`,
+				`{"type":"text","truncated":true,"text":"truncatedA"}`,
+				`{"type":"final","reason":{"kind":"completed"},"text":"another summary"}`,
 			},
-			want: []string{"text:截断A", "result:false:另一段总结"},
+			want: []string{"text:truncatedA", "result:false:another summary"},
 		},
 		{
 			name: "status and session events do not flush the held text",
 			raws: []string{
-				`{"type":"text","truncated":true,"text":"截断A"}`,
+				`{"type":"text","truncated":true,"text":"truncatedA"}`,
 				`{"type":"status","phase":"step_end","usage":{"inputTokens":1}}`,
 				`{"type":"session","sessionId":"s-2"}`,
 			},
@@ -199,18 +199,18 @@ func TestAgentCLITranslatorDeepSeekFlushesHeldTruncatedText(t *testing.T) {
 		{
 			name: "failed final without text reports the held text and the error",
 			raws: []string{
-				`{"type":"text","truncated":true,"text":"截断A"}`,
+				`{"type":"text","truncated":true,"text":"truncatedA"}`,
 				`{"type":"error","message":"quota exceeded"}`,
 				`{"type":"final","reason":{"kind":"error"}}`,
 			},
-			want: []string{"text:截断A", "result:true:quota exceeded"},
+			want: []string{"text:truncatedA", "result:true:quota exceeded"},
 		},
 		{
 			name: "failed final without text or error names the reason",
 			raws: []string{
 				`{"type":"final","reason":{"kind":"aborted"}}`,
 			},
-			want: []string{"result:true:DeepSeek Harness 运行结束：aborted"},
+			want: []string{"result:true:DeepSeek Harness run ended: aborted"},
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

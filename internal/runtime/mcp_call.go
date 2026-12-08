@@ -374,7 +374,7 @@ func ScriptMCPEnvironment(ctx context.Context, sandbox Sandbox, workspace string
 func loadMCPCallConfig() (mcpCallConfigFile, error) {
 	path := strings.TrimSpace(os.Getenv(mcpCallConfigEnv))
 	if path == "" {
-		return mcpCallConfigFile{}, fmt.Errorf("未注入 MCP：agentflow mcp call 只在脚本、门禁或 Hook 里可用")
+		return mcpCallConfigFile{}, fmt.Errorf("MCP is not injected: agentflow mcp call is only available inside scripts, gates, or hooks")
 	}
 	raw, err := os.ReadFile(path)
 	if err != nil {
@@ -390,7 +390,7 @@ func loadMCPCallConfig() (mcpCallConfigFile, error) {
 func matchMCPCallServer(servers []mcpCallServer, query string) (mcpCallServer, error) {
 	query = strings.TrimSpace(query)
 	if query == "" {
-		return mcpCallServer{}, fmt.Errorf("请指定要调用的 MCP")
+		return mcpCallServer{}, fmt.Errorf("please specify the MCP server to call")
 	}
 	lower := strings.ToLower(query)
 	var matches []mcpCallServer
@@ -407,9 +407,9 @@ func matchMCPCallServer(servers []mcpCallServer, query string) (mcpCallServer, e
 		for _, server := range matches {
 			names = append(names, server.Name+" ("+server.ID+")")
 		}
-		return mcpCallServer{}, fmt.Errorf("MCP %q 匹配到多个：%s", query, strings.Join(names, "、"))
+		return mcpCallServer{}, fmt.Errorf("MCP %q matched multiple servers: %s", query, strings.Join(names, ", "))
 	}
-	return mcpCallServer{}, fmt.Errorf("当前任务没有 MCP %q", query)
+	return mcpCallServer{}, fmt.Errorf("MCP %q is not available in the current task", query)
 }
 
 func mcpCallServerMatches(server mcpCallServer, lower string) bool {
@@ -473,7 +473,7 @@ func mcpCallMain(args []string) int {
 	}
 }
 
-const mcpCallUsage = `用法:
+const mcpCallUsage = `Usage:
   agentflow mcp call <server> <tool> [json-args]
   agentflow mcp tools <server>
   agentflow mcp list`
@@ -492,13 +492,13 @@ func mcpCallInvoke(args []string) error {
 	}
 	if strings.EqualFold(strings.TrimSpace(server.Transport), "http") && strings.TrimSpace(server.AuthType) != "" && authorizationHeader(server.Headers) == "" {
 		if strings.EqualFold(strings.TrimSpace(server.AuthType), MCPAuthCredential) {
-			return fmt.Errorf("MCP %s 需要凭证 %q：请先在个人凭证中配置", server.Name, server.CredentialKind)
+			return fmt.Errorf("MCP %s requires credential %q: configure it in Personal settings first", server.Name, server.CredentialKind)
 		}
-		return fmt.Errorf("MCP %s 需要 GitHub Git Token：请先在个人凭证中配置", server.Name)
+		return fmt.Errorf("MCP %s requires GitHub Git Token: configure it in Personal settings first", server.Name)
 	}
 	tool := strings.TrimSpace(args[1])
 	if tool == "" {
-		return fmt.Errorf("请指定 MCP 工具名")
+		return fmt.Errorf("please specify the MCP tool name")
 	}
 	rawArgs := "{}"
 	if len(args) >= 3 {
@@ -509,7 +509,7 @@ func mcpCallInvoke(args []string) error {
 	}
 	var parsed map[string]any
 	if err := json.Unmarshal([]byte(rawArgs), &parsed); err != nil {
-		return fmt.Errorf("工具参数必须是 JSON 对象: %w", err)
+		return fmt.Errorf("tool arguments must be a JSON object: %w", err)
 	}
 	var text string
 	if strings.EqualFold(strings.TrimSpace(server.Transport), "http") {
@@ -568,9 +568,9 @@ func mcpCallTools(args []string) error {
 	}
 	if strings.EqualFold(strings.TrimSpace(server.Transport), "http") && strings.TrimSpace(server.AuthType) != "" && authorizationHeader(server.Headers) == "" {
 		if strings.EqualFold(strings.TrimSpace(server.AuthType), MCPAuthCredential) {
-			return fmt.Errorf("MCP %s 需要凭证 %q：请先在个人凭证中配置", server.Name, server.CredentialKind)
+			return fmt.Errorf("MCP %s requires credential %q: configure it in Personal settings first", server.Name, server.CredentialKind)
 		}
-		return fmt.Errorf("MCP %s 需要 GitHub Git Token：请先在个人凭证中配置", server.Name)
+		return fmt.Errorf("MCP %s requires GitHub Git Token: configure it in Personal settings first", server.Name)
 	}
 	var names []string
 	if strings.EqualFold(strings.TrimSpace(server.Transport), "http") {

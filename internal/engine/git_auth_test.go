@@ -51,7 +51,7 @@ func TestResolveGitIdentityUsesResponsibleUserLogin(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { s.Close() })
-	if err := s.PutUser(domain.User{ID: 22, LoginName: " example-admin ", ChineseName: "测试用户"}); err != nil {
+	if err := s.PutUser(domain.User{ID: 22, LoginName: " example-admin ", ChineseName: "Test User"}); err != nil {
 		t.Fatal(err)
 	}
 	got := resolveGitIdentity(s, 22)

@@ -183,7 +183,7 @@ func TestStartInjectsPreviewBuildNode(t *testing.T) {
 		ID: "preview-auto-build", Name: "preview", SandboxProfileID: "test-native",
 		Preview: &domain.PreviewContract{Enabled: true, Model: "gpt-5.6-terra"},
 		Nodes: []domain.WorkflowNode{
-			{ID: "impl", Name: "实现", Type: "script", ScriptLanguage: "shell", Script: "printf ok\n", MaxAttempts: 1},
+			{ID: "impl", Name: "Implement", Type: "script", ScriptLanguage: "shell", Script: "printf ok\n", MaxAttempts: 1},
 		},
 	}
 	if err := store.PutWorkflow(wf); err != nil {

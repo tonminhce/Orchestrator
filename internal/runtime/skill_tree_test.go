@@ -15,8 +15,8 @@ func TestWriteSkillTreeReplacesSkills(t *testing.T) {
 		t.Fatal(err)
 	}
 	skills := []domain.SkillDefinition{
-		{ID: "Gen_Tests", Description: "生成测试", Content: "# Gen", Files: map[string]string{"ref/a.md": "A"}, FileRefs: []domain.SkillFileRef{{Path: "scripts/run.sh", Mode: 0o755}}},
-		{ID: "GEN_tests", Content: "重名"},
+		{ID: "Gen_Tests", Description: "Generate tests", Content: "# Gen", Files: map[string]string{"ref/a.md": "A"}, FileRefs: []domain.SkillFileRef{{Path: "scripts/run.sh", Mode: 0o755}}},
+		{ID: "GEN_tests", Content: "duplicate name"},
 	}
 	names, err := WriteSkillTree(dir, skills, map[string]map[string][]byte{"Gen_Tests": {"scripts/run.sh": []byte("echo hi")}})
 	if err != nil {

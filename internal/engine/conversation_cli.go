@@ -37,7 +37,7 @@ func (e *Engine) BindConversationGitRead(run domain.Run, request *domain.RunnerW
 func (e *Engine) AcquireConversationCLI(ctx context.Context, id, root string) (runtime.Sandbox, func(), error) {
 	run, ok := e.repo.RunState(id)
 	if !ok {
-		return nil, nil, fmt.Errorf("工作区不存在")
+		return nil, nil, fmt.Errorf("workspace not found")
 	}
 	env, err := e.acquireConversationEnvironment(ctx, run)
 	if err != nil {
@@ -46,7 +46,7 @@ func (e *Engine) AcquireConversationCLI(ctx context.Context, id, root string) (r
 	env.nodeMu.Lock()
 	if env.activeExecutions.Load() > 0 || run.HasActiveNode() || e.workspaceTerminals.HasRunScope(id) {
 		env.nodeMu.Unlock()
-		return nil, nil, fmt.Errorf("工作区仍有执行或终端占用，请结束后重试")
+		return nil, nil, fmt.Errorf("workspace is still busy with an active execution or terminal; please wait until it finishes and retry")
 	}
 	if err = runtime.ConfigureConversationSandbox(ctx, env.sandbox, root); err == nil {
 		_, err = e.prepareLocalEnvironment(ctx, run, env)

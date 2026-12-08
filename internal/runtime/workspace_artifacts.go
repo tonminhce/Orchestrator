@@ -76,7 +76,7 @@ func RestoreMissingWorkspaceArtifact(root, path, digest string, source func() (i
 	})
 }
 
-var ErrStaleArtifactOutput = errors.New("产物仍是上一次执行留下的文件，请为本次执行重新生成")
+var ErrStaleArtifactOutput = errors.New("artifact file is left over from a previous execution; please regenerate it for this run")
 
 // ArtifactOutputBaseline records the files that a rerun might inherit from
 // an earlier attempt. Change time also detects writes that preserve mtime.

@@ -18,7 +18,7 @@ func TestPromptOnStdinKeepsShortPromptOnArgv(t *testing.T) {
 }
 
 func TestPromptOnStdinMovesOversizedPrompt(t *testing.T) {
-	prompt := strings.Repeat("对话历史", maxArgvPromptBytes/12+100)
+	prompt := strings.Repeat("chat history ", maxArgvPromptBytes/12+100)
 	argv := []string{"codebuddy", "-p", "--output-format", "stream-json", "--", prompt}
 	got := PromptOnStdin(CommandSpec{Argv: argv, Provider: "codebuddy"}, prompt)
 	if strings.Join(got.Argv, " ") != "codebuddy -p --output-format stream-json --" {
@@ -58,7 +58,7 @@ func TestOversizedChatPromptReachesCLIOnStdin(t *testing.T) {
 	if goruntime.GOOS != "linux" {
 		t.Skip("MAX_ARG_STRLEN is a Linux limit")
 	}
-	prompt := strings.Repeat("长对话", 200<<10/9) // ~200KiB, above MAX_ARG_STRLEN
+	prompt := strings.Repeat("long chat", 200<<10/9) // ~200KiB, above MAX_ARG_STRLEN
 	command := CommandSpec{Argv: []string{"sh", "-c", "wc -c", "--", prompt}}
 
 	if _, err := ExecuteLocalCommand(context.Background(), t.TempDir(), command, RunCredentials{}, nil); err == nil || !strings.Contains(err.Error(), "argument list too long") || !strings.Contains(err.Error(), "128KiB") {

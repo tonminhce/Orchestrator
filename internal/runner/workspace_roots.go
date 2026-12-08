@@ -134,7 +134,7 @@ func (d *Daemon) bindWorkspace(owner string, allowNewRoot bool) error {
 func (d *Daemon) workspaceRootSettings(ctx context.Context, settings *domain.RunnerWorkspaceRootSettings) domain.RunnerWorkspaceResponse {
 	roots := d.workspaceRoots
 	if roots == nil {
-		return domain.RunnerWorkspaceResponse{Status: http.StatusInternalServerError, Error: "Runner 工作区配置不可用"}
+		return domain.RunnerWorkspaceResponse{Status: http.StatusInternalServerError, Error: "Runner workspace configuration is unavailable"}
 	}
 	if settings == nil {
 		roots.mu.RLock()
@@ -150,11 +150,11 @@ func (d *Daemon) workspaceRootSettings(ctx context.Context, settings *domain.Run
 
 func (r *workspaceRoots) setDefault(ctx context.Context, path string) (string, error) {
 	if !filepath.IsAbs(path) || strings.IndexFunc(path, unicode.IsControl) >= 0 {
-		return "", errors.New("请输入执行机器上的绝对路径。")
+		return "", errors.New("Please enter an absolute path on the execution machine.")
 	}
 	path, err := canonicalWorkspaceRoot(filepath.Clean(path))
 	if err != nil {
-		return "", fmt.Errorf("无法解析工作区根目录：%w", err)
+		return "", fmt.Errorf("failed to resolve workspace root: %w", err)
 	}
 	r.mu.Lock()
 	defer r.mu.Unlock()
@@ -168,7 +168,7 @@ func (r *workspaceRoots) setDefault(ctx context.Context, path string) (string, e
 		return "", err
 	}
 	if err := checkWorkspaceRootWritable(path); err != nil {
-		return "", fmt.Errorf("执行机器无法写入工作区根目录：%w", err)
+		return "", fmt.Errorf("execution machine cannot write to workspace root: %w", err)
 	}
 	if err := ctx.Err(); err != nil {
 		return "", err
@@ -178,7 +178,7 @@ func (r *workspaceRoots) setDefault(ctx context.Context, path string) (string, e
 		return "", err
 	}
 	if err := writeRunnerStateFile(filepath.Join(r.dir, "roots.json"), saved); err != nil {
-		return "", fmt.Errorf("无法保存工作区根目录：%w", err)
+		return "", fmt.Errorf("failed to save workspace root: %w", err)
 	}
 	r.current = path
 	return path, nil
@@ -192,7 +192,7 @@ func (r *workspaceRoots) validateRootLocation(path string) error {
 	namespaces := []string{"runs", ".conversations"}
 	for _, namespace := range namespaces {
 		if workspacePathWithin(filepath.Join(path, namespace), stateDir) {
-			return errors.New("工作区根目录的子目录覆盖了 Runner 状态目录")
+			return errors.New("workspace root subdirectory overlaps the Runner state directory")
 		}
 	}
 	known := map[string]struct{}{r.legacy: {}, r.current: {}}
@@ -213,7 +213,7 @@ func (r *workspaceRoots) validateRootLocation(path string) error {
 			}
 			if workspacePathWithin(filepath.Join(path, namespace), other) ||
 				workspacePathWithin(existing, path) {
-				return errors.New("工作区根目录与现有工作区重叠")
+				return errors.New("workspace root overlaps an existing workspace")
 			}
 		}
 	}
@@ -251,7 +251,7 @@ func checkWorkspaceRootWritable(path string) error {
 	if info, err := os.Lstat(runs); err != nil {
 		return err
 	} else if !info.IsDir() {
-		return fmt.Errorf("%q 必须是目录", runs)
+		return fmt.Errorf("%q must be a directory", runs)
 	}
 	probe, err := os.CreateTemp(runs, ".workspace-write-*")
 	if err != nil {

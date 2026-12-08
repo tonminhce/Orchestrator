@@ -26,7 +26,7 @@ func seedIntegrationBranch(t *testing.T, remote, branch, path, content string) {
 	runGitT(t, clone, "push", "-q", "origin", branch)
 }
 
-// 定时 LOOP 跑在执行机器上时，合入集成分支要在执行机器的工作区里做，推上去的才是真正的改动。
+// When a scheduled LOOP runs on a runner, merging into the integration branch happens inside the runner's workspace so the real changes are pushed.
 func TestRunnerModeScheduledRunIntegratesOnRunner(t *testing.T) {
 	server, s, e := newDaemonTestServer(t)
 	remote := bareRemoteWithBaseline(t)
@@ -38,7 +38,7 @@ func TestRunnerModeScheduledRunIntegratesOnRunner(t *testing.T) {
 	wf := domain.WorkflowDefinition{
 		ID: "runner-integrate", Name: "Runner integrate", SandboxProfileID: "test-native",
 		Nodes: []domain.WorkflowNode{
-			{ID: "implement", Name: "实现", Type: "script", ScriptLanguage: "shell", ExecutionScope: domain.ExecutionScopeRepositories, Script: "printf 'fixed\\n' > feature.txt && printf 'report\\n' > fix-report.md", MaxAttempts: 1},
+			{ID: "implement", Name: "Implement", Type: "script", ScriptLanguage: "shell", ExecutionScope: domain.ExecutionScopeRepositories, Script: "printf 'fixed\\n' > feature.txt && printf 'report\\n' > fix-report.md", MaxAttempts: 1},
 		},
 	}
 	if err := s.PutWorkflow(wf); err != nil {

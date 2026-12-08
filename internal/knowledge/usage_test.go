@@ -190,9 +190,9 @@ func TestUsageCounterIgnoresCatalogProbeAndDeduplicatesDocuments(t *testing.T) {
 		ServerID: "conn-1",
 		Tool:     "search_knowledge",
 		Evidences: []domain.KnowledgeEvidence{
-			{SourceID: "kb1", SourceName: "规范库", DocumentID: "doc-1", Title: "架构文档"},
-			{SourceID: "kb1", SourceName: "规范库", DocumentID: "doc-1", Title: "架构文档"},
-			{SourceID: "kb1", SourceName: "规范库", DocumentID: "doc-2", FileName: "faq.md"},
+			{SourceID: "kb1", SourceName: "Guidelines", DocumentID: "doc-1", Title: "Architecture Doc"},
+			{SourceID: "kb1", SourceName: "Guidelines", DocumentID: "doc-1", Title: "Architecture Doc"},
+			{SourceID: "kb1", SourceName: "Guidelines", DocumentID: "doc-2", FileName: "faq.md"},
 		},
 	}, nil); err != nil {
 		t.Fatal(err)
@@ -220,7 +220,7 @@ func TestUsageCounterIgnoresCatalogProbeAndDeduplicatesDocuments(t *testing.T) {
 	}
 
 	summary := counter.Summary([]domain.KnowledgeConnector{
-		{ID: "conn-1", Name: "我的知识库", Type: domain.ConnectorTypeWeKnora},
+		{ID: "conn-1", Name: "My knowledge", Type: domain.ConnectorTypeWeKnora},
 	}, 7, "", 20)
 
 	if summary.TotalCalls != 3 || summary.TotalDocumentCalls != 3 {
@@ -230,7 +230,7 @@ func TestUsageCounterIgnoresCatalogProbeAndDeduplicatesDocuments(t *testing.T) {
 		t.Fatalf("expected 1 connector summary, got %+v", summary.Connectors)
 	}
 	c := summary.Connectors[0]
-	if c.ConnectorName != "我的知识库" || c.ConnectorType != domain.ConnectorTypeWeKnora || c.CallCount != 3 || c.SearchCount != 1 || c.ReadCount != 1 || c.ErrorCount != 1 || c.DocumentHitCount != 3 {
+	if c.ConnectorName != "My knowledge" || c.ConnectorType != domain.ConnectorTypeWeKnora || c.CallCount != 3 || c.SearchCount != 1 || c.ReadCount != 1 || c.ErrorCount != 1 || c.DocumentHitCount != 3 {
 		t.Fatalf("unexpected connector usage: %+v", c)
 	}
 	if len(summary.Documents) != 3 {
@@ -244,10 +244,10 @@ func TestUsageCounterCallerContextEventsAndMarkCited(t *testing.T) {
 	ctx := WithUsageCaller(context.Background(), domain.KnowledgeUsageCaller{
 		Kind:         domain.KnowledgeCallerSOP,
 		WorkflowID:   "wf-1",
-		WorkflowName: "需求交付",
+		WorkflowName: "Requirement Delivery",
 		RunID:        "run-9",
 		AgentID:      "dev",
-		AgentName:    "研发角色",
+		AgentName:    "Engineering Role",
 	})
 
 	read := domain.KnowledgeRead{
@@ -255,10 +255,10 @@ func TestUsageCounterCallerContextEventsAndMarkCited(t *testing.T) {
 		Origin:   domain.KnowledgeCallOriginModelTool,
 		ServerID: "conn-1",
 		Tool:     "search_knowledge",
-		Query:    "路由",
+		Query:    "routing",
 		Evidences: []domain.KnowledgeEvidence{
-			{SourceID: "kb1", DocumentID: "doc-1", Title: "路由规范", Cited: true},
-			{SourceID: "kb1", DocumentID: "doc-2", Title: "未引用文档", Cited: false},
+			{SourceID: "kb1", DocumentID: "doc-1", Title: "Routing Guidelines", Cited: true},
+			{SourceID: "kb1", DocumentID: "doc-2", Title: "Uncited Document", Cited: false},
 		},
 		Cited: true,
 	}
@@ -274,12 +274,12 @@ func TestUsageCounterCallerContextEventsAndMarkCited(t *testing.T) {
 	}
 
 	page := counter.Events([]domain.KnowledgeConnector{
-		{ID: "conn-1", Name: "飞书知识库", Type: domain.ConnectorTypeFeishu},
+		{ID: "conn-1", Name: "Feishu Knowledge Base", Type: domain.ConnectorTypeFeishu},
 	}, 7, domain.KnowledgeUsageEventFilter{})
 	if page.Total != 2 || len(page.Items) != 2 {
 		t.Fatalf("expected 2 enriched events, got %+v", page)
 	}
-	if page.Items[0].ConnectorName != "飞书知识库" || page.Items[0].Caller.WorkflowName != "需求交付" || page.Items[0].Query != "路由" {
+	if page.Items[0].ConnectorName != "Feishu Knowledge Base" || page.Items[0].Caller.WorkflowName != "Requirement Delivery" || page.Items[0].Query != "routing" {
 		t.Fatalf("unexpected enriched event: %+v", page.Items[0])
 	}
 }

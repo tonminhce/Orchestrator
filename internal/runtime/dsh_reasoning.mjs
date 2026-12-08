@@ -22,7 +22,7 @@ export function apply(ctx) {
       // The live feed is append-only. Identify fragments of a request that
       // never became an assistant message before another request can start.
       if (frame.outcome.kind === 'abandoned' || frame.outcome.eventType === 'assistant/attempt') {
-        text += '\n\n[此尝试未完成，以上思考未用于最终回复。]\n\n';
+        text += '\n\n[This attempt did not complete; the thinking above was not used in the final reply.]\n\n';
       }
       flush();
       attemptId = undefined;

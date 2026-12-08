@@ -114,15 +114,15 @@ func TestSSRFIPBoundariesAndLocalHostDetection(t *testing.T) {
 
 func TestSSRFGuardedDialContextAndNativeHTTPClient(t *testing.T) {
 	ctx := context.Background()
-	dial := newSSRFGuardedDialContext(0, false, "测试")
-	if _, err := dial(ctx, "tcp", "no-port"); err == nil || !strings.Contains(err.Error(), "地址无效") {
+	dial := newSSRFGuardedDialContext(0, false, "test")
+	if _, err := dial(ctx, "tcp", "no-port"); err == nil || !strings.Contains(err.Error(), "address is invalid") {
 		t.Fatalf("expected invalid addr error, got %v", err)
 	}
-	if _, err := dial(ctx, "tcp", "169.254.169.254:80"); err == nil || !strings.Contains(err.Error(), "不允许访问") {
+	if _, err := dial(ctx, "tcp", "169.254.169.254:80"); err == nil || !strings.Contains(err.Error(), "address is not allowed") {
 		t.Fatalf("expected metadata IP rejection, got %v", err)
 	}
 	t.Setenv("ORQESTRA_KNOWLEDGE_OAUTH_INSECURE", "")
-	if _, err := dial(ctx, "tcp", "127.0.0.1:80"); err == nil || !strings.Contains(err.Error(), "不允许访问") {
+	if _, err := dial(ctx, "tcp", "127.0.0.1:80"); err == nil || !strings.Contains(err.Error(), "address is not allowed") {
 		t.Fatalf("expected loopback rejection when allowLocalOrPrivate=false, got %v", err)
 	}
 
@@ -172,7 +172,7 @@ func TestSSRFGuardedDialContextAndNativeHTTPClient(t *testing.T) {
 	if loopResp != nil {
 		loopResp.Body.Close()
 	}
-	if err == nil || !strings.Contains(err.Error(), "重定向次数超过") {
+	if err == nil || !strings.Contains(err.Error(), "exceeded") {
 		t.Fatalf("expected max redirect error, got %v", err)
 	}
 }

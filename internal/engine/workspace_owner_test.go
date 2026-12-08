@@ -13,7 +13,9 @@ import (
 	flowruntime "agentflow/internal/runtime"
 )
 
-// 子 LOOP 直接在父流程的工作区里干活：父流程前面节点的改动子流程看得到，子流程的改动父流程后面节点也看得到，不经过远端分支。
+// Child LOOP works directly in the parent flow's workspace: changes from
+// earlier parent nodes are visible to the child, and changes from the child are
+// visible to later parent nodes, without going through a remote branch.
 func TestSOPChildWorksInParentWorkspace(t *testing.T) {
 	t.Parallel()
 	s, err := repo.OpenTest()
@@ -65,7 +67,9 @@ func TestSOPChildWorksInParentWorkspace(t *testing.T) {
 	}
 }
 
-// 工作区所在机器已下线、且工作区里有代码改动：不能换机器接着跑（改动没推送，已经丢了），要失败并提示重跑。
+// When the workspace host is offline and the workspace has code changes,
+// execution cannot move to another machine (unpushed changes were lost); fail
+// and prompt to rerun.
 func TestDeadBoundHostWithRepositoryIsLost(t *testing.T) {
 	t.Parallel()
 	s, _ := repo.OpenTest()
@@ -83,7 +87,7 @@ func TestDeadBoundHostWithRepositoryIsLost(t *testing.T) {
 	if !worker.workspaceLost(run) {
 		t.Fatal("code changes on a dead host are lost")
 	}
-	if msg := worker.workspaceLostMessage(run); !strings.Contains(msg, "重跑") || orphanSettleStatus(msg) != "failed" {
+	if msg := worker.workspaceLostMessage(run); !strings.Contains(msg, "rerun") || orphanSettleStatus(msg) != "failed" {
 		t.Fatalf("lost message = %q", msg)
 	}
 	run.Repository = domain.RepositoryContext{}
@@ -92,7 +96,8 @@ func TestDeadBoundHostWithRepositoryIsLost(t *testing.T) {
 	}
 }
 
-// 没有代码仓库的 run：绑定 host 已经没有存活 worker 时，从节点重跑由当前 worker 接管并重建工作区。
+// Run without a code repository: when the bound host has no live workers,
+// retrying from a node lets the current worker take over and rebuild the workspace.
 func TestRetryOnDeadBoundHostIsTakenOverByLiveWorker(t *testing.T) {
 	t.Parallel()
 	s, _ := repo.OpenTest()
@@ -125,7 +130,7 @@ func TestRetryOnDeadBoundHostIsTakenOverByLiveWorker(t *testing.T) {
 	if err := os.WriteFile(marker, nil, 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if err := api.Retry(run.ID, "work", "从指定节点重跑", ""); err != nil {
+	if err := api.Retry(run.ID, "work", "Rerun from step", ""); err != nil {
 		t.Fatal(err)
 	}
 	if claimed := workerB.ResumeInterruptedRuns(); len(claimed) != 1 || claimed[0] != run.ID {
@@ -139,7 +144,8 @@ func TestRetryOnDeadBoundHostIsTakenOverByLiveWorker(t *testing.T) {
 	}
 }
 
-// 子 LOOP 跟着父流程的工作区绑定走：父流程绑在已下线的机器上，子流程也算丢失。
+// Child LOOP follows the parent flow's workspace binding: if the parent flow is
+// bound to an offline machine, the child flow is considered lost as well.
 func TestChildFollowsParentWorkspaceBind(t *testing.T) {
 	t.Parallel()
 	s, _ := repo.OpenTest()
@@ -157,12 +163,13 @@ func TestChildFollowsParentWorkspaceBind(t *testing.T) {
 	if !worker.foreignWorkspaceBind(child) || !worker.workspaceLost(child) {
 		t.Fatal("child must follow the parent's dead bind")
 	}
-	if err := worker.adoptForeignWorkspace(child); err == nil || !strings.Contains(err.Error(), "父流程") {
+	if err := worker.adoptForeignWorkspace(child); err == nil || !strings.Contains(err.Error(), "parent flow") {
 		t.Fatalf("adopt child = %v", err)
 	}
 }
 
-// 中断的 run 在已下线机器上有代码改动：恢复时直接失败，并把绑定挪到当前机器，用户重跑时才能从头拉代码。
+// Interrupted run with code changes on an offline machine: recovery fails it
+// directly and moves the bind to the current machine so the user can rerun from scratch.
 func TestResumeFailsRunWhoseWorkspaceWasLost(t *testing.T) {
 	t.Parallel()
 	s, _ := repo.OpenTest()
@@ -186,7 +193,7 @@ func TestResumeFailsRunWhoseWorkspaceWasLost(t *testing.T) {
 		t.Fatalf("lost run must not resume: %v", resumed)
 	}
 	got, _ := s.Run(run.ID)
-	if got.Status != "failed" || got.Nodes["fix"].Status != "failed" || !strings.Contains(got.Nodes["fix"].Error, "重跑") {
+	if got.Status != "failed" || got.Nodes["fix"].Status != "failed" || !strings.Contains(got.Nodes["fix"].Error, "rerun") {
 		t.Fatalf("run=%s node=%+v", got.Status, got.Nodes["fix"])
 	}
 	if got.WorkspaceHost != "worker-b-host" || got.WorkspaceRoot != worker.sandboxes.Root() {
@@ -194,7 +201,8 @@ func TestResumeFailsRunWhoseWorkspaceWasLost(t *testing.T) {
 	}
 }
 
-// 执行机器上子 LOOP 用父流程的检出目录；节点不再要求执行机器推工作分支。
+// On a runner, a child LOOP uses the parent flow's checkout directory; nodes no
+// longer ask the runner to push a work branch.
 func TestRunnerChildUsesParentCheckoutWithoutBranchSync(t *testing.T) {
 	t.Parallel()
 	child := domain.Run{
@@ -216,7 +224,8 @@ func TestRunnerChildUsesParentCheckoutWithoutBranchSync(t *testing.T) {
 	}
 }
 
-// 执行池机器离线：之前节点已改过代码就不能换机（改动在旧机器上），还没开始改就可以换。
+// Pool runner offline: if earlier nodes already changed code, execution cannot
+// switch machines (changes live on the old machine); before code changes, switching is allowed.
 func TestBindPoolRunnerRefusesSwitchAfterCodeChanges(t *testing.T) {
 	previousWait := poolBindWait
 	poolBindWait = 50 * time.Millisecond
@@ -248,7 +257,7 @@ func TestBindPoolRunnerRefusesSwitchAfterCodeChanges(t *testing.T) {
 	if err := s.PutRun(run); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := e.bindPoolRunner(context.Background(), run, "review"); err == nil || !strings.Contains(err.Error(), "pool-a") || !strings.Contains(err.Error(), "未恢复在线") {
+	if _, err := e.bindPoolRunner(context.Background(), run, "review"); err == nil || !strings.Contains(err.Error(), "pool-a") || !strings.Contains(err.Error(), "did not come back online") {
 		t.Fatalf("switch after code changes = %v", err)
 	}
 	run.Nodes["dev"].Status = "pending"

@@ -308,7 +308,7 @@ func buildTraceSteps(calls []*collapsedToolCall) []string {
 		steps = append(steps, formatStep(calls[i]))
 	}
 	omitted := len(calls) - headCount - tailCount
-	steps = append(steps, fmt.Sprintf("... (省略中间 %d 步) ...", omitted))
+	steps = append(steps, fmt.Sprintf("... (%d intermediate steps omitted) ...", omitted))
 	for i := len(calls) - tailCount; i < len(calls); i++ {
 		steps = append(steps, formatStep(calls[i]))
 	}

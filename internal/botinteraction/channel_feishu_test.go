@@ -33,11 +33,11 @@ func feishuEventJSON(eventID, appID, tenant, messageID, chatType, msgType, conte
 
 func TestFeishuEventMapping(t *testing.T) {
 	var ev larkim.P2MessageReceiveV1
-	if err := json.Unmarshal([]byte(feishuEventJSON("evt-1", "cli_app", "tenant-1", "om_1", "p2p", "text", `{"text":"项目状态"}`)), &ev); err != nil {
+	if err := json.Unmarshal([]byte(feishuEventJSON("evt-1", "cli_app", "tenant-1", "om_1", "p2p", "text", `{"text":"project status"}`)), &ev); err != nil {
 		t.Fatal(err)
 	}
 	got, ok := feishuEvent(&ev)
-	if !ok || got.Channel != ChannelFeishu || got.AppID != "cli_app" || got.TenantKey != "tenant-1" || got.EventID != "evt-1" || got.MessageID != "om_1" || got.SenderID != "ou_sender" || got.ChatType != "single" || got.MsgType != "text" || got.Text != "项目状态" || got.Route.MessageID != "om_1" {
+	if !ok || got.Channel != ChannelFeishu || got.AppID != "cli_app" || got.TenantKey != "tenant-1" || got.EventID != "evt-1" || got.MessageID != "om_1" || got.SenderID != "ou_sender" || got.ChatType != "single" || got.MsgType != "text" || got.Text != "project status" || got.Route.MessageID != "om_1" {
 		t.Fatalf("event = %+v", got)
 	}
 	json.Unmarshal([]byte(feishuEventJSON("evt-2", "cli_app", "tenant-1", "om_2", "group", "image", `{"image_key":"img"}`)), &ev)
@@ -75,7 +75,7 @@ func (f *fakeFeishuOpenAPI) handler(t *testing.T) http.Handler {
 	})
 	mux.HandleFunc("/open-apis/tenant/v2/tenant/query", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(map[string]any{"code": 0, "data": map[string]any{"tenant": map[string]any{"name": "测试企业", "tenant_key": "tenant-1"}}})
+		json.NewEncoder(w).Encode(map[string]any{"code": 0, "data": map[string]any{"tenant": map[string]any{"name": "Test Enterprise", "tenant_key": "tenant-1"}}})
 	})
 	mux.HandleFunc("/open-apis/im/v1/messages/", func(w http.ResponseWriter, r *http.Request) {
 		if !strings.HasSuffix(r.URL.Path, "/reply") || r.Header.Get("Authorization") != "Bearer t-token" {
@@ -117,7 +117,7 @@ func TestFeishuVerifyAndReplyClassification(t *testing.T) {
 	ch.base = srv.URL
 	bot := domain.NotificationBot{ID: "cfg", Channel: domain.BotChannelFeishu, BotID: "cli_app"}
 	verified, err := ch.Verify(context.Background(), bot, Credential{Secret: "s"})
-	if err != nil || verified.TenantKey != "tenant-1" || verified.TenantName != "测试企业" {
+	if err != nil || verified.TenantKey != "tenant-1" || verified.TenantName != "Test Enterprise" {
 		t.Fatalf("verify = %+v %v", verified, err)
 	}
 	api.tokenCode = 10014
@@ -127,16 +127,16 @@ func TestFeishuVerifyAndReplyClassification(t *testing.T) {
 	api.tokenCode = 0
 
 	conn := &feishuConn{channel: ch, bot: bot, api: ch.client(bot, Credential{Secret: "s"})}
-	msg := OutboundMessage{InteractionID: "i", Text: "答复", SendKey: "send-key-for-test", Route: ReplyRoute{MessageID: "om_1"}}
+	msg := OutboundMessage{InteractionID: "i", Text: "reply", SendKey: "send-key-for-test", Route: ReplyRoute{MessageID: "om_1"}}
 	if got := conn.Reply(context.Background(), msg); got.Outcome != Delivered || got.PlatformMessageID != "om_reply" {
 		t.Fatalf("reply = %+v", got)
 	}
-	if api.uuids[0] != msg.SendKey || api.texts[0] != "答复" {
+	if api.uuids[0] != msg.SendKey || api.texts[0] != "reply" {
 		t.Fatalf("uuid/text = %v %v", api.uuids, api.texts)
 	}
 	for code, want := range map[int]SendOutcome{99991400: NotDelivered, 99991663: NotDelivered, 230002: Rejected, 230011: Rejected} {
 		api.replyCode = code
-		if got := conn.Reply(context.Background(), msg); got.Outcome != want || !strings.Contains(got.SafeDetail, "错误码") {
+		if got := conn.Reply(context.Background(), msg); got.Outcome != want || !strings.Contains(got.SafeDetail, "error code") {
 			t.Errorf("code %d = %+v", code, got)
 		}
 	}
@@ -247,19 +247,19 @@ func TestFeishuConnectAcknowledgesByPersistenceOutcome(t *testing.T) {
 		t.Fatal(err)
 	}
 	server := <-ws.conns
-	ws.push(server, feishuEventJSON("evt-1", "cli_app", "tenant-1", "om_1", "p2p", "text", `{"text":"你好"}`))
+	ws.push(server, feishuEventJSON("evt-1", "cli_app", "tenant-1", "om_1", "p2p", "text", `{"text":"hello"}`))
 	if code := ws.ack(t); code != http.StatusOK {
 		t.Fatalf("stored event ack = %d", code)
 	}
 	mu.Lock()
 	fail = true
 	mu.Unlock()
-	ws.push(server, feishuEventJSON("evt-2", "cli_app", "tenant-1", "om_2", "p2p", "text", `{"text":"再来"}`))
+	ws.push(server, feishuEventJSON("evt-2", "cli_app", "tenant-1", "om_2", "p2p", "text", `{"text":"again"}`))
 	if code := ws.ack(t); code != http.StatusInternalServerError {
 		t.Fatalf("failed event ack = %d", code)
 	}
 	mu.Lock()
-	if len(got) != 2 || got[0].MessageID != "om_1" || got[0].Text != "你好" || got[0].TenantKey != "tenant-1" {
+	if len(got) != 2 || got[0].MessageID != "om_1" || got[0].Text != "hello" || got[0].TenantKey != "tenant-1" {
 		t.Fatalf("events = %+v", got)
 	}
 	mu.Unlock()
@@ -320,7 +320,7 @@ func TestFeishuGroupMentionMapping(t *testing.T) {
 			"header": map[string]any{"event_id": "evt-g", "event_type": "im.message.receive_v1", "app_id": "cli_app", "tenant_key": "tk"},
 			"event": map[string]any{
 				"sender":  map[string]any{"sender_id": map[string]any{"open_id": "ou_sender"}, "sender_type": "user"},
-				"message": map[string]any{"message_id": "om_g", "chat_id": "oc_group", "chat_type": "group", "message_type": "text", "content": `{"text":"@_user_1 帮我建个需求 @_user_2"}`, "mentions": mentions},
+				"message": map[string]any{"message_id": "om_g", "chat_id": "oc_group", "chat_type": "group", "message_type": "text", "content": `{"text":"@_user_1 create a requirement @_user_2"}`, "mentions": mentions},
 			},
 		})
 		return string(b)
@@ -336,11 +336,11 @@ func TestFeishuGroupMentionMapping(t *testing.T) {
 		}
 		return got
 	}
-	got := parse([]map[string]any{{"key": "@_user_1", "name": "Orqestra", "mentioned_type": "bot"}, {"key": "@_user_2", "name": "张三", "mentioned_type": "user"}})
-	if !got.Mentioned || got.Text != "帮我建个需求" || got.ChatType != "group" || got.ChatID != "oc_group" {
+	got := parse([]map[string]any{{"key": "@_user_1", "name": "Orqestra", "mentioned_type": "bot"}, {"key": "@_user_2", "name": "Alice", "mentioned_type": "user"}})
+	if !got.Mentioned || got.Text != "create a requirement" || got.ChatType != "group" || got.ChatID != "oc_group" {
 		t.Fatalf("bot mention = %+v", got)
 	}
-	if got := parse([]map[string]any{{"key": "@_user_1", "name": "张三", "mentioned_type": "user"}}); got.Mentioned {
+	if got := parse([]map[string]any{{"key": "@_user_1", "name": "Alice", "mentioned_type": "user"}}); got.Mentioned {
 		t.Fatal("user mention counted as @ Bot")
 	}
 	if got := parse(nil); got.Mentioned {

@@ -42,13 +42,13 @@ func TestTencentDocsSearchAndGetContentCorrelation(t *testing.T) {
 			case "manage.search_file":
 				reply(map[string]any{"content": []map[string]any{{
 					"type": "text",
-					"text": `{"file_list":[{"file_id":"doc_td_123","file_name":"研发发布流程规范.docx"},{"file_id":"doc_td_456","file_name":"值班手册.md"}]}`,
+					"text": `{"file_list":[{"file_id":"doc_td_123","file_name":"release-process-guide.docx"},{"file_id":"doc_td_456","file_name":"oncall-handbook.md"}]}`,
 				}}})
 			case "get_content":
 				// Plain unstructured text without title metadata
 				reply(map[string]any{"content": []map[string]any{{
 					"type": "text",
-					"text": "1. 发布前必须完成灰度验证。\n2. 严禁周五晚间全量发布。",
+					"text": "1. Canary verification must be completed before release.\n2. Full release on Friday evening is strictly prohibited.",
 				}}})
 			}
 		}
@@ -57,7 +57,7 @@ func TestTencentDocsSearchAndGetContentCorrelation(t *testing.T) {
 
 	svc := NewService(newMemoryConnectorStore(), func() string { return "conn_td" })
 	conn, err := svc.CreateConnector(context.Background(), 1, ConnectorInput{
-		Name:     "腾讯文档",
+		Name:     "Tencent Docs",
 		Type:     domain.ConnectorTypeMCP,
 		Endpoint: srv.URL,
 		Config: &domain.KnowledgeConnectorConfig{
@@ -74,7 +74,7 @@ func TestTencentDocsSearchAndGetContentCorrelation(t *testing.T) {
 	// Step 1: manage.search_file returns file_list
 	searchRead, _, err := exec.ExecuteReferenceToolWithHistory(
 		context.Background(), 1, ref, "manage.search_file",
-		map[string]any{"query": "发布流程"},
+		map[string]any{"query": "release process"},
 		domain.KnowledgeCallOriginModelTool, nil,
 	)
 	if err != nil {
@@ -83,11 +83,11 @@ func TestTencentDocsSearchAndGetContentCorrelation(t *testing.T) {
 	if len(searchRead.Evidences) != 2 {
 		t.Fatalf("expected 2 search evidences, got %+v", searchRead.Evidences)
 	}
-	if searchRead.Evidences[0].DocumentID != "doc_td_123" || searchRead.Evidences[0].FileName != "研发发布流程规范.docx" {
+	if searchRead.Evidences[0].DocumentID != "doc_td_123" || searchRead.Evidences[0].FileName != "release-process-guide.docx" {
 		t.Fatalf("unexpected first search evidence: %+v", searchRead.Evidences[0])
 	}
 
-	// Step 2: get_content returns plain text without title; should correlate doc_td_123 -> 研发发布流程规范.docx
+	// Step 2: get_content returns plain text without title; should correlate doc_td_123 -> release-process-guide.docx
 	contentRead, contentText, err := exec.ExecuteReferenceToolWithHistory(
 		context.Background(), 1, ref, "get_content",
 		map[string]any{"file_id": "doc_td_123"},
@@ -107,10 +107,10 @@ func TestTencentDocsSearchAndGetContentCorrelation(t *testing.T) {
 		t.Fatalf("expected 1 correlated evidence, got %+v", contentRead.Evidences)
 	}
 	ev := contentRead.Evidences[0]
-	if ev.DocumentID != "doc_td_123" || ev.FileName != "研发发布流程规范.docx" {
+	if ev.DocumentID != "doc_td_123" || ev.FileName != "release-process-guide.docx" {
 		t.Fatalf("expected correlated doc metadata, got %+v", ev)
 	}
-	if !strings.Contains(contentText, "[[knowledge:"+ev.ID+"]]") || !strings.Contains(contentText, "研发发布流程规范.docx") {
+	if !strings.Contains(contentText, "[[knowledge:"+ev.ID+"]]") || !strings.Contains(contentText, "release-process-guide.docx") {
 		t.Fatalf("expected citation suffix with evidence ID and doc name, got:\n%s", contentText)
 	}
 }
@@ -124,8 +124,8 @@ func TestEnrichReadEvidencesFallbacksAndCustomToolRules(t *testing.T) {
 		Status:   domain.KnowledgeStatusUnstructured,
 	}
 	rule := resolveKnowledgeToolRule(nil, "get_content")
-	enrichReadEvidences(&read, "# 架构设计评审\n正文内容...", map[string]any{"file_id": "abc_99"}, rule, nil, "conn_1")
-	if len(read.Evidences) != 1 || read.Evidences[0].Title != "架构设计评审" || read.Evidences[0].DocumentID != "abc_99" {
+	enrichReadEvidences(&read, "# Architecture Design Review\nBody content...", map[string]any{"file_id": "abc_99"}, rule, nil, "conn_1")
+	if len(read.Evidences) != 1 || read.Evidences[0].Title != "Architecture Design Review" || read.Evidences[0].DocumentID != "abc_99" {
 		t.Fatalf("expected markdown heading fallback, got %+v", read.Evidences)
 	}
 
@@ -138,8 +138,8 @@ func TestEnrichReadEvidencesFallbacksAndCustomToolRules(t *testing.T) {
 		t.Fatalf("expected custom_read role=read, got %+v", customReadRule)
 	}
 	customSearchRule := resolveKnowledgeToolRule(extra, "custom_search")
-	_, evs, isJSON, count := ExtractEvidencesWithRule(`{"entries":[{"page_key":"pk_1","page_title":"自定义知识库文档"}]}`, "conn_custom", &customSearchRule)
-	if !isJSON || count != 1 || len(evs) != 1 || evs[0].DocumentID != "pk_1" || evs[0].Title != "自定义知识库文档" {
+	_, evs, isJSON, count := ExtractEvidencesWithRule(`{"entries":[{"page_key":"pk_1","page_title":"Custom Knowledge Document"}]}`, "conn_custom", &customSearchRule)
+	if !isJSON || count != 1 || len(evs) != 1 || evs[0].DocumentID != "pk_1" || evs[0].Title != "Custom Knowledge Document" {
 		t.Fatalf("unexpected custom rule extraction: isJSON=%v count=%d evs=%+v", isJSON, count, evs)
 	}
 }

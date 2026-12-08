@@ -37,18 +37,18 @@ func newFeishuFactory() ConnectorFactory { return feishuFactory{} }
 func (feishuFactory) Meta() domain.ConnectorTypeMeta {
 	return domain.ConnectorTypeMeta{
 		Type:               domain.ConnectorTypeFeishu,
-		Name:               "飞书知识库 / 云文档",
-		Description:        "通过飞书企业自建应用（App ID + App Secret）自动续期读取已授权知识空间与新版云文档",
+		Name:               "Feishu Wiki / Docs",
+		Description:        "Read-only access to authorized Feishu Wiki spaces and Docx via self-built app with auto-renewed token",
 		SupportsSubSources: true,
 		DefaultAuthType:    domain.ConnectorAuthHeaders,
 		Fields: []domain.ConnectorFieldSpec{
 			{
 				Key:         "endpoint",
-				Label:       "飞书开放平台地址（可选）",
+				Label:       "Feishu Open API URL (Optional)",
 				Kind:        "url",
 				Placeholder: feishuDefaultBaseURL,
 				Required:    false,
-				Help:        "默认 https://open.feishu.cn（国际版 Lark 请填 https://open.larksuite.com）",
+				Help:        "Defaults to https://open.feishu.cn (for international Lark, enter https://open.larksuite.com)",
 			},
 			{
 				Key:         "appId",
@@ -56,28 +56,28 @@ func (feishuFactory) Meta() domain.ConnectorTypeMeta {
 				Kind:        "text",
 				Placeholder: "cli_a58291...",
 				Required:    true,
-				Help:        "飞书开放平台企业自建应用的 App ID",
+				Help:        "App ID of the Feishu Open Platform custom enterprise app",
 			},
 			{
 				Key:         "token",
 				Label:       "App Secret",
 				Kind:        "secret",
-				Placeholder: "填写自建应用 App Secret（加密存储，自动换取并续期访问令牌）",
+				Placeholder: "Enter custom app App Secret (encrypted at rest; automatically exchanges and renews access tokens)",
 				Required:    true,
 				Secret:      true,
-				Help:        "开启应用机器人能力并开通 wiki:wiki:readonly、docx:document:readonly 后，将机器人添加为目标知识空间成员",
+				Help:        "Enable the app bot capability and grant wiki:wiki:readonly and docx:document:readonly, then add the bot as a member of the target knowledge space",
 			},
 		},
 	}
 }
 
 func (feishuFactory) ValidateAndNormalize(endpoint string, cfg domain.KnowledgeConnectorConfig, secret domain.KnowledgeConnectorSecret, hasExistingSecret bool) (string, domain.KnowledgeConnectorConfig, domain.KnowledgeConnectorSecret, error) {
-	normalized, err := validateNativeBaseURL(endpoint, feishuDefaultBaseURL, "飞书")
+	normalized, err := validateNativeBaseURL(endpoint, feishuDefaultBaseURL, "Feishu")
 	if err != nil {
 		return "", cfg, secret, err
 	}
 	if cfg.TimeoutSec < 0 || cfg.TimeoutSec > 300 {
-		return "", cfg, secret, apperr.New(apperr.Invalid, "超时时间须在 0~300 秒之间")
+		return "", cfg, secret, apperr.New(apperr.Invalid, "timeout must be between 0 and 300 seconds")
 	}
 	cfg.Headers = normalizeHeaderMap(cfg.Headers)
 	cfg.DefaultSources = CleanList(cfg.DefaultSources)
@@ -85,7 +85,7 @@ func (feishuFactory) ValidateAndNormalize(endpoint string, cfg domain.KnowledgeC
 
 	appID := strings.TrimSpace(cfg.Extra["appId"])
 	if appID == "" {
-		return "", cfg, secret, apperr.New(apperr.Invalid, "请填写飞书自建应用 App ID")
+		return "", cfg, secret, apperr.New(apperr.Invalid, "please enter the Feishu custom app App ID")
 	}
 
 	secret.AuthType = firstNonEmpty(strings.TrimSpace(secret.AuthType), domain.ConnectorAuthHeaders)
@@ -93,23 +93,23 @@ func (feishuFactory) ValidateAndNormalize(endpoint string, cfg domain.KnowledgeC
 	secret.Headers = normalizeHeaderMap(secret.Headers)
 	appSecret := firstNonEmpty(secret.Token, secret.Headers["appSecret"])
 	if appSecret == "" && !hasExistingSecret {
-		return "", cfg, secret, apperr.New(apperr.Invalid, "请填写飞书自建应用 App Secret")
+		return "", cfg, secret, apperr.New(apperr.Invalid, "please enter the Feishu custom app App Secret")
 	}
 	return normalized, cfg, secret, nil
 }
 
 func (feishuFactory) New(spec ConnectorSpec) (Connector, error) {
-	base, err := validateNativeBaseURL(spec.Endpoint, feishuDefaultBaseURL, "飞书")
+	base, err := validateNativeBaseURL(spec.Endpoint, feishuDefaultBaseURL, "Feishu")
 	if err != nil {
 		return nil, err
 	}
 	appID := strings.TrimSpace(spec.Config.Extra["appId"])
 	if appID == "" {
-		return nil, apperr.New(apperr.Invalid, "飞书连接器缺少 App ID")
+		return nil, apperr.New(apperr.Invalid, "Feishu connector is missing App ID")
 	}
 	appSecret := firstNonEmpty(stripTokenPrefix(spec.Secret.Token), spec.Secret.Headers["appSecret"])
 	if appSecret == "" {
-		return nil, apperr.New(apperr.Invalid, "飞书连接器缺少 App Secret 凭据")
+		return nil, apperr.New(apperr.Invalid, "Feishu connector is missing App Secret credentials")
 	}
 	timeout := nativeDefaultTimeout
 	if spec.Config.TimeoutSec > 0 {
@@ -212,16 +212,16 @@ func (c *feishuConnector) getTAT(ctx context.Context, forceRefresh bool) (string
 
 	resp, err := c.http.Do(req)
 	if err != nil {
-		return "", fmt.Errorf("飞书换取 tenant_access_token 失败：%s", c.redactWithTAT(err.Error(), prevTAT))
+		return "", fmt.Errorf("Feishu failed to exchange tenant_access_token: %s", c.redactWithTAT(err.Error(), prevTAT))
 	}
 	defer resp.Body.Close()
 
 	raw, err := io.ReadAll(io.LimitReader(resp.Body, nativeMaxErrorBytes))
 	if err != nil {
-		return "", fmt.Errorf("飞书令牌响应读取失败：%s", c.redactWithTAT(err.Error(), prevTAT))
+		return "", fmt.Errorf("failed to read Feishu token response: %s", c.redactWithTAT(err.Error(), prevTAT))
 	}
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		return "", fmt.Errorf("飞书换取令牌 HTTP %d: %s", resp.StatusCode, c.redactWithTAT(clipText(strings.TrimSpace(string(raw)), 240), prevTAT))
+		return "", fmt.Errorf("Feishu token exchange HTTP %d: %s", resp.StatusCode, c.redactWithTAT(clipText(strings.TrimSpace(string(raw)), 240), prevTAT))
 	}
 	var env struct {
 		Code              int    `json:"code"`
@@ -230,10 +230,10 @@ func (c *feishuConnector) getTAT(ctx context.Context, forceRefresh bool) (string
 		Expire            int    `json:"expire"`
 	}
 	if err := json.Unmarshal(raw, &env); err != nil {
-		return "", fmt.Errorf("飞书令牌响应无法解析：%s", c.redactWithTAT(clipText(string(raw), 200), prevTAT))
+		return "", fmt.Errorf("failed to parse Feishu token response: %s", c.redactWithTAT(clipText(string(raw), 200), prevTAT))
 	}
 	if env.Code != 0 || strings.TrimSpace(env.TenantAccessToken) == "" {
-		return "", fmt.Errorf("飞书自建应用鉴权失败（code=%d）：%s", env.Code, c.redactWithTAT(firstNonEmpty(env.Msg, "请核对 App ID 与 App Secret"), prevTAT))
+		return "", fmt.Errorf("Feishu custom app authentication failed (code=%d): %s", env.Code, c.redactWithTAT(firstNonEmpty(env.Msg, "check App ID and App Secret"), prevTAT))
 	}
 	expireSec := env.Expire
 	if expireSec <= 0 {
@@ -262,12 +262,12 @@ func (c *feishuConnector) doAPI(ctx context.Context, method, pathStr string, out
 
 		resp, err := c.http.Do(req)
 		if err != nil {
-			return fmt.Errorf("飞书请求失败：%s", c.redact(err.Error()))
+			return fmt.Errorf("Feishu request failed: %s", c.redact(err.Error()))
 		}
 		raw, readErr := io.ReadAll(io.LimitReader(resp.Body, nativeMaxResponseBytes))
 		resp.Body.Close()
 		if readErr != nil {
-			return fmt.Errorf("飞书 %s 响应读取失败：%s", pathStr, c.redact(readErr.Error()))
+			return fmt.Errorf("failed to read Feishu %s response: %s", pathStr, c.redact(readErr.Error()))
 		}
 
 		var env struct {
@@ -280,26 +280,26 @@ func (c *feishuConnector) doAPI(ctx context.Context, method, pathStr string, out
 			continue
 		}
 		if unmarshalErr == nil && (env.Code == 1770032 || env.Code == 131006) {
-			return apperr.New(apperr.Forbidden, fmt.Sprintf("飞书应用无权访问该知识库或文档（code=%d），请在飞书知识库「设置 → 成员设置」中添加该自建应用机器人为可阅读成员", env.Code))
+			return apperr.New(apperr.Forbidden, fmt.Sprintf("Feishu app lacks permission to access this knowledge base or document (code=%d); add the custom app bot as a readable member in Feishu Wiki Settings -> Members", env.Code))
 		}
 		if resp.StatusCode < 200 || resp.StatusCode >= 300 {
 			msg := c.redact(firstNonEmpty(env.Msg, clipText(strings.TrimSpace(string(raw)), 240), resp.Status))
-			return fmt.Errorf("飞书 HTTP %d: %s", resp.StatusCode, msg)
+			return fmt.Errorf("Feishu HTTP %d: %s", resp.StatusCode, msg)
 		}
 		if unmarshalErr != nil {
-			return fmt.Errorf("飞书 %s 返回无法解析：%s", pathStr, c.redact(clipText(string(raw), 200)))
+			return fmt.Errorf("failed to parse Feishu %s response: %s", pathStr, c.redact(clipText(string(raw), 200)))
 		}
 		if env.Code != 0 {
-			return fmt.Errorf("飞书接口返回错误（code=%d）：%s", env.Code, c.redact(firstNonEmpty(env.Msg, "未知错误")))
+			return fmt.Errorf("Feishu API returned error (code=%d): %s", env.Code, c.redact(firstNonEmpty(env.Msg, "unknown error")))
 		}
 		if out != nil && len(env.Data) > 0 && string(env.Data) != "null" {
 			if err := json.Unmarshal(env.Data, out); err != nil {
-				return fmt.Errorf("飞书 %s 数据解析失败：%s", pathStr, c.redact(err.Error()))
+				return fmt.Errorf("failed to parse Feishu %s data: %s", pathStr, c.redact(err.Error()))
 			}
 		}
 		return nil
 	}
-	return apperr.New(apperr.Upstream, "飞书访问令牌失效且刷新重试失败")
+	return apperr.New(apperr.Upstream, "Feishu access token expired and refresh retry failed")
 }
 
 func (c *feishuConnector) Check(ctx context.Context) CheckResult {
@@ -501,7 +501,7 @@ func (c *feishuConnector) callToolInner(ctx context.Context, tool string, args m
 	case WeKnoraToolSearchKnowledge:
 		query := strings.TrimSpace(argString(args["query"]))
 		if query == "" {
-			return CallResult{Status: domain.KnowledgeStatusUnavailable}, apperr.New(apperr.Invalid, "query 不能为空")
+			return CallResult{Status: domain.KnowledgeStatusUnavailable}, apperr.New(apperr.Invalid, "query cannot be empty")
 		}
 		reqIDs := extractSearchKBIDs(args)
 		limit := argInt(args["limit"], 10)
@@ -513,16 +513,16 @@ func (c *feishuConnector) callToolInner(ctx context.Context, tool string, args m
 		query := strings.TrimSpace(argString(args["query"]))
 		return c.execReadDoc(ctx, docID, offset, limit, query, scope)
 	default:
-		return CallResult{Status: domain.KnowledgeStatusUnavailable}, apperr.New(apperr.Invalid, fmt.Sprintf("飞书连接器不支持只读工具 %q", tool))
+		return CallResult{Status: domain.KnowledgeStatusUnavailable}, apperr.New(apperr.Invalid, fmt.Sprintf("Feishu connector does not support read-only tool %q", tool))
 	}
 }
 
 func (c *feishuConnector) execListDocs(ctx context.Context, kbID, keyword string, page, pageSize int, scope SourceScope) (CallResult, error) {
 	if kbID == "" {
-		return CallResult{Status: domain.KnowledgeStatusUnavailable}, apperr.New(apperr.Invalid, "knowledge_base_id 不能为空")
+		return CallResult{Status: domain.KnowledgeStatusUnavailable}, apperr.New(apperr.Invalid, "knowledge_base_id cannot be empty")
 	}
 	if !scope.Allows(kbID) {
-		return CallResult{Status: domain.KnowledgeStatusUnavailable}, apperr.New(apperr.Forbidden, fmt.Sprintf("知识库来源 %q 不在当前授权范围内", kbID))
+		return CallResult{Status: domain.KnowledgeStatusUnavailable}, apperr.New(apperr.Forbidden, fmt.Sprintf("knowledge source %q is outside the authorized scope", kbID))
 	}
 	started := time.Now()
 	cctx, cancel := context.WithTimeout(ctx, CallTimeout)
@@ -783,7 +783,7 @@ func (c *feishuConnector) execSearch(ctx context.Context, query string, reqIDs [
 
 func (c *feishuConnector) execReadDoc(ctx context.Context, docID string, offset, limit int, query string, scope SourceScope) (CallResult, error) {
 	if docID == "" {
-		return CallResult{Status: domain.KnowledgeStatusUnavailable}, apperr.New(apperr.Invalid, "knowledge_id 不能为空")
+		return CallResult{Status: domain.KnowledgeStatusUnavailable}, apperr.New(apperr.Invalid, "knowledge_id cannot be empty")
 	}
 	started := time.Now()
 	cctx, cancel := context.WithTimeout(ctx, CallTimeout)
@@ -798,7 +798,7 @@ func (c *feishuConnector) execReadDoc(ctx context.Context, docID string, offset,
 		objToken = strings.TrimSpace(t)
 		if strings.TrimSpace(scope.Mode) == "allowlist" {
 			if !scope.Allows(spaceID) {
-				return CallResult{Status: domain.KnowledgeStatusUnavailable}, apperr.New(apperr.Forbidden, fmt.Sprintf("文档 %q 所属飞书知识空间 %q 不在当前授权范围内", docID, spaceID))
+				return CallResult{Status: domain.KnowledgeStatusUnavailable}, apperr.New(apperr.Forbidden, fmt.Sprintf("Feishu knowledge space %q for document %q is outside the authorized scope", spaceID, docID))
 			}
 			nodes, err := c.listSpaceNodesCached(cctx, spaceID, "")
 			if err != nil {
@@ -816,7 +816,7 @@ func (c *feishuConnector) execReadDoc(ctx context.Context, docID string, offset,
 				}
 			}
 			if !matched {
-				return CallResult{Status: domain.KnowledgeStatusUnavailable}, apperr.New(apperr.Forbidden, fmt.Sprintf("文档 %q 不属于已授权的飞书知识空间 %q", objToken, spaceID))
+				return CallResult{Status: domain.KnowledgeStatusUnavailable}, apperr.New(apperr.Forbidden, fmt.Sprintf("document %q does not belong to authorized Feishu knowledge space %q", objToken, spaceID))
 			}
 		}
 	} else if cached, ok := c.lookupCachedNode(docID); ok {
@@ -850,11 +850,11 @@ func (c *feishuConnector) execReadDoc(ctx context.Context, docID string, offset,
 
 	if strings.TrimSpace(scope.Mode) == "allowlist" {
 		if spaceID == "" || !scope.Allows(spaceID) {
-			return CallResult{Status: domain.KnowledgeStatusUnavailable}, apperr.New(apperr.Forbidden, fmt.Sprintf("文档 %q 所属飞书知识空间 %q 不在当前授权范围内", docID, spaceID))
+			return CallResult{Status: domain.KnowledgeStatusUnavailable}, apperr.New(apperr.Forbidden, fmt.Sprintf("Feishu knowledge space %q for document %q is outside the authorized scope", spaceID, docID))
 		}
 	}
 	if objToken == "" {
-		return CallResult{Status: domain.KnowledgeStatusUnavailable}, apperr.New(apperr.NotFound, "无法解析飞书文档标识")
+		return CallResult{Status: domain.KnowledgeStatusUnavailable}, apperr.New(apperr.NotFound, "unable to resolve Feishu document ID")
 	}
 
 	content, err := c.fetchDocxRawContent(cctx, objToken)

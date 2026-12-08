@@ -233,9 +233,9 @@ func reclaimOrphanedWorkload(ctx context.Context, sandbox runtime.Sandbox) (stri
 	case err != nil:
 		return "", err
 	case leftovers > 0:
-		return fmt.Sprintf("沙箱内仍有 %d 个上一执行实例遗留的进程，已停止沙箱容器后再继续，避免旧 Agent 并发写工作区", leftovers), nil
+		return fmt.Sprintf("%d leftover process(es) from a previous execution instance were still in the sandbox; stopped the sandbox container before continuing to prevent concurrent workspace writes", leftovers), nil
 	case leftovers < 0:
-		return "无法确认沙箱内是否有上一执行实例遗留的进程，已停止沙箱容器后再继续", nil
+		return "could not verify whether processes from a previous execution instance remained in the sandbox; stopped the sandbox container before continuing", nil
 	}
 	return "", nil
 }
@@ -324,9 +324,9 @@ func (e *Engine) rebindWorkspaceHere(run domain.Run, lost bool) error {
 	if err := e.repo.RebindRunWorkspace(run.ID, e.instanceID, run.Generation, e.workspaceHost, e.sandboxes.Root()); err != nil {
 		return err
 	}
-	message := fmt.Sprintf("工作区原绑定 %s:%s 已离线，改由 %s 重新拉取代码", run.WorkspaceHost, run.WorkspaceRoot, e.workspaceHost)
+	message := fmt.Sprintf("Previously bound workspace %s:%s is offline; re-cloning code on %s", run.WorkspaceHost, run.WorkspaceRoot, e.workspaceHost)
 	if lost {
-		message += "；之前节点的代码改动未推送到远端，已随原机器丢失"
+		message += "; unpushed code changes from earlier nodes were lost with the original machine"
 	}
 	e.updateRun(run.ID, func(r *domain.Run) {
 		r.WorkspaceHost, r.WorkspaceRoot = e.workspaceHost, e.sandboxes.Root()
@@ -449,14 +449,14 @@ func (e *Engine) UsingSandboxDaemon() bool {
 // bounded read-only channel maintained by the HTTP layer.
 func (e *Engine) LocalRunWorkspace(run domain.Run) (string, string) {
 	if e.defaultExecutionRunner(run) != "" {
-		return "", "工作区位于远程执行机器，当前版本暂不支持远程浏览"
+		return "", "workspace is on a remote runner; remote browsing is not supported in this version"
 	}
 	if e.foreignWorkspaceBind(run) {
-		return "", "工作区绑定在其他 Orqestra 实例"
+		return "", "workspace is bound to another Orqestra instance"
 	}
 	workspace := e.sandboxes.RunWorkspace(workspaceRunID(run))
 	if strings.TrimSpace(workspace) == "" {
-		return "", "当前实例未配置工作区目录"
+		return "", "no workspace directory is configured on this instance"
 	}
 	return workspace, ""
 }

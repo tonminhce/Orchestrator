@@ -41,7 +41,7 @@ func bareRemoteWithBaseline(t *testing.T) string {
 	return bare
 }
 
-// 执行机器上跑完的节点不提交、不推送：改动留在本机工作区给下个节点用，远程工作分支只由交付步骤写入。
+// Nodes completed on a runner do not commit or push: changes stay in the local workspace for the next node, and the remote work branch is only written by the delivery step.
 func TestRunnerModeNodeKeepsChangesLocal(t *testing.T) {
 	server, s, e := newDaemonTestServer(t)
 	remote := bareRemoteWithBaseline(t)
@@ -73,8 +73,8 @@ func TestRunnerModeNodeKeepsChangesLocal(t *testing.T) {
 	wf := domain.WorkflowDefinition{
 		ID: "runner-work-branch", Name: "Runner work branch", SandboxProfileID: "test-native",
 		Nodes: []domain.WorkflowNode{
-			{ID: "implement", Name: "实现", Type: "script", ScriptLanguage: "shell", ExecutionScope: domain.ExecutionScopeRepositories, Script: "printf 'fixed\\n' > feature.txt && mkdir -p node_modules/x && printf 'dep\\n' > node_modules/x/index.js", MaxAttempts: 1},
-			{ID: "verify", Name: "验证", Type: "script", ScriptLanguage: "shell", ExecutionScope: domain.ExecutionScopeRepositories, Script: "test \"$(cat feature.txt)\" = fixed && test -n \"$(git status --porcelain -- feature.txt)\" && echo uncommitted", MaxAttempts: 1},
+			{ID: "implement", Name: "Implement", Type: "script", ScriptLanguage: "shell", ExecutionScope: domain.ExecutionScopeRepositories, Script: "printf 'fixed\\n' > feature.txt && mkdir -p node_modules/x && printf 'dep\\n' > node_modules/x/index.js", MaxAttempts: 1},
+			{ID: "verify", Name: "Verify", Type: "script", ScriptLanguage: "shell", ExecutionScope: domain.ExecutionScopeRepositories, Script: "test \"$(cat feature.txt)\" = fixed && test -n \"$(git status --porcelain -- feature.txt)\" && echo uncommitted", MaxAttempts: 1},
 		},
 		Edges: []domain.WorkflowEdge{{ID: "implement-verify", Source: "implement", Target: "verify", When: "success"}},
 	}
@@ -103,7 +103,7 @@ func TestRunnerModeNodeKeepsChangesLocal(t *testing.T) {
 	}
 }
 
-// 执行机器克隆仓库后，工作区的 .git/config 里不能留下用户的 git 令牌。
+// After the runner clones a repository, the user's git token must not remain in the workspace's .git/config.
 func TestCheckoutRepositoryKeepsTokenOutOfGitConfig(t *testing.T) {
 	remote := bareRemoteWithBaseline(t)
 	workspace := t.TempDir()
@@ -180,7 +180,7 @@ func TestCheckoutRepositoryStrictMissingOrTagNeverCreatesBranch(t *testing.T) {
 			}
 			workspace := t.TempDir()
 			repository := &domain.RunnerRepository{CloneURL: remote, Ref: "master", WorkBranch: "feature/missing", RequireExistingWorkBranch: true}
-			if err := checkoutRepository(context.Background(), workspace, repository); err == nil || !strings.Contains(err.Error(), "已有远端分支") {
+			if err := checkoutRepository(context.Background(), workspace, repository); err == nil || !strings.Contains(err.Error(), "existing remote branch") {
 				t.Fatalf("expected missing remote head error, got %v", err)
 			}
 			if out := runGitT(t, workspace, "for-each-ref", "--format=%(refname)", "refs/heads/feature/missing"); out != "" {

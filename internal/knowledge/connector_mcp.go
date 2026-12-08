@@ -46,51 +46,51 @@ func newMCPFactory() ConnectorFactory { return mcpFactory{} }
 func (mcpFactory) Meta() domain.ConnectorTypeMeta {
 	return domain.ConnectorTypeMeta{
 		Type:               domain.ConnectorTypeMCP,
-		Name:               "通用知识 MCP（Streamable HTTP）",
-		Description:        "接入遵循 Streamable HTTP MCP 协议的任意只读知识库服务（含 LightCloud 等），仅放行 readOnlyHint 工具",
+		Name:               "Generic Knowledge MCP (Streamable HTTP)",
+		Description:        "Connect any read-only knowledge base service following the Streamable HTTP MCP protocol (including LightCloud, etc.); only readOnlyHint tools are allowed",
 		SupportsSubSources: true,
 		DefaultAuthType:    domain.ConnectorAuthBearer,
 		Fields: []domain.ConnectorFieldSpec{
 			{
 				Key:         "endpoint",
-				Label:       "MCP 服务地址",
+				Label:       "MCP Service URL",
 				Kind:        "url",
 				Placeholder: "https://kb-mcp.example.com/mcp",
 				Required:    true,
-				Help:        "填写 http(s):// Streamable HTTP MCP Endpoint（不能内嵌账号密码）",
+				Help:        "Enter an http(s):// Streamable HTTP MCP Endpoint (cannot embed username or password)",
 			},
 			{
 				Key:         "token",
-				Label:       "Bearer Token（可选）",
+				Label:       "Bearer Token (Optional)",
 				Kind:        "secret",
-				Placeholder: "Bearer Token（留空则不发送或使用自定义请求头）",
+				Placeholder: "Bearer Token (leave blank to omit or use custom headers)",
 				Required:    false,
 				Secret:      true,
-				Help:        "将自动放入 Authorization: Bearer 头，保存后 AES-GCM 加密存储",
+				Help:        "Automatically added to the Authorization: Bearer header and stored with AES-GCM encryption",
 			},
 			{
 				Key:         "headers",
-				Label:       "认证请求头（可选）",
+				Label:       "Auth Headers (Optional)",
 				Kind:        "kv",
 				Placeholder: "X-API-Key: your-key",
 				Required:    false,
 				Secret:      true,
-				Help:        "每行填写一个 Header: Value（例如 Authorization: <TOKEN> 或 X-Lark-MCP-TAT: xxx），保存后加密存储",
+				Help:        "One Header: Value per line (e.g., Authorization: <TOKEN> or X-Lark-MCP-TAT: xxx), encrypted at rest",
 			},
 			{
 				Key:         "allowedTools",
-				Label:       "允许工具白名单（可选）",
+				Label:       "Allowed Tools Allowlist (Optional)",
 				Kind:        "text",
-				Placeholder: "例如：fetch-doc, search-doc 或 manage.search_file, get_content",
+				Placeholder: "e.g., fetch-doc, search-doc or manage.search_file, get_content",
 				Required:    false,
-				Help:        "逗号或换行分隔；留空按默认只读策略放行，配置后仅放行列表内的工具（推荐用于飞书远程端点与腾讯文档）",
+				Help:        "Comma- or newline-separated; leave blank to use default read-only policy, or list specific tools to allow (recommended for Feishu remote endpoints and Tencent Docs)",
 			},
 			{
 				Key:      "oauth",
-				Label:    "OAuth 2.0 授权",
+				Label:    "OAuth 2.0 authorization",
 				Kind:     "oauth",
 				Required: false,
-				Help:     "开启后按 OAuth 2.0 / MCP OAuth 2.1 完成授权，访问令牌到期自动刷新",
+				Help:     "Authorize via OAuth 2.0 / MCP OAuth 2.1 with automatic access token refresh before expiry",
 			},
 		},
 	}
@@ -99,25 +99,25 @@ func (mcpFactory) Meta() domain.ConnectorTypeMeta {
 func (mcpFactory) ValidateAndNormalize(endpoint string, cfg domain.KnowledgeConnectorConfig, secret domain.KnowledgeConnectorSecret, _ bool) (string, domain.KnowledgeConnectorConfig, domain.KnowledgeConnectorSecret, error) {
 	endpoint = strings.TrimSpace(endpoint)
 	if endpoint == "" {
-		return "", cfg, secret, apperr.New(apperr.Invalid, "MCP 服务地址不能为空")
+		return "", cfg, secret, apperr.New(apperr.Invalid, "MCP service URL cannot be empty")
 	}
 	for _, r := range endpoint {
 		if r < 0x20 || r == 0x7f {
-			return "", cfg, secret, apperr.New(apperr.Invalid, "MCP 地址包含非法控制字符")
+			return "", cfg, secret, apperr.New(apperr.Invalid, "MCP URL contains invalid control characters")
 		}
 	}
 	u, err := url.Parse(endpoint)
 	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || strings.TrimSpace(u.Host) == "" {
-		return "", cfg, secret, apperr.New(apperr.Invalid, "MCP 服务地址必须是 http(s)://host/mcp 形式")
+		return "", cfg, secret, apperr.New(apperr.Invalid, "MCP service URL must be in http(s)://host/mcp format")
 	}
 	if u.User != nil {
-		return "", cfg, secret, apperr.New(apperr.Invalid, "MCP 服务地址不能内嵌账号密码")
+		return "", cfg, secret, apperr.New(apperr.Invalid, "MCP service URL cannot embed username or password credentials")
 	}
 	if err := validateConnectorEndpointIP(endpoint, true, "MCP "); err != nil {
 		return "", cfg, secret, err
 	}
 	if cfg.TimeoutSec < 0 || cfg.TimeoutSec > 300 {
-		return "", cfg, secret, apperr.New(apperr.Invalid, "超时时间须在 0~300 秒之间")
+		return "", cfg, secret, apperr.New(apperr.Invalid, "timeout must be between 0 and 300 seconds")
 	}
 	cfg.Headers = normalizeHeaderMap(cfg.Headers)
 	cfg.DefaultSources = CleanList(cfg.DefaultSources)
@@ -130,7 +130,7 @@ func (mcpFactory) ValidateAndNormalize(endpoint string, cfg domain.KnowledgeConn
 	switch mode {
 	case OAuthModeNone, OAuthModeAuto, OAuthModePreset, OAuthModeCustom:
 	default:
-		return "", cfg, secret, apperr.New(apperr.Invalid, "oauthMode 取值无效")
+		return "", cfg, secret, apperr.New(apperr.Invalid, "invalid oauthMode value")
 	}
 	if mode != OAuthModeNone {
 		for _, raw := range []string{
@@ -647,7 +647,7 @@ func (c *mcpConnector) CallTool(ctx context.Context, toolName string, args map[s
 		}
 	}
 	if matched == nil {
-		return CallResult{Status: domain.KnowledgeStatusUnavailable}, apperr.New(apperr.Forbidden, fmt.Sprintf("MCP 连接器未开放只读工具 %q", toolName))
+		return CallResult{Status: domain.KnowledgeStatusUnavailable}, apperr.New(apperr.Forbidden, fmt.Sprintf("MCP connector has not enabled read-only tool %q", toolName))
 	}
 
 	callArgs, err := applyScopeToMCPArgs(*matched, args, scope)
@@ -728,13 +728,13 @@ func applyScopeToMCPArgs(tool mcpclient.Tool, args map[string]any, scope SourceS
 	allowed := scope.Allowlist()
 	if len(allowed) == 0 {
 		if strings.TrimSpace(scope.Mode) == "allowlist" {
-			return nil, errors.New("知识库范围为空")
+			return nil, errors.New("knowledge base scope is empty")
 		}
 		return cloned, nil
 	}
 	for _, singleKey := range []string{"source", "knowledge_base_id", "kb_id", "dataset_id", "space_id"} {
 		if val := strings.TrimSpace(argString(cloned[singleKey])); val != "" && !scope.Allows(val) {
-			return nil, fmt.Errorf("知识库来源 %q 不在当前授权范围内", val)
+			return nil, fmt.Errorf("knowledge source %q is outside the authorized scope", val)
 		}
 	}
 	hasArrayArg := false
@@ -967,24 +967,24 @@ func (c *mcpConnector) safeError(err error) error {
 	msg = RedactSecrets(msg, c.currentSecret())
 	switch {
 	case errors.Is(err, context.DeadlineExceeded) || (errors.As(err, &timed) && timed.Timeout()):
-		return apperr.New(apperr.Upstream, "知识库 MCP 服务超时")
+		return apperr.New(apperr.Upstream, "knowledge MCP service timed out")
 	case errors.As(err, &httpErr) && httpErr.StatusCode == http.StatusTooManyRequests:
-		return apperr.New(apperr.Upstream, "上游知识库接口触发频率限制，请稍后重试")
+		return apperr.New(apperr.Upstream, "upstream knowledge base rate limit exceeded; please retry later")
 	case strings.Contains(msg, "gateway HTTP 403:") || strings.Contains(msg, "gateway HTTP 401:"):
-		return apperr.New(apperr.Upstream, "知识库 MCP 服务拒绝访问")
+		return apperr.New(apperr.Upstream, "knowledge MCP service denied access")
 	case errors.As(err, &rpcErr) && rpcErr.Code == -32602:
 		detail := RedactSecrets(strings.TrimSpace(rpcErr.Message), c.spec.Secret)
 		detail = RedactSecrets(detail, c.currentSecret())
 		if detail != "" && !strings.Contains(detail, "http://") && !strings.Contains(detail, "https://") {
-			return apperr.New(apperr.Invalid, "知识库工具参数错误："+truncateRunes(detail, 180))
+			return apperr.New(apperr.Invalid, "invalid knowledge tool parameters: "+truncateRunes(detail, 180))
 		}
-		return apperr.New(apperr.Invalid, "知识库工具参数错误")
+		return apperr.New(apperr.Invalid, "invalid knowledge tool parameters")
 	case errors.As(err, &httpErr) && httpErr.StatusCode == http.StatusBadRequest:
-		return apperr.New(apperr.Invalid, "知识库工具参数错误")
+		return apperr.New(apperr.Invalid, "invalid knowledge tool parameters")
 	case strings.HasPrefix(msg, "mcp tool ") && !strings.Contains(msg, "http://") && !strings.Contains(msg, "https://"):
 		return apperr.New(apperr.Upstream, truncateRunes(strings.TrimSpace(msg), 200))
 	default:
-		return apperr.New(apperr.Upstream, "知识库 MCP 服务不可用或调用失败")
+		return apperr.New(apperr.Upstream, "knowledge MCP service is unavailable or call failed")
 	}
 }
 

@@ -81,12 +81,12 @@ func TestBrowserAgentOperationsDriveRealChromium(t *testing.T) {
 	page := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		if r.URL.Path == "/next" {
-			fmt.Fprintf(w, `<title>结果</title><p>你搜索了 %s</p>`, r.URL.Query().Get("q"))
+			fmt.Fprintf(w, `<title>Results</title><p>You searched for %s</p>`, r.URL.Query().Get("q"))
 			return
 		}
-		fmt.Fprint(w, `<title>首页</title><h1>欢迎</h1>
-<form action="/next"><input name="q" placeholder="搜索内容"><button>搜索</button></form>
-<a href="/next?q=link">直接跳转</a><div style="display:none"><button>隐藏</button></div>`)
+		fmt.Fprint(w, `<title>Home</title><h1>Welcome</h1>
+<form action="/next"><input name="q" placeholder="Search query"><button>Search</button></form>
+<a href="/next?q=link">Direct link</a><div style="display:none"><button>Hidden</button></div>`)
 	}))
 	defer page.Close()
 	workspace := t.TempDir()
@@ -105,16 +105,16 @@ func TestBrowserAgentOperationsDriveRealChromium(t *testing.T) {
 	refs := map[string]string{}
 	for _, el := range state.Snapshot.Elements {
 		refs[el.Name] = el.Ref
-		if el.Name == "隐藏" {
+		if el.Name == "Hidden" {
 			t.Fatalf("hidden element listed: %+v", state.Snapshot.Elements)
 		}
 	}
-	if !strings.Contains(state.Snapshot.Text, "欢迎") || refs["搜索内容"] == "" || refs["直接跳转"] == "" {
+	if !strings.Contains(state.Snapshot.Text, "Welcome") || refs["Search query"] == "" || refs["Direct link"] == "" {
 		t.Fatalf("snapshot=%+v", state.Snapshot)
 	}
 
-	state, err = HandleBrowser(ctx, runID, domain.BrowserRequest{Operation: "type", Ref: refs["搜索内容"], Text: "你好 agent", Submit: true})
-	if err != nil || state.Snapshot == nil || !strings.Contains(state.Snapshot.Text, "你搜索了 你好 agent") {
+	state, err = HandleBrowser(ctx, runID, domain.BrowserRequest{Operation: "type", Ref: refs["Search query"], Text: "hello agent", Submit: true})
+	if err != nil || state.Snapshot == nil || !strings.Contains(state.Snapshot.Text, "You searched for hello agent") {
 		t.Fatalf("type+submit state=%+v err=%v", state.Snapshot, err)
 	}
 
@@ -127,16 +127,16 @@ func TestBrowserAgentOperationsDriveRealChromium(t *testing.T) {
 	}
 	link := ""
 	for _, el := range state.Snapshot.Elements {
-		if el.Name == "直接跳转" {
+		if el.Name == "Direct link" {
 			link = el.Ref
 		}
 	}
 	state, err = HandleBrowser(ctx, runID, domain.BrowserRequest{Operation: "click", Ref: link})
-	if err != nil || state.Snapshot == nil || !strings.Contains(state.Snapshot.Text, "你搜索了 link") {
+	if err != nil || state.Snapshot == nil || !strings.Contains(state.Snapshot.Text, "You searched for link") {
 		t.Fatalf("click state=%+v err=%v", state.Snapshot, err)
 	}
 
-	if _, err = HandleBrowser(ctx, runID, domain.BrowserRequest{Operation: "click", Ref: "e999"}); err == nil || !strings.Contains(err.Error(), "重新获取快照") {
+	if _, err = HandleBrowser(ctx, runID, domain.BrowserRequest{Operation: "click", Ref: "e999"}); err == nil || !strings.Contains(err.Error(), "fresh snapshot") {
 		t.Fatalf("stale ref err=%v", err)
 	}
 	state, err = HandleBrowser(ctx, runID, domain.BrowserRequest{Operation: "screenshot"})

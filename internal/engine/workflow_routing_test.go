@@ -424,11 +424,11 @@ func TestConditionalRoutingJoinAndArtifacts(t *testing.T) {
 		t.Fatalf("artifact condition: %+v %v", d, err)
 	}
 	_, err = decideRoute(wf, wf.Nodes[0], nil, []domain.Artifact{{Name: "classification", Content: `{}`}})
-	if err == nil || !strings.Contains(err.Error(), "没有匹配") {
+	if err == nil || !strings.Contains(err.Error(), "no matching") {
 		t.Fatalf("missing field: %v", err)
 	}
 	_, err = decideRoute(wf, wf.Nodes[0], nil, nil)
-	if err == nil || !strings.Contains(err.Error(), "没有匹配") {
+	if err == nil || !strings.Contains(err.Error(), "no matching") {
 		t.Fatalf("missing artifact: %v", err)
 	}
 	_, err = decideRoute(wf, wf.Nodes[0], domain.RouteValues{"unknown"}, nil)
@@ -641,7 +641,7 @@ func TestConditionalRoutingRefreshRejectsNewConditionsOnCompletedNode(t *testing
 	if err := s.PutWorkflow(latest); err != nil {
 		t.Fatal(err)
 	}
-	if err := e.RefreshRunSOP(r.ID); err == nil || !strings.Contains(err.Error(), "classify") || !strings.Contains(err.Error(), "路由决策") {
+	if err := e.RefreshRunSOP(r.ID); err == nil || !strings.Contains(err.Error(), "classify") || !strings.Contains(err.Error(), "routing decision") {
 		t.Fatalf("expected actionable refresh error, got %v", err)
 	}
 	unchanged, _ := s.Run(r.ID)
@@ -670,7 +670,7 @@ func TestConditionalRoutingRefreshRejectsPendingHumanRoute(t *testing.T) {
 		r.Nodes[node.ID] = &domain.NodeRun{NodeID: node.ID, Status: "pending"}
 	}
 	r.Nodes["classify"] = &domain.NodeRun{
-		NodeID: "classify", Status: "waiting_approval", Activity: "等待人工确认",
+		NodeID: "classify", Status: "waiting_approval", Activity: "Awaiting human approval",
 		GateResult: &domain.GateResult{Decision: "human", Route: domain.RouteValues{"small"}},
 	}
 	if err := s.PutRun(r); err != nil {
@@ -685,7 +685,7 @@ func TestConditionalRoutingRefreshRejectsPendingHumanRoute(t *testing.T) {
 	if err := s.PutWorkflow(latest); err != nil {
 		t.Fatal(err)
 	}
-	if err := e.RefreshRunSOP(r.ID); err == nil || !strings.Contains(err.Error(), "classify") || !strings.Contains(err.Error(), "路由决策") {
+	if err := e.RefreshRunSOP(r.ID); err == nil || !strings.Contains(err.Error(), "classify") || !strings.Contains(err.Error(), "routing decision") {
 		t.Fatalf("expected pending route refresh error, got %v", err)
 	}
 }
@@ -709,8 +709,8 @@ func TestConditionalRoutingRefreshAllowsPendingHumanGateWithoutRoute(t *testing.
 		r.Nodes[node.ID] = &domain.NodeRun{NodeID: node.ID, Status: "pending"}
 	}
 	r.Nodes["classify"] = &domain.NodeRun{
-		NodeID: "classify", Status: "waiting_approval", Activity: "等待人工确认",
-		GateResult: &domain.GateResult{Decision: "human", ActionRequired: "确认是否可以小改"},
+		NodeID: "classify", Status: "waiting_approval", Activity: "Awaiting human approval",
+		GateResult: &domain.GateResult{Decision: "human", ActionRequired: "Confirm whether a small change is acceptable"},
 	}
 	if err := s.PutRun(r); err != nil {
 		t.Fatal(err)
@@ -775,7 +775,7 @@ func TestConditionalRoutingRefreshAllowsPendingGateOnNonRoutingNode(t *testing.T
 		r.Nodes[node.ID] = &domain.NodeRun{NodeID: node.ID, Status: "pending"}
 	}
 	r.Nodes["delivery"] = &domain.NodeRun{
-		NodeID: "delivery", Status: "waiting_approval", Activity: "等待人工确认",
+		NodeID: "delivery", Status: "waiting_approval", Activity: "Awaiting human approval",
 		GateResult: &domain.GateResult{Decision: "human", Route: domain.RouteValues{"small"}},
 	}
 	if err := s.PutRun(r); err != nil {
@@ -828,7 +828,7 @@ func TestConditionalRoutingRefreshAllowsUserPausedRoutingScript(t *testing.T) {
 	// nodeCancelled leaves exactly this shape: waiting_approval, a pause
 	// activity, and no GateResult.
 	r.Nodes["classify"] = &domain.NodeRun{
-		NodeID: "classify", Status: "waiting_approval", Activity: "已由用户暂停，继续后脚本将从头执行",
+		NodeID: "classify", Status: "waiting_approval", Activity: "Paused by user; script will restart from the beginning on resume",
 	}
 	if err := s.PutRun(r); err != nil {
 		t.Fatal(err)
@@ -908,8 +908,8 @@ func TestConditionalRoutingRefreshRejectsPendingRouteWithoutFrozenConditions(t *
 		r.Nodes[node.ID] = &domain.NodeRun{NodeID: node.ID, Status: "pending"}
 	}
 	r.Nodes["classify"] = &domain.NodeRun{
-		NodeID: "classify", Status: "waiting_approval", Activity: "等待人工确认",
-		GateResult: &domain.GateResult{Decision: "human", ActionRequired: "确认是否小改", Route: domain.RouteValues{"small"}},
+		NodeID: "classify", Status: "waiting_approval", Activity: "Awaiting human approval",
+		GateResult: &domain.GateResult{Decision: "human", ActionRequired: "Confirm whether a small change is acceptable", Route: domain.RouteValues{"small"}},
 	}
 	if err := s.PutRun(r); err != nil {
 		t.Fatal(err)
@@ -926,7 +926,7 @@ func TestConditionalRoutingRefreshRejectsPendingRouteWithoutFrozenConditions(t *
 	if err := s.PutWorkflow(latest); err != nil {
 		t.Fatal(err)
 	}
-	if err := e.RefreshRunSOP(r.ID); err == nil || !strings.Contains(err.Error(), "classify") || !strings.Contains(err.Error(), "路由决策") {
+	if err := e.RefreshRunSOP(r.ID); err == nil || !strings.Contains(err.Error(), "classify") || !strings.Contains(err.Error(), "routing decision") {
 		t.Fatalf("expected refresh to be refused for a pending route value, got %v", err)
 	}
 }
@@ -940,7 +940,7 @@ func TestConditionalRoutingRefreshRejectsConditionsAddedToManualRoleGate(t *test
 		t.Fatal(err)
 	}
 	defer s.Close()
-	putGateTestAgent(t, s, "gated-router", []domain.VerificationGate{{ID: "human", Name: "人工确认", Mode: "manual", Required: true}})
+	putGateTestAgent(t, s, "gated-router", []domain.VerificationGate{{ID: "human", Name: "Human confirmation", Mode: "manual", Required: true}})
 	wf := routingWorkflow("refresh-manual-gate")
 	wf.Edges = []domain.WorkflowEdge{{ID: "route-small", Source: "classify", Target: "small"}}
 	wf.Nodes[0] = domain.WorkflowNode{ID: "classify", Name: "classify", Type: "agent", AgentID: "gated-router", ExecutorID: "mock", MaxAttempts: 1}
@@ -973,7 +973,7 @@ func TestConditionalRoutingRefreshRejectsConditionsAddedToManualRoleGate(t *test
 	if err := s.PutWorkflow(latest); err != nil {
 		t.Fatal(err)
 	}
-	if err := e.RefreshRunSOP(r.ID); err == nil || !strings.Contains(err.Error(), "classify") || !strings.Contains(err.Error(), "条件分支") {
+	if err := e.RefreshRunSOP(r.ID); err == nil || !strings.Contains(err.Error(), "classify") || !strings.Contains(err.Error(), "conditional branch") {
 		t.Fatalf("expected refresh to be refused while a manual role gate waits, got %v", err)
 	}
 }
@@ -998,8 +998,8 @@ func TestConditionalRoutingRefreshRejectsConditionsAddedToWaitingGate(t *testing
 		r.Nodes[node.ID] = &domain.NodeRun{NodeID: node.ID, Status: "pending"}
 	}
 	r.Nodes["classify"] = &domain.NodeRun{
-		NodeID: "classify", Status: "waiting_approval", Activity: "等待人工确认",
-		GateResult: &domain.GateResult{Decision: "human", ActionRequired: "确认是否小改"},
+		NodeID: "classify", Status: "waiting_approval", Activity: "Awaiting human approval",
+		GateResult: &domain.GateResult{Decision: "human", ActionRequired: "Confirm whether a small change is acceptable"},
 	}
 	if err := s.PutRun(r); err != nil {
 		t.Fatal(err)
@@ -1016,7 +1016,7 @@ func TestConditionalRoutingRefreshRejectsConditionsAddedToWaitingGate(t *testing
 	if err := s.PutWorkflow(latest); err != nil {
 		t.Fatal(err)
 	}
-	if err := e.RefreshRunSOP(r.ID); err == nil || !strings.Contains(err.Error(), "classify") || !strings.Contains(err.Error(), "条件分支") {
+	if err := e.RefreshRunSOP(r.ID); err == nil || !strings.Contains(err.Error(), "classify") || !strings.Contains(err.Error(), "conditional branch") {
 		t.Fatalf("expected refresh to be refused, got %v", err)
 	}
 }
@@ -1042,7 +1042,7 @@ func TestConditionalRoutingMissingDecisionFailsInsteadOfHanging(t *testing.T) {
 	}
 	e.execute(context.Background(), r.ID)
 	got, _ := s.Run(r.ID)
-	if got.Status != "failed" || got.Nodes["classify"].Status != "failed" || !strings.Contains(got.Nodes["classify"].Error, "缺少路由决策") {
+	if got.Status != "failed" || got.Nodes["classify"].Status != "failed" || !strings.Contains(got.Nodes["classify"].Error, "missing a routing decision") {
 		t.Fatalf("inconsistent state did not fail clearly: run=%s node=%+v", got.Status, got.Nodes["classify"])
 	}
 	for _, id := range []string{"small", "large"} {
@@ -1211,7 +1211,7 @@ func TestConditionalRoutingReplayChecksActualRoleDrift(t *testing.T) {
 				t.Fatal(err)
 			}
 			defer s.Close()
-			role := domain.AgentDefinition{ID: "classifier", Name: "分类器", ExecutorID: "mock", ArtifactOutputs: tc.roleOutputs,
+			role := domain.AgentDefinition{ID: "classifier", Name: "Classifier", ExecutorID: "mock", ArtifactOutputs: tc.roleOutputs,
 				Verification: []domain.VerificationGate{{ID: "write", Name: "Write classification", Mode: "command", Required: true, ExecutionScope: domain.ExecutionScopeRun,
 					Commands: []string{`printf '{"size":"small"}' > classification.json`}}}}
 			if err := s.PutAgent(role); err != nil {
@@ -1255,7 +1255,7 @@ func TestConditionalRoutingReplayChecksActualRoleDrift(t *testing.T) {
 					t.Fatal(err)
 				}
 				assertSmall(fresh.ID)
-				if err := e.Retry(old.ID, "classify", "", ""); err == nil || !strings.Contains(err.Error(), "路由角色配置已变更") {
+				if err := e.Retry(old.ID, "classify", "", ""); err == nil || !strings.Contains(err.Error(), "routing role configuration") {
 					t.Fatalf("expected drift refusal for old run, got %v", err)
 				}
 				assertSmall(old.ID)
@@ -1305,9 +1305,9 @@ func TestConditionalRoutingStartsWithRoleOnlyArtifact(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer s.Close()
-	role := domain.AgentDefinition{ID: "role-only-classifier", Name: "分类器", ExecutorID: "mock",
+	role := domain.AgentDefinition{ID: "role-only-classifier", Name: "Classifier", ExecutorID: "mock",
 		ArtifactOutputs: []domain.ArtifactContract{{Name: "classification", Path: "classification.json"}},
-		Verification: []domain.VerificationGate{{ID: "write", Name: "写入分类", Mode: "command", Required: true, ExecutionScope: domain.ExecutionScopeRun,
+		Verification: []domain.VerificationGate{{ID: "write", Name: "Write classification", Mode: "command", Required: true, ExecutionScope: domain.ExecutionScopeRun,
 			Commands: []string{`printf '{"size":"small"}' > classification.json`}}}}
 	if err := s.PutAgent(role); err != nil {
 		t.Fatal(err)

@@ -19,7 +19,7 @@ func gateRaceWorkflow() domain.WorkflowDefinition {
 		Name: "Gate Race",
 		Nodes: []domain.WorkflowNode{
 			{ID: "work", Name: "Work", Type: "agent"},
-			{ID: "accept", Name: "人工验收", Type: "approval", RejectTo: "work"},
+			{ID: "accept", Name: "Human acceptance", Type: "approval", RejectTo: "work"},
 		},
 		Edges: []domain.WorkflowEdge{{Source: "work", Target: "accept"}},
 	}
@@ -57,7 +57,7 @@ func TestPauseRacingHumanGateKeepsDecisionAvailable(t *testing.T) {
 		t.Fatal(err)
 	}
 	err := e.Pause(waiting.ID)
-	if err == nil || !strings.Contains(err.Error(), "无需暂停") {
+	if err == nil || !strings.Contains(err.Error(), "does not need to be paused") {
 		t.Fatalf("pause at gate err = %v", err)
 	}
 	got, _ := s.RunState(waiting.ID)
@@ -75,7 +75,7 @@ func TestPauseRacingHumanGateKeepsDecisionAvailable(t *testing.T) {
 	if _, err := s.RequestRunPause(stale.ID); err != nil {
 		t.Fatal(err)
 	}
-	if err := e.Approve(stale.ID, "accept", "批准"); err != nil {
+	if err := e.Approve(stale.ID, "accept", "Approve"); err != nil {
 		t.Fatalf("approve with stale pause flag failed: %v", err)
 	}
 	got, _ = s.RunState(stale.ID)
@@ -94,7 +94,7 @@ func TestPauseRacingHumanGateKeepsDecisionAvailable(t *testing.T) {
 	if _, err := s.RequestRunPause(panel.ID); err != nil {
 		t.Fatal(err)
 	}
-	if err := e.ResumePaused(panel.ID, "继续"); err != nil {
+	if err := e.ResumePaused(panel.ID, "Continue"); err != nil {
 		t.Fatalf("resume with stale pause flag failed: %v", err)
 	}
 	got, _ = s.RunState(panel.ID)
@@ -103,7 +103,7 @@ func TestPauseRacingHumanGateKeepsDecisionAvailable(t *testing.T) {
 			got.Status, got.PauseRequested, got.Nodes["accept"].Status)
 	}
 	// After the flag is dropped the gate is approvable again.
-	if err := e.Approve(panel.ID, "accept", "批准"); err != nil {
+	if err := e.Approve(panel.ID, "accept", "Approve"); err != nil {
 		t.Fatalf("approve after resume failed: %v", err)
 	}
 }
@@ -126,14 +126,14 @@ func TestPauseAtWithNothingToParkSettlesAtGateAndDropsFlag(t *testing.T) {
 	if _, err := s.RequestRunPause(racing.ID); err != nil {
 		t.Fatal(err)
 	}
-	e.pauseAt(racing.ID, 0, "运行已由用户暂停")
+	e.pauseAt(racing.ID, 0, "Run paused by user")
 	got, _ := s.RunState(racing.ID)
 	if got.PauseRequested || got.Status != "waiting" || got.Nodes["accept"].Status != "waiting_approval" {
 		t.Fatalf("pauseAt did not settle at the gate: status=%s pause=%v accept=%s",
 			got.Status, got.PauseRequested, got.Nodes["accept"].Status)
 	}
 	// The gate decision stays available after the absorbed pause.
-	if err := e.Approve(racing.ID, "accept", "批准"); err != nil {
+	if err := e.Approve(racing.ID, "accept", "Approve"); err != nil {
 		t.Fatalf("approve after absorbed pause failed: %v", err)
 	}
 }
@@ -172,7 +172,7 @@ func TestParkRunForApprovalDropsRacingPauseFlag(t *testing.T) {
 	// checkpoint is what resume continues.
 	checkpoint := gateRaceRun("run-gate-park-checkpoint", "running", false)
 	checkpoint.Nodes["work"].Status = "waiting_approval"
-	checkpoint.Nodes["work"].Activity = "已由用户暂停，继续后脚本将从头执行"
+	checkpoint.Nodes["work"].Activity = "Paused by user; script will restart from the beginning on resume"
 	if err := s.PutRun(checkpoint); err != nil {
 		t.Fatal(err)
 	}
@@ -206,7 +206,7 @@ func TestApproveStaysBlockedWhenPauseParkedCheckpoint(t *testing.T) {
 	pausedScript := gateRaceRun("run-paused-script", "waiting", false)
 	pausedScript.WorkflowSnapshot = gateRaceWorkflow()
 	pausedScript.WorkflowSnapshot.Nodes[0].Type = "command"
-	pausedScript.Nodes["work"] = &domain.NodeRun{NodeID: "work", Status: "waiting_approval", Attempt: 1, Activity: "已由用户暂停，继续后脚本将从头执行"}
+	pausedScript.Nodes["work"] = &domain.NodeRun{NodeID: "work", Status: "waiting_approval", Attempt: 1, Activity: "Paused by user; script will restart from the beginning on resume"}
 	pausedScript.Nodes["accept"] = &domain.NodeRun{NodeID: "accept", Status: "pending"}
 	if err := s.PutRun(pausedScript); err != nil {
 		t.Fatal(err)
@@ -214,10 +214,10 @@ func TestApproveStaysBlockedWhenPauseParkedCheckpoint(t *testing.T) {
 	if _, err := s.RequestRunPause(pausedScript.ID); err != nil {
 		t.Fatal(err)
 	}
-	if err := e.Approve(pausedScript.ID, "work", "批准"); err == nil || !strings.Contains(err.Error(), "not waiting for approval") {
+	if err := e.Approve(pausedScript.ID, "work", "Approve"); err == nil || !strings.Contains(err.Error(), "not waiting for approval") {
 		t.Fatalf("approve on user-paused node err = %v", err)
 	}
-	if err := e.ResumePaused(pausedScript.ID, "继续"); err != nil {
+	if err := e.ResumePaused(pausedScript.ID, "Continue"); err != nil {
 		t.Fatalf("resume on user-paused node err = %v", err)
 	}
 	got, _ := s.RunState(pausedScript.ID)

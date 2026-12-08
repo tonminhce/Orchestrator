@@ -19,7 +19,7 @@ func WorkspaceContentSHA(content string) string {
 // component and use os.Root so replacement cannot escape the workspace.
 func WriteWorkspaceFile(root, path, content, expected string) (string, error) {
 	if len(content) > 1<<20 || !utf8.ValidString(content) || strings.ContainsRune(content, 0) {
-		return "", fmt.Errorf("只支持 1 MB 以内的文本文件")
+		return "", fmt.Errorf("only text files up to 1 MB are supported")
 	}
 	rel, err := resolveWorkspaceEditPath(root, path, expected)
 	if err != nil {
@@ -41,17 +41,17 @@ func WriteWorkspaceFile(root, path, content, expected string) (string, error) {
 		return "", err
 	}
 	if !info.Mode().IsRegular() || info.Size() > 1<<20 {
-		return "", fmt.Errorf("不是可编辑文本文件")
+		return "", fmt.Errorf("not an editable text file")
 	}
 	previous, err := base.ReadFile(rel)
 	if err != nil {
 		return "", err
 	}
 	if expected == "" || WorkspaceContentSHA(string(previous)) != expected {
-		return "", fmt.Errorf("文件内容已变化，请重新读取后再保存")
+		return "", fmt.Errorf("file content has changed; reload before saving")
 	}
 	if !utf8.Valid(previous) || strings.ContainsRune(string(previous), 0) {
-		return "", fmt.Errorf("二进制文件不可编辑")
+		return "", fmt.Errorf("binary files cannot be edited")
 	}
 	if err := replaceWorkspaceFile(base, root, rel, content, info.Mode().Perm()); err != nil {
 		return "", err
@@ -99,7 +99,7 @@ func resolveWorkspaceEditPath(root, path, expected string) (string, error) {
 	}
 	for _, part := range strings.Split(filepath.ToSlash(rel), "/") {
 		if strings.HasPrefix(part, ".") {
-			return "", fmt.Errorf("隐藏文件不可编辑")
+			return "", fmt.Errorf("hidden files cannot be edited")
 		}
 	}
 	for current := rel; current != "."; current = filepath.Dir(current) {
@@ -108,16 +108,16 @@ func resolveWorkspaceEditPath(root, path, expected string) (string, error) {
 			continue
 		}
 		if os.IsNotExist(err) && current == rel {
-			return "", fmt.Errorf("文件 %s 不存在：新建文件时 expectedSha256 传 \"missing\"", filepath.ToSlash(rel))
+			return "", fmt.Errorf("file %s does not exist: pass expectedSha256 \"missing\" when creating a new file", filepath.ToSlash(rel))
 		}
 		if os.IsNotExist(err) {
-			return "", fmt.Errorf("目录 %s 不存在：先在终端里 mkdir -p 创建目录，再新建文件", filepath.ToSlash(current))
+			return "", fmt.Errorf("directory %s does not exist: create it with mkdir -p in the terminal before creating the file", filepath.ToSlash(current))
 		}
 		if err != nil {
 			return "", err
 		}
 		if info.Mode()&os.ModeSymlink != 0 {
-			return "", fmt.Errorf("符号链接不可编辑")
+			return "", fmt.Errorf("symlinks cannot be edited")
 		}
 	}
 	return rel, nil

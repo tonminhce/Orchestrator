@@ -128,11 +128,11 @@ func SummarizeWithPreferences(lang locale.Language, replays []domain.EvoReplay, 
 		s.ProcessDelta = procDelta
 	}
 	if s.Total == 0 {
-		s.Verdict = lang.Text("没有可回放的样本", "No samples are available for replay.")
+		s.Verdict = "No samples are available for replay."
 		return s
 	}
 	if s.Finished < s.Total {
-		s.Verdict = fmt.Sprintf(lang.Text("回放进行中 %d/%d", "Replays in progress (%d of %d complete)."), s.Finished, s.Total)
+		s.Verdict = fmt.Sprintf("Replays in progress (%d of %d complete).", s.Finished, s.Total)
 		return s
 	}
 	judged := s.Total - s.Blocked
@@ -152,48 +152,48 @@ func SummarizeWithPreferences(lang locale.Language, replays []domain.EvoReplay, 
 	switch {
 	case s.AssertionsFailed > 0:
 		s.Passed = false
-		s.Verdict = fmt.Sprintf(lang.Text("未通过（L2 结果验收拦截）：%d 个回放样本未通过配置的结果断言", "Failed result verification: %d replay samples did not meet the configured assertions."), s.AssertionsFailed)
+		s.Verdict = fmt.Sprintf("Failed result verification: %d replay samples did not meet the configured assertions.", s.AssertionsFailed)
 	case judged == 0:
-		s.Verdict = lang.Text("全部回放被人工节点或异常阻塞，无法判定", "All replays were blocked by human steps or errors. No verdict is available.")
+		s.Verdict = "All replays were blocked by human steps or errors. No verdict is available."
 	case fixable == 0 && s.Regressed == 0 && hasGoal:
 		if goalMet {
 			s.Passed = true
-			s.Verdict = fmt.Sprintf(lang.Text("通过（P1 %s 达标）：%d 个回放无退化，%s", "Passed the primary %s target. No regressions in %d replays. %s."), goalLabel, judged, goalCmp)
+			s.Verdict = fmt.Sprintf("Passed the primary %s target. No regressions in %d replays. %s.", goalLabel, judged, goalCmp)
 		} else {
 			s.Passed = false
-			s.Verdict = fmt.Sprintf(lang.Text("未通过（P1 %s 未达标）：%d 个回放虽无退化，但 %s（未达到目标降幅）", "Missed the primary %s target. No regressions in %d replays. %s."), goalLabel, judged, goalCmp)
+			s.Verdict = fmt.Sprintf("Missed the primary %s target. No regressions in %d replays. %s.", goalLabel, judged, goalCmp)
 		}
 	case fixable == 0 && s.Regressed == 0 && s.Changed > 0:
 		s.Passed = true
-		s.Verdict = fmt.Sprintf(lang.Text("通过（反馈类问题）：%d 个回放按新正文改变了结论，%d 个结论不变，均未退化；请查看回放产出确认是否符合反馈后再发布", "Passed feedback replay: %d replay conclusions changed and %d stayed the same, with no regressions. Review the outputs against the feedback before release."), s.Changed, s.Unchanged)
+		s.Verdict = fmt.Sprintf("Passed feedback replay: %d replay conclusions changed and %d stayed the same, with no regressions. Review the outputs against the feedback before release.", s.Changed, s.Unchanged)
 	case fixable == 0 && s.Regressed == 0:
 		s.Passed = true
-		s.Verdict = fmt.Sprintf(lang.Text("通过（反馈类问题）：%d 个回放均未退化，但结论也没有变化；请对比回放产出确认反馈已解决后再发布", "Passed feedback replay: no regressions or changes to the conclusions across %d replays. Review the outputs to confirm the feedback was addressed before release."), judged)
+		s.Verdict = fmt.Sprintf("Passed feedback replay: no regressions or changes to the conclusions across %d replays. Review the outputs to confirm the feedback was addressed before release.", judged)
 	case fixable == 0:
-		s.Verdict = fmt.Sprintf(lang.Text("未通过：反馈类问题的回放出现 %d 个退化", "Failed feedback replay: %d regressions."), s.Regressed)
+		s.Verdict = fmt.Sprintf("Failed feedback replay: %d regressions.", s.Regressed)
 	case s.Fixed >= 1 && s.Regressed <= 1 && s.Fixed > s.Regressed:
 		s.Passed = true
-		s.Verdict = fmt.Sprintf(lang.Text("通过：修好 %d，回归 %d，持平 %d", "Passed: %d fixed, %d regressed, %d unchanged."), s.Fixed, s.Regressed, same)
+		s.Verdict = fmt.Sprintf("Passed: %d fixed, %d regressed, %d unchanged.", s.Fixed, s.Regressed, same)
 		if hasGoal {
 			s.Verdict += fmt.Sprintf(lang.Text("；P1 %s：%s", " Primary goal (%s): %s."), goalLabel, goalCmp)
 		}
 	case s.Fixed == 0:
-		s.Verdict = fmt.Sprintf(lang.Text("未通过：没有修好任何失败样本（回归 %d，持平 %d）", "Failed to fix a failing sample (%d regressed, %d unchanged)."), s.Regressed, same)
+		s.Verdict = fmt.Sprintf("Failed to fix a failing sample (%d regressed, %d unchanged).", s.Regressed, same)
 		if hasGoal {
 			s.Verdict += fmt.Sprintf(lang.Text("；P1 %s：%s", " Primary goal (%s): %s."), goalLabel, goalCmp)
 		}
 	default:
-		s.Verdict = fmt.Sprintf(lang.Text("未通过：修好 %d，回归 %d", "Failed: %d fixed, %d regressed."), s.Fixed, s.Regressed)
+		s.Verdict = fmt.Sprintf("Failed: %d fixed, %d regressed.", s.Fixed, s.Regressed)
 	}
 	if s.ProcessDelta != 0 && s.AssertionsFailed == 0 && judged > 0 {
 		sign := ""
 		if s.ProcessDelta > 0 {
 			sign = "+"
 		}
-		s.Verdict += fmt.Sprintf(lang.Text("；过程分 %.0f → %.0f（%s%.1f）", " Process score: %.0f to %.0f (%s%.1f)."), s.ProcessBefore, s.ProcessAfter, sign, s.ProcessDelta)
+		s.Verdict += fmt.Sprintf(" Process score: %.0f to %.0f (%s%.1f).", s.ProcessBefore, s.ProcessAfter, sign, s.ProcessDelta)
 	}
 	if s.Blocked > 0 {
-		s.Verdict += fmt.Sprintf(lang.Text("；%d 个样本被阻塞", " %d samples were blocked."), s.Blocked)
+		s.Verdict += fmt.Sprintf(" %d samples were blocked.", s.Blocked)
 	}
 	return s
 }
@@ -298,11 +298,11 @@ func formatGoalComparison(lang locale.Language, metric string, before, after, de
 	}
 	switch metric {
 	case domain.EvoPrefTokens:
-		return lang.Text("省 Token", "token reduction"), fmt.Sprintf(lang.Text("平均 Token %.0f → %.0f（%s%.1f%%）", "Average tokens: %.0f to %.0f (%s%.1f%%)"), before, after, sign, deltaPct)
+		return "token reduction", fmt.Sprintf("Average tokens: %.0f to %.0f (%s%.1f%%)", before, after, sign, deltaPct)
 	case domain.EvoPrefTools:
-		return lang.Text("少工具调用", "tool call reduction"), fmt.Sprintf(lang.Text("平均工具调用 %.1f → %.1f 次（%s%.1f%%）", "Average tool calls: %.1f to %.1f (%s%.1f%%)"), before, after, sign, deltaPct)
+		return "tool call reduction", fmt.Sprintf("Average tool calls: %.1f to %.1f (%s%.1f%%)", before, after, sign, deltaPct)
 	case domain.EvoPrefDuration:
-		return lang.Text("降耗时", "duration reduction"), fmt.Sprintf(lang.Text("平均耗时 %.1fs → %.1fs（%s%.1f%%）", "Average duration: %.1fs to %.1fs (%s%.1f%%)"), before, after, sign, deltaPct)
+		return "duration reduction", fmt.Sprintf("Average duration: %.1fs to %.1fs (%s%.1f%%)", before, after, sign, deltaPct)
 	default:
 		return "", ""
 	}

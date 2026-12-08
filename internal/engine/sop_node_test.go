@@ -86,7 +86,7 @@ func startSOPArtifactHandoff(t *testing.T, s *repo.Store) domain.Run {
 		ID: "req-flow", Name: "Requirement flow", SandboxProfileID: "test-native",
 		Nodes: []domain.WorkflowNode{
 			{
-				ID: "prd-sop", Name: "产品 LOOP", Type: "sop", SOPWorkflowID: child.ID, MaxAttempts: 2,
+				ID: "prd-sop", Name: "Product LOOP", Type: "sop", SOPWorkflowID: child.ID, MaxAttempts: 2,
 				ArtifactOutputs: []domain.ArtifactContract{{Name: "test-branch-merge", Path: "prd.md", Required: true}},
 			},
 			{
@@ -103,14 +103,15 @@ func startSOPArtifactHandoff(t *testing.T, s *repo.Store) domain.Run {
 		t.Fatal(err)
 	}
 	e := New(s, runtime.NewManagerWithLimit(t.TempDir(), 2))
-	run, err := e.Start(parent.ID, "做徽章")
+	run, err := e.Start(parent.ID, "Build badge")
 	if err != nil {
 		t.Fatal(err)
 	}
 	return run
 }
 
-// 子 LOOP 成功不能把整条需求标成已交付；父流程失败时需求仍要能重试。
+// Child LOOP success must not mark the whole issue as delivered; when the
+// parent flow fails, the issue must still be retryable.
 func TestSOPChildSuccessDoesNotDeliverParentIssue(t *testing.T) {
 	t.Parallel()
 	s, err := repo.OpenTest()
@@ -156,7 +157,9 @@ func TestSOPChildSuccessDoesNotDeliverParentIssue(t *testing.T) {
 	}
 }
 
-// 发布（Drain）打断父流程时子 LOOP 不能被取消；新 worker 接着等原来的子 LOOP，而不是重跑一遍。
+// When a deploy drain interrupts the parent flow, the child LOOP must not be
+// cancelled; the new worker must reattach to the original child LOOP rather
+// than running it again.
 func TestSOPNodeReattachesChildAfterDrain(t *testing.T) {
 	t.Parallel()
 	s, err := repo.OpenTest()
@@ -247,7 +250,8 @@ func childRunsOf(s *repo.Store, parentID string) int {
 	return n
 }
 
-// 暂停父流程要连带暂停子 LOOP；子 LOOP 在父流程暂停期间跑完，父流程继续时直接用它的结果。
+// Pausing the parent flow must cascade to the child LOOP; if the child LOOP
+// finishes while the parent is paused, resuming the parent uses its result.
 func TestSOPNodePauseCascadesAndReusesFinishedChild(t *testing.T) {
 	t.Parallel()
 	s, err := repo.OpenTest()
@@ -309,7 +313,8 @@ func TestSOPNodePauseCascadesAndReusesFinishedChild(t *testing.T) {
 	}
 }
 
-// 暂停期间 LOOP 节点改指向了另一条 LOOP 并刷新：继续时不能复用旧 LOOP 的子运行结果。
+// If the LOOP node is repointed to another LOOP and refreshed while paused,
+// resuming must not reuse the old LOOP's child run result.
 func TestSOPNodeRepointedWhilePausedStartsNewChild(t *testing.T) {
 	t.Parallel()
 	s, err := repo.OpenTest()
@@ -383,13 +388,13 @@ func TestSOPNodeRepointedWhilePausedStartsNewChild(t *testing.T) {
 	}
 }
 
-// 恢复父流程时，被连带暂停的子 LOOP 也要一起继续。
+// Resuming the parent flow must also resume the child LOOP paused with it.
 func TestSOPNodeResumeParentResumesPausedChild(t *testing.T) {
 	t.Parallel()
 	pauseParentThen(t, false)
 }
 
-// 父流程暂停后直接取消，被连带暂停的子 LOOP 也要取消。
+// Cancelling a paused parent flow must also cancel the child LOOP paused with it.
 func TestSOPNodeCancelPausedParentCancelsChild(t *testing.T) {
 	t.Parallel()
 	pauseParentThen(t, true)
@@ -455,7 +460,9 @@ func pauseParentThen(t *testing.T, cancelInstead bool) {
 	}
 }
 
-// 子 LOOP 失败导致父流程失败；在子 LOOP 上重跑后，父流程要接上这次重跑继续，而不是停在失败或另起一个子 LOOP。
+// Child LOOP failure caused the parent flow to fail; after retrying the child
+// LOOP, the parent flow must resume following that rerun instead of staying
+// failed or starting a new child LOOP.
 func TestSOPChildRetryResumesFailedParent(t *testing.T) {
 	t.Parallel()
 	s, err := repo.OpenTest()
@@ -548,7 +555,8 @@ func startPausedParentWithChild(t *testing.T, s *repo.Store, e *Engine, prefix s
 	return run.ID, childID, marker
 }
 
-// 父流程暂停时子 LOOP 被单独取消：继续父流程应如实失败，而不是悄悄另起一个子 LOOP。
+// Child LOOP was cancelled separately while the parent flow was paused: resuming
+// the parent flow must fail truthfully instead of silently starting a new child LOOP.
 func TestSOPNodeFollowsCancelledChildOnResume(t *testing.T) {
 	t.Parallel()
 	s, err := repo.OpenTest()
@@ -571,7 +579,8 @@ func TestSOPNodeFollowsCancelledChildOnResume(t *testing.T) {
 	}
 }
 
-// 从更早的节点重跑暂停中的父流程：旧的子 LOOP 不再被引用，必须被取消，而不是留着占用工作区。
+// Rerun a paused parent flow from an earlier node: the old child LOOP is no
+// longer referenced and must be cancelled rather than holding a workspace.
 func TestSOPRetryEarlierNodeCancelsLiveChild(t *testing.T) {
 	t.Parallel()
 	s, err := repo.OpenTest()
@@ -594,7 +603,8 @@ func TestSOPRetryEarlierNodeCancelsLiveChild(t *testing.T) {
 	}
 }
 
-// 子 LOOP 失败导致父流程失败；在子 LOOP 上「手动通过」失败节点后，父流程也要接着跑。
+// Child LOOP failure caused the parent flow to fail; after passing the failed
+// node on the child LOOP, the parent flow must also continue.
 func TestSOPChildPassResumesFailedParent(t *testing.T) {
 	t.Parallel()
 	s, err := repo.OpenTest()
@@ -656,7 +666,8 @@ func TestSOPNodeRejectsSelfReference(t *testing.T) {
 	}
 }
 
-// 子 LOOP 的节点被打回重做过，父流程要拿最新一版产物，而不是被否决的第一版。
+// If a child LOOP node was sent back for rework, the parent flow must pick up
+// the newest artifact attempt rather than the rejected first attempt.
 func TestImportChildArtifactsTakesNewestAttempt(t *testing.T) {
 	t.Parallel()
 	t0 := time.Now().UTC()

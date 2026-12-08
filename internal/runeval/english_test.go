@@ -15,20 +15,20 @@ func TestBuildEnglishPromptLocalizesDefaultDimensionsAndKeepsRunFacts(t *testing
 	policy := domain.DefaultRunEvalPolicy()
 	policy.Threshold = 83
 	controlQuestion := policy.Dimensions[0].Question
-	policy.Dimensions[1].Name = "审批等待时间"
-	policy.Dimensions[2].Question = "重复工具调用是否交付了可验证的文件？"
+	policy.Dimensions[1].Name = "Approval wait time"
+	policy.Dimensions[2].Question = "Did repeated tool calls deliver verifiable files?"
 	policy.Dimensions = append(policy.Dimensions, domain.RunEvalDimension{
-		ID: "handoff", Name: "交班复核", Weight: 5, Question: controlQuestion,
+		ID: "handoff", Name: "Handoff review", Weight: 5, Question: controlQuestion,
 	})
 	savedDimensions := slices.Clone(policy.Dimensions)
 	facts := domain.RunEvalFacts{
 		RunID:        "qa-run-17",
 		WorkflowID:   "release-handoff",
-		WorkflowName: "发布交接",
+		WorkflowName: "Release handoff",
 		Status:       "failed",
-		Input:        "检查「审批门禁」\n请保留 \"error code\" 原样。",
-		Nodes:        []domain.RunEvalNodeFact{{NodeID: "approve", Name: "人工验收", Status: "failed"}},
-		Digest:       []domain.RunEvalDigestEvent{{Sequence: 4, NodeID: "approve", Message: "需要补充验收截图"}},
+		Input:        "Check \"approval gate\"\nKeep \"error code\" verbatim.",
+		Nodes:        []domain.RunEvalNodeFact{{NodeID: "approve", Name: "Human acceptance", Status: "failed"}},
+		Digest:       []domain.RunEvalDigestEvent{{Sequence: 4, NodeID: "approve", Message: "Acceptance screenshot required"}},
 	}
 
 	system, user := BuildPrompt(policy, facts, locale.English)
@@ -36,9 +36,9 @@ func TestBuildEnglishPromptLocalizesDefaultDimensionsAndKeepsRunFacts(t *testing
 		"Write the findings, summary and recommendations in English. Return a single JSON object",
 		"The passing threshold is 83.",
 		"- control (Control flow, weight 25): Did nodes loop or repeat rework?",
-		"- latency (审批等待时间, weight 20): Did one node use most of the time?",
-		"- tools (Tool efficiency, weight 20): 重复工具调用是否交付了可验证的文件？",
-		"- handoff (交班复核, weight 5): " + controlQuestion,
+		"- latency (Approval wait time, weight 20): Did one node use most of the time?",
+		"- tools (Tool efficiency, weight 20): Did repeated tool calls deliver verifiable files?",
+		"- handoff (Handoff review, weight 5): " + controlQuestion,
 	} {
 		if !strings.Contains(system, want) {
 			t.Errorf("English review instructions missing %q", want)

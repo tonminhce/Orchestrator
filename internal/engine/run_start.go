@@ -65,7 +65,7 @@ func (e *Engine) StartWithRepositories(ctx context.Context, workflowID, input st
 		return domain.Run{}, fmt.Errorf("workflow not found")
 	}
 	if wf.Status == "archived" {
-		return domain.Run{}, apperr.New(apperr.Conflict, "该 LOOP 已归档，请先恢复或选择其他流程")
+		return domain.Run{}, apperr.New(apperr.Conflict, "this LOOP is archived; restore it or select another LOOP")
 	}
 	if executionContext.SharedScheduleID != "" {
 		version, err := e.repo.SharedScheduleVersion(executionContext.SharedScheduleID, executionContext.SharedScheduleVersion)
@@ -88,7 +88,7 @@ func (e *Engine) StartWithRepositories(ctx context.Context, workflowID, input st
 			}
 		}
 		if !allowed {
-			return domain.Run{}, fmt.Errorf("LOOP 不在共享任务的引用范围内")
+			return domain.Run{}, fmt.Errorf("LOOP is outside the shared schedule's referenced assets")
 		}
 	}
 	return e.startWorkflowDefinition(ctx, wf, input, repositories, executionContext, false)
@@ -134,10 +134,10 @@ func (e *Engine) startWorkflowDefinitionSeeded(ctx context.Context, wf domain.Wo
 	wf.GroupHistory = nil
 	if wf.Generic {
 		if strings.TrimSpace(executionContext.ProjectID) == "" {
-			return domain.Run{}, fmt.Errorf("直接运行通用模板需要先选择项目")
+			return domain.Run{}, fmt.Errorf("select a project before running a generic template directly")
 		}
 		if _, found := e.repo.Project(executionContext.ProjectID); !found {
-			return domain.Run{}, fmt.Errorf("项目 %q 不存在，请刷新后重试", executionContext.ProjectID)
+			return domain.Run{}, fmt.Errorf("project %q not found; refresh and try again", executionContext.ProjectID)
 		}
 	}
 	if wf.AutoSelectSandbox && !wf.Shared && !wf.Generic && wf.ProjectID != "" {
@@ -145,7 +145,7 @@ func (e *Engine) startWorkflowDefinitionSeeded(ctx context.Context, wf domain.Wo
 			executionContext.ProjectID = wf.ProjectID
 		}
 		if executionContext.ProjectID != wf.ProjectID {
-			return domain.Run{}, apperr.New(apperr.Forbidden, "只能在当前项目运行其私有 LOOP")
+			return domain.Run{}, apperr.New(apperr.Forbidden, "a private LOOP can only be run in its own project")
 		}
 	}
 	wf, err := e.prepareWorkflowForRun(wf)
@@ -158,7 +158,7 @@ func (e *Engine) startWorkflowDefinitionSeeded(ctx context.Context, wf domain.Wo
 		var ok bool
 		parent, ok = e.repo.RunState(executionContext.ParentRunID)
 		if !ok {
-			return domain.Run{}, fmt.Errorf("父 LOOP 运行不存在")
+			return domain.Run{}, fmt.Errorf("parent LOOP run not found")
 		}
 		if executionContext.Language == "" {
 			executionContext.Language = parent.ExecutionContext.Language
@@ -174,7 +174,7 @@ func (e *Engine) startWorkflowDefinitionSeeded(ctx context.Context, wf domain.Wo
 		}
 	}
 	if !workspace && executionContext.ParentRunID == "" && executionContext.WorkspaceRunID != "" {
-		workspaceSandboxID, err = e.bindSOPConversationWorkspace(locale.Language(executionContext.Language), &executionContext, repositories)
+		workspaceSandboxID, err = e.bindSOPConversationWorkspace(&executionContext, repositories)
 		if err != nil {
 			return domain.Run{}, err
 		}
@@ -274,18 +274,18 @@ func (e *Engine) startWorkflowDefinitionSeeded(ctx context.Context, wf domain.Wo
 		r.Status = "waiting"
 	}
 	if workspace {
-		e.event(&r, "", "workspace.created", "对话工作区已创建")
+		e.event(&r, "", "workspace.created", "Conversation workspace created")
 	} else {
-		e.event(&r, "", "run.started", "流水线开始执行")
+		e.event(&r, "", "run.started", "Pipeline started")
 		if sandboxSelection != "" {
 			e.event(&r, "", domain.RunEventSandboxSelected, sandboxSelection)
 		}
 		if borrowsConversationWorkspace(r) {
-			e.event(&r, "", "workspace.shared", "复用对话工作区 "+workspaceRunID(r))
+			e.event(&r, "", "workspace.shared", "Reusing conversation workspace "+workspaceRunID(r))
 		}
 	}
 	if len(canaryNames) > 0 {
-		e.event(&r, "", "evolution.canary", "本次运行参与进化试用，使用「"+strings.Join(canaryNames, "、")+"」的候选正文")
+		e.event(&r, "", "evolution.canary", "This run participates in an evolution canary trial using candidate instructions for: "+strings.Join(canaryNames, ", "))
 	}
 	if seed != nil {
 		seed(&r)

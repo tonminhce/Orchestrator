@@ -77,12 +77,12 @@ type customPlugFactory struct{}
 func (customPlugFactory) Meta() domain.ConnectorTypeMeta {
 	return domain.ConnectorTypeMeta{
 		Type:               "feishu_wiki",
-		Name:               "飞书知识库",
-		Description:        "自定义扩展连接器测试",
+		Name:               "Feishu Knowledge Base",
+		Description:        "Custom extension connector test",
 		SupportsSubSources: true,
 		DefaultAuthType:    domain.ConnectorAuthOAuth,
 		Fields: []domain.ConnectorFieldSpec{
-			{Key: "endpoint", Label: "空间地址", Kind: "url", Required: true},
+			{Key: "endpoint", Label: "Space URL", Kind: "url", Required: true},
 		},
 	}
 }
@@ -102,7 +102,7 @@ func (c *customPlugConnector) Check(_ context.Context) CheckResult {
 	return CheckResult{OK: true, ConnectorID: c.spec.ID, Tools: []string{"search_wiki"}}
 }
 func (c *customPlugConnector) ListSources(_ context.Context) ([]Source, error) {
-	return []Source{{ID: "space-a", Name: "架构文档库"}}, nil
+	return []Source{{ID: "space-a", Name: "Architecture Docs"}}, nil
 }
 func (c *customPlugConnector) Tools(_ context.Context) ([]mcpclient.Tool, error) {
 	return []mcpclient.Tool{{Name: "search_wiki", Description: "Search Feishu Wiki"}}, nil
@@ -116,13 +116,13 @@ func (c *customPlugConnector) CallTool(_ context.Context, tool string, args map[
 		Text:     `{"summary":"OK"}`,
 		Hits:     1,
 		Citeable: true,
-		Targets:  []string{"架构总览.docx"},
+		Targets:  []string{"architecture-overview.docx"},
 		Evidences: []domain.KnowledgeEvidence{{
 			SourceID:   "space-a",
-			SourceName: "架构文档库",
+			SourceName: "Architecture Docs",
 			DocumentID: "doc-9",
-			Title:      "架构总览",
-			FileName:   "架构总览.docx",
+			Title:      "Architecture Overview",
+			FileName:   "architecture-overview.docx",
 			Locator:    "Section 2",
 		}},
 	}, nil
@@ -179,15 +179,15 @@ func TestWeKnoraConnectorReadOnlyScopeAndEvidence(t *testing.T) {
 		case r.Method == http.MethodGet && r.URL.Path == "/api/v1/knowledge-bases":
 			_, _ = w.Write([]byte(`{"success":true,"data":[{"id":"kb-1","name":"orqestra-knowledge","knowledge_count":2},{"id":"kb-2","name":"team-docs","knowledge_count":1}]}`))
 		case r.Method == http.MethodPost && r.URL.Path == "/api/v1/knowledge-bases/kb-2/hybrid-search":
-			_, _ = w.Write([]byte(`{"success":true,"data":[{"id":"c-1","content":"demo-user","knowledge_id":"doc-2","chunk_index":0,"knowledge_title":"我是谁","knowledge_filename":"我是谁.md","score":0.92}]}`))
+			_, _ = w.Write([]byte(`{"success":true,"data":[{"id":"c-1","content":"demo-user","knowledge_id":"doc-2","chunk_index":0,"knowledge_title":"Who Am I","knowledge_filename":"who-am-i.md","score":0.92}]}`))
 		case r.Method == http.MethodGet && r.URL.Path == "/api/v1/knowledge/doc-1":
-			_, _ = w.Write([]byte(`{"success":true,"data":{"id":"doc-1","knowledge_base_id":"kb-1","title":"我是谁","file_name":"我是谁.md"}}`))
+			_, _ = w.Write([]byte(`{"success":true,"data":{"id":"doc-1","knowledge_base_id":"kb-1","title":"Who Am I","file_name":"who-am-i.md"}}`))
 		case r.Method == http.MethodGet && r.URL.Path == "/api/v1/knowledge/doc-2":
-			_, _ = w.Write([]byte(`{"success":true,"data":{"id":"doc-2","knowledge_base_id":"kb-2","title":"我是谁","file_name":"我是谁.md"}}`))
+			_, _ = w.Write([]byte(`{"success":true,"data":{"id":"doc-2","knowledge_base_id":"kb-2","title":"Who Am I","file_name":"who-am-i.md"}}`))
 		case r.Method == http.MethodGet && strings.HasPrefix(r.URL.Path, "/api/v1/chunks/doc-2"):
 			_, _ = w.Write([]byte(`{"success":true,"total":1,"data":[{"id":"c-1","content":"demo-user","chunk_index":0}]}`))
 		case r.Method == http.MethodGet && strings.HasPrefix(r.URL.Path, "/api/v1/knowledge-bases/kb-2/knowledge"):
-			_, _ = w.Write([]byte(`{"success":true,"total":1,"data":[{"id":"doc-2","knowledge_base_id":"kb-2","title":"我是谁","file_name":"我是谁.md"}]}`))
+			_, _ = w.Write([]byte(`{"success":true,"total":1,"data":[{"id":"doc-2","knowledge_base_id":"kb-2","title":"Who Am I","file_name":"who-am-i.md"}]}`))
 		default:
 			w.WriteHeader(http.StatusNotFound)
 		}
@@ -200,7 +200,7 @@ func TestWeKnoraConnectorReadOnlyScopeAndEvidence(t *testing.T) {
 	ctx := context.Background()
 
 	conn, err := svc.CreateConnector(ctx, 100, ConnectorInput{
-		Name:     "我的 WeKnora",
+		Name:     "My WeKnora",
 		Type:     domain.ConnectorTypeWeKnora,
 		Endpoint: srv.URL + "/api/v1",
 		Secret:   domain.KnowledgeConnectorSecret{Token: expectedKey},
@@ -229,7 +229,7 @@ func TestWeKnoraConnectorReadOnlyScopeAndEvidence(t *testing.T) {
 
 	// Out-of-scope KB must be rejected.
 	if _, _, err := exec.ExecuteReferenceTool(ctx, 100, ref, WeKnoraToolSearchKnowledge, map[string]any{
-		"query":              "我是谁",
+		"query":              "who am i",
 		"knowledge_base_ids": []string{"kb-1"},
 	}, domain.KnowledgeCallOriginModelTool); err == nil {
 		t.Fatal("expected search on out-of-scope kb-1 to be rejected")
@@ -242,7 +242,7 @@ func TestWeKnoraConnectorReadOnlyScopeAndEvidence(t *testing.T) {
 
 	// Allowed KB search returns structured FileName, SourceName, Locator and citation suffix.
 	read, text, err := exec.ExecuteReferenceTool(ctx, 100, ref, WeKnoraToolSearchKnowledge, map[string]any{
-		"query": "我是谁",
+		"query": "who am i",
 	}, domain.KnowledgeCallOriginModelTool)
 	if err != nil {
 		t.Fatal(err)
@@ -251,10 +251,10 @@ func TestWeKnoraConnectorReadOnlyScopeAndEvidence(t *testing.T) {
 		t.Fatalf("unexpected read result: %+v", read)
 	}
 	ev := read.Evidences[0]
-	if ev.SourceName != "team-docs" || ev.FileName != "我是谁.md" || ev.Locator != "#chunk-0" || ev.ConnectionID != conn.ID {
+	if ev.SourceName != "team-docs" || ev.FileName != "who-am-i.md" || ev.Locator != "#chunk-0" || ev.ConnectionID != conn.ID {
 		t.Fatalf("unexpected evidence metadata: %+v", ev)
 	}
-	if !strings.Contains(text, "知识库「team-docs」 / 我是谁.md (#chunk-0)") || !strings.Contains(text, "[[knowledge:"+ev.ID+"]]") {
+	if !strings.Contains(text, `Knowledge Base "team-docs" / Who Am I (who-am-i.md) (#chunk-0)`) || !strings.Contains(text, "[[knowledge:"+ev.ID+"]]") {
 		t.Fatalf("unexpected citation suffix: %s", text)
 	}
 
@@ -262,7 +262,7 @@ func TestWeKnoraConnectorReadOnlyScopeAndEvidence(t *testing.T) {
 	catalog := exec.BuildCatalogXML(ctx, 100, []domain.KnowledgeRef{ref}, "chat", func(c domain.KnowledgeConnector, tName string) string {
 		return "kb_" + c.ID + "__" + tName
 	})
-	if !strings.Contains(catalog, "kb-2") || strings.Contains(catalog, "kb-1") || !strings.Contains(catalog, "我是谁.md") {
+	if !strings.Contains(catalog, "kb-2") || strings.Contains(catalog, "kb-1") || !strings.Contains(catalog, "who-am-i.md") {
 		t.Fatalf("unexpected catalog XML:\n%s", catalog)
 	}
 }
@@ -294,9 +294,9 @@ func TestMCPConnectorReadOnlyFilterAndCustomRegistryExtension(t *testing.T) {
 			})
 		case "tools/call":
 			name, _ := req.Params["name"].(string)
-			payload := `{"sources":[{"id":"src-1","name":"研发规范"},{"id":"src-2","name":"私有草稿"}]}`
+			payload := `{"sources":[{"id":"src-1","name":"Engineering Guidelines"},{"id":"src-2","name":"Private Drafts"}]}`
 			if name == "kb_search" {
-				payload = `{"results":[{"source":"src-1","source_name":"研发规范","path":"guide.md","title":"规范","file_name":"guide.md","start_line":1,"end_line":10}]}`
+				payload = `{"results":[{"source":"src-1","source_name":"Engineering Guidelines","path":"guide.md","title":"Guidelines","file_name":"guide.md","start_line":1,"end_line":10}]}`
 			}
 			_ = json.NewEncoder(w).Encode(map[string]any{
 				"jsonrpc": "2.0",
@@ -319,7 +319,7 @@ func TestMCPConnectorReadOnlyFilterAndCustomRegistryExtension(t *testing.T) {
 	}
 
 	mcpConn, err := svc.CreateConnector(ctx, 5, ConnectorInput{
-		Name:     "团队 MCP",
+		Name:     "Team MCP",
 		Type:     domain.ConnectorTypeMCP,
 		Endpoint: srv.URL,
 		Secret:   domain.KnowledgeConnectorSecret{Token: "mcp-tok"},
@@ -340,7 +340,7 @@ func TestMCPConnectorReadOnlyFilterAndCustomRegistryExtension(t *testing.T) {
 
 	// Custom plugin connector works identically through Service & Executor.
 	customConn, err := svc.CreateConnector(ctx, 5, ConnectorInput{
-		Name:     "我的飞书库",
+		Name:     "My Feishu KB",
 		Type:     "feishu_wiki",
 		Endpoint: "https://feishu.example.com",
 	})
@@ -352,7 +352,7 @@ func TestMCPConnectorReadOnlyFilterAndCustomRegistryExtension(t *testing.T) {
 		t.Fatalf("custom sources failed: %+v %v", sources, err)
 	}
 	read, text, err := exec.ExecuteReferenceTool(ctx, 5, domain.KnowledgeRef{ConnectorID: customConn.ID, Mode: "allowlist", Sources: []string{"space-a"}}, "search_wiki", nil, "")
-	if err != nil || !strings.Contains(text, "架构总览.docx") || len(read.Evidences) != 1 {
+	if err != nil || !strings.Contains(text, "architecture-overview.docx") || len(read.Evidences) != 1 {
 		t.Fatalf("custom tool call failed: read=%+v text=%s err=%v", read, text, err)
 	}
 }
@@ -435,10 +435,10 @@ func TestMCPConnectorAllowedToolsAndVendorAdapters(t *testing.T) {
 			var payload string
 			switch name {
 			case "ragflow_list_datasets":
-				payload = `{"datasets":[{"id":"ds-1","name":"星云网关","document_count":3},{"id":"ds-2","name":"私有库","document_count":1}]}`
+				payload = `{"datasets":[{"id":"ds-1","name":"Nebula Gateway","document_count":3},{"id":"ds-2","name":"Private Base","document_count":1}]}`
 			case "ragflow_retrieval":
 				lastRetrievalArgs = args
-				payload = `{"chunks":[{"dataset_id":"ds-1","document_id":"doc-9","document_keyword":"01_星云网关_架构与规格.md","content":"管理端口为 18443"}]}`
+				payload = `{"chunks":[{"dataset_id":"ds-1","document_id":"doc-9","document_keyword":"01_nebula_gateway_arch_spec.md","content":"Admin port is 18443"}]}`
 			default:
 				payload = `{"ok":true}`
 			}
@@ -463,7 +463,7 @@ func TestMCPConnectorAllowedToolsAndVendorAdapters(t *testing.T) {
 
 	// 1. Explicit allowlist overrides Feishu readOnlyHint=false and blocks unannotated write tools (doc.delete_file).
 	feishuConn, err := svc.CreateConnector(ctx, 9, ConnectorInput{
-		Name:     "飞书远程",
+		Name:     "Feishu Remote",
 		Type:     domain.ConnectorTypeMCP,
 		Endpoint: srv.URL,
 		Config: &domain.KnowledgeConnectorConfig{
@@ -502,7 +502,7 @@ func TestMCPConnectorAllowedToolsAndVendorAdapters(t *testing.T) {
 		t.Fatalf("expected ragflow_list_datasets to populate sources, got sources=%+v err=%v", sources, err)
 	}
 	ref := domain.KnowledgeRef{ConnectorID: ragflowConn.ID, Mode: "allowlist", Sources: []string{"ds-1"}}
-	read, _, err := exec.ExecuteReferenceTool(ctx, 9, ref, "ragflow_retrieval", map[string]any{"question": "管理端口"}, "")
+	read, _, err := exec.ExecuteReferenceTool(ctx, 9, ref, "ragflow_retrieval", map[string]any{"question": "admin port"}, "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -510,7 +510,7 @@ func TestMCPConnectorAllowedToolsAndVendorAdapters(t *testing.T) {
 	if !ok || len(dsIDs) != 1 || dsIDs[0] != "ds-1" {
 		t.Fatalf("expected dataset_ids=[ds-1] injected by scope, got %+v", lastRetrievalArgs)
 	}
-	if len(read.Evidences) != 1 || read.Evidences[0].SourceID != "ds-1" || read.Evidences[0].FileName != "01_星云网关_架构与规格.md" {
+	if len(read.Evidences) != 1 || read.Evidences[0].SourceID != "ds-1" || read.Evidences[0].FileName != "01_nebula_gateway_arch_spec.md" {
 		t.Fatalf("unexpected RAGFlow evidence: %+v", read.Evidences)
 	}
 }

@@ -111,7 +111,7 @@ func TestFakeChannelDrivesServiceLifecycle(t *testing.T) {
 		mu.Lock()
 		generated[item.Content]++
 		mu.Unlock()
-		return "答复：" + item.Content, nil
+		return "Reply: " + item.Content, nil
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	service.Start(ctx)
@@ -134,20 +134,20 @@ func TestFakeChannelDrivesServiceLifecycle(t *testing.T) {
 	}
 	// Delivered → replied; the duplicate business message is acknowledged
 	// without a second interaction or model call.
-	if ack := conn.push(t, event("m1", "第一句")); !ack.Accepted || ack.InteractionID != repo.BotMessageID(bot.BotID, "m1") {
+	if ack := conn.push(t, event("m1", "first message")); !ack.Accepted || ack.InteractionID != repo.BotMessageID(bot.BotID, "m1") {
 		t.Fatalf("first ack = %+v", ack)
 	}
-	if msg := waitReplyMsg(t, conn); msg.Text != "答复：第一句" || msg.ChatID != "u1" || msg.ChatType != "single" {
+	if msg := waitReplyMsg(t, conn); msg.Text != "Reply: first message" || msg.ChatID != "u1" || msg.ChatType != "single" {
 		t.Fatalf("reply = %+v", msg)
 	}
 	eventually(t, func() bool { return status("m1") == "replied" })
-	dup := event("m1", "第一句")
+	dup := event("m1", "first message")
 	dup.EventID = "evt-redelivered"
 	if ack := conn.push(t, dup); ack.Accepted {
 		t.Fatal("redelivered business message accepted twice")
 	}
 	// An event for another application never reaches the queue.
-	foreign := event("m-foreign", "越权")
+	foreign := event("m-foreign", "unauthorized")
 	foreign.AppID = "other-app"
 	if ack := conn.push(t, foreign); ack.Accepted || ack.Ignored != "app_mismatch" {
 		t.Fatalf("foreign ack = %+v", ack)
@@ -155,12 +155,12 @@ func TestFakeChannelDrivesServiceLifecycle(t *testing.T) {
 
 	// Rejected → reply_failed with the safe detail.
 	fake.setOutcome(func(OutboundMessage) SendResult {
-		return SendResult{Outcome: Rejected, Code: "403", SafeDetail: "平台拒绝"}
+		return SendResult{Outcome: Rejected, Code: "403", SafeDetail: "Platform rejected"}
 	})
-	conn.push(t, event("m2", "被拒"))
+	conn.push(t, event("m2", "rejected"))
 	waitReplyMsg(t, conn)
 	eventually(t, func() bool { return status("m2") == "reply_failed" })
-	if item, _ := store.BotInteraction(repo.BotMessageID(bot.BotID, "m2")); item.LastError != "平台拒绝" {
+	if item, _ := store.BotInteraction(repo.BotMessageID(bot.BotID, "m2")); item.LastError != "Platform rejected" {
 		t.Fatalf("reject detail = %q", item.LastError)
 	}
 
@@ -173,11 +173,11 @@ func TestFakeChannelDrivesServiceLifecycle(t *testing.T) {
 		sends++
 		keys = append(keys, msg.SendKey)
 		if sends == 1 {
-			return SendResult{Outcome: Unknown, Code: "receipt_missing", SafeDetail: "回执超时"}
+			return SendResult{Outcome: Unknown, Code: "receipt_missing", SafeDetail: "Receipt timed out"}
 		}
 		return SendResult{Outcome: Delivered, PlatformMessageID: "pm-1"}
 	})
-	conn.push(t, event("m3", "未知"))
+	conn.push(t, event("m3", "unknown"))
 	waitReplyMsg(t, conn)
 	eventually(t, func() bool { return status("m3") == "reply_unknown" })
 	select {
@@ -187,14 +187,14 @@ func TestFakeChannelDrivesServiceLifecycle(t *testing.T) {
 		t.Fatalf("unknown outcome was resent automatically: %+v", msg)
 	case <-time.After(time.Second):
 	}
-	resent, err := store.ResendBotInteraction(repo.BotMessageID(bot.BotID, "m3"), 7, "action-1", "用户未收到")
+	resent, err := store.ResendBotInteraction(repo.BotMessageID(bot.BotID, "m3"), 7, "action-1", "User did not receive it")
 	if err != nil || resent.DeliveryGeneration != 2 {
 		t.Fatalf("resend = %+v %v", resent, err)
 	}
-	if again, err := store.ResendBotInteraction(resent.ID, 7, "action-1", "重复点击"); err != nil || again.DeliveryGeneration != 2 {
+	if again, err := store.ResendBotInteraction(resent.ID, 7, "action-1", "Duplicate click"); err != nil || again.DeliveryGeneration != 2 {
 		t.Fatalf("duplicate action = %+v %v", again, err)
 	}
-	if msg := waitReplyMsg(t, conn); msg.Text != "答复：未知" {
+	if msg := waitReplyMsg(t, conn); msg.Text != "Reply: unknown" {
 		t.Fatalf("resent reply = %+v", msg)
 	}
 	eventually(t, func() bool { return status("m3") == "replied" })
@@ -209,7 +209,7 @@ func TestFakeChannelDrivesServiceLifecycle(t *testing.T) {
 	// A dropped connection reconnects and keeps processing.
 	conn.Close()
 	third := waitConn(t, fake)
-	third.push(t, event("m4", "重连后"))
+	third.push(t, event("m4", "after reconnect"))
 	waitReplyMsg(t, third)
 	eventually(t, func() bool { return status("m4") == "replied" })
 
@@ -245,7 +245,7 @@ func TestUnregisteredChannelReportsNotReady(t *testing.T) {
 	defer func() { cancel(); <-service.Done }()
 	eventually(t, func() bool {
 		state, err := store.BotConnectionState(bot.BotID)
-		return err == nil && state.State == "error" && state.LastError == "该渠道尚未接入"
+		return err == nil && state.State == "error" && state.LastError == "This channel is not integrated yet"
 	})
 }
 
@@ -323,8 +323,8 @@ func TestClassifyWeComSend(t *testing.T) {
 		{&ReplyError{Code: 40008}, Rejected, "40008"},
 		{errorsStreamUnavailable, NotDelivered, "stream_unavailable"},
 		{&sendError{phase: phaseBeforeWrite, err: context.Canceled}, NotDelivered, "not_written"},
-		{&sendError{phase: phaseWrite, err: errors.New("企业微信回复连接中断")}, Unknown, "write_interrupted"},
-		{&sendError{phase: phaseAwaitAck, err: errors.New("企业微信回复回执超时")}, Unknown, "receipt_missing"},
+		{&sendError{phase: phaseWrite, err: errors.New("WeCom reply connection interrupted")}, Unknown, "write_interrupted"},
+		{&sendError{phase: phaseAwaitAck, err: errors.New("WeCom reply receipt timed out")}, Unknown, "receipt_missing"},
 		{errors.New("other"), Unknown, "unclassified"},
 	}
 	for _, tc := range cases {
@@ -429,7 +429,7 @@ func TestFeishuPrivateChatLoopWithTenantConfirmation(t *testing.T) {
 		mu.Lock()
 		generated[item.Content]++
 		mu.Unlock()
-		return "答复：" + item.Content, nil
+		return "Reply: " + item.Content, nil
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	service.Start(ctx)
@@ -440,7 +440,7 @@ func TestFeishuPrivateChatLoopWithTenantConfirmation(t *testing.T) {
 	}
 
 	// Before confirmation: candidate recorded, fixed notice, no model call.
-	conn.push(t, event("e1", "om_1", "tenant-1", "single", "text", "项目状态"))
+	conn.push(t, event("e1", "om_1", "tenant-1", "single", "text", "project status"))
 	if msg := waitReplyMsg(t, conn); msg.Text != noticeTenantPending || msg.Route.MessageID != "om_1" {
 		t.Fatalf("pending notice = %+v", msg)
 	}
@@ -458,29 +458,29 @@ func TestFeishuPrivateChatLoopWithTenantConfirmation(t *testing.T) {
 	case <-time.After(500 * time.Millisecond):
 	}
 
-	conn.push(t, event("e2", "om_2", "tenant-1", "single", "text", "项目状态"))
-	if msg := waitReplyMsg(t, conn); msg.Text != "答复：项目状态" || msg.SendKey == "" || msg.Route.MessageID != "om_2" {
+	conn.push(t, event("e2", "om_2", "tenant-1", "single", "text", "project status"))
+	if msg := waitReplyMsg(t, conn); msg.Text != "Reply: project status" || msg.SendKey == "" || msg.Route.MessageID != "om_2" {
 		t.Fatalf("reply = %+v", msg)
 	}
 	// Redelivery with a new event ID is the same business message.
-	if ack := conn.push(t, event("e2-retry", "om_2", "tenant-1", "single", "text", "项目状态")); ack.Accepted {
+	if ack := conn.push(t, event("e2-retry", "om_2", "tenant-1", "single", "text", "project status")); ack.Accepted {
 		t.Fatal("redelivered message accepted twice")
 	}
 	// Another enterprise, a group message without @: dropped without a reply.
-	if ack := conn.push(t, event("e3", "om_3", "tenant-x", "single", "text", "越权")); ack.Accepted || ack.Ignored != "tenant_mismatch" {
+	if ack := conn.push(t, event("e3", "om_3", "tenant-x", "single", "text", "unauthorized")); ack.Accepted || ack.Ignored != "tenant_mismatch" {
 		t.Fatalf("foreign tenant = %+v", ack)
 	}
-	if ack := conn.push(t, event("e4", "om_4", "tenant-1", "group", "text", "群聊")); ack.Accepted || ack.Ignored != "group_not_mentioned" {
+	if ack := conn.push(t, event("e4", "om_4", "tenant-1", "group", "text", "group chat")); ack.Accepted || ack.Ignored != "group_not_mentioned" {
 		t.Fatalf("group = %+v", ack)
 	}
 	// A group message that @ the Bot is answered in the group, in a
 	// conversation of its own.
-	mentioned := event("e4b", "om_4b", "tenant-1", "group", "text", "群里问进度")
+	mentioned := event("e4b", "om_4b", "tenant-1", "group", "text", "ask progress in group")
 	mentioned.ChatID, mentioned.Mentioned = "oc_group", true
 	if ack := conn.push(t, mentioned); !ack.Accepted {
 		t.Fatalf("mentioned group = %+v", ack)
 	}
-	if msg := waitReplyMsg(t, conn); msg.Text != "答复：群里问进度" || msg.ChatID != "oc_group" || msg.ChatType != "group" || msg.Route.MessageID != "om_4b" {
+	if msg := waitReplyMsg(t, conn); msg.Text != "Reply: ask progress in group" || msg.ChatID != "oc_group" || msg.ChatType != "group" || msg.Route.MessageID != "om_4b" {
 		t.Fatalf("group reply = %+v", msg)
 	}
 	// Non-text: a notice, the content never reaches the model.
@@ -495,7 +495,7 @@ func TestFeishuPrivateChatLoopWithTenantConfirmation(t *testing.T) {
 	}
 	mu.Lock()
 	defer mu.Unlock()
-	if len(generated) != 2 || generated["项目状态"] != 1 || generated["群里问进度"] != 1 {
+	if len(generated) != 2 || generated["project status"] != 1 || generated["ask progress in group"] != 1 {
 		t.Fatalf("model calls = %v", generated)
 	}
 	// Records use the configuration as identity scope.
@@ -533,7 +533,7 @@ func TestDingTalkPrivateChatLoop(t *testing.T) {
 		mu.Lock()
 		generated[item.Content]++
 		mu.Unlock()
-		return "答复：" + item.Content, nil
+		return "Reply: " + item.Content, nil
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	service.Start(ctx)
@@ -545,9 +545,9 @@ func TestDingTalkPrivateChatLoop(t *testing.T) {
 	}
 	later := time.Now().Add(time.Hour)
 
-	conn.push(t, event("m1", "ding-corp", "项目状态", later))
+	conn.push(t, event("m1", "ding-corp", "project status", later))
 	msg := waitReplyMsg(t, conn)
-	if msg.Text != "答复：项目状态" || msg.Route.Webhook != webhook+"m1" {
+	if msg.Text != "Reply: project status" || msg.Route.Webhook != webhook+"m1" {
 		t.Fatalf("first message = %+v", msg)
 	}
 	locked, _ := store.NotificationBot(bot.ID)
@@ -561,14 +561,14 @@ func TestDingTalkPrivateChatLoop(t *testing.T) {
 		t.Fatalf("replied route = %q %d", it.ReplyRoute, it.RouteExpiresAtUS)
 	}
 	// Another enterprise after locking: dropped.
-	if ack := conn.push(t, event("m2", "other-corp", "越权", later)); ack.Accepted || ack.Ignored != "tenant_mismatch" {
+	if ack := conn.push(t, event("m2", "other-corp", "unauthorized", later)); ack.Accepted || ack.Ignored != "tenant_mismatch" {
 		t.Fatalf("foreign corp = %+v", ack)
 	}
 	// Unknown outcome: reply_unknown, no automatic resend.
 	fake.setOutcome(func(OutboundMessage) SendResult {
-		return SendResult{Outcome: Unknown, Code: "transport", SafeDetail: "未返回结果"}
+		return SendResult{Outcome: Unknown, Code: "transport", SafeDetail: "No result was returned."}
 	})
-	conn.push(t, event("m3", "ding-corp", "未知", later))
+	conn.push(t, event("m3", "ding-corp", "unknown", later))
 	waitReplyMsg(t, conn)
 	id3 := repo.BotMessageID(bot.ID, "m3")
 	eventually(t, func() bool { it, _ := store.BotInteraction(id3); return it.Status == domain.BotReplyUnknown })
@@ -582,10 +582,10 @@ func TestDingTalkPrivateChatLoop(t *testing.T) {
 	}
 	// Route already expiring: the reply is kept, the status is route_expired.
 	fake.setOutcome(func(OutboundMessage) SendResult { return SendResult{Outcome: Delivered} })
-	conn.push(t, event("m4", "ding-corp", "过期", time.Now().Add(5*time.Second)))
+	conn.push(t, event("m4", "ding-corp", "expired", time.Now().Add(5*time.Second)))
 	id4 := repo.BotMessageID(bot.ID, "m4")
 	eventually(t, func() bool { it, _ := store.BotInteraction(id4); return it.Status == domain.BotReplyFailed })
-	if it, _ := store.BotInteraction(id4); it.TerminalReason != "route_expired" || it.Reply != "答复：过期" || it.ReplyRoute != "" {
+	if it, _ := store.BotInteraction(id4); it.TerminalReason != "route_expired" || it.Reply != "Reply: expired" || it.ReplyRoute != "" {
 		t.Fatalf("expired = %+v", it)
 	}
 	if _, err := store.ResendBotInteraction(id4, 7, "k-1", "x"); !errors.Is(err, repo.ErrBotRouteExpired) {

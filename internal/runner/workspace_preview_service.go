@@ -17,7 +17,7 @@ func (d *Daemon) workspacePreviewService(ctx context.Context, root string, reque
 		return domain.RunnerWorkspaceResponse{Status: http.StatusBadRequest, Error: err.Error()}
 	}
 	if d.cfg.DisableRunSandboxReuse {
-		return domain.RunnerWorkspaceResponse{Status: http.StatusConflict, Error: "持续预览需要执行机器启用工作区沙箱复用"}
+		return domain.RunnerWorkspaceResponse{Status: http.StatusConflict, Error: "persistent preview requires workspace sandbox reuse to be enabled on the runner"}
 	}
 	task, err := d.workspaceSandboxTask(root, request)
 	if err != nil {

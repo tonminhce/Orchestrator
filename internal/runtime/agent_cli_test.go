@@ -137,7 +137,7 @@ func TestApplyAgentCLICredential(t *testing.T) {
 	if _, _, err := ApplyAgentCLICredential(AgentCLIPi, ProviderCredential{APIKey: "k"}, AgentCLIOptions{Model: "m"}, HostAgentCLIHome(home), home, nil); err == nil || !strings.Contains(err.Error(), "Base URL") {
 		t.Fatalf("pi without Base URL: %v", err)
 	}
-	if _, _, err := ApplyAgentCLICredential(AgentCLIKimi, ProviderCredential{APIKey: "k"}, AgentCLIOptions{}, HostAgentCLIHome(home), home, nil); err == nil || !strings.Contains(err.Error(), "模型") {
+	if _, _, err := ApplyAgentCLICredential(AgentCLIKimi, ProviderCredential{APIKey: "k"}, AgentCLIOptions{}, HostAgentCLIHome(home), home, nil); err == nil || !strings.Contains(err.Error(), "model") {
 		t.Fatalf("kimi without model: %v", err)
 	}
 
@@ -344,7 +344,7 @@ func TestAgentCLITranslatorDeepSeekReplacesTruncatedTextWithFinal(t *testing.T) 
 		}
 		return out
 	}
-	full := strings.Repeat("长篇正文", 1000) + "（全文完）"
+	full := strings.Repeat("Long body text ", 1000) + "(The End)"
 	preview := full[:8190]
 	translate := NewAgentCLITranslator(AgentCLIDeepSeek)
 	var lines []string
@@ -360,20 +360,20 @@ func TestAgentCLITranslatorDeepSeekReplacesTruncatedTextWithFinal(t *testing.T) 
 	if got := texts(lines); len(got) != 1 || got[0] != full {
 		t.Fatalf("answer blocks %d, first %d bytes; want the whole final text once", len(got), len(got[0]))
 	}
-	if last := lines[len(lines)-1]; !strings.Contains(last, `"type":"result"`) || !strings.Contains(last, "（全文完）") {
+	if last := lines[len(lines)-1]; !strings.Contains(last, `"type":"result"`) || !strings.Contains(last, "(The End)") {
 		t.Fatalf("result: %.200s", last)
 	}
 
 	translate = NewAgentCLITranslator(AgentCLIDeepSeek)
 	lines = nil
 	for _, raw := range []string{
-		`{"type":"text","text":"短回复"}`,
-		`{"type":"text","truncated":true,"text":"被截断的说明"}`,
+		`{"type":"text","text":"Short reply"}`,
+		`{"type":"text","truncated":true,"text":"Truncated note"}`,
 		`{"type":"tool_call","callId":"c1","tool":"read","input":{}}`,
 	} {
 		lines = append(lines, translate(raw)...)
 	}
-	if got := texts(lines); !slices.Equal(got, []string{"短回复", "被截断的说明"}) || !strings.Contains(lines[len(lines)-1], `"tool_use"`) {
+	if got := texts(lines); !slices.Equal(got, []string{"Short reply", "Truncated note"}) || !strings.Contains(lines[len(lines)-1], `"tool_use"`) {
 		t.Fatalf("texts before a tool call: %q\n%s", got, strings.Join(lines, "\n"))
 	}
 }

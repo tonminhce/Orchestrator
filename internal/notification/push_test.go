@@ -55,13 +55,13 @@ func pushFixture(t *testing.T, channel string) (*Service, *fakePushChannel, doma
 	}
 	t.Cleanup(func() { store.Close() })
 	store.PutUser(domain.User{ID: 42, LoginName: "owner"})
-	store.PutUser(domain.User{ID: 43, LoginName: "member", ChineseName: "成员"})
+	store.PutUser(domain.User{ID: 43, LoginName: "member", ChineseName: "Member"})
 	store.PutProject(domain.Project{ID: "p", OwnerID: 42, Members: []domain.ProjectMember{{UserID: 43, Role: "member"}}})
 	svc := New(store)
 	svc.PublicURL = "https://platform.example"
 	fake := &fakePushChannel{kind: channel}
 	svc.Interactions.RegisterChannel(fake)
-	bot := domain.NotificationBot{ID: "cfg-" + channel, ProjectID: "p", OwnerID: 42, Name: "通知", Channel: channel, BotID: "app-" + channel, Enabled: true, TenantKey: "tenant", TenantState: domain.BotTenantLocked}
+	bot := domain.NotificationBot{ID: "cfg-" + channel, ProjectID: "p", OwnerID: 42, Name: "Notify", Channel: channel, BotID: "app-" + channel, Enabled: true, TenantKey: "tenant", TenantState: domain.BotTenantLocked}
 	if err = store.SaveNotificationBot(bot, "secret"); err != nil {
 		t.Fatal(err)
 	}
@@ -100,15 +100,15 @@ func verifyTarget(t *testing.T, svc *Service, bot domain.NotificationBot) domain
 func putPushRun(t *testing.T, svc *Service, bot domain.NotificationBot, events ...string) domain.Run {
 	t.Helper()
 	run := domain.Run{ID: "r", ExecutionContext: domain.TelemetryContext{ProjectID: "p"}, Status: "waiting", Nodes: map[string]*domain.NodeRun{}}
-	run.WorkflowSnapshot.Name = "交付"
-	run.WorkflowSnapshot.Notifications = []domain.NotificationBinding{{BotID: bot.ID, Scope: "run", Events: []string{"succeeded", "failed", "waiting"}, Template: "### {{status}}\nLOOP：**{{workflow}}**\n[查看详情]({{url}})"}}
+	run.WorkflowSnapshot.Name = "Delivery"
+	run.WorkflowSnapshot.Notifications = []domain.NotificationBinding{{BotID: bot.ID, Scope: "run", Events: []string{"succeeded", "failed", "waiting"}, Template: "### {{status}}\nLOOP: **{{workflow}}**\n[View details]({{url}})"}}
 	for i, ev := range events {
 		id := string(rune('a' + i))
 		nodeID := id
 		if ev == "run.succeeded" {
 			nodeID = ""
 		} else {
-			run.WorkflowSnapshot.Nodes = append(run.WorkflowSnapshot.Nodes, domain.WorkflowNode{ID: id, Name: "节点" + id, Type: "agent"})
+			run.WorkflowSnapshot.Nodes = append(run.WorkflowSnapshot.Nodes, domain.WorkflowNode{ID: id, Name: "Node " + id, Type: "agent"})
 			status := map[string]string{"gate.waiting": "waiting_approval", "node.failed": "failed"}[ev]
 			run.Nodes[id] = &domain.NodeRun{NodeID: id, Status: status, Attempt: 1}
 		}
@@ -151,13 +151,13 @@ func drain(t *testing.T, svc *Service) {
 func TestPushTargetRequiresBindingAndSuccessfulTrial(t *testing.T) {
 	svc, fake, bot := pushFixture(t, domain.BotChannelDingTalk)
 	targets, err := svc.Sessions(context.Background(), bot)
-	if err != nil || len(targets) != 1 || targets[0].ID != "member-im" || targets[0].VerifiedAt != nil || !strings.Contains(targets[0].Name, "成员（member）") {
+	if err != nil || len(targets) != 1 || targets[0].ID != "member-im" || targets[0].VerifiedAt != nil || !strings.Contains(targets[0].Name, "Member (member)") {
 		t.Fatalf("targets = %+v %v", targets, err)
 	}
 	if _, err := svc.VerifyPushTarget(context.Background(), bot, "stranger"); !errors.Is(err, ErrPushTargetUnverified) {
 		t.Fatalf("unbound target = %v", err)
 	}
-	fake.results = []botinteraction.SendResult{{Outcome: botinteraction.Unknown, SafeDetail: "未知"}}
+	fake.results = []botinteraction.SendResult{{Outcome: botinteraction.Unknown, SafeDetail: "unknown"}}
 	var trial *PushTargetError
 	if _, err := svc.VerifyPushTarget(context.Background(), bot, "member-im"); !errors.As(err, &trial) {
 		t.Fatalf("unknown trial verified: %v", err)
@@ -213,7 +213,7 @@ func TestPushOutcomesFollowChannelIdempotency(t *testing.T) {
 		bot = verifyTarget(t, svc, bot)
 		putPushRun(t, svc, bot, "run.succeeded")
 		trials := fake.count()
-		fake.results = []botinteraction.SendResult{{Outcome: botinteraction.Unknown, SafeDetail: "响应丢失"}}
+		fake.results = []botinteraction.SendResult{{Outcome: botinteraction.Unknown, SafeDetail: "response lost"}}
 		drain(t, svc)
 		item := deliveries(t, svc)["succeeded"]
 		if item.Status != "pending" || item.SendStartedAtUS == 0 {
@@ -232,7 +232,7 @@ func TestPushOutcomesFollowChannelIdempotency(t *testing.T) {
 		bot = verifyTarget(t, svc, bot)
 		putPushRun(t, svc, bot, "run.succeeded")
 		trials := fake.count()
-		fake.results = []botinteraction.SendResult{{Outcome: botinteraction.Unknown, SafeDetail: "响应丢失"}, {Outcome: botinteraction.NotDelivered, Retryable: true, SafeDetail: "连接失败"}}
+		fake.results = []botinteraction.SendResult{{Outcome: botinteraction.Unknown, SafeDetail: "response lost"}, {Outcome: botinteraction.NotDelivered, Retryable: true, SafeDetail: "connection failed"}}
 		drain(t, svc)
 		first := deliveries(t, svc)["succeeded"]
 		forceDue(t, svc, first.ID)
@@ -272,7 +272,7 @@ func TestPushOutcomesFollowChannelIdempotency(t *testing.T) {
 		bot = verifyTarget(t, svc, bot)
 		putPushRun(t, svc, bot, "node.failed")
 		trials := fake.count()
-		fake.results = []botinteraction.SendResult{{Outcome: botinteraction.Unknown, SafeDetail: "钉钉返回服务端错误，送达结果未知"}}
+		fake.results = []botinteraction.SendResult{{Outcome: botinteraction.Unknown, SafeDetail: "DingTalk returned a server error; delivery status unknown"}}
 		drain(t, svc)
 		item := deliveries(t, svc)["failed"]
 		if item.Status != "send_unknown" || fake.count()-trials != 1 {
@@ -339,7 +339,7 @@ func TestPushOutcomesFollowChannelIdempotency(t *testing.T) {
 		svc, fake, bot := pushFixture(t, domain.BotChannelDingTalk)
 		bot = verifyTarget(t, svc, bot)
 		putPushRun(t, svc, bot, "run.succeeded", "node.failed")
-		fake.results = []botinteraction.SendResult{{Outcome: botinteraction.NotDelivered, Retryable: true, SafeDetail: "限流"}, {Outcome: botinteraction.Rejected, Code: "invalid_staff", SafeDetail: "成员不可见"}}
+		fake.results = []botinteraction.SendResult{{Outcome: botinteraction.NotDelivered, Retryable: true, SafeDetail: "rate limited"}, {Outcome: botinteraction.Rejected, Code: "invalid_staff", SafeDetail: "member not visible"}}
 		drain(t, svc)
 		got := deliveries(t, svc)
 		statuses := []string{got["succeeded"].Status, got["failed"].Status}
@@ -412,18 +412,18 @@ func TestSwitchNotificationTarget(t *testing.T) {
 		t.Fatal(err)
 	}
 	now := time.Now().UTC()
-	fromChat := domain.NotificationDelivery{ID: "from-chat", ProjectID: bot.ProjectID, BotID: bot.ID, EventType: "succeeded", SourceType: "run", SourceID: "r", Origin: domain.NotificationOriginChat, TargetID: "origin-group", TargetType: "group", Content: "### LOOP 已完成", Status: "pending", CreatedAt: now, NextAttemptAt: now}
+	fromChat := domain.NotificationDelivery{ID: "from-chat", ProjectID: bot.ProjectID, BotID: bot.ID, EventType: "succeeded", SourceType: "run", SourceID: "r", Origin: domain.NotificationOriginChat, TargetID: "origin-group", TargetType: "group", Content: "### LOOP completed", Status: "pending", CreatedAt: now, NextAttemptAt: now}
 	if err := svc.Store.CreateNotificationDelivery(fromChat); err != nil {
 		t.Fatal(err)
 	}
 	if n, _ := svc.Store.PendingNotificationsForOtherTargets(bot.ID, "new-target"); n != 2 {
 		t.Fatalf("pending = %d", n)
 	}
-	if n, err := svc.Store.SwitchNotificationTarget(bot.ID, domain.BotChat{ID: "new-target", Name: "新", Type: "single"}, "migrate"); err != nil || n != 2 {
+	if n, err := svc.Store.SwitchNotificationTarget(bot.ID, domain.BotChat{ID: "new-target", Name: "New", Type: "single"}, "migrate"); err != nil || n != 2 {
 		t.Fatal(n, err)
 	}
 	for _, item := range deliveries(t, svc) {
-		if item.ID != fromChat.ID && (item.TargetID != "new-target" || item.DeliveryGeneration != 1 || !strings.Contains(item.LastError, "改发")) {
+		if item.ID != fromChat.ID && (item.TargetID != "new-target" || item.DeliveryGeneration != 1 || !strings.Contains(item.LastError, "migrated delivery")) {
 			t.Fatalf("migrated = %+v", item)
 		}
 	}
@@ -441,9 +441,9 @@ func TestSwitchNotificationTarget(t *testing.T) {
 }
 
 func TestPlainNotificationText(t *testing.T) {
-	in := "### LOOP 已完成\n> **交付** 已完成\n<font color=\"info\">成功</font>\n[查看详情](https://platform.example/#/runs/r)（请处理）"
+	in := "### LOOP Completed\n> **Delivery** completed\n<font color=\"info\">Succeeded</font>\n[View details](https://platform.example/#/runs/r) (Action needed)"
 	got := plainNotificationText(in)
-	want := "LOOP 已完成\n交付 已完成\n成功\n查看详情：\nhttps://platform.example/#/runs/r\n（请处理）"
+	want := "LOOP Completed\nDelivery completed\nSucceeded\nView details:\nhttps://platform.example/#/runs/r\n (Action needed)"
 	if got != want {
 		t.Fatalf("plain = %q", got)
 	}

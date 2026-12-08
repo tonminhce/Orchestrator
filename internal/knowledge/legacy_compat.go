@@ -18,16 +18,18 @@ import (
 	"agentflow/internal/mcpclient"
 )
 
-// TODO(knowledge-legacy-compat): 历史平台级单知识库（lightcloud kb）与沉淀审核队列的
-// 向后兼容服务层，对应旧路由 `/api/knowledge/{settings,check,sources,search,document,candidates,submissions}`。
-// 新功能请一律使用用户级连接器 Service（见 service.go / connector_*.go）。
-// 下线条件：外部调用方、上游 E2E 探针（tokenOwner 等）及历史沉淀数据全部迁移完毕后，
-// 可整体删除本文件及 internal/{domain,repo,httpapi}/*legacy*.go、internal/repo/run_knowledge.go。
+// TODO(knowledge-legacy-compat): Backward-compatible service layer for the
+// legacy platform-wide single knowledge base (lightcloud kb) and distillation
+// review queue, backing `/api/knowledge/{settings,check,sources,search,document,candidates,submissions}`.
+// All new features should use the user-scoped connector Service (see service.go / connector_*.go).
+// Removal criteria: once external callers, upstream E2E probes (tokenOwner, etc.),
+// and historical distilled records are migrated, this file and
+// internal/{domain,repo,httpapi}/*legacy*.go and internal/repo/run_knowledge.go can be removed.
 
 const legacyToolWrite = "kb_write_document"
 
 // ErrLegacyNotConfigured is returned when the legacy platform-wide KB is not enabled or configured.
-var ErrLegacyNotConfigured = errors.New("知识库未接入：请在「知识库 → 接入配置」填写地址和 Token 并启用")
+var ErrLegacyNotConfigured = errors.New("The knowledge base is disconnected. In Knowledge Base → Connection Settings, enter the URL and token, then enable the connection.")
 
 // LegacyStore is the persistence subset required by LegacyService.
 type LegacyStore interface {
@@ -184,9 +186,9 @@ func (s *LegacyService) UpdateSettings(input LegacySettingsInput, actor string) 
 	if rawURL != "" {
 		u, err := url.Parse(rawURL)
 		if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
-			return current, apperr.New(apperr.Invalid, "知识库地址必须是 http(s)://host/mcp 形式")
+			return current, apperr.New(apperr.Invalid, "knowledge base URL must be in http(s)://host/mcp format")
 		}
-		if err := validateConnectorEndpointIP(rawURL, true, "知识库"); err != nil {
+		if err := validateConnectorEndpointIP(rawURL, true, "Knowledge base"); err != nil {
 			return current, err
 		}
 	}
@@ -200,7 +202,7 @@ func (s *LegacyService) UpdateSettings(input LegacySettingsInput, actor string) 
 		UpdatedBy:      actor,
 	}
 	if next.Enabled && (next.URL == "" || next.Token == "") {
-		return current, apperr.New(apperr.Invalid, "启用前需要填写知识库地址和 Token")
+		return current, apperr.New(apperr.Invalid, "knowledge base URL and Token are required before enabling")
 	}
 	if err := s.store.PutKnowledgeSettings(next); err != nil {
 		return current, err
@@ -284,7 +286,7 @@ func (s *LegacyService) Sources(ctx context.Context, projectID string) ([]Legacy
 	defer cancel()
 	list, err := client.ListSources(ctx)
 	if err != nil {
-		return nil, apperr.New(apperr.Upstream, "知识库不可达："+err.Error())
+		return nil, apperr.New(apperr.Upstream, "knowledge base unreachable: "+err.Error())
 	}
 	allowed := settings.SourcesForProject(projectID)
 	out := make([]LegacySourceView, 0, len(list))
@@ -298,7 +300,7 @@ func (s *LegacyService) Sources(ctx context.Context, projectID string) ([]Legacy
 func (s *LegacyService) Search(ctx context.Context, projectID, query string, sources []string) (LegacySearchOutput, error) {
 	query = strings.TrimSpace(query)
 	if query == "" {
-		return LegacySearchOutput{}, apperr.New(apperr.Invalid, "请输入要检索的问题或关键词")
+		return LegacySearchOutput{}, apperr.New(apperr.Invalid, "please enter a question or keywords to search")
 	}
 	settings := s.store.KnowledgeSettings()
 	scoped, err := LegacyScopeSources(settings.SourcesForProject(projectID), sources)
@@ -314,7 +316,7 @@ func (s *LegacyService) Search(ctx context.Context, projectID, query string, sou
 	started := s.now()
 	result, err := client.Search(ctx, query, scoped)
 	if err != nil {
-		return LegacySearchOutput{}, apperr.New(apperr.Upstream, "检索失败："+err.Error())
+		return LegacySearchOutput{}, apperr.New(apperr.Upstream, "Search failed: "+err.Error())
 	}
 	return LegacySearchOutput{Result: result, Sources: scoped, LatencyMs: s.now().Sub(started).Milliseconds()}, nil
 }
@@ -323,11 +325,11 @@ func (s *LegacyService) Search(ctx context.Context, projectID, query string, sou
 func (s *LegacyService) Document(ctx context.Context, projectID, source, docPath string, start, end int) (LegacyDocument, error) {
 	source, docPath = strings.TrimSpace(source), strings.TrimSpace(docPath)
 	if source == "" || docPath == "" {
-		return LegacyDocument{}, apperr.New(apperr.Invalid, "source 和 path 必填")
+		return LegacyDocument{}, apperr.New(apperr.Invalid, "source and path are required")
 	}
 	settings := s.store.KnowledgeSettings()
 	if !LegacySourceAllowed(settings.SourcesForProject(projectID), source) {
-		return LegacyDocument{}, apperr.New(apperr.Forbidden, "该知识库来源不在当前项目的授权范围")
+		return LegacyDocument{}, apperr.New(apperr.Forbidden, "this knowledge source is outside the current project's authorized scope")
 	}
 	client, err := s.connect(settings)
 	if err != nil {
@@ -337,7 +339,7 @@ func (s *LegacyService) Document(ctx context.Context, projectID, source, docPath
 	defer cancel()
 	doc, err := client.Fetch(ctx, source, docPath, start, end)
 	if err != nil {
-		return LegacyDocument{}, apperr.New(apperr.Upstream, "读取原文失败："+err.Error())
+		return LegacyDocument{}, apperr.New(apperr.Upstream, "failed to read document: "+err.Error())
 	}
 	return doc, nil
 }
@@ -364,7 +366,7 @@ func (s *LegacyService) Submissions(projectID, status string) []domain.Knowledge
 func (s *LegacyService) Submission(id string) (domain.KnowledgeSubmission, error) {
 	item, ok := s.store.KnowledgeSubmission(id)
 	if !ok {
-		return item, apperr.New(apperr.NotFound, "沉淀条目不存在")
+		return item, apperr.New(apperr.NotFound, "submission entry not found")
 	}
 	return item, nil
 }
@@ -385,17 +387,17 @@ func (s *LegacyService) Submit(input LegacySubmissionInput, actor string) (domai
 			return item, err
 		}
 		if run.IsPersonalWorkspace() {
-			return item, apperr.New(apperr.Forbidden, "个人工作区产物不能提交到共享知识库")
+			return item, apperr.New(apperr.Forbidden, "personal workspace artifacts cannot be submitted to the shared knowledge base")
 		}
 		if run.ID == "" {
-			return item, apperr.New(apperr.NotFound, "运行产物不存在")
+			return item, apperr.New(apperr.NotFound, "run artifact not found")
 		}
 		if existing := s.store.KnowledgeSubmissionIDsByArtifact([]string{input.ArtifactID})[input.ArtifactID]; existing != "" {
-			return item, apperr.New(apperr.Conflict, "该产物已加入沉淀队列").With("id", existing)
+			return item, apperr.New(apperr.Conflict, "this artifact has already been queued for submission").With("id", existing)
 		}
 		art, ok := s.store.Artifact(input.RunID, input.ArtifactID)
 		if !ok {
-			return item, apperr.New(apperr.NotFound, "运行产物不存在")
+			return item, apperr.New(apperr.NotFound, "run artifact not found")
 		}
 		item.RunID, item.NodeID, item.ArtifactID = art.RunID, art.NodeID, art.ID
 		content = art.Content
@@ -403,17 +405,17 @@ func (s *LegacyService) Submit(input LegacySubmissionInput, actor string) (domai
 	}
 	parsed := ParseDistilled(content)
 	item.Content = parsed.Body
-	item.Title = strings.TrimSpace(firstNonEmpty(input.Title, parsed.Title, "未命名知识"))
+	item.Title = strings.TrimSpace(firstNonEmpty(input.Title, parsed.Title, "Untitled Knowledge"))
 	item.Source = strings.TrimSpace(firstNonEmpty(input.Source, parsed.Source))
 	item.Path = strings.TrimSpace(firstNonEmpty(input.Path, parsed.Path))
 	if strings.TrimSpace(item.Content) == "" {
-		return item, apperr.New(apperr.Invalid, "沉淀内容不能为空")
+		return item, apperr.New(apperr.Invalid, "submission content cannot be empty")
 	}
 	return s.save(item)
 }
 
 func (s *LegacyService) Edit(id string, input LegacySubmissionEdit) (domain.KnowledgeSubmission, error) {
-	item, err := s.mutable(id, "已写回知识库的条目不能再编辑")
+	item, err := s.mutable(id, "entries already published to the knowledge base cannot be edited")
 	if err != nil {
 		return item, err
 	}
@@ -430,7 +432,7 @@ func (s *LegacyService) Edit(id string, input LegacySubmissionEdit) (domain.Know
 }
 
 func (s *LegacyService) Delete(id string) error {
-	item, err := s.mutable(id, "已写回知识库的条目不能删除")
+	item, err := s.mutable(id, "entries already published to the knowledge base cannot be deleted")
 	if err != nil {
 		return err
 	}
@@ -438,7 +440,7 @@ func (s *LegacyService) Delete(id string) error {
 }
 
 func (s *LegacyService) Reject(id, note, actor string) (domain.KnowledgeSubmission, error) {
-	item, err := s.mutable(id, "已写回知识库的条目不能驳回")
+	item, err := s.mutable(id, "entries already published to the knowledge base cannot be rejected")
 	if err != nil {
 		return item, err
 	}
@@ -449,7 +451,7 @@ func (s *LegacyService) Reject(id, note, actor string) (domain.KnowledgeSubmissi
 }
 
 func (s *LegacyService) Publish(ctx context.Context, id, actor string) (domain.KnowledgeSubmission, error) {
-	item, err := s.mutable(id, "该条目已写回知识库")
+	item, err := s.mutable(id, "this entry has already been published to the knowledge base")
 	if err != nil {
 		return item, err
 	}
@@ -458,18 +460,18 @@ func (s *LegacyService) Publish(ctx context.Context, id, actor string) (domain.K
 		return item, apperr.New(apperr.Unavailable, ErrLegacyNotConfigured.Error())
 	}
 	if !settings.WriteEnabled {
-		return item, apperr.New(apperr.Forbidden, "平台未开启知识写回：请管理员在「接入配置」中打开「允许审核后写回」")
+		return item, apperr.New(apperr.Forbidden, `knowledge write-back is disabled: an admin must enable "Allow write-back after review" in Connection Settings`)
 	}
 	source := strings.TrimSpace(item.Source)
 	if source == "" {
-		return item, apperr.New(apperr.Invalid, "请先选择写入的知识库来源")
+		return item, apperr.New(apperr.Invalid, "please select a target knowledge source first")
 	}
 	if !LegacySourceAllowed(settings.SourcesForProject(item.ProjectID), source) {
-		return item, apperr.New(apperr.Forbidden, "该知识库来源不在项目授权范围内")
+		return item, apperr.New(apperr.Forbidden, "this knowledge source is outside the project's authorized scope")
 	}
 	docPath, ok := NormalizeDocPath(item.Path)
 	if !ok {
-		return item, apperr.New(apperr.Invalid, "写入路径必须是仓库内的 .md 相对路径，例如 guides/xxx.md")
+		return item, apperr.New(apperr.Invalid, "write path must be a relative .md path inside the repository, e.g., guides/xxx.md")
 	}
 	content := item.Content
 	if title := strings.TrimSpace(item.Title); title != "" && !strings.HasPrefix(strings.TrimSpace(content), "#") {
@@ -487,7 +489,7 @@ func (s *LegacyService) Publish(ctx context.Context, id, actor string) (domain.K
 	if err != nil {
 		item.Error = err.Error()
 		_ = s.store.PutKnowledgeSubmission(item)
-		return item, apperr.New(apperr.Upstream, "写回知识库失败："+err.Error())
+		return item, apperr.New(apperr.Upstream, "failed to publish to knowledge base: "+err.Error())
 	}
 	item.Status = domain.KnowledgeSubmissionPublished
 	item.Commit = result.Commit
@@ -541,7 +543,7 @@ func newLegacyClient(settings domain.KnowledgeSettings) (*legacyClient, error) {
 	if rawURL == "" || token == "" {
 		return nil, ErrLegacyNotConfigured
 	}
-	if err := validateConnectorEndpointIP(rawURL, true, "知识库"); err != nil {
+	if err := validateConnectorEndpointIP(rawURL, true, "Knowledge base"); err != nil {
 		return nil, err
 	}
 	key := rawURL + "\x00" + token
@@ -615,7 +617,7 @@ func (c *legacyClient) callJSON(ctx context.Context, tool string, args map[strin
 		return err
 	}
 	if err := json.Unmarshal([]byte(text), out); err != nil {
-		return fmt.Errorf("知识库 %s 返回无法解析：%s", tool, clipLegacy(text, 200))
+		return fmt.Errorf("failed to parse knowledge base %s response: %s", tool, clipLegacy(text, 200))
 	}
 	return nil
 }
@@ -632,7 +634,7 @@ func LegacyScopeSources(allowed, requested []string) ([]string, error) {
 	}
 	for _, s := range requested {
 		if !LegacySourceAllowed(allowed, s) {
-			return nil, fmt.Errorf("知识库来源 %q 不在当前项目的授权范围", s)
+			return nil, fmt.Errorf("knowledge source %q is outside the current project's authorized scope", s)
 		}
 	}
 	return requested, nil

@@ -41,7 +41,7 @@ func platformSecretMaterial() (string, error) {
 		}
 	}
 	if authRequiredEnv() {
-		return "", errors.New("未配置知识库凭据加密密钥（ORQESTRA_KNOWLEDGE_SECRET_KEY 或 AGENTFLOW_SESSION_SECRET）")
+		return "", errors.New("knowledge credential encryption key is not configured (ORQESTRA_KNOWLEDGE_SECRET_KEY or AGENTFLOW_SESSION_SECRET)")
 	}
 	return localDevSecret, nil
 }
@@ -92,7 +92,7 @@ func OpenSecret(ownerUserID int64, connectorID, stored string) (domain.Knowledge
 		return domain.KnowledgeConnectorSecret{}, nil
 	}
 	if !strings.HasPrefix(stored, connectorSecretPrefix) {
-		return domain.KnowledgeConnectorSecret{}, errors.New("知识库连接器凭据格式无法识别")
+		return domain.KnowledgeConnectorSecret{}, errors.New("unrecognized knowledge connector credential format")
 	}
 	raw, err := base64.StdEncoding.DecodeString(strings.TrimPrefix(stored, connectorSecretPrefix))
 	if err != nil {
@@ -103,16 +103,16 @@ func OpenSecret(ownerUserID int64, connectorID, stored string) (domain.Knowledge
 		return domain.KnowledgeConnectorSecret{}, err
 	}
 	if len(raw) < aead.NonceSize() {
-		return domain.KnowledgeConnectorSecret{}, errors.New("知识库连接器凭据内容不完整")
+		return domain.KnowledgeConnectorSecret{}, errors.New("incomplete knowledge connector credential payload")
 	}
 	nonce, ciphertext := raw[:aead.NonceSize()], raw[aead.NonceSize():]
 	plain, err := aead.Open(nil, nonce, ciphertext, connectorSecretAAD(ownerUserID, connectorID))
 	if err != nil {
-		return domain.KnowledgeConnectorSecret{}, fmt.Errorf("知识库连接器凭据解密失败：%w", err)
+		return domain.KnowledgeConnectorSecret{}, fmt.Errorf("failed to decrypt knowledge connector credentials: %w", err)
 	}
 	var out domain.KnowledgeConnectorSecret
 	if err := json.Unmarshal(plain, &out); err != nil {
-		return domain.KnowledgeConnectorSecret{}, fmt.Errorf("知识库连接器凭据内容损坏：%w", err)
+		return domain.KnowledgeConnectorSecret{}, fmt.Errorf("corrupted knowledge connector credentials: %w", err)
 	}
 	return out, nil
 }

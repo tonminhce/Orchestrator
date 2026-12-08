@@ -94,14 +94,14 @@ func (e *Engine) selectSOPSandboxForTargets(ctx context.Context, wf domain.Workf
 	if preferred != "" {
 		profile, err := e.repo.ConversationSandbox(ec.ProjectID, preferred)
 		if err != nil || profile.Privileged || !supported(profile) || (bind != nil && !bind(profile)) {
-			return domain.SandboxProfile{}, "", fmt.Errorf("当前执行机器或项目无法使用仓库首选沙箱 %q，请更新仓库配置或在 LOOP 中明确指定沙箱", preferred)
+			return domain.SandboxProfile{}, "", fmt.Errorf("the current runner or project cannot use repository preferred sandbox %q; update repository settings or specify a sandbox explicitly in the LOOP", preferred)
 		}
-		return profile, "使用仓库首选沙箱 " + profile.ID, nil
+		return profile, "Using repository preferred sandbox " + profile.ID, nil
 	}
 	choices := e.repo.ConversationSandboxes(ec.ProjectID)
 	choices = slices.DeleteFunc(choices, func(profile domain.SandboxProfile) bool { return !supported(profile) })
 	if len(choices) == 0 {
-		return domain.SandboxProfile{}, "", fmt.Errorf("当前项目和执行机器没有可用的 LOOP 沙箱")
+		return domain.SandboxProfile{}, "", fmt.Errorf("no usable LOOP sandbox is available for the current project and runner")
 	}
 	rank := func(profile domain.SandboxProfile) int {
 		switch {
@@ -144,18 +144,18 @@ func (e *Engine) selectSOPSandboxForTargets(ctx context.Context, wf domain.Workf
 		if err != nil || !supported(profile) || (bind != nil && !bind(profile)) {
 			continue
 		}
-		source := "自动选择使用默认沙箱"
+		source := "Automatically selected default sandbox"
 		switch {
 		case profile.ID == selected:
-			source = "Agent 选择沙箱"
+			source = "Agent selected sandbox"
 		case profile.ID == workspaceSandboxID:
-			source = "自动选择沿用工作区沙箱"
+			source = "Automatically reused workspace sandbox"
 		case len(choices) == 1:
-			source = "自动选择使用唯一可用的沙箱"
+			source = "Automatically selected only available sandbox"
 		}
 		return profile, source + " " + profile.ID, nil
 	}
-	return domain.SandboxProfile{}, "", fmt.Errorf("当前项目和执行机器没有可用的 LOOP 沙箱")
+	return domain.SandboxProfile{}, "", fmt.Errorf("no usable LOOP sandbox is available for the current project and runner")
 }
 
 func (e *Engine) repositorySandboxPreference(projectID string, repositories []domain.RepositoryContext) (string, error) {
@@ -166,7 +166,7 @@ func (e *Engine) repositorySandboxPreference(projectID string, repositories []do
 			continue
 		}
 		if preferred != "" && preferred != definition.PreferredSandboxID {
-			return "", fmt.Errorf("所选仓库的首选沙箱不同。多仓库 LOOP 共用一个沙箱，请在 LOOP 中明确指定沙箱，或统一仓库的首选沙箱")
+			return "", fmt.Errorf("selected repositories have different preferred sandboxes; multi-repository LOOPs share one sandbox, so specify a sandbox explicitly in the LOOP or align the repositories' preferred sandboxes")
 		}
 		preferred = definition.PreferredSandboxID
 	}

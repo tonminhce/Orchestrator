@@ -29,7 +29,7 @@ func (s *localSandbox) Close(context.Context) error {
 }
 func (s *localSandbox) Exec(ctx context.Context, command CommandSpec, sink EventSink) (string, error) {
 	if command.NetworkIsolated {
-		return "", fmt.Errorf("%w: 网络隔离命令执行需要非特权 Docker 沙箱", errProcessNotStarted)
+		return "", fmt.Errorf("%w: network-isolated command execution requires an unprivileged Docker sandbox", errProcessNotStarted)
 	}
 	command, err := projectCommandEnvironment(ctx, command, s.environment)
 	if err != nil {

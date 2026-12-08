@@ -53,8 +53,9 @@ func retryEngine(t *testing.T) (*Engine, *repo.Store) {
 	return New(store, runtime.NewManager(t.TempDir())), store
 }
 
-// 从入口节点重跑等于整条 LOOP 重来，旧容器的可写层里全是上一次的残留，
-// 而且不主动关掉的话它会一直挂到 run 最终成功为止。
+// Rerunning from the entry node restarts the entire LOOP: the old container's
+// writable layer holds leftovers from the previous attempt and would otherwise
+// survive until the run finally succeeds.
 func TestRetryFromEntryNodeDiscardsSandbox(t *testing.T) {
 	t.Parallel()
 	engine, store := retryEngine(t)
@@ -62,7 +63,7 @@ func TestRetryFromEntryNodeDiscardsSandbox(t *testing.T) {
 	sandbox := &recordingSandbox{workspace: engine.sandboxes.RunWorkspace(run.ID)}
 	engine.runEnvs[run.ID] = &runEnvironment{sandbox: sandbox}
 
-	if err := engine.Retry(run.ID, "a", "从头重跑", ""); err != nil {
+	if err := engine.Retry(run.ID, "a", "Rerun from start", ""); err != nil {
 		t.Fatal(err)
 	}
 
@@ -74,8 +75,9 @@ func TestRetryFromEntryNodeDiscardsSandbox(t *testing.T) {
 	}
 }
 
-// 需求被重新触发（而不是点重试）时会新建一个 run，旧 run 停在 failed。
-// 失败的 run 为了重试一直留着工作区和容器，重新从头跑之后就再没人回收它了。
+// Re-triggering an issue (instead of retrying) creates a new run and leaves the
+// old run failed. Failed runs keep their workspace and container for retry, so
+// superseding from scratch must discard the old container.
 func TestSupersedeIssueRunsDiscardsReplacedSandbox(t *testing.T) {
 	t.Parallel()
 	engine, store := retryEngine(t)
@@ -98,14 +100,15 @@ func TestSupersedeIssueRunsDiscardsReplacedSandbox(t *testing.T) {
 	if _, held := engine.runEnvs[old.ID]; held {
 		t.Fatal("superseded sandbox handle survived")
 	}
-	// 工作区保留，上一次的现场还要能查。
+	// Keep the workspace so the previous run state remains inspectable.
 	kept, _ := store.Run(old.ID)
 	if !kept.WorkspaceCleanedAt.IsZero() {
 		t.Fatal("superseding must not mark the old workspace as cleaned")
 	}
 }
 
-// 同一需求触发另一条 LOOP，不能把这条 LOOP 等着重试的容器回收掉。
+// When the same issue triggers another LOOP, containers kept for retrying this
+// LOOP must not be discarded.
 func TestSupersedeIssueRunsKeepsOtherSOPRuns(t *testing.T) {
 	t.Parallel()
 	engine, store := retryEngine(t)
@@ -127,8 +130,9 @@ func TestSupersedeIssueRunsKeepsOtherSOPRuns(t *testing.T) {
 	}
 }
 
-// 失败和等待中的 run 为了重试/人工决策一直保留工作区，容器也跟着常驻。
-// 闲置超过阈值后只回收容器，工作区留着，下次重试或审批时重建容器。
+// Failed and waiting runs keep their workspace and container for retry/human
+// decisions. Once idle past the threshold, reclaim only the container while
+// keeping the workspace so a retry or approval can rebuild the container.
 func TestDiscardIdleRunContainersReleasesStaleFailedAndWaitingRuns(t *testing.T) {
 	t.Parallel()
 	engine, store := retryEngine(t)
@@ -208,7 +212,8 @@ func TestDiscardIdleRunContainersReleasesRunnerBoundLocalSandbox(t *testing.T) {
 	}
 }
 
-// 从中断处继续要复用同一个容器，否则每次重试都要重建镜像。
+// Resuming from an interrupted node must reuse the same container instead of
+// rebuilding the image on every retry.
 func TestRetryFromInterruptedNodeKeepsSandbox(t *testing.T) {
 	t.Parallel()
 	engine, store := retryEngine(t)
@@ -216,7 +221,7 @@ func TestRetryFromInterruptedNodeKeepsSandbox(t *testing.T) {
 	sandbox := &recordingSandbox{workspace: engine.sandboxes.RunWorkspace(run.ID)}
 	engine.runEnvs[run.ID] = &runEnvironment{sandbox: sandbox}
 
-	if err := engine.Retry(run.ID, "b", "从中断处继续", ""); err != nil {
+	if err := engine.Retry(run.ID, "b", "Resume from failure", ""); err != nil {
 		t.Fatal(err)
 	}
 

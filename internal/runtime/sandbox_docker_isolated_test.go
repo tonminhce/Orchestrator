@@ -48,15 +48,15 @@ func TestDockerNetworkIsolatedRunArgs(t *testing.T) {
 
 func TestNonDockerSandboxesRejectNetworkIsolatedExec(t *testing.T) {
 	local := &localSandbox{id: "l1", workspace: t.TempDir()}
-	if _, err := local.Exec(context.Background(), CommandSpec{Argv: []string{"true"}, NetworkIsolated: true}, nil); err == nil || !strings.Contains(err.Error(), "非特权 Docker") {
+	if _, err := local.Exec(context.Background(), CommandSpec{Argv: []string{"true"}, NetworkIsolated: true}, nil); err == nil || !strings.Contains(err.Error(), "unprivileged Docker") {
 		t.Fatalf("expected localSandbox to reject NetworkIsolated exec, got %v", err)
 	}
 	proc := &processSandbox{id: "p1", workspace: t.TempDir(), driver: "bwrap", profile: domain.SandboxProfile{Driver: "bwrap"}}
-	if _, err := proc.Exec(context.Background(), CommandSpec{Argv: []string{"true"}, NetworkIsolated: true}, nil); err == nil || !strings.Contains(err.Error(), "非特权 Docker") {
+	if _, err := proc.Exec(context.Background(), CommandSpec{Argv: []string{"true"}, NetworkIsolated: true}, nil); err == nil || !strings.Contains(err.Error(), "unprivileged Docker") {
 		t.Fatalf("expected processSandbox to reject NetworkIsolated exec, got %v", err)
 	}
 	priv := &dockerSandbox{id: "d1", workspace: t.TempDir(), profile: domain.SandboxProfile{Driver: domain.SandboxDriverDocker, Privileged: true}}
-	if _, err := priv.Exec(context.Background(), CommandSpec{Argv: []string{"true"}, NetworkIsolated: true}, nil); err == nil || !strings.Contains(err.Error(), "特权 Docker") {
+	if _, err := priv.Exec(context.Background(), CommandSpec{Argv: []string{"true"}, NetworkIsolated: true}, nil); err == nil || !strings.Contains(err.Error(), "privileged Docker") {
 		t.Fatalf("expected privileged dockerSandbox to reject NetworkIsolated exec, got %v", err)
 	}
 }

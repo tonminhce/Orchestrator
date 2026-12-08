@@ -33,7 +33,8 @@ func tokenUsage(value any) domain.TokenUsage {
 		return 0
 	}
 	usage := domain.TokenUsage{InputTokens: first("input_tokens", "prompt_tokens", "inputTokens"), OutputTokens: first("output_tokens", "completion_tokens", "outputTokens"), CacheReadTokens: first("cache_read_input_tokens", "cached_input_tokens", "cache_read_tokens"), CacheWriteTokens: first("cache_creation_input_tokens", "cache_write_tokens"), ReasoningTokens: first("reasoning_tokens"), ContextWindow: first("context_window", "contextWindow")}
-	// 适配器显式上报成本（即使为 0）标记 reported，用于区分"真实零成本"与"成本未识别"。
+	// Mark reported whenever the adapter explicitly reports cost (even 0) to
+	// distinguish a true zero cost from an unrecognized cost.
 	if _, ok := v["total_cost_usd"]; ok {
 		usage.CostUSD = float64Value(v["total_cost_usd"])
 		usage.CostStatus = "reported"
@@ -223,25 +224,25 @@ func looksLikeSource(s string) bool {
 func summarizeToolResult(name string, failed bool, content any) string {
 	label := strings.TrimSpace(name)
 	if label == "" {
-		label = "工具"
+		label = "Tool"
 	}
 	text := strings.TrimSpace(toolResultText(content))
 	line := firstLogLine(text)
 	if failed {
 		if line == "" {
-			return label + " 失败"
+			return label + " failed"
 		}
-		return clipToolMsg(label + " 失败: " + line)
+		return clipToolMsg(label + " failed: " + line)
 	}
 	lower := strings.ToLower(label)
 	dump := strings.Contains(lower, "read") || strings.Contains(lower, "write") || strings.Contains(lower, "edit") || strings.Contains(lower, "grep") || strings.Contains(lower, "glob") || strings.Contains(lower, "notebook")
 	if dump || looksLikeSource(text) || line == "" {
-		return label + " 完成"
+		return label + " completed"
 	}
 	if strings.Contains(lower, "bash") || strings.Contains(lower, "shell") || !strings.Contains(text, "\n") {
-		return clipToolMsg(label + " 完成: " + line)
+		return clipToolMsg(label + " completed: " + line)
 	}
-	return label + " 完成"
+	return label + " completed"
 }
 
 func clipToolMsg(s string) string {
@@ -250,8 +251,8 @@ func clipToolMsg(s string) string {
 	if len(s) <= n {
 		return s
 	}
-	// A byte cut can split a multi-byte character (a Chinese label such as
-	// "失败" is 3 bytes a rune) and leave invalid UTF-8.
+	// A byte cut can split a multi-byte character (e.g., a 3-byte UTF-8 rune)
+	// and leave invalid UTF-8.
 	return clipOnRuneBoundary(s, n) + "…"
 }
 

@@ -70,7 +70,7 @@ func (s *dockerSandbox) reclaimOrphanedWorkload(ctx context.Context) (int, error
 	}
 	out, err = exec.CommandContext(ctx, "docker", "stop", "-t", "0", s.name).CombinedOutput()
 	if err != nil && !dockerObjectGone(string(out), err) {
-		return leftovers, fmt.Errorf("停止仍有遗留进程的 Docker 沙箱 %s 失败: %w: %s", s.name, err, strings.TrimSpace(string(out)))
+		return leftovers, fmt.Errorf("failed to stop Docker sandbox %s with leftover processes: %w: %s", s.name, err, strings.TrimSpace(string(out)))
 	}
 	return leftovers, nil
 }

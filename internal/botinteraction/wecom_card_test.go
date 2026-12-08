@@ -2,7 +2,6 @@ package botinteraction
 
 import (
 	"agentflow/internal/domain"
-	"agentflow/internal/locale"
 	"agentflow/internal/repo"
 	"context"
 	"encoding/json"
@@ -19,8 +18,8 @@ import (
 
 func wecomTestBot(t *testing.T, store *repo.Store) domain.NotificationBot {
 	t.Helper()
-	store.PutUser(domain.User{ID: 42, LoginName: "owner", ChineseName: "负责人"})
-	store.PutUser(domain.User{ID: 43, LoginName: "member", ChineseName: "成员"})
+	store.PutUser(domain.User{ID: 42, LoginName: "owner", ChineseName: "Owner"})
+	store.PutUser(domain.User{ID: 43, LoginName: "member", ChineseName: "Member"})
 	store.PutProject(domain.Project{ID: "p", OwnerID: 42, Members: []domain.ProjectMember{{UserID: 43, Role: "member"}}})
 	bot := domain.NotificationBot{ID: "cfg-wecom-card", BotID: "wecom-bot", ProjectID: "p", OwnerID: 42, Enabled: true, InteractionEnabled: true}
 	if err := store.SaveNotificationBot(bot, "secret"); err != nil {
@@ -37,12 +36,12 @@ func wecomTestBot(t *testing.T, store *repo.Store) domain.NotificationBot {
 // default and the current pick kept); without drop-downs a button card.
 func TestWeComDraftCardRendering(t *testing.T) {
 	sop := &PushCardSelect{Key: DraftActionSOP, Label: "LOOP", Initial: "wf-12"}
-	sop.Options = append(sop.Options, PushCardOption{Value: domain.BotDraftDefaultSOP, Text: "项目默认 LOOP（研发交付）"})
+	sop.Options = append(sop.Options, PushCardOption{Value: domain.BotDraftDefaultSOP, Text: "Project default LOOP (R&D delivery)"})
 	for i := 1; i <= 14; i++ {
 		sop.Options = append(sop.Options, PushCardOption{Value: fmt.Sprintf("wf-%d", i), Text: fmt.Sprintf("LOOP %d", i)})
 	}
-	repoSel := &PushCardSelect{Key: DraftActionRepo, Label: "仓库", Initial: domain.BotDraftDefaultSOP, Options: []PushCardOption{{Value: domain.BotDraftDefaultSOP, Text: "项目默认仓库（main）"}, {Value: "repo-web", Text: "web"}}}
-	card := &PushCard{DraftID: "d1", Tag: "待你确认", Title: "1 项操作", Selects: []*PushCardSelect{repoSel, sop}, Actions: []PushCardAction{{Key: DraftActionConfirm, Text: "确认执行"}, {Key: DraftActionConfirmStart, Text: "确认并启动 LOOP"}, {Key: DraftActionCancel, Text: "取消", Danger: true}}, DetailsURL: "https://platform.example/bot-approve.html#draft=d1"}
+	repoSel := &PushCardSelect{Key: DraftActionRepo, Label: "Repository", Initial: domain.BotDraftDefaultSOP, Options: []PushCardOption{{Value: domain.BotDraftDefaultSOP, Text: "Project default repository (main)"}, {Value: "repo-web", Text: "web"}}}
+	card := &PushCard{DraftID: "d1", Tag: "Pending confirmation", Title: "1 action", Selects: []*PushCardSelect{repoSel, sop}, Actions: []PushCardAction{{Key: DraftActionConfirm, Text: "Confirm & execute"}, {Key: DraftActionConfirmStart, Text: "Confirm & start LOOP"}, {Key: DraftActionCancel, Text: "Cancel", Danger: true}}, DetailsURL: "https://platform.example/bot-approve.html#draft=d1"}
 	task := wecomCardTaskID(card)
 	if !strings.HasPrefix(task, "d1_") || len(task) > 128 {
 		t.Fatalf("task = %q", task)
@@ -59,23 +58,23 @@ func TestWeComDraftCardRendering(t *testing.T) {
 	if len(options) != wecomSelectLimit || options[0]["id"] != domain.BotDraftDefaultSOP || options[1]["id"] != "wf-12" {
 		t.Fatalf("sop options = %v", options)
 	}
-	if !strings.Contains(out["main_title"].(map[string]string)["desc"], "在平台确认") {
+	if !strings.Contains(out["main_title"].(map[string]string)["desc"], "confirm on the platform") {
 		t.Fatalf("truncation not mentioned: %v", out["main_title"])
 	}
-	if ops := selects[2]["option_list"].([]map[string]string); len(ops) != 3 || ops[2]["text"] != "取消，不执行" {
+	if ops := selects[2]["option_list"].([]map[string]string); len(ops) != 3 || ops[2]["text"] != "Cancel, do not execute" {
 		t.Fatalf("operations = %v", ops)
 	}
 	// Handled: locked drop-downs and a greyed button.
 	done := *card
-	done.Done("成员 已提交")
+	done.Done("Member submitted")
 	locked := wecomCard(&done, task)
 	if locked["replace_text"] == nil || locked["select_list"].([]map[string]any)[0]["disable"] != true {
 		t.Fatalf("locked = %v", locked)
 	}
 	// No drop-downs: buttons and the platform link.
-	plain := &PushCard{DraftID: "d2", Tag: "待你确认", Title: "1 项操作", Body: "我会删除这个需求。", Rows: [][2]string{{"操作", "删除需求：旧需求"}}, Actions: card.Actions, DetailsURL: card.DetailsURL, DetailsLabel: "在平台确认"}
+	plain := &PushCard{DraftID: "d2", Tag: "Pending confirmation", Title: "1 action", Body: "I will delete this requirement.", Rows: [][2]string{{"Action", "Delete requirement: old"}}, Actions: card.Actions, DetailsURL: card.DetailsURL, DetailsLabel: "Confirm on platform"}
 	buttons := wecomCard(plain, "d2_x")
-	if buttons["card_type"] != "button_interaction" || len(buttons["button_list"].([]map[string]any)) != 3 || buttons["jump_list"].([]map[string]any)[0]["title"] != "在平台确认" {
+	if buttons["card_type"] != "button_interaction" || len(buttons["button_list"].([]map[string]any)) != 3 || buttons["jump_list"].([]map[string]any)[0]["title"] != "Confirm on platform" {
 		t.Fatalf("button card = %v", buttons)
 	}
 }
@@ -106,11 +105,11 @@ func TestWeComDraftCardSubmit(t *testing.T) {
 	}
 	defer store.Close()
 	bot := wecomTestBot(t, store)
-	origin := domain.BotInteraction{ID: "ask-wecom", BotID: bot.ID, SenderID: "zhangsan", Content: "建个需求"}
+	origin := domain.BotInteraction{ID: "ask-wecom", BotID: bot.ID, SenderID: "zhangsan", Content: "Create a requirement"}
 	store.EnqueueBotInteraction(origin, "group", "wr_group")
-	sop := &domain.BotDraftSOP{DefaultName: "研发交付", Workflows: []domain.BotDraftSOPOption{{ID: "wf-fix", Name: "缺陷修复"}}, DefaultRepositoryName: "main", Repositories: []domain.BotDraftSOPOption{{ID: "repo-main", Name: "main"}, {ID: "repo-web", Name: "web"}}}
+	sop := &domain.BotDraftSOP{DefaultName: "R&D delivery", Workflows: []domain.BotDraftSOPOption{{ID: "wf-fix", Name: "Bug fix"}}, DefaultRepositoryName: "main", Repositories: []domain.BotDraftSOPOption{{ID: "repo-main", Name: "main"}, {ID: "repo-web", Name: "web"}}}
 	now := time.Now().UTC()
-	draft, err := store.CreateBotPendingDraft(domain.BotPendingDraft{ConfigID: bot.ID, SenderID: "zhangsan", UserID: 43, InteractionID: origin.ID, Summary: "1. 保存需求：登录优化（仓库：项目默认 · main）（LOOP：项目默认 · 研发交付）", Drafts: "[]", SOP: sop}, now)
+	draft, err := store.CreateBotPendingDraft(domain.BotPendingDraft{ConfigID: bot.ID, SenderID: "zhangsan", UserID: 43, InteractionID: origin.ID, Summary: "1. Save requirement: Login optimization (Repository: Project default · main) (LOOP: Project default · R&D delivery)", Drafts: "[]", SOP: sop}, now)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -155,16 +154,16 @@ func TestWeComClarifyCardClick(t *testing.T) {
 	}
 	defer store.Close()
 	bot := wecomTestBot(t, store)
-	store.EnqueueBotInteraction(domain.BotInteraction{ID: "start", BotID: bot.ID, SenderID: "lisi", Content: "澄清 LOOP-7"}, "group", "wr_group")
+	store.EnqueueBotInteraction(domain.BotInteraction{ID: "start", BotID: bot.ID, SenderID: "lisi", Content: "Clarify LOOP-7"}, "group", "wr_group")
 	start, _ := store.BotInteraction("start")
-	sess, err := store.CreateBotClarifySession(domain.BotClarifySession{ConfigID: bot.ID, ProjectID: "p", ConversationID: start.ConversationID, ChatType: "group", ChatID: "wr_group", IssueID: "iss", StarterSender: "lisi", StarterUserID: 42, Status: domain.BotClarifyAsking, Questions: []domain.BotClarifyQuestion{{N: 1, Question: "验收？"}}})
+	sess, err := store.CreateBotClarifySession(domain.BotClarifySession{ConfigID: bot.ID, ProjectID: "p", ConversationID: start.ConversationID, ChatType: "group", ChatID: "wr_group", IssueID: "iss", StarterSender: "lisi", StarterUserID: 42, Status: domain.BotClarifyAsking, Questions: []domain.BotClarifyQuestion{{N: 1, Question: "Acceptance?"}}})
 	if err != nil {
 		t.Fatal(err)
 	}
-	post := domain.BotInteraction{ID: "post-q", BotID: bot.ID, SenderID: "lisi", Action: ActionClarifyPost, DeliveryID: sess.ID, Quote: ClarifyPostQuestions, Content: "LOOP-7 · 第 1 轮澄清\nQ1 验收？", Reply: "LOOP-7 · 第 1 轮澄清\nQ1 验收？"}
+	post := domain.BotInteraction{ID: "post-q", BotID: bot.ID, SenderID: "lisi", Action: ActionClarifyPost, DeliveryID: sess.ID, Quote: ClarifyPostQuestions, Content: "LOOP-7 · Clarification round 1\nQ1 Acceptance?", Reply: "LOOP-7 · Clarification round 1\nQ1 Acceptance?"}
 	store.EnqueueBotInteraction(post, "group", "wr_group")
 	stored, _ := store.BotInteraction(post.ID)
-	card := clarifyPostCard(locale.Chinese, stored, stored.Reply)
+	card := clarifyPostCard(stored, stored.Reply)
 	task := wecomCardTaskID(card)
 	if !strings.HasPrefix(task, sess.ID+"_post-q_") || len(task) > 128 {
 		t.Fatalf("task = %q", task)
@@ -235,7 +234,7 @@ func TestWeComDraftCardOverTheConnection(t *testing.T) {
 			}
 			write(map[string]any{"headers": f.Headers, "errcode": 0})
 			if f.Cmd == "aibot_subscribe" {
-				write(map[string]any{"cmd": "aibot_msg_callback", "headers": map[string]string{"req_id": "ask"}, "body": map[string]any{"msgid": "m-ask", "aibotid": "wecom-bot", "chattype": "group", "chatid": "wr_group", "from": map[string]string{"userid": "zhangsan"}, "msgtype": "text", "text": map[string]string{"content": "建个需求"}}})
+				write(map[string]any{"cmd": "aibot_msg_callback", "headers": map[string]string{"req_id": "ask"}, "body": map[string]any{"msgid": "m-ask", "aibotid": "wecom-bot", "chattype": "group", "chatid": "wr_group", "from": map[string]string{"userid": "zhangsan"}, "msgtype": "text", "text": map[string]string{"content": "Create a requirement"}}})
 			}
 			if f.Cmd != "aibot_subscribe" && f.Cmd != "ping" {
 				frames <- f
@@ -248,13 +247,13 @@ func TestWeComDraftCardOverTheConnection(t *testing.T) {
 	svc.PublicURL = func() string { return "https://platform.example" }
 	draftID := make(chan string, 1)
 	svc.Generate = func(ctx context.Context, b domain.NotificationBot, conv domain.BotConversation, _ []domain.BotInteraction, item domain.BotInteraction) (string, error) {
-		sop := &domain.BotDraftSOP{DefaultName: "研发交付", Workflows: []domain.BotDraftSOPOption{{ID: "wf-fix", Name: "缺陷修复"}}}
-		d, err := store.CreateBotPendingDraft(domain.BotPendingDraft{ConfigID: b.ID, SenderID: item.SenderID, UserID: 43, InteractionID: item.ID, Summary: "1. 保存需求：登录优化（LOOP：项目默认 · 研发交付）", Drafts: "[]", SOP: sop}, time.Now().UTC())
+		sop := &domain.BotDraftSOP{DefaultName: "R&D delivery", Workflows: []domain.BotDraftSOPOption{{ID: "wf-fix", Name: "Bug fix"}}}
+		d, err := store.CreateBotPendingDraft(domain.BotPendingDraft{ConfigID: b.ID, SenderID: item.SenderID, UserID: 43, InteractionID: item.ID, Summary: "1. Save requirement: Login optimization (LOOP: Project default · R&D delivery)", Drafts: "[]", SOP: sop}, time.Now().UTC())
 		draftID <- d.ID
-		return "我会创建这个需求。", err
+		return "I will create this requirement.", err
 	}
 	svc.Action = func(ctx context.Context, b domain.NotificationBot, item domain.BotInteraction, conv domain.BotConversation) (string, error) {
-		return "操作已执行：" + item.Action + " 在 " + conv.ChatID, nil
+		return "Action executed: " + item.Action + " in " + conv.ChatID, nil
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	svc.Start(ctx)
@@ -287,11 +286,11 @@ func TestWeComDraftCardOverTheConnection(t *testing.T) {
 	}
 	events <- map[string]any{"cmd": "aibot_event_callback", "headers": map[string]string{"req_id": "click"}, "body": map[string]any{"msgid": "m-click", "aibotid": "wecom-bot", "chattype": "group", "chatid": "wr_group", "from": map[string]string{"userid": "zhangsan"}, "msgtype": "event", "event": map[string]any{"eventtype": "template_card_event", "template_card_event": map[string]any{"card_type": "multiple_interaction", "event_key": DraftActionSubmit, "task_id": task, "selected_items": map[string]any{"selected_item": []any{map[string]any{"question_key": DraftActionSOP, "option_ids": map[string]any{"option_id": []string{"wf-fix"}}}, map[string]any{"question_key": draftOpKey, "option_ids": map[string]any{"option_id": []string{DraftActionConfirm}}}}}}}}}
 	update := next("aibot_respond_update_msg")
-	if update.Headers.RequestID != "click" || !strings.Contains(string(update.Body), `"replace_text"`) || !strings.Contains(string(update.Body), "已提交「确认执行」") || !strings.Contains(string(update.Body), `"disable":true`) {
+	if update.Headers.RequestID != "click" || !strings.Contains(string(update.Body), `"replace_text"`) || !strings.Contains(string(update.Body), `Submitted \"Confirm`) || !strings.Contains(string(update.Body), `"disable":true`) {
 		t.Fatalf("update = %s", update.Body)
 	}
 	result := next("aibot_send_msg")
-	if !strings.Contains(string(result.Body), "操作已执行：draft_confirm 在 wr_group") {
+	if !strings.Contains(string(result.Body), "Action executed: draft_confirm in wr_group") {
 		t.Fatalf("result = %s", result.Body)
 	}
 	if stored, _ := store.BotPendingDraft(id, time.Now().UTC()); stored.Choice != "wf-fix" {

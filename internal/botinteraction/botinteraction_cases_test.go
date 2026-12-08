@@ -18,26 +18,26 @@ import (
 
 func TestNotificationCardRendering(t *testing.T) {
 	run := domain.Run{
-		WorkflowSnapshot: domain.WorkflowDefinition{Name: "Workflow", Nodes: []domain.WorkflowNode{{ID: "review", RejectTo: "fix"}, {ID: "fix", Name: "修复"}}},
+		WorkflowSnapshot: domain.WorkflowDefinition{Name: "Workflow", Nodes: []domain.WorkflowNode{{ID: "review", RejectTo: "fix"}, {ID: "fix", Name: "Fix"}}},
 		Nodes: map[string]*domain.NodeRun{"review": {
 			NodeID: "review", Error: "fallback",
 			GateResult: &domain.GateResult{Reason: strings.Repeat("reason ", 20), ActionRequired: "fix it", Findings: []domain.GateFinding{{Title: "finding", Evidence: "evidence"}}},
 		}},
 	}
 	item := domain.NotificationDelivery{ID: "d", NodeID: "review", SourceName: "Review", EventType: "waiting"}
-	actions := []map[string]any{{"text": "通过", "key": "approve", "style": 1}, {"text": "重试", "key": "retry", "style": 4}, {"text": "退回", "key": "reject", "style": 4}}
-	card := notificationCard(run, item, actions, "需求：Issue\nLOOP：Workflow")
+	actions := []map[string]any{{"text": "Approve", "key": "approve", "style": 1}, {"text": "Retry", "key": "retry", "style": 4}, {"text": "Rework", "key": "reject", "style": 4}}
+	card := notificationCard(run, item, actions, "Requirement: Issue\nLOOP: Workflow")
 	if card["action_menu"] != nil {
 		t.Fatal("unexpected action menu")
 	}
-	if got := notificationCardIssue("x\n需求： Issue "); got != "Issue" {
+	if got := notificationCardIssue("x\nRequirement: Issue "); got != "Issue" {
 		t.Fatalf("issue = %q", got)
 	}
-	if got := cardReworkTarget(run, "review"); got != "修复" {
+	if got := cardReworkTarget(run, "review"); got != "Fix" {
 		t.Fatalf("target = %q", got)
 	}
-	details := notificationCardDetails(run, item, "需求：Issue", "https://example.test/run")
-	if !strings.Contains(details, "finding") || !strings.Contains(details, "查看运行详情") {
+	details := notificationCardDetails(run, item, "Requirement: Issue", "https://example.test/run")
+	if !strings.Contains(details, "finding") || !strings.Contains(details, "View run details") {
 		t.Fatalf("details = %q", details)
 	}
 	if got := notificationCardDetails(run, item, "x", "javascript:bad"); strings.Contains(got, "javascript") {
@@ -309,7 +309,7 @@ func TestNormalizeIncomingMessageVariants(t *testing.T) {
 	}{
 		{"voice", "aibot_msg_callback", map[string]any{"msgid": "1", "aibotid": "external", "chattype": "single", "from": map[string]string{"userid": "user"}, "msgtype": "voice", "voice": map[string]string{"content": "spoken"}}, true, "spoken", "single", "user"},
 		{"group inferred", "aibot_event_callback", map[string]any{"msgid": "2", "aibotid": "external", "chatid": "group", "from": map[string]string{"userid": "user"}, "msgtype": "event", "event": map[string]string{"eventtype": "template_card_event", "event_key": "retry", "task_id": "delivery_nonce"}}, true, "", "group", "group"},
-		{"unsupported", "aibot_msg_callback", map[string]any{"msgid": "3", "aibotid": "external", "chattype": "single", "from": map[string]string{"userid": "user"}, "msgtype": "image"}, true, "[不支持的消息类型", "single", "user"},
+		{"unsupported", "aibot_msg_callback", map[string]any{"msgid": "3", "aibotid": "external", "chattype": "single", "from": map[string]string{"userid": "user"}, "msgtype": "image"}, true, "[Unsupported message type", "single", "user"},
 		{"handled action", "aibot_event_callback", map[string]any{"msgid": "4", "aibotid": "external", "chattype": "single", "from": map[string]string{"userid": "user"}, "msgtype": "event", "event": map[string]string{"eventtype": "template_card_event", "event_key": "handled", "task_id": "delivery_nonce"}}, false, "", "", ""},
 		{"wrong event", "aibot_event_callback", map[string]any{"msgid": "5", "aibotid": "external", "chattype": "single", "from": map[string]string{"userid": "user"}, "msgtype": "event", "event": map[string]string{"eventtype": "other"}}, false, "", "", ""},
 		{"bad chat", "aibot_msg_callback", map[string]any{"msgid": "6", "aibotid": "external", "chattype": "channel", "chatid": "x", "from": map[string]string{"userid": "user"}, "msgtype": "text", "text": map[string]string{"content": "x"}}, false, "", "", ""},
@@ -352,7 +352,7 @@ func TestQueueNotificationCardCancellationAndValidation(t *testing.T) {
 	svc := New(st)
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
-	err = svc.QueueNotificationCard(ctx, bot, item, "需求：Issue\n"+strings.Repeat("detail ", 30), "https://example.test/run")
+	err = svc.QueueNotificationCard(ctx, bot, item, "Requirement: Issue\n"+strings.Repeat("detail ", 30), "https://example.test/run")
 	if !errors.Is(err, context.Canceled) {
 		t.Fatalf("queue cancellation = %v", err)
 	}
@@ -362,7 +362,7 @@ func TestQueueNotificationCardCancellationAndValidation(t *testing.T) {
 	if err := st.DB.Create(&domain.BotInteraction{ID: cardID, BotID: bot.ID, Action: "notification", DeliveryID: valid.ID, Status: "replied"}).Error; err != nil {
 		t.Fatal(err)
 	}
-	if err := svc.QueueNotificationCard(context.Background(), bot, valid, "需求：Issue\nDetails", "https://example.test/run"); err != nil {
+	if err := svc.QueueNotificationCard(context.Background(), bot, valid, "Requirement: Issue\nDetails", "https://example.test/run"); err != nil {
 		t.Fatalf("valid card queue = %v", err)
 	}
 	expired := item
@@ -528,8 +528,8 @@ func TestActionsForDeliveryBranches(t *testing.T) {
 		event    string
 		min      int
 	}{
-		{"pause", "用户暂停", "waiting_approval", "waiting", 1},
-		{"turns", "轮次用尽", "waiting_approval", "waiting", 2},
+		{"pause", "Paused by user", "waiting_approval", "waiting", 1},
+		{"turns", "turns exhausted", "waiting_approval", "waiting", 2},
 		{"approval", "review", "waiting_approval", "waiting", 2},
 		{"failed", "", "failed", "failed", 1},
 	}
@@ -584,14 +584,14 @@ func TestActionsForDeliveryBranches(t *testing.T) {
 }
 
 func TestCardTextActionsAndLabels(t *testing.T) {
-	if actionLabel(" approve ") != "通过并继续" || actionLabel("unknown") != "" {
+	if actionLabel(" approve ") != "Approve & continue" || actionLabel("unknown") != "" {
 		t.Fatal("labels")
 	}
 	if got := cardText(" **hello**  `world` ", 8); !strings.HasSuffix(got, "…") || strings.Contains(got, "*") {
 		t.Fatalf("text = %q", got)
 	}
 	buttons, menu := notificationCardActions([]map[string]any{{"key": "approve", "style": 1}, {"key": "custom", "text": "Custom"}})
-	if len(buttons) != 2 || menu != nil || buttons[0]["text"] != "通过并继续" {
+	if len(buttons) != 2 || menu != nil || buttons[0]["text"] != "Approve & continue" {
 		t.Fatalf("actions = %#v, %#v", buttons, menu)
 	}
 	if handledCard("id", "done")["task_id"] != "id" {

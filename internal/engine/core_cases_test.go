@@ -13,7 +13,6 @@ import (
 	"testing"
 
 	"agentflow/internal/domain"
-	"agentflow/internal/locale"
 	"agentflow/internal/repo"
 )
 
@@ -226,19 +225,19 @@ func TestExecutionTargetsAndTelemetryHelpers(t *testing.T) {
 		{domain.TelemetryEvent{Message: "x", Category: "usage"}, false},
 		{domain.TelemetryEvent{Message: "x", Category: "output", Name: "text.delta"}, false},
 		{domain.TelemetryEvent{Message: "x", Category: "model", Name: "model.request"}, false},
-		{domain.TelemetryEvent{Message: "Bash 完成", Source: domain.TelemetrySource{Adapter: "worker"}}, false},
-		{domain.TelemetryEvent{Message: "Bash 完成", Level: "error", Source: domain.TelemetrySource{Adapter: "worker"}}, true},
+		{domain.TelemetryEvent{Message: "Bash completed", Source: domain.TelemetrySource{Adapter: "worker"}}, false},
+		{domain.TelemetryEvent{Message: "Bash completed", Level: "error", Source: domain.TelemetrySource{Adapter: "worker"}}, true},
 	} {
 		if got := shouldRecordLog(tc.event); got != tc.want {
 			t.Fatalf("shouldRecordLog(%+v) = %v", tc.event, got)
 		}
 	}
-	for _, msg := range []string{"工具完成", "工具完成 Bash", "Read 完成: ok", "Read 结果 details"} {
+	for _, msg := range []string{"tool completed", "tool completed Bash", "Read completed: ok", "Read result details"} {
 		if !toolCompletionMessage(msg) {
 			t.Fatalf("completion not detected: %q", msg)
 		}
 	}
-	if toolCompletionMessage("正常消息") || looksLikeToolName("带中文") || !looksLikeToolName("mcp/read-file") {
+	if toolCompletionMessage("ordinary message") || looksLikeToolName("non ascii") || !looksLikeToolName("mcp/read-file") {
 		t.Fatal("tool name/completion")
 	}
 	if len(boundedLogBody(strings.Repeat("x", 70000))) <= 65536 || boundedLogBody("x") != "x" {
@@ -251,7 +250,7 @@ func TestExecutionTargetsAndTelemetryHelpers(t *testing.T) {
 	if coalesceProgressTelemetry(&events, domain.TelemetryEvent{NodeID: "x", Category: "output", Name: "text.delta", Phase: "progress"}) {
 		t.Fatal("unrelated event coalesced")
 	}
-	if !strings.Contains(compactProgressText(strings.Repeat("界", maxTelemetryProgressRunes+1)), "truncated") {
+	if !strings.Contains(compactProgressText(strings.Repeat("€", maxTelemetryProgressRunes+1)), "truncated") {
 		t.Fatal("progress not compacted")
 	}
 }
@@ -496,7 +495,7 @@ func TestObservationIngressWorkspaceStatusAndStateTransitions(t *testing.T) {
 	}
 	e.nodeCancelled(run.ID, wf.Nodes[0])
 	paused, _ := st.RunState(run.ID)
-	if paused.Nodes["script"].Status != "waiting_approval" || !strings.Contains(paused.Nodes["script"].Activity, "脚本") {
+	if paused.Nodes["script"].Status != "waiting_approval" || !strings.Contains(paused.Nodes["script"].Activity, "script") {
 		t.Fatalf("paused node = %+v", paused.Nodes["script"])
 	}
 	paused.Nodes["script"].Status = "running"
@@ -514,19 +513,19 @@ func TestObservationIngressWorkspaceStatusAndStateTransitions(t *testing.T) {
 }
 
 func TestAgentLoopMessagesDescribeExecutorFailures(t *testing.T) {
-	if got := agentLoopSkipMessage(locale.Chinese, ""); strings.Contains(got, "策略为 ，") || !strings.Contains(got, "不是门禁未通过") {
+	if got := agentLoopSkipMessage(""); strings.Contains(got, "policy is .") || !strings.Contains(got, "No verification gate requested self-correction") {
 		t.Fatalf("executor failure skip message = %q", got)
 	}
-	if got := agentLoopSkipMessage(locale.Chinese, "human"); got != "门禁失败策略为 human，跳过自修正" {
+	if got := agentLoopSkipMessage("human"); got != "The gate failure policy is human. Skipping self-correction." {
 		t.Fatalf("gate policy skip message = %q", got)
 	}
-	if got := agentLoopHumanMessage(locale.Chinese, 1, 3, ""); strings.Contains(got, "耗尽") || !strings.Contains(got, "第 1 轮执行失败") {
+	if got := agentLoopHumanMessage(1, 3, ""); strings.Contains(got, "limit") || !strings.Contains(got, "failed on attempt 1") {
 		t.Fatalf("early hand-off message = %q", got)
 	}
-	if got := agentLoopHumanMessage(locale.Chinese, 1, 3, "fail"); strings.Contains(got, "执行失败") || !strings.Contains(got, "第 1 轮门禁未通过（失败策略为 fail）") {
+	if got := agentLoopHumanMessage(1, 3, "fail"); strings.Contains(got, "agent failed") || !strings.Contains(got, "gate failed on attempt 1 with failure policy fail") {
 		t.Fatalf("early gate hand-off message = %q", got)
 	}
-	if got := agentLoopHumanMessage(locale.Chinese, 3, 3, "loop"); got != "Agent 自修正次数已耗尽，转人工判断：" {
+	if got := agentLoopHumanMessage(3, 3, "loop"); got != "The agent reached its self-correction limit. Requesting a human decision: " {
 		t.Fatalf("exhausted message = %q", got)
 	}
 }

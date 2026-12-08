@@ -10,14 +10,14 @@ import (
 )
 
 func TestNotificationCardShowsStructuredReasonAndRequiredAction(t *testing.T) {
-	run := domain.Run{WorkflowSnapshot: domain.WorkflowDefinition{Name: "验收 LOOP"}, Nodes: map[string]*domain.NodeRun{"review": {Error: "generic runner failed", GateResult: &domain.GateResult{Reason: "缺少回滚方案，无法自动批准", ActionRequired: "请负责人补充回滚方案"}}}}
-	item := domain.NotificationDelivery{ID: "delivery", NodeID: "review", SourceName: "方案审查", EventType: "waiting"}
-	card := notificationCard(run, item, nil, "### 需要人工处理\n需求：未关联需求\nLOOP：验收 LOOP\n节点：方案审查\ngeneric runner failed")
+	run := domain.Run{WorkflowSnapshot: domain.WorkflowDefinition{Name: "Acceptance LOOP"}, Nodes: map[string]*domain.NodeRun{"review": {Error: "generic runner failed", GateResult: &domain.GateResult{Reason: "Missing rollback plan; cannot auto-approve", ActionRequired: "Please add a rollback plan"}}}}
+	item := domain.NotificationDelivery{ID: "delivery", NodeID: "review", SourceName: "Design review", EventType: "waiting"}
+	card := notificationCard(run, item, nil, "### Human action needed\nRequirement: No linked requirement\nLOOP: Acceptance LOOP\nNode: Design review\ngeneric runner failed")
 	body := card["sub_title_text"].(string)
-	if !strings.Contains(body, "缺少回滚方案") || !strings.Contains(body, "请负责人补充回滚方案") || strings.Contains(body, "generic") {
+	if !strings.Contains(body, "Missing rollback plan") || !strings.Contains(body, "Please add a rollback plan") || strings.Contains(body, "generic") {
 		t.Fatal(body)
 	}
-	if card["main_title"].(map[string]string)["desc"] != "节点：方案审查" {
+	if card["main_title"].(map[string]string)["desc"] != "Node: Design review" {
 		t.Fatal(card)
 	}
 	if len(card["horizontal_content_list"].([]map[string]string)) != 3 {
@@ -31,47 +31,47 @@ func TestNotificationCardShowsStructuredReasonAndRequiredAction(t *testing.T) {
 func TestNotificationCardReasonSkipsLOOPAndLegacySOPLines(t *testing.T) {
 	item := domain.NotificationDelivery{NodeID: "missing", EventType: "failed"}
 	for _, label := range []string{"LOOP", "SOP"} {
-		reason, _ := cardReason(domain.Run{}, item, "### 节点失败\n需求：登录优化\n"+label+"：交付\n节点：实现\n构建失败\n查看详情：https://p.example")
-		if reason != "构建失败" {
+		reason, _ := cardReason(domain.Run{}, item, "### Node failed\nRequirement: Login optimization\n"+label+": Delivery\nNode: Implement\nBuild failed\nView details: https://p.example")
+		if reason != "Build failed" {
 			t.Fatalf("%s line: reason = %q", label, reason)
 		}
 	}
 }
 
 func TestNotificationCardFailureAndLengthLimits(t *testing.T) {
-	run := domain.Run{WorkflowSnapshot: domain.WorkflowDefinition{Name: "模拟失败"}, Nodes: map[string]*domain.NodeRun{"fail": {Error: "Run: exit status 1"}}}
+	run := domain.Run{WorkflowSnapshot: domain.WorkflowDefinition{Name: "Simulated failure"}, Nodes: map[string]*domain.NodeRun{"fail": {Error: "Run: exit status 1"}}}
 	item := domain.NotificationDelivery{NodeID: "fail", EventType: "failed"}
-	card := notificationCard(run, item, nil, "### 节点失败")
+	card := notificationCard(run, item, nil, "### Node failed")
 	if !strings.Contains(card["sub_title_text"].(string), "exit status 1") {
 		t.Fatal(card)
 	}
-	run.Nodes["fail"].GateResult = &domain.GateResult{Reason: strings.Repeat("原因", 100), ActionRequired: strings.Repeat("补充", 100)}
+	run.Nodes["fail"].GateResult = &domain.GateResult{Reason: strings.Repeat("reason ", 40), ActionRequired: strings.Repeat("action ", 40)}
 	body := notificationCard(run, item, nil, "")["sub_title_text"].(string)
-	if len([]rune(body)) > 112 || !strings.Contains(body, "待处理：") {
+	if len([]rune(body)) > 112 || !strings.Contains(body, "Next:") {
 		t.Fatal(body)
 	}
 }
 
 func TestLongCardKeepsContextAndEvidenceInCompanionMessage(t *testing.T) {
-	reason := strings.Repeat("回滚验证未完成，当前不能自动批准。\n", 35)
-	run := domain.Run{WorkflowSnapshot: domain.WorkflowDefinition{Name: "后端交付 LOOP"}, Nodes: map[string]*domain.NodeRun{"review": {GateResult: &domain.GateResult{Summary: "缺少回滚验证，需要负责人确认", Reason: reason, ActionRequired: "补充回滚演练结果", Findings: []domain.GateFinding{{Title: "回滚测试缺失", Evidence: "未找到 rollback-test.log"}}}}}}
-	item := domain.NotificationDelivery{NodeID: "review", SourceName: "上线风险审查", EventType: "waiting"}
-	content := "需求：DNS 消息去重与可靠投递优化"
+	reason := strings.Repeat("Rollback verification incomplete; cannot auto-approve.\n", 35)
+	run := domain.Run{WorkflowSnapshot: domain.WorkflowDefinition{Name: "Backend delivery LOOP"}, Nodes: map[string]*domain.NodeRun{"review": {GateResult: &domain.GateResult{Summary: "Missing rollback verification; owner confirmation required", Reason: reason, ActionRequired: "Add rollback drill results", Findings: []domain.GateFinding{{Title: "Missing rollback test", Evidence: "rollback-test.log not found"}}}}}}
+	item := domain.NotificationDelivery{NodeID: "review", SourceName: "Release risk review", EventType: "waiting"}
+	content := "Requirement: DNS message deduplication and reliable delivery"
 	card := notificationCard(run, item, nil, content)
-	if !strings.Contains(card["main_title"].(map[string]string)["title"], "DNS") || !strings.Contains(card["sub_title_text"].(string), "负责人确认") {
+	if !strings.Contains(card["main_title"].(map[string]string)["title"], "DNS") || !strings.Contains(card["sub_title_text"].(string), "owner confirmation") {
 		t.Fatal(card)
 	}
 	detail := notificationCardDetails(run, item, content)
-	if !strings.Contains(detail, reason) || !strings.Contains(detail, "rollback-test.log") || !strings.Contains(detail, "上线风险审查") {
+	if !strings.Contains(detail, reason) || !strings.Contains(detail, "rollback-test.log") || !strings.Contains(detail, "Release risk review") {
 		t.Fatal(detail)
 	}
 }
 
 func TestLongDetailsPreserveRunLinkEvenAtMessageLimit(t *testing.T) {
-	run := domain.Run{Nodes: map[string]*domain.NodeRun{"fail": {Error: strings.Repeat("完整失败原因。", 4000)}}}
+	run := domain.Run{Nodes: map[string]*domain.NodeRun{"fail": {Error: strings.Repeat("Full failure reason.", 4000)}}}
 	link := "https://orqestra-test.example.com/#/runs/run-test"
-	text := notificationCardDetails(run, domain.NotificationDelivery{NodeID: "fail"}, "需求：模拟验收", link)
-	if !strings.HasSuffix(text, "[查看运行详情]("+link+")") || len(text) > 16000 {
+	text := notificationCardDetails(run, domain.NotificationDelivery{NodeID: "fail"}, "Requirement: Simulated verification", link)
+	if !strings.HasSuffix(text, "[View run details]("+link+")") || len(text) > 16000 {
 		t.Fatalf("missing or oversized link footer: %d", len(text))
 	}
 	if strings.Contains(notificationCardDetails(run, domain.NotificationDelivery{NodeID: "fail"}, "", "javascript:bad"), "javascript:") {
@@ -133,34 +133,32 @@ func TestPrivateCardCallbackResolvesExactTaskToFrozenRecipient(t *testing.T) {
 }
 
 func TestCardActionLayoutAdaptsToOperationCount(t *testing.T) {
-	all := []map[string]any{{"key": "approve", "text": "通过", "style": 1}, {"key": "retry", "text": "重试", "style": 4}, {"key": "reject", "text": "退回", "style": 4}}
+	all := []map[string]any{{"key": "approve", "text": "Approve", "style": 1}, {"key": "retry", "text": "Retry", "style": 4}, {"key": "reject", "text": "Rework", "style": 4}}
 	for count := 1; count <= 3; count++ {
 		buttons, menu := notificationCardActions(all[:count])
 		if len(buttons) != count || menu != nil {
 			t.Fatalf("%v %v", buttons, menu)
 		}
 		if count == 3 {
-			for _, button := range buttons {
-				if button["key"] != "reject" && len([]rune(button["text"].(string))) > 2 {
-					t.Fatal(button)
-				}
-			}
-			if buttons[2]["text"] != "返工" || buttons[2]["key"] != "reject" {
+			if buttons[0]["text"] != "Approve" || buttons[1]["text"] != "Retry" {
 				t.Fatal(buttons)
 			}
-		} else if buttons[0]["text"] != "通过并继续" {
+			if buttons[2]["text"] != "Rework" || buttons[2]["key"] != "reject" {
+				t.Fatal(buttons)
+			}
+		} else if buttons[0]["text"] != "Approve & continue" {
 			t.Fatal(buttons)
 		}
-		if all[0]["text"] != "通过" {
+		if all[0]["text"] != "Approve" {
 			t.Fatal("mutated actions")
 		}
 	}
 }
 func TestCardIdentifiesReworkDestination(t *testing.T) {
-	run := domain.Run{WorkflowSnapshot: domain.WorkflowDefinition{Nodes: []domain.WorkflowNode{{ID: "prepare", Name: "方案准备"}, {ID: "review", RejectTo: "prepare"}}}}
+	run := domain.Run{WorkflowSnapshot: domain.WorkflowDefinition{Nodes: []domain.WorkflowNode{{ID: "prepare", Name: "Plan preparation"}, {ID: "review", RejectTo: "prepare"}}}}
 	card := notificationCard(run, domain.NotificationDelivery{NodeID: "review"}, []map[string]any{{"key": "reject"}}, "")
 	rows := card["horizontal_content_list"].([]map[string]string)
-	if rows[len(rows)-1]["keyname"] != "返工到" || rows[len(rows)-1]["value"] != "方案准备" {
+	if rows[len(rows)-1]["keyname"] != "Rework to" || rows[len(rows)-1]["value"] != "Plan preparation" {
 		t.Fatal(rows)
 	}
 }

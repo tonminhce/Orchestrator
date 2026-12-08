@@ -225,11 +225,11 @@ func (e *Executor) ExecuteReferenceToolWithHistory(
 
 func appendCitationSuffix(text string, read domain.KnowledgeRead, connectorName string) string {
 	if len(read.Evidences) == 0 {
-		return text + "\n若输出引用本次结果，请紧跟附上 [[knowledge:" + read.ID + "]] 标记（勿放入反引号）。"
+		return text + "\nIf your output cites this result, append [[knowledge:" + read.ID + "]] immediately after the sentence (do not put it in backticks)."
 	}
 	var b strings.Builder
 	b.WriteString(text)
-	b.WriteString("\n证据引用编号（仅在直接采用对应条目事实时，于该句末尾紧跟输出对应的 [[knowledge:<id>]]，勿放入反引号；每句只标直接支撑本句的 ID，不多标、不漏标）：")
+	b.WriteString("\nEvidence citation IDs (only when directly adopting facts from an item, append its [[knowledge:<id>]] immediately at the end of that sentence, without backticks; tag only the IDs directly supporting that sentence, without over-citing or omitting):")
 	for _, ev := range read.Evidences {
 		label := firstNonEmpty(ev.FileName, ev.Title, ev.DocumentID, ev.SourceID)
 		if ev.Title != "" && ev.FileName != "" && !strings.EqualFold(ev.Title, ev.FileName) {
@@ -240,7 +240,7 @@ func appendCitationSuffix(text string, read domain.KnowledgeRead, connectorName 
 		}
 		kbLabel := firstNonEmpty(ev.SourceName, ev.SourceID, connectorName)
 		if kbLabel != "" && kbLabel != label {
-			label = "知识库「" + kbLabel + "」 / " + label
+			label = `Knowledge Base "` + kbLabel + `" / ` + label
 		}
 		if ev.Locator != "" {
 			fmt.Fprintf(&b, "\n- [[knowledge:%s]] %s (%s)", ev.ID, label, ev.Locator)

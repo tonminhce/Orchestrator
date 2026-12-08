@@ -40,7 +40,7 @@ func TestCLIProviderSignedBootstrapAndIsolatedEnvironment(t *testing.T) {
 [ "$WECOM_CLI_ACCESS_TOKEN" = "test-token" ] || exit 1
 [ -z "$WECOM_CLI_BASE_URL" ] || exit 1
 [ -d "$WECOM_CLI_CONFIG_DIR" ] || exit 1
-printf '{"sessions":[{"chat_id":"opaque","chat_name":"研发群","chat_type":"group","last_msg_time":"2026-10-09 10:00:00"}],"extra_identity_context":"untrusted ignored"}'
+printf '{"sessions":[{"chat_id":"opaque","chat_name":"Engineering Group","chat_type":"group","last_msg_time":"2026-10-09 10:00:00"}],"extra_identity_context":"untrusted ignored"}'
 `
 	if err := os.WriteFile(script, []byte(body), 0700); err != nil {
 		t.Fatal(err)

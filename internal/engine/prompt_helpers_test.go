@@ -13,16 +13,16 @@ func TestPromptRepositoryLine(t *testing.T) {
 		repo domain.RepositoryContext
 		want string
 	}{
-		{name: "unbound", want: "未绑定代码仓库"},
+		{name: "unbound", want: "No repository is bound"},
 		{
 			name: "gongfeng",
 			repo: domain.RepositoryContext{RepositoryID: "r1", Name: "demo", GongfengProjectID: "123", BaseBranch: "main", WorkBranch: "feat/x"},
-			want: "demo (123), 最新远端基线 main, 本次工作分支 feat/x",
+			want: "demo (123), current remote base main, work branch feat/x",
 		},
 		{
 			name: "ssh",
 			repo: domain.RepositoryContext{RepositoryID: "r2", Name: "infra", Provider: domain.RepositoryProviderSSH, GongfengProjectID: "ignored", BaseBranch: "dev", WorkBranch: "w"},
-			want: "infra (Git SSH), 最新远端基线 dev, 本次工作分支 w",
+			want: "infra (Git SSH), current remote base dev, work branch w",
 		},
 	}
 	for _, tc := range cases {

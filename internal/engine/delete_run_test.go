@@ -86,7 +86,7 @@ func TestDeleteRunRefusesTerminalRunWithUnfinishedNode(t *testing.T) {
 			if err := st.PutRun(run); err != nil {
 				t.Fatal(err)
 			}
-			if err := e.DeleteRun(run.ID); err == nil || !strings.Contains(err.Error(), "仍有未结束的节点") {
+			if err := e.DeleteRun(run.ID); err == nil || !strings.Contains(err.Error(), "active nodes") {
 				t.Fatalf("DeleteRun error = %v, want unfinished node refusal", err)
 			}
 			if _, ok := st.Run(run.ID); !ok {
@@ -182,7 +182,7 @@ func TestFailedTransitionsKeepRunEnvironmentUntouched(t *testing.T) {
 			name: "orphan failure",
 			run:  domain.Run{ID: "failed-orphan", Status: "running", Nodes: map[string]*domain.NodeRun{"work": {Status: "running"}}},
 			fail: func(e *Engine) error {
-				e.settleOrphan("failed-orphan", "执行租约丢失")
+				e.settleOrphan("failed-orphan", "execution lease lost")
 				return nil
 			},
 		},

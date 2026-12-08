@@ -182,7 +182,7 @@ func TestApplyZCodeCredentialProtocols(t *testing.T) {
 		if selection["modelId"] != zcodeDefaultModel {
 			t.Errorf("model %q: selection %v", model, selection)
 		}
-		if _, _, err := ApplyAgentCLICredential(AgentCLIZCode, ProviderCredential{APIKey: "k", BaseURL: "https://gw.example"}, AgentCLIOptions{Model: model}, HostAgentCLIHome(t.TempDir()), "/h", nil); err == nil || !strings.Contains(err.Error(), "模型") {
+		if _, _, err := ApplyAgentCLICredential(AgentCLIZCode, ProviderCredential{APIKey: "k", BaseURL: "https://gw.example"}, AgentCLIOptions{Model: model}, HostAgentCLIHome(t.TempDir()), "/h", nil); err == nil || !strings.Contains(err.Error(), "model") {
 			t.Fatalf("custom endpoint without model %q: %v", model, err)
 		}
 	}
@@ -439,7 +439,7 @@ func TestZCodeTranslatorFailureDetails(t *testing.T) {
 	if !strings.Contains(last, `"result":"overloaded"`) || !strings.Contains(last, `"is_error":true`) {
 		t.Fatalf("failure: %v", lines)
 	}
-	if lines := NewAgentCLITranslator(AgentCLIZCode)(`{"type":"turn.failed","payload":{"error":{}}}`); !strings.Contains(lines[len(lines)-1], "ZCode 本轮执行失败") {
+	if lines := NewAgentCLITranslator(AgentCLIZCode)(`{"type":"turn.failed","payload":{"error":{}}}`); !strings.Contains(lines[len(lines)-1], "ZCode turn failed") {
 		t.Fatalf("empty failure: %v", lines)
 	}
 	if lines := translate("not json"); lines != nil {

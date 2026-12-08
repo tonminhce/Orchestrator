@@ -43,18 +43,18 @@ func TestVerifyRunMRsRequiresAnMRCarryingThePushedTip(t *testing.T) {
 		}
 	}
 
-	fails("svc：feat → release/1.2 在托管平台上没有 MR/PR")
+	fails("svc: feat → release/1.2 has no MR/PR on the hosting platform")
 	if strings.Join(looked, ",") != "proj:github:o/svc@feat->release/1.2 as push-token/7" {
 		t.Fatalf("only the repository with pushed commits is looked up, into its frozen target, with the run's project and push token: %v", looked)
 	}
 	mrs = []domain.DeliveryMR{{URL: "pr/3", State: "merged", HeadSHA: "old"}}
-	fails("只有已合并的 MR pr/3，不包含本轮推送的 new")
+	fails("only merged MR(s) pr/3 exist and do not include pushed tip new")
 	mrs = []domain.DeliveryMR{{URL: "pr/3", State: "merged"}}
-	fails("只有已合并的 MR pr/3")
+	fails("only merged MR(s) pr/3")
 	mrs = []domain.DeliveryMR{{URL: "pr/3", State: "closed", HeadSHA: "new"}}
-	fails("的 MR 已关闭")
+	fails("MR is closed")
 	mrs = []domain.DeliveryMR{{URL: "pr/4", State: "opened", HeadSHA: "older"}}
-	fails("还没有包含远端工作分支的 new：pr/4 的源提交是 older")
+	fails("MR does not yet include remote work branch tip new: pr/4 has head commit older")
 
 	mrs = []domain.DeliveryMR{{URL: "pr/3", State: "merged", HeadSHA: "old"}, {URL: "pr/4", State: "opened", HeadSHA: "new"}}
 	passes()
@@ -73,7 +73,7 @@ func TestVerifyRunMRsRequiresAnMRCarryingThePushedTip(t *testing.T) {
 		t.Fatalf("no MR lookup configured goes to a person: %v", err)
 	}
 	ssh := domain.Run{Repositories: []domain.RepositoryContext{{RepositoryID: "ssh", Provider: domain.RepositoryProviderSSH, WorkspaceDir: "ssh", WorkBranch: "feat", DefaultBranch: "main"}}}
-	if err := e.verifyRunMRs(ssh, "", func(domain.RepositoryContext) (pushedWork, error) { return pushedWork{Tip: "t", Ahead: 1}, nil }); !errors.Is(err, errMRUnverifiable) || !strings.Contains(err.Error(), "ssh：托管平台不支持自动核验 MR") {
+	if err := e.verifyRunMRs(ssh, "", func(domain.RepositoryContext) (pushedWork, error) { return pushedWork{Tip: "t", Ahead: 1}, nil }); !errors.Is(err, errMRUnverifiable) || !strings.Contains(err.Error(), "ssh: hosting platform does not support automatic MR verification") {
 		t.Fatalf("a host without MR lookup goes to a person: %v", err)
 	}
 	if err := e.verifyRunMRs(run, "", func(domain.RepositoryContext) (pushedWork, error) { return pushedWork{}, errors.New("exit status 2") }); err == nil || errors.Is(err, errMRUnverifiable) {
@@ -139,7 +139,7 @@ func TestMRGateRejectsAnEarlierMergedMROnAReusedWorkBranch(t *testing.T) {
 	mrs := []domain.DeliveryMR{{URL: "https://github.com/o/app/pull/1", State: "merged", TargetBranch: "main", HeadSHA: previous}}
 	e := &Engine{FindBranchMRsInto: func(domain.BranchMRQuery) ([]domain.DeliveryMR, error) { return mrs, nil }}
 	run := domain.Run{Repositories: []domain.RepositoryContext{rc}}
-	if err := e.verifyRunMRs(run, "push-token", pending); err == nil || !strings.Contains(err.Error(), "不包含本轮推送的 "+tip) {
+	if err := e.verifyRunMRs(run, "push-token", pending); err == nil || !strings.Contains(err.Error(), "do not include pushed tip "+tip) {
 		t.Fatalf("the previous merged MR must not cover this run's push: %v", err)
 	}
 	mrs = append(mrs, domain.DeliveryMR{URL: "https://github.com/o/app/pull/2", State: "opened", TargetBranch: "main", HeadSHA: tip})
@@ -228,7 +228,7 @@ func TestMRGateRunsInTheNodeLoop(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { s.Close() })
-	putGateTestAgent(t, s, "mr-gate-agent", []domain.VerificationGate{{ID: "mr-opened", Name: "MR 已创建", Mode: domain.VerificationModeMR, Required: true, OnFailure: "loop"}})
+	putGateTestAgent(t, s, "mr-gate-agent", []domain.VerificationGate{{ID: "mr-opened", Name: "Pull request was created", Mode: domain.VerificationModeMR, Required: true, OnFailure: "loop"}})
 	wf := domain.WorkflowDefinition{ID: "mr-gate-lab", Name: "mr gate lab", SandboxProfileID: "test-native", Nodes: []domain.WorkflowNode{
 		{ID: "mr", Name: "mr", Type: "agent", AgentID: "mr-gate-agent", ExecutorID: "mock", MaxAttempts: 1},
 	}}

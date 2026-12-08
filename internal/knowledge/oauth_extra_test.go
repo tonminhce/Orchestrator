@@ -191,7 +191,7 @@ func TestOAuthDiscoveryHelpersAndFallbacks(t *testing.T) {
 		t.Fatalf("expected non-http endpoint rejection, got %v", err)
 	}
 	mode.Store(4)
-	if _, err := DiscoverAuthServer(ctx, srvURL); err == nil || !strings.Contains(err.Error(), "缺少 endpoint") {
+	if _, err := DiscoverAuthServer(ctx, srvURL); err == nil || !strings.Contains(err.Error(), "missing endpoint") {
 		t.Fatalf("expected missing endpoint rejection, got %v", err)
 	}
 	mode.Store(0)
@@ -327,10 +327,10 @@ func TestOAuthCoreHelpersTokenParsingAndHTTPClient(t *testing.T) {
 	if _, err := exchangeToken(context.Background(), tokenRequest{TokenURL: srv.URL + "/token-err", Code: "c1"}); err == nil || !strings.Contains(err.Error(), "bad code") {
 		t.Fatalf("expected HTTP 400 error description, got %v", err)
 	}
-	if _, _, _, err := oauthFetch(context.Background(), http.MethodGet, srv.URL+"/cross", "", nil, "", ""); err == nil || !strings.Contains(err.Error(), "跨源重定向") {
+	if _, _, _, err := oauthFetch(context.Background(), http.MethodGet, srv.URL+"/cross", "", nil, "", ""); err == nil || !strings.Contains(err.Error(), "cross-origin") {
 		t.Fatalf("expected cross-origin redirect rejection, got %v", err)
 	}
-	if _, _, _, err := oauthFetch(context.Background(), http.MethodGet, srv.URL+"/loop", "", nil, "", ""); err == nil || !strings.Contains(err.Error(), "重定向次数过多") {
+	if _, _, _, err := oauthFetch(context.Background(), http.MethodGet, srv.URL+"/loop", "", nil, "", ""); err == nil || !strings.Contains(err.Error(), "maximum redirects") {
 		t.Fatalf("expected max redirects error, got %v", err)
 	}
 }

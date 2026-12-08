@@ -92,7 +92,7 @@ func decideNodeFailure(node domain.WorkflowNode, r domain.Run, nr *domain.NodeRu
 		t.feedback = errMsg
 		t.clearChildRunID = true
 		t.eventType = "node.retry"
-		t.eventMessage = "执行失败，准备重试：" + errMsg
+		t.eventMessage = "Execution failed, retrying: " + errMsg
 	case !configurationFailure && gateReworkReject(allowReject, nr) && reworkBudget:
 		// The agent keeps asking for upstream rework but the RejectTo node
 		// has burned its MaxReworks budget. Terminating as failed would hide
@@ -101,10 +101,10 @@ func decideNodeFailure(node domain.WorkflowNode, r domain.Run, nr *domain.NodeRu
 		// upstream output and continues; anything else stays a human call.
 		t.nextStatus = "waiting_approval"
 		t.recoveryState = domain.RunRecoveryNone
-		t.activity = "返工预算耗尽，等待人工决策"
-		t.errorMessage = fmt.Sprintf("上游节点 %s 返工次数已用尽（MaxReworks=%d），无法再次打回，等待人工决策（批准=接受当前结果继续下游）。Agent 理由：%s", node.RejectTo, max(1, node.MaxReworks), errMsg)
+		t.activity = "Rework budget exhausted; waiting for human decision"
+		t.errorMessage = fmt.Sprintf("Upstream node %s has exhausted its rework limit (MaxReworks=%d) and cannot be sent back again; waiting for human decision (Approve = accept current result and continue downstream). Agent reason: %s", node.RejectTo, max(1, node.MaxReworks), errMsg)
 		t.eventType = "gate.waiting"
-		t.eventMessage = "返工预算耗尽，等待人工决策：" + errMsg
+		t.eventMessage = "Rework budget exhausted; waiting for human decision: " + errMsg
 	default:
 		t.nextStatus = "failed"
 		t.eventType = "node.failed"
@@ -160,7 +160,7 @@ func (e *Engine) nodeFailedAt(runID string, node domain.WorkflowNode, attempt, g
 		if writeErr == nil {
 			rejectFrom.Status = "failed"
 		}
-		req := domain.RejectRequest{NodeID: node.ID, TargetID: node.RejectTo, Reason: "节点失败自动打回：" + err.Error()}
+		req := domain.RejectRequest{NodeID: node.ID, TargetID: node.RejectTo, Reason: "Node failed; automatically rejected: " + err.Error()}
 		if rejectErr := e.Reject(runID, req, rejectFrom); rejectErr != nil {
 			log.Printf("automatically reject run %s node %s: %v", runID, node.ID, rejectErr)
 		}
@@ -180,7 +180,7 @@ func runWriteLockErrorCode(err error) uint16 {
 	return 0
 }
 
-var errNodeArtifactCommit = errors.New("保存节点终态和产物失败")
+var errNodeArtifactCommit = errors.New("failed to save node terminal state and artifacts")
 
 func shouldRetryFailedAttempt(node domain.WorkflowNode, attempt int, err error) bool {
 	// A failed artifact write follows a completed execution, which may have side effects.
@@ -227,7 +227,7 @@ func isMaxTurnsErr(err error) bool {
 	return strings.Contains(msg, "max turns") || strings.Contains(msg, "executor reached max turns")
 }
 
-var errGongfengIssueClosed = fmt.Errorf("工蜂 Issue 已关闭，不能触发 LOOP")
+var errGongfengIssueClosed = fmt.Errorf("Gongfeng issue is closed; cannot trigger LOOP")
 
 func forbidClosedGongfengIssue(st *repo.Store, r domain.Run) error {
 	id := strings.TrimSpace(r.ExecutionContext.IssueID)
@@ -290,20 +290,20 @@ func (e *Engine) nodeCancelled(runID string, node domain.WorkflowNode) {
 			nr.Status = "waiting_approval"
 			nr.RecoveryState = domain.RunRecoveryNone
 			nr.Error = ""
-			nr.Activity = "已由用户暂停，等待补充信息"
+			nr.Activity = "Paused by user, waiting for additional context"
 			if isScriptNode(node) {
-				nr.Activity = "已由用户暂停，继续后脚本将从头执行"
+				nr.Activity = "Paused by user; script will restart from the beginning on resume"
 			}
 		} else {
 			nr.Status = "cancelled"
 			nr.Error = ""
-			nr.Activity = "已由用户取消"
+			nr.Activity = "Cancelled by user"
 		}
 		nr.FinishedAt = time.Now().UTC()
 		if r.PauseRequested {
-			e.event(r, node.ID, "node.paused", node.Name+" 已暂停")
+			e.event(r, node.ID, "node.paused", node.Name+" paused")
 		} else {
-			e.event(r, node.ID, "node.cancelled", node.Name+" 已取消")
+			e.event(r, node.ID, "node.cancelled", node.Name+" cancelled")
 		}
 	})
 }
@@ -311,11 +311,11 @@ func (e *Engine) nodeCancelled(runID string, node domain.WorkflowNode) {
 func (e *Engine) finishInterruptedAt(runID string, generation int) {
 	current, ok := e.repo.RunState(runID)
 	if ok && current.PauseRequested {
-		e.pauseAt(runID, generation, "运行已由用户暂停")
+		e.pauseAt(runID, generation, "Run paused by user")
 		return
 	}
 	if ok && current.CancelRequested {
-		e.finishAt(runID, generation, "cancelled", "流水线已取消")
+		e.finishAt(runID, generation, "cancelled", "Pipeline cancelled")
 		return
 	}
 	if ok {
@@ -325,7 +325,7 @@ func (e *Engine) finishInterruptedAt(runID string, generation int) {
 			return
 		}
 	}
-	e.parkForResumeAt(runID, generation, "执行实例正在退出，已挂起等待接管")
+	e.parkForResumeAt(runID, generation, "Execution instance is exiting; parked pending takeover")
 }
 
 func (e *Engine) parkForResumeAt(runID string, generation int, message string) {
@@ -338,7 +338,7 @@ func (e *Engine) parkForResumeAt(runID string, generation int, message string) {
 		if domain.TerminalRunStatus(r.Status) {
 			return
 		}
-		resetInFlightNodesForResume(r, "执行实例退出，等待恢复")
+		resetInFlightNodesForResume(r, "Execution instance exited; awaiting resume")
 		r.Status = "running"
 		e.event(r, "", "run.parked", message)
 		parked = true
@@ -358,9 +358,9 @@ func (e *Engine) requeueInterruptedNode(runID, nodeID string, attempt, generatio
 		if nr.Status != "running" && nr.Status != "pending_input" {
 			return
 		}
-		resetNodeForResume(r, nr, "沙箱执行中断，等待恢复")
+		resetNodeForResume(r, nr, "Sandbox execution interrupted; awaiting resume")
 		r.Status = "running"
-		e.event(r, nodeID, "node.interrupted", "执行中断，节点已挂起等待恢复")
+		e.event(r, nodeID, "node.interrupted", "Execution interrupted; node parked awaiting resume")
 	})
 }
 
@@ -403,15 +403,15 @@ func (e *Engine) pauseAt(runID string, generation int, message string) {
 			nr.Status = "waiting_approval"
 			nr.RecoveryState = domain.RunRecoveryNone
 			nr.Error = ""
-			nr.Activity = "已由用户暂停，等待补充信息"
+			nr.Activity = "Paused by user, waiting for additional context"
 			for _, node := range r.WorkflowSnapshot.Nodes {
 				if node.ID == nodeID && isScriptNode(node) {
-					nr.Activity = "已由用户暂停，继续后脚本将从头执行"
+					nr.Activity = "Paused by user; script will restart from the beginning on resume"
 					break
 				}
 			}
 			nr.FinishedAt = now
-			e.event(r, nodeID, "node.paused", "执行已暂停，等待人工补充信息")
+			e.event(r, nodeID, "node.paused", "Execution paused; waiting for additional human context")
 		}
 		r.Status = "waiting"
 		r.CancelRequested = false
@@ -471,7 +471,7 @@ func (e *Engine) finishAtReason(id string, generation int, status, msg string, r
 		}
 		if reason == finishFailedNode && !hasFailed(workflowForRun(e.repo, *r), *r) {
 			ignored = true
-			e.event(r, "", "run.finish_ignored", "失败节点已被打回，忽略过期的失败收尾")
+			e.event(r, "", "run.finish_ignored", "Failed node was already sent back for rework; ignoring stale failure completion")
 			return
 		}
 		if reason == finishAllSinksSkipped && (!allRoutingFinished(workflowForRun(e.repo, *r), *r) || allSucceeded(workflowForRun(e.repo, *r), *r)) {
@@ -480,7 +480,7 @@ func (e *Engine) finishAtReason(id string, generation int, status, msg string, r
 		}
 		if status == "failed" && hasActiveNode(*r) {
 			ignored = true
-			e.event(r, "", "run.finish_ignored", "仍有活动节点，忽略过期的失败收尾")
+			e.event(r, "", "run.finish_ignored", "Active nodes remain; ignoring stale failure completion")
 			return
 		}
 		if status == "cancelled" || status == "failed" {
@@ -526,10 +526,12 @@ func hasActiveNode(r domain.Run) bool {
 	return false
 }
 
-// cancelRunningNodes 在运行被取消或失败时，把仍停留在"执行中"的节点收敛为已取消。
-// 否则一旦执行协程卡死（如子进程无超时阻塞），节点会残留在 running，
-// 使后续重试的 resumeNodeID 既选不到失败/取消节点、也选不到就绪节点，
-// 最终报 "retry node not found"。
+// cancelRunningNodes converges any nodes still marked "running" to "cancelled"
+// when the run is cancelled or fails. Otherwise, if a worker goroutine hangs
+// (e.g. a subprocess blocking without a timeout), the node would stay in
+// running, causing resumeNodeID on a subsequent retry to find neither a
+// failed/cancelled node nor a ready node, ultimately failing with
+// "retry node not found".
 func (e *Engine) cancelRunningNodes(r *domain.Run) {
 	for nodeID, nr := range r.Nodes {
 		if nr == nil || nr.Status != "running" {
@@ -540,8 +542,8 @@ func (e *Engine) cancelRunningNodes(r *domain.Run) {
 			nr.FinishedAt = time.Now().UTC()
 		}
 		if strings.TrimSpace(nr.Activity) == "" {
-			nr.Activity = "运行终止时仍在执行，已收敛为已取消"
+			nr.Activity = "Still running when run terminated; converged to cancelled"
 		}
-		e.event(r, nodeID, "node.cancelled", "运行终止，节点由执行中收敛为已取消")
+		e.event(r, nodeID, "node.cancelled", "Run terminated; running node converged to cancelled")
 	}
 }

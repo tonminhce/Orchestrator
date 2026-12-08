@@ -54,7 +54,7 @@ func EnsureClaudeCode(ctx context.Context) (string, error) {
 func ensureClaudeCode(ctx context.Context, report CLIInstallReporter) (string, error) {
 	root := RuntimeCLIDir()
 	if root == "" {
-		return "", errors.New("claude CLI 未安装")
+		return "", errors.New("claude CLI is not installed")
 	}
 	binary := claudeCodeBinary(root)
 	if fileIsExecutable(binary) {

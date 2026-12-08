@@ -39,11 +39,11 @@ func TestResolveNodeAssetsInjectsUserConnectorCatalogAndEnforcesOwnerIsolation(t
 	eng := &Engine{repo: store}
 	eng.ConfigureKnowledge(exec)
 
-	connU1, err := svc.CreateConnector(context.Background(), 1, domainConnectorWeKnora("用户1知识库", wkServer.URL, "k1"))
+	connU1, err := svc.CreateConnector(context.Background(), 1, domainConnectorWeKnora("User 1 knowledge base", wkServer.URL, "k1"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	connU2, err := svc.CreateConnector(context.Background(), 2, domainConnectorWeKnora("用户2知识库", wkServer.URL, "k2"))
+	connU2, err := svc.CreateConnector(context.Background(), 2, domainConnectorWeKnora("User 2 knowledge base", wkServer.URL, "k2"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -110,16 +110,16 @@ func domainConnectorWeKnora(name, endpoint, tok string) knowledge.ConnectorInput
 
 func TestMarkKnowledgeReadsCited(t *testing.T) {
 	reads := []domain.KnowledgeRead{
-		{ID: "r-out", Attempt: 2, Status: "已返回"},
-		{ID: "r-art", Attempt: 2, Status: "已返回"},
-		{ID: "r-unused", Attempt: 2, Status: "已返回"},
-		{ID: "r-nomatch", Attempt: 2, Status: "无匹配"},
-		{ID: "r-old", Attempt: 1, Status: "已返回"},
+		{ID: "r-out", Attempt: 2, Status: "returned"},
+		{ID: "r-art", Attempt: 2, Status: "returned"},
+		{ID: "r-unused", Attempt: 2, Status: "returned"},
+		{ID: "r-nomatch", Attempt: 2, Status: "no match"},
+		{ID: "r-old", Attempt: 1, Status: "returned"},
 	}
 	artifacts := []domain.Artifact{
-		{Name: "report.md", Content: "参考 [[knowledge:r-art]] 和 [[knowledge:r-nomatch]] 与 [[knowledge:r-old]]"},
+		{Name: "report.md", Content: "See [[knowledge:r-art]] and [[knowledge:r-nomatch]] and [[knowledge:r-old]]"},
 	}
-	markKnowledgeReadsCited(reads, 2, "结论见 [[knowledge:r-out]]", artifacts)
+	markKnowledgeReadsCited(reads, 2, "Conclusion in [[knowledge:r-out]]", artifacts)
 
 	if !reads[0].Cited || !reads[1].Cited {
 		t.Fatalf("expected r-out and r-art to be cited: %+v", reads)
@@ -143,9 +143,9 @@ func TestMarkKnowledgeReadsCitedEvidenceGranularity(t *testing.T) {
 		{ID: "kr_unavail", Attempt: 1, Status: domain.KnowledgeStatusUnavailable},
 	}
 	artifacts := []domain.Artifact{
-		{Name: "notes.md", Content: "补充 [[knowledge:kr_partial]] 与 [[knowledge:kr_empty]] 与 [[knowledge:kr_unavail]]"},
+		{Name: "notes.md", Content: "Additional notes [[knowledge:kr_partial]] and [[knowledge:kr_empty]] and [[knowledge:kr_unavail]]"},
 	}
-	markKnowledgeReadsCited(reads, 1, "核心结论见 [[knowledge:ev_2]] 和 [[knowledge:kr_unstructured]]", artifacts)
+	markKnowledgeReadsCited(reads, 1, "Key conclusion in [[knowledge:ev_2]] and [[knowledge:kr_unstructured]]", artifacts)
 
 	if !reads[0].Cited {
 		t.Fatal("expected kr_hit to be cited via ev_2")
@@ -302,8 +302,8 @@ func TestMarkNodeKnowledgeReadsOnFailurePreservesFrozenArtifactCitations(t *test
 		t.Fatal(err)
 	}
 	eng := &Engine{repo: store}
-	frozen := []domain.Artifact{{Name: "partial.md", Path: "partial.md", Content: "局部交付物 [[knowledge:ev_2]]"}}
-	eng.markNodeKnowledgeReads(run.ID, "n1", 3, 1, "失败前输出 [[knowledge:ev_1]]", frozen)
+	frozen := []domain.Artifact{{Name: "partial.md", Path: "partial.md", Content: "partial deliverable [[knowledge:ev_2]]"}}
+	eng.markNodeKnowledgeReads(run.ID, "n1", 3, 1, "output before failure [[knowledge:ev_1]]", frozen)
 
 	saved, _ := store.RunState(run.ID)
 	nr := saved.Nodes["n1"]
@@ -311,7 +311,7 @@ func TestMarkNodeKnowledgeReadsOnFailurePreservesFrozenArtifactCitations(t *test
 		t.Fatalf("expected kr-1 cited before failNode")
 	}
 	evs := nr.KnowledgeReads[0].Evidences
-	if !evs[0].Cited || len(evs[0].CitedIn) != 1 || evs[0].CitedIn[0] != "节点输出" {
+	if !evs[0].Cited || len(evs[0].CitedIn) != 1 || evs[0].CitedIn[0] != "node output" {
 		t.Fatalf("unexpected ev_1 state: %+v", evs[0])
 	}
 	if !evs[1].Cited || len(evs[1].CitedIn) != 1 || evs[1].CitedIn[0] != "partial.md" {

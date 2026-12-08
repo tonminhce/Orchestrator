@@ -26,39 +26,39 @@ func newSiYuanFactory() ConnectorFactory { return siyuanFactory{} }
 func (siyuanFactory) Meta() domain.ConnectorTypeMeta {
 	return domain.ConnectorTypeMeta{
 		Type:               domain.ConnectorTypeSiYuan,
-		Name:               "思源笔记（SiYuan）",
-		Description:        "通过思源内置内核 API（:6806）只读检索本地或局域网笔记本、块全文与 Markdown 原文",
+		Name:               "SiYuan Note",
+		Description:        "Read-only search of local or LAN SiYuan notebooks, blocks and Markdown via kernel API (:6806)",
 		SupportsSubSources: true,
 		DefaultAuthType:    domain.ConnectorAuthAPIKey,
 		Fields: []domain.ConnectorFieldSpec{
 			{
 				Key:         "endpoint",
-				Label:       "思源服务地址",
+				Label:       "SiYuan Service URL",
 				Kind:        "url",
 				Placeholder: "http://127.0.0.1:6806",
 				Required:    true,
-				Help:        "思源笔记服务地址；Docker 部署请开启思源「设置 → 关于 → 网络伺服」",
+				Help:        "SiYuan Note service URL; for Docker deployments, enable Settings -> About -> Network Serve in SiYuan",
 			},
 			{
 				Key:         "token",
 				Label:       "API Token",
 				Kind:        "secret",
-				Placeholder: "填写思源 API Token（编辑留空则保留原密钥）",
+				Placeholder: "Enter SiYuan API Token (leave blank when editing to keep existing secret)",
 				Required:    true,
 				Secret:      true,
-				Help:        "在思源笔记「设置 → 关于 → API token」复制，使用 Authorization: Token 鉴权",
+				Help:        "Copy from SiYuan Settings -> About -> API token; uses Authorization: Token authentication",
 			},
 		},
 	}
 }
 
 func (siyuanFactory) ValidateAndNormalize(endpoint string, cfg domain.KnowledgeConnectorConfig, secret domain.KnowledgeConnectorSecret, hasExistingSecret bool) (string, domain.KnowledgeConnectorConfig, domain.KnowledgeConnectorSecret, error) {
-	normalized, err := validateNativeBaseURL(endpoint, "", "思源笔记")
+	normalized, err := validateNativeBaseURL(endpoint, "", "SiYuan")
 	if err != nil {
 		return "", cfg, secret, err
 	}
 	if cfg.TimeoutSec < 0 || cfg.TimeoutSec > 300 {
-		return "", cfg, secret, apperr.New(apperr.Invalid, "超时时间须在 0~300 秒之间")
+		return "", cfg, secret, apperr.New(apperr.Invalid, "timeout must be between 0 and 300 seconds")
 	}
 	cfg.Headers = normalizeHeaderMap(cfg.Headers)
 	cfg.DefaultSources = CleanList(cfg.DefaultSources)
@@ -68,19 +68,19 @@ func (siyuanFactory) ValidateAndNormalize(endpoint string, cfg domain.KnowledgeC
 	secret.Token = stripTokenPrefix(secret.Token)
 	secret.Headers = normalizeHeaderMap(secret.Headers)
 	if strings.TrimSpace(secret.Token) == "" && !hasExistingSecret {
-		return "", cfg, secret, apperr.New(apperr.Invalid, "请填写思源笔记 API Token")
+		return "", cfg, secret, apperr.New(apperr.Invalid, "please enter the SiYuan API Token")
 	}
 	return normalized, cfg, secret, nil
 }
 
 func (siyuanFactory) New(spec ConnectorSpec) (Connector, error) {
-	base, err := validateNativeBaseURL(spec.Endpoint, "", "思源笔记")
+	base, err := validateNativeBaseURL(spec.Endpoint, "", "SiYuan")
 	if err != nil {
 		return nil, err
 	}
 	tok := stripTokenPrefix(spec.Secret.Token)
 	if tok == "" {
-		return nil, apperr.New(apperr.Invalid, "思源笔记连接器缺少 API Token 凭据")
+		return nil, apperr.New(apperr.Invalid, "SiYuan connector is missing API Token credentials")
 	}
 	timeout := nativeDefaultTimeout
 	if spec.Config.TimeoutSec > 0 {
@@ -226,7 +226,7 @@ func (c *siyuanConnector) callToolInner(ctx context.Context, tool string, args m
 	case WeKnoraToolSearchKnowledge:
 		query := strings.TrimSpace(argString(args["query"]))
 		if query == "" {
-			return CallResult{Status: domain.KnowledgeStatusUnavailable}, apperr.New(apperr.Invalid, "query 不能为空")
+			return CallResult{Status: domain.KnowledgeStatusUnavailable}, apperr.New(apperr.Invalid, "query cannot be empty")
 		}
 		reqIDs := extractSearchKBIDs(args)
 		limit := argInt(args["limit"], 10)
@@ -238,16 +238,16 @@ func (c *siyuanConnector) callToolInner(ctx context.Context, tool string, args m
 		query := strings.TrimSpace(argString(args["query"]))
 		return c.execReadDoc(ctx, docID, offset, limit, query, scope)
 	default:
-		return CallResult{Status: domain.KnowledgeStatusUnavailable}, apperr.New(apperr.Invalid, fmt.Sprintf("思源笔记连接器不支持只读工具 %q", tool))
+		return CallResult{Status: domain.KnowledgeStatusUnavailable}, apperr.New(apperr.Invalid, fmt.Sprintf("SiYuan connector does not support read-only tool %q", tool))
 	}
 }
 
 func (c *siyuanConnector) execListDocs(ctx context.Context, kbID, keyword string, page, pageSize int, scope SourceScope) (CallResult, error) {
 	if kbID == "" {
-		return CallResult{Status: domain.KnowledgeStatusUnavailable}, apperr.New(apperr.Invalid, "knowledge_base_id 不能为空")
+		return CallResult{Status: domain.KnowledgeStatusUnavailable}, apperr.New(apperr.Invalid, "knowledge_base_id cannot be empty")
 	}
 	if !scope.Allows(kbID) {
-		return CallResult{Status: domain.KnowledgeStatusUnavailable}, apperr.New(apperr.Forbidden, fmt.Sprintf("知识库来源 %q 不在当前授权范围内", kbID))
+		return CallResult{Status: domain.KnowledgeStatusUnavailable}, apperr.New(apperr.Forbidden, fmt.Sprintf("knowledge source %q is outside the authorized scope", kbID))
 	}
 	started := time.Now()
 	cctx, cancel := context.WithTimeout(ctx, CallTimeout)
@@ -456,7 +456,7 @@ func (c *siyuanConnector) execSearch(ctx context.Context, query string, reqIDs [
 
 func (c *siyuanConnector) execReadDoc(ctx context.Context, docID string, offset, limit int, query string, scope SourceScope) (CallResult, error) {
 	if docID == "" {
-		return CallResult{Status: domain.KnowledgeStatusUnavailable}, apperr.New(apperr.Invalid, "knowledge_id 不能为空")
+		return CallResult{Status: domain.KnowledgeStatusUnavailable}, apperr.New(apperr.Invalid, "knowledge_id cannot be empty")
 	}
 	started := time.Now()
 	cctx, cancel := context.WithTimeout(ctx, CallTimeout)
@@ -473,7 +473,7 @@ func (c *siyuanConnector) execReadDoc(ctx context.Context, docID string, offset,
 	}
 	box := strings.TrimSpace(blockInfo.Box)
 	if !scope.Allows(box) {
-		return CallResult{Status: domain.KnowledgeStatusUnavailable}, apperr.New(apperr.Forbidden, fmt.Sprintf("文档 %q 所属笔记本 %q 不在当前授权范围内", docID, box))
+		return CallResult{Status: domain.KnowledgeStatusUnavailable}, apperr.New(apperr.Forbidden, fmt.Sprintf("notebook %q for document %q is outside the authorized scope", box, docID))
 	}
 
 	targetID := firstNonEmpty(blockInfo.RootID, docID)
@@ -516,7 +516,7 @@ func (c *siyuanConnector) doPost(ctx context.Context, pathStr string, payload an
 
 	resp, err := doRequestWithDockerFallback(c.http, req)
 	if err != nil {
-		return fmt.Errorf("思源笔记请求失败：%s", RedactSecrets(err.Error(), c.spec.Secret))
+		return fmt.Errorf("SiYuan request failed: %s", RedactSecrets(err.Error(), c.spec.Secret))
 	}
 	defer resp.Body.Close()
 
@@ -524,17 +524,17 @@ func (c *siyuanConnector) doPost(ctx context.Context, pathStr string, payload an
 		raw, _ := io.ReadAll(io.LimitReader(resp.Body, nativeMaxErrorBytes))
 		msg := RedactSecrets(clipText(strings.TrimSpace(string(raw)), 240), c.spec.Secret)
 		if resp.StatusCode == http.StatusUnauthorized || resp.StatusCode == http.StatusForbidden {
-			return apperr.New(apperr.Upstream, "思源笔记鉴权失败，请核对 API Token")
+			return apperr.New(apperr.Upstream, "SiYuan authentication failed; verify your API Token")
 		}
 		if msg == "" {
 			msg = resp.Status
 		}
-		return fmt.Errorf("思源笔记 HTTP %d: %s", resp.StatusCode, msg)
+		return fmt.Errorf("SiYuan HTTP %d: %s", resp.StatusCode, msg)
 	}
 
 	raw, err := io.ReadAll(io.LimitReader(resp.Body, nativeMaxResponseBytes))
 	if err != nil {
-		return fmt.Errorf("思源笔记 %s 响应读取失败：%s", pathStr, RedactSecrets(err.Error(), c.spec.Secret))
+		return fmt.Errorf("failed to read SiYuan %s response: %s", pathStr, RedactSecrets(err.Error(), c.spec.Secret))
 	}
 	var env struct {
 		Code int             `json:"code"`
@@ -542,22 +542,22 @@ func (c *siyuanConnector) doPost(ctx context.Context, pathStr string, payload an
 		Data json.RawMessage `json:"data"`
 	}
 	if err := json.Unmarshal(raw, &env); err != nil {
-		return fmt.Errorf("思源笔记 %s 返回无法解析：%s", pathStr, RedactSecrets(clipText(string(raw), 200), c.spec.Secret))
+		return fmt.Errorf("failed to parse SiYuan %s response: %s", pathStr, RedactSecrets(clipText(string(raw), 200), c.spec.Secret))
 	}
 	if env.Code != 0 {
 		msg := RedactSecrets(strings.TrimSpace(env.Msg), c.spec.Secret)
 		low := strings.ToLower(msg)
-		if env.Code == -1 && (strings.Contains(low, "auth") || strings.Contains(low, "token") || strings.Contains(msg, "鉴权") || strings.Contains(msg, "权限")) {
-			return fmt.Errorf("思源笔记鉴权失败，请检查 API Token（%s）", msg)
+		if env.Code == -1 && (strings.Contains(low, "auth") || strings.Contains(low, "token") || strings.Contains(msg, "\u9274\u6743") || strings.Contains(msg, "\u6743\u9650")) {
+			return fmt.Errorf("SiYuan authentication failed; verify your API Token (%s)", msg)
 		}
 		if msg == "" {
 			msg = fmt.Sprintf("code=%d", env.Code)
 		}
-		return fmt.Errorf("思源笔记接口 %s 返回错误（code=%d）：%s", pathStr, env.Code, msg)
+		return fmt.Errorf("SiYuan API %s returned error (code=%d): %s", pathStr, env.Code, msg)
 	}
 	if out != nil && len(env.Data) > 0 && string(env.Data) != "null" {
 		if err := json.Unmarshal(env.Data, out); err != nil {
-			return fmt.Errorf("思源笔记 %s 数据解析失败：%s", pathStr, RedactSecrets(err.Error(), c.spec.Secret))
+			return fmt.Errorf("failed to parse SiYuan %s data: %s", pathStr, RedactSecrets(err.Error(), c.spec.Secret))
 		}
 	}
 	return nil

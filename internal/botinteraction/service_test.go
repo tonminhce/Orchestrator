@@ -90,7 +90,7 @@ func TestSocketChatDiscoveryDedupeResetAndCardCallbacks(t *testing.T) {
 			History             int
 		}{item.Content, c.ChatID, c.SessionID, len(h)})
 		callsMu.Unlock()
-		return "答复：" + item.Content, nil
+		return "Reply: " + item.Content, nil
 	}
 	actionCalled := make(chan struct{}, 1)
 	service.Action = func(ctx context.Context, b domain.NotificationBot, item domain.BotInteraction, c domain.BotConversation) (string, error) {
@@ -98,7 +98,7 @@ func TestSocketChatDiscoveryDedupeResetAndCardCallbacks(t *testing.T) {
 			t.Error("wrong action scope")
 		}
 		actionCalled <- struct{}{}
-		return "已通过", nil
+		return "Approved", nil
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	service.Start(ctx)
@@ -124,14 +124,14 @@ func TestSocketChatDiscoveryDedupeResetAndCardCallbacks(t *testing.T) {
 			t.Fatal("missing reply")
 		}
 	}
-	send("m1", "", "single", "第一句")
+	send("m1", "", "single", "first message")
 	waitReply()
-	send("m1", "", "single", "第一句") // Duplicate event must not repeat the model call.
-	send("m2", "group-new", "group", "群里提问")
+	send("m1", "", "single", "first message") // Duplicate event must not repeat the model call.
+	send("m2", "group-new", "group", "question in group")
 	waitReply()
 	send("m3", "", "single", "/new")
 	waitReply()
-	send("m4", "", "single", "新话题")
+	send("m4", "", "single", "new topic")
 	waitReply()
 	eventually(t, func() bool { callsMu.Lock(); defer callsMu.Unlock(); return len(calls) == 3 })
 	callsMu.Lock()
@@ -172,12 +172,12 @@ func TestNormalizeAndCommands(t *testing.T) {
 	if _, _, _, ok := normalizeIncoming(bot, Frame{Body: raw}); ok {
 		t.Fatal("accepted foreign Bot")
 	}
-	for _, cmd := range []string{"/new", "开启新会话", "新会话", "@Bot /new", "@Bot\n开启新会话"} {
+	for _, cmd := range []string{"/new", "New conversation", "New chat", "@Bot /new", "@Bot\nNew conversation"} {
 		if !newConversationCommand(cmd) {
 			t.Fatal(cmd)
 		}
 	}
-	if newConversationCommand("帮我新建一个会话数据表") {
+	if newConversationCommand("Help me create a new conversation table") {
 		t.Fatal("natural message reset context")
 	}
 }

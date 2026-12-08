@@ -11,13 +11,12 @@ import (
 	"time"
 
 	"agentflow/internal/domain"
-	"agentflow/internal/locale"
 	"agentflow/internal/observability"
 	"agentflow/internal/runtime"
 )
 
 func TestIntegrationLabelsRepairAndPatchInventoryBranches(t *testing.T) {
-	run := domain.Run{ID: "run", Input: strings.Repeat("题", 80) + "\nrest", ExecutionContext: domain.TelemetryContext{IssueNumber: 42}, Repository: domain.RepositoryContext{WorkBranch: "feature/work"}}
+	run := domain.Run{ID: "run", Input: strings.Repeat("x", 80) + "\nrest", ExecutionContext: domain.TelemetryContext{IssueNumber: 42}, Repository: domain.RepositoryContext{WorkBranch: "feature/work"}}
 	if got := integrationCommitLabel(run); !strings.HasPrefix(got, "issue #42 ") || len([]rune(got)) > 82 {
 		t.Fatalf("label=%q", got)
 	}
@@ -108,17 +107,17 @@ func TestObservabilityFilteringCoalescingAndFormattingBranches(t *testing.T) {
 	if isNoisyWorkerLog(domain.TelemetryEvent{Level: "error", Category: "tool", Phase: "finish"}) {
 		t.Fatal("error log marked noisy")
 	}
-	for _, message := range []string{"工具完成", "工具完成 Bash", "Bash 完成", "Read 结果: ok"} {
+	for _, message := range []string{"tool completed", "tool completed Bash", "Bash completed", "Read result: ok"} {
 		if !toolCompletionMessage(message) {
 			t.Fatalf("completion not detected: %q", message)
 		}
 	}
-	for _, message := range []string{"", "ordinary message", "中文 完成"} {
+	for _, message := range []string{"", "ordinary message", "\u975e\u5de5\u5177 completed"} {
 		if toolCompletionMessage(message) {
 			t.Fatalf("false completion: %q", message)
 		}
 	}
-	if !looksLikeToolName("mcp/tool-1") || looksLikeToolName(strings.Repeat("a", 65)) || looksLikeToolName("工具") {
+	if !looksLikeToolName("mcp/tool-1") || looksLikeToolName(strings.Repeat("a", 65)) || looksLikeToolName("bad tool") {
 		t.Fatal("tool name validation")
 	}
 	long := strings.Repeat("x", 64*1024+1)
@@ -139,7 +138,7 @@ func TestObservabilityFilteringCoalescingAndFormattingBranches(t *testing.T) {
 	if coalesceProgressTelemetry(&events, domain.TelemetryEvent{NodeID: "node", Category: "usage", Phase: "progress", Message: "x"}) {
 		t.Fatal("usage telemetry coalesced")
 	}
-	if got := compactProgressText(strings.Repeat("界", maxTelemetryProgressRunes+10)); !strings.Contains(got, "stream truncated") {
+	if got := compactProgressText(strings.Repeat("€", maxTelemetryProgressRunes+10)); !strings.Contains(got, "stream truncated") {
 		t.Fatal("progress not compacted")
 	}
 	run := domain.Run{ID: "run"}
@@ -174,7 +173,7 @@ func TestRepositoryPatchParsingAndGateResultErrors(t *testing.T) {
 	if _, err := readGateResultFrom(workspaceOutputs(workspace), "gate.json"); err == nil {
 		t.Fatal("invalid gate JSON accepted")
 	}
-	if formatElapsedCN(2*time.Hour) != "120 分钟" {
+	if formatElapsedCN(2*time.Hour) != "120m" {
 		t.Fatal("long elapsed formatting")
 	}
 }
@@ -478,7 +477,7 @@ func TestRepositoryPatchRunnerQueueAndArtifactBranches(t *testing.T) {
 
 func TestPromptObservabilityAlignAndResumeRemainingBranches(t *testing.T) {
 	node := domain.WorkflowNode{ID: "review", RejectTo: "writer"}
-	role := &domain.AgentDefinition{Name: "评审", Prompt: "{{pipelineUrl}}\n{{humanContext}}\n{{feedback}}"}
+	role := &domain.AgentDefinition{Name: "Reviewer", Prompt: "{{pipelineUrl}}\n{{humanContext}}\n{{feedback}}"}
 	run := domain.Run{
 		Input:        "input",
 		HumanContext: "human note",
@@ -488,12 +487,12 @@ func TestPromptObservabilityAlignAndResumeRemainingBranches(t *testing.T) {
 		Nodes: map[string]*domain.NodeRun{"review": {Feedback: "fix"}},
 	}
 	prompt := applyPromptPlaceholders(nil, domain.WorkflowDefinition{ID: "issue-flow"}, node, role, run)
-	if !strings.Contains(prompt, "https://ci/current") || !strings.Contains(prompt, "人工补充上下文") {
+	if !strings.Contains(prompt, "https://ci/current") || !strings.Contains(prompt, "Human context") {
 		t.Fatalf("prompt=%q", prompt)
 	}
 	run.Repository.PipelineURLPattern = ""
 	run.Repository.PipelineProjectID, run.Repository.PipelineDefID = 12, 34
-	if prompt = applyPromptPlaceholders(nil, domain.WorkflowDefinition{}, node, role, run); !strings.Contains(prompt, "未配置 Pipeline") {
+	if prompt = applyPromptPlaceholders(nil, domain.WorkflowDefinition{}, node, role, run); !strings.Contains(prompt, "No pipeline is configured") {
 		t.Fatalf("pipeline prompt=%q", prompt)
 	}
 	continued := domain.Run{
@@ -540,7 +539,7 @@ func TestPromptObservabilityAlignAndResumeRemainingBranches(t *testing.T) {
 		{errors.New("ordinary"), "human"},
 		{nil, ""},
 	} {
-		if got := buildLoopRetro(retroRun, "node", 2, tc.err, tc.strategy); !strings.Contains(got, "Loop 复盘") {
+		if got := buildLoopRetro(retroRun, "node", 2, tc.err, tc.strategy); !strings.Contains(got, "Loop Retro") {
 			t.Fatalf("retro=%q", got)
 		}
 	}
@@ -567,7 +566,7 @@ func TestPromptObservabilityAlignAndResumeRemainingBranches(t *testing.T) {
 	if (&AlignConflictError{Integrate: "i", Default: "d"}).Error() == "" {
 		t.Fatal("empty conflict error")
 	}
-	if (&AlignConflictError{}).RenderBlocks(locale.Chinese) != "" {
+	if (&AlignConflictError{}).RenderBlocks("") != "" {
 		t.Fatal("empty blocks rendered")
 	}
 	if ShouldAlignIntegrate(domain.RepositoryContext{IntegrateBranch: "main", DefaultBranch: "main"}) {

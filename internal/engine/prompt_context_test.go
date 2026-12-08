@@ -7,19 +7,19 @@ import (
 )
 
 // A role node's brief comes from the role prompt alone: the node's taskPrompt
-// (an approval node's 「需要确认什么」) never reaches it, while the run input
-// and upstream output always do, exactly once.
+// (an approval node's "What needs confirmation") never reaches it, while the
+// run input and upstream output always do, exactly once.
 func TestRunContextReachesRolesAndNodeTaskPromptDoesNot(t *testing.T) {
 	t.Parallel()
 	wf := domain.WorkflowDefinition{Edges: []domain.WorkflowEdge{{Source: "source", Target: "report"}}}
-	node := domain.WorkflowNode{ID: "report", TaskPrompt: "撰写中文简报"}
-	run := domain.Run{Input: "验证图片、PPT 和网页", Nodes: map[string]*domain.NodeRun{"source": {Output: "已完成前置调研"}}}
-	for _, role := range []*domain.AgentDefinition{nil, {Name: "分析师"}, {Prompt: "完成分析"}, {Prompt: "{{input}}\n{{upstream}}"}} {
+	node := domain.WorkflowNode{ID: "report", TaskPrompt: "Write English briefing"}
+	run := domain.Run{Input: "Verify images, slides, and web pages", Nodes: map[string]*domain.NodeRun{"source": {Output: "Completed upstream research"}}}
+	for _, role := range []*domain.AgentDefinition{nil, {Name: "Analyst"}, {Prompt: "Complete analysis"}, {Prompt: "{{input}}\n{{upstream}}"}} {
 		got := applyPromptPlaceholders(nil, wf, node, role, run)
-		if strings.Contains(got, node.TaskPrompt) || strings.Contains(got, "本节点任务") {
+		if strings.Contains(got, node.TaskPrompt) || strings.Contains(got, "Instructions for this node") {
 			t.Fatalf("node taskPrompt must not reach a role node: %s", got)
 		}
-		for _, content := range []string{run.Input, "已完成前置调研"} {
+		for _, content := range []string{run.Input, "Completed upstream research"} {
 			if strings.Count(got, content) != 1 {
 				t.Fatalf("run context must appear exactly once (%q): %s", content, got)
 			}
@@ -29,18 +29,18 @@ func TestRunContextReachesRolesAndNodeTaskPromptDoesNot(t *testing.T) {
 
 func TestNodePromptAppendsOnlyToAgentTaskbook(t *testing.T) {
 	t.Parallel()
-	role := &domain.AgentDefinition{Name: "同一角色", Prompt: "负责通用检查"}
+	role := &domain.AgentDefinition{Name: "Shared role", Prompt: "Run general checks"}
 	run := domain.Run{}
-	first := applyPromptPlaceholders(nil, domain.WorkflowDefinition{}, domain.WorkflowNode{ID: "small", Type: "agent", NodePrompt: "只检查小流量配置"}, role, run)
-	second := applyPromptPlaceholders(nil, domain.WorkflowDefinition{}, domain.WorkflowNode{ID: "large", Type: "agent", NodePrompt: "只检查大流量配置"}, role, run)
-	if !strings.Contains(first, "## 本节点补充要求\n\n只检查小流量配置") || strings.Contains(first, "只检查大流量配置") {
+	first := applyPromptPlaceholders(nil, domain.WorkflowDefinition{}, domain.WorkflowNode{ID: "small", Type: "agent", NodePrompt: "Check small-traffic config only"}, role, run)
+	second := applyPromptPlaceholders(nil, domain.WorkflowDefinition{}, domain.WorkflowNode{ID: "large", Type: "agent", NodePrompt: "Check large-traffic config only"}, role, run)
+	if !strings.Contains(first, "## Additional instructions for this node\n\nCheck small-traffic config only") || strings.Contains(first, "Check large-traffic config only") {
 		t.Fatalf("first node prompt was not isolated: %s", first)
 	}
-	if !strings.Contains(second, "## 本节点补充要求\n\n只检查大流量配置") || strings.Contains(second, "只检查小流量配置") {
+	if !strings.Contains(second, "## Additional instructions for this node\n\nCheck large-traffic config only") || strings.Contains(second, "Check small-traffic config only") {
 		t.Fatalf("second node prompt was not isolated: %s", second)
 	}
-	approval := applyPromptPlaceholders(nil, domain.WorkflowDefinition{}, domain.WorkflowNode{ID: "review", Type: "approval", TaskPrompt: "确认结果", NodePrompt: "不应注入"}, role, run)
-	if strings.Contains(approval, "不应注入") {
+	approval := applyPromptPlaceholders(nil, domain.WorkflowDefinition{}, domain.WorkflowNode{ID: "review", Type: "approval", TaskPrompt: "Confirm results", NodePrompt: "Must not inject"}, role, run)
+	if strings.Contains(approval, "Must not inject") {
 		t.Fatalf("approval node received execution prompt: %s", approval)
 	}
 }
