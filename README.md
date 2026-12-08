@@ -17,7 +17,6 @@
   <a href="#quick-start">Quick start</a> ·
   <a href="#how-loops-work">LOOPs</a> ·
   <a href="#features">Features</a> ·
-  <a href="#legacy-local">Local (Deprecated)</a> ·
   <a href="#faq">FAQ</a> ·
   <a href="#documentation">Docs</a>
 </p>
@@ -177,21 +176,6 @@ Each node declares its artifacts and dependencies, and the engine starts each st
 
 <p align="center"><sub>Built-in LOOPs are read-only blueprints; copy one into your project to run and edit it.</sub></p>
 
-<a id="legacy-local"></a>
-
-## Legacy Local Edition
-
-> **Deprecated — planned sunset (Local only).** The standalone `local/` CLI workflow edition (`loopforge-cli`) is planned to be sunset and is no longer actively maintained (no new features or releases are planned). The self-hosted **Orqestra platform** is unaffected and continues to be actively developed. Previously published versions remain available for existing projects; see [docs/local/usage.md](docs/local/usage.md).
-
-To use platform projects and LOOPs from a coding assistant, connect your assistant to your **Orqestra** instance over MCP via **Settings → Access tokens**.
-
-| | Orqestra Platform | Legacy Local (`local/`, Deprecated) |
-| --- | --- | --- |
-| Best for | Teams sharing chat workspaces, LOOPs, approvals and history | One developer inside an IDE or CLI |
-| Needs | Docker + Python 3 | Node.js 20+, Python 3.8+ and a coding assistant |
-| Workflows | Chat with Main Bot + custom LOOPs on a visual canvas | Built-in Classic / Portable workflows |
-| Evidence | Shared run details, approvals and metrics in the web workspace | Artifacts under `artifacts/{task_slug}/` + optional local dashboard |
-
 ## FAQ
 
 **Do I need an API key to try it?**
@@ -218,9 +202,8 @@ New installations listen on all interfaces and target a trusted team. Read the [
 | --- | --- |
 | Deploy, manage accounts, connect execution machines | [Deployment](docs/deployment.md) |
 | Understand chat workspaces, scheduled AI tasks and token pricing | [Conversation workspaces](docs/conversation-workspaces.md) · [AI scheduled tasks](docs/ai-scheduled-task-capabilities.md) · [Token pricing](docs/token-pricing.md) |
-| Maintain an existing legacy Local installation (planned sunset) | [Legacy Local guide](docs/local/usage.md) · [Editions](docs/local/editions.md) |
 | Extend the platform or use the HTTP / MCP API | [Architecture](docs/architecture.md) · [API reference](docs/api/README.md) · [Shared schedules API](docs/api/shared-schedules.md) |
-| Contribute to the UI | [Frontend design conventions](design.md) (Chinese) |
+| Contribute to the UI | [Frontend design conventions](design.md) |
 | Check functional coverage and release readiness | [Validation record](docs/validation.md) · [Acceptance matrix](docs/testing/acceptance-matrix.md) · [Release review](docs/release-readiness.md) |
 | Understand source provenance and maintenance | [Public scope](docs/open-source-scope.md) · [Upstream synchronization](docs/upstream-sync.md) |
 

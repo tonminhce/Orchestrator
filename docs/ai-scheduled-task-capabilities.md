@@ -1,32 +1,32 @@
-# AI 定时任务执行权限
+# AI Scheduled Task Execution Permissions
 
-本分支基于 master `1909b172`（2026-11-04）。AI 定时任务入口已从需求页拆出；`/api/schedule-jobs` 仍以 `skipDispatch` 区分提示词任务与触发配置，现有记录无需迁移。
+This branch is based on master `1909b172` (2026-11-04). The AI scheduled task entry point has been split out from the Requirements page; `/api/schedule-jobs` still uses `skipDispatch` to distinguish prompt tasks from trigger configurations, so existing records require no migration.
 
-根据后续要求，AI 定时任务现在复用主页 AI 对话的「完全权限」策略，不再施加定时任务专有的 LOOP 限制。
+Per subsequent requirements, AI scheduled tasks now reuse the home AI chat's "Full access" policy and no longer impose scheduled-task-specific LOOP restrictions.
 
-| 能力 | 当前行为 |
+| Capability | Current behavior |
 | --- | --- |
-| 平台读写 | 与主页完全权限共用 `assistantExecModeForApproval(AssistantApprovalAuto)`，写入直接生效，无需逐项确认。 |
-| LOOP | 可按提示词启动、重试 LOOP、发布流程，并管理和运行触发配置；不再设置 `DeferSOP`。原有项目访问校验、运行状态和并发规则继续由同一平台 API 执行。 |
-| 工作区与浏览器 | 共用主页的 `AgentToolAssistant` 网关，提供工作区打开、读写、命令、提交 MR 和浏览器工具。执行前创建定时来源会话，工作区绑定可持久化；执行期间维护租约，结束时保存并释放。 |
-| MCP | 使用执行账号在当前项目与个人安装的 HTTP / SSE MCP，工具发现与调用策略与主页一致；不接入 stdio MCP。 |
-| Skill | 与主页现有能力一致，不额外禁用内置 Skill 工具。启动 LOOP 后，节点会按原有逻辑装载角色绑定的 Skill。主页与定时对话均未独立提供平台 Skill 绑定和自动装载功能，本次不新增这套机制。 |
-| 结果与产物 | 支持自然语言结果，以及主页相同的草稿提交回退；终止 CLI 后仍按完全权限落库并保留已提交结果。工作区附件和浏览器截图写入定时会话。 |
+| Platform read/write | Shares `assistantExecModeForApproval(AssistantApprovalAuto)` with home Full access; writes take effect directly without item-by-item confirmation. |
+| LOOP | Can start or retry LOOPs per the prompt, publish workflows, and manage and run trigger configurations; `DeferSOP` is no longer set. Existing project access checks, run status checks, and concurrency rules continue to be enforced by the same platform API. |
+| Workspace and browser | Shares the home `AgentToolAssistant` gateway, providing workspace open, read/write, command, MR submission, and browser tools. Creates a schedule-sourced session before execution with persistable workspace bindings; maintains a lease during execution, then saves and releases it upon completion. |
+| MCP | Uses HTTP / SSE MCP servers installed in the current project and personal settings for the execution account, with the same tool discovery and invocation policy as home chat; stdio MCP is not connected. |
+| Skill | Consistent with existing home capabilities; built-in Skill tools are not additionally disabled. After starting a LOOP, nodes load Role-bound Skills using existing logic. Neither home chat nor scheduled chats independently provide platform Skill binding and auto-loading, and this change does not introduce that mechanism. |
+| Results and artifacts | Supports natural language results and the same draft submission fallback as home chat; after terminating the CLI, results are still persisted under Full access and submitted results are preserved. Workspace attachments and browser screenshots are written to the scheduled session. |
 
-执行身份由最后保存任务的人决定。未绑定身份的旧任务按项目 Owner、独立任务记录的 Owner 的顺序查找个人凭据。Codex 和 Claude Code 优先使用执行账号的默认个人执行机器上的「账号登录」，需要 Runner 0.10.2 或以上版本，并启用对应 CLI。默认机器离线或未启用账号登录时，任务改用执行账号在个人配置中填写的 API Key，以所选 CLI 和模型在云端执行。Key 缺失或执行失败时记录具体原因。CodeBuddy 缺少个人 Key 时可以使用平台共享 Key，模型限于管理员允许的列表。保存时会校验可用的凭据。
+The execution identity is determined by the person who last saved the task. Legacy tasks without a bound identity look up personal credentials in the order of project Owner, then standalone task record Owner. Codex and Claude Code prefer "Account login" on the execution account's default personal execution machine, which requires Runner 0.10.2 or later with the corresponding CLI enabled. When the default machine is offline or account login is not enabled, the task falls back to running in the cloud using the selected CLI and model with the API Key configured in the execution account's Personal settings. Specific reasons are recorded when a key is missing or execution fails. CodeBuddy can use the platform shared Key when a personal Key is missing, limited to models allowed by administrators. Available credentials are validated on save.
 
-工具访问范围由执行账号和项目决定。AI 定时任务可配置每轮执行时限 `timeoutMinutes`（1–240 分钟，默认 30 分钟，旧任务自动使用默认值）。关闭页面后任务继续执行，直到 CLI 结束、达到时限或用户在会话页停止。超时会停止 CLI 及本轮 MCP 调用，并在执行记录中显示失败原因。已派发的 LOOP 按自己的生命周期运行。
+Tool access scope is determined by the execution account and project. AI scheduled tasks can configure a per-turn execution limit `timeoutMinutes` (1–240 minutes, default 30 minutes; legacy tasks automatically use the default). After closing the page, the task continues running until the CLI exits, the time limit is reached, or the user stops it on the session page. On timeout, the CLI and in-flight MCP calls for the turn are stopped, and the failure reason is displayed in the execution record. Already-dispatched LOOPs run according to their own lifecycle.
 
-定时提示词直接调用 `runs_start` 或 `issues_dispatch` 取得运行 ID，通过 `runs_retry` 重试时沿用原运行 ID。如果模型把这些操作放进结束会话的草稿，平台会让它继续本轮并直接调用对应工具。提示词要求等待 LOOP 结果时，使用 `runs_wait` 传入该 ID。服务端每次最多等 25 秒，读到成功、失败、取消、待人工处理或暂停就返回。窗口到期仍在运行时返回 `timedOut: true`，调用方可以继续等待同一运行。
+Scheduled prompts directly call `runs_start` or `issues_dispatch` to obtain a run ID, and reuse the original run ID when retrying via `runs_retry`. If the model puts these operations into an end-of-session draft, the platform keeps the turn running and instructs it to call the corresponding tool directly. When the prompt asks to wait for a LOOP result, call `runs_wait` with that ID. The server waits up to 25 seconds per call and returns as soon as it sees succeeded, failed, cancelled, waiting for human action, or paused. If the run is still active when the window expires, it returns `timedOut: true`, and the caller can keep waiting on the same run.
 
-由于任务以保存人（或项目 Owner）身份、完全权限执行，`/api/schedule-jobs` 的新建、修改、立即运行和删除都要求项目写权限（Owner、平台管理员或非 viewer 成员），列表只返回调用者所在项目的任务；按 id 保存时既校验原项目也校验目标项目。执行身份只由服务端决定，请求里的 `ownerUserId`、`runAsUserId` 不生效。项目记录已不存在的任务只允许平台管理员或该任务原 Owner 管理。
+Because tasks execute with the saver's (or project Owner's) identity and Full access, creating, modifying, immediately running, and deleting `/api/schedule-jobs` entries all require project write permission (Owner, platform admin, or non-viewer member), and the list only returns tasks in projects the caller belongs to; saving by ID validates both the source project and the target project. Execution identity is determined solely by the server; `ownerUserId` and `runAsUserId` in requests have no effect. Tasks whose project record no longer exists can only be managed by platform admins or the task's original Owner.
 
-## 实现与验证
+## Implementation and Verification
 
-- `internal/httpapi/assistant_schedule.go`：按所选模型的 CLI 选择执行账号，并把每轮时限传给对话执行。
-- `internal/httpapi/assistant_tasks.go`：定时任务打开一轮普通对话（`executeGeneration` → `POST /api/assistant/chat`），系统提示词、技能、流式和停止都走主页路径；跑完再把结果写回任务。
-- `internal/httpapi/agent_tool_session.go`：工具网关随当前轮次结束，在途调用随执行取消。
-- `TestScheduledAssistantCanDispatchSOP`：通过定时执行链路调用真实平台派发接口，使用内存测试数据和仅含审批节点的 LOOP。
-- `TestScheduledAssistantNativeGatewayKeepsWorkspaceAndTerminalReply`：模拟 CLI 通过本地回环网关提交最终回复，验证执行前会话、租约控制器初始化、绑定和附件留存。
+- `internal/httpapi/assistant_schedule.go`: Selects the execution account based on the selected model's CLI and passes the per-turn timeout to conversation execution.
+- `internal/httpapi/assistant_tasks.go`: Scheduled tasks open a regular conversation turn (`executeGeneration` -> `POST /api/assistant/chat`), so system prompts, skills, streaming, and stop handling all follow the home path; once finished, results are written back to the task.
+- `internal/httpapi/agent_tool_session.go`: The tool gateway terminates with the current turn, and in-flight calls are cancelled with the execution.
+- `TestScheduledAssistantCanDispatchSOP`: Invokes the real platform dispatch endpoint through the scheduled execution path, using in-memory test data and a LOOP containing only an approval node.
+- `TestScheduledAssistantNativeGatewayKeepsWorkspaceAndTerminalReply`: Simulates a CLI submitting a final reply through the local loopback gateway, verifying pre-execution session creation, lease controller initialization, binding, and attachment retention.
 
-触发配置仍可用于按状态扫描需求、执行基线门禁后自动派发 LOOP；AI 定时任务也可以按其提示词主动调用 LOOP。执行权限调整不依赖数据库迁移或实际环境变更。
+Trigger configurations can still be used to scan requirements by status and automatically dispatch LOOPs after baseline gate checks; AI scheduled tasks can also actively invoke LOOPs per their prompts. Adjusting execution permissions does not depend on database migrations or live environment changes.

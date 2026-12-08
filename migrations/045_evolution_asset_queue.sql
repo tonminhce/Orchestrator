@@ -1,6 +1,6 @@
--- 手动增量 DDL：进化资产互斥、后续改进队列与提案 CAS。
--- 维护窗口执行：先停止旧版本实例，避免新旧二进制混跑绕过互斥与 CAS。
--- 不包含 seed 或数据修复；预检如返回记录，需先人工检查并取消冲突候选。
+-- Manual incremental DDL: evolution asset mutual exclusion, follow-up queue, and proposal CAS.
+-- Run during a maintenance window: stop older instances first so mixed binaries do not bypass mutual exclusion or CAS.
+-- Contains no seed or data repair; if the precheck returns rows, manually inspect and cancel conflicting candidates first.
 
 SELECT asset_kind, asset_id, COUNT(*) AS current_proposals
 FROM evo_proposals

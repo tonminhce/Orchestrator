@@ -9,7 +9,6 @@
 .data/
 workspaces/
 bin/
-!local/bin/
 *.log
 *.db
 *.db-*

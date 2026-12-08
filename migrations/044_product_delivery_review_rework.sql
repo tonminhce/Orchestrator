@@ -1,4 +1,4 @@
--- 044 通用产品方案交付：独立评审不通过时打回「方案设计」返工。
+-- 044 Generic product proposal delivery: send back to "Solution design" for rework when independent review rejects.
 -- Manual data migration. Before this the review node had no rejectTo, so a
 -- REJECT (submit_gate_result rework/fail) failed the whole run instead of
 -- sending design.md back for another pass. Rework budget: 2.

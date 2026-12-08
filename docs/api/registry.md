@@ -1,12 +1,12 @@
-# 能力注册表 API
+# Capability Registry API
 
-认证和通用状态码见 [README](README.md)。本页所有 `GET` 列表均返回完整 JSON 数组，不分页；所有 `PUT` 都是按 `id` 保存/覆盖。
+See [README](README.md) for authentication and common status codes. All `GET` list endpoints on this page return full JSON arrays without pagination; all `PUT` endpoints save/overwrite by `id`.
 
-## 初始化快照
+## Initialization Snapshot
 
 ### `GET /api/bootstrap`
 
-返回 Studio 初始化所需的聚合对象，`200`：
+Returns the aggregated object required to initialize Studio, `200`:
 
 ```json
 {
@@ -26,23 +26,23 @@
 }
 ```
 
-项目和仓库敏感 token 已脱敏。这里的 Agent 是目录摘要：省略 prompt、interventions、artifactOutputs、verification 等大字段，只保留标识、描述摘要、执行器/模型、规则/Skill/MCP 引用和简化 loop；获取完整定义请调用 Agent 详情。
+Sensitive project and repository tokens are redacted. Agents here are catalog summaries: large fields such as `prompt`, `interventions`, `artifactOutputs`, and `verification` are omitted, keeping only IDs, description summaries, executor/model, Rule/Skill/MCP references, and a simplified `loop`; call the Agent detail endpoint for the full definition.
 
 ```bash
 curl -u "$AGENTFLOW_USER:$AGENTFLOW_PASS" "$AGENTFLOW_URL/api/bootstrap"
 ```
 
-## Agent
+## Agents
 
-`AgentDefinition` 核心字段包括：
+Core `AgentDefinition` fields include:
 
 ```json
 {
   "id":"agent-dev",
-  "name":"研发 Agent",
+  "name":"R&D Agent",
   "version":1,
-  "description":"实现研发任务",
-  "prompt":"读任务输入 {{input}} 和相关源码，做最小且完整的修改……",
+  "description":"Implement R&D tasks",
+  "prompt":"Read task input {{input}} and relevant source files, making minimal and complete edits...",
   "rules":["rule-secure"],
   "skills":["skill-go"],
   "mcpServers":["gongfeng"],
@@ -57,151 +57,151 @@ curl -u "$AGENTFLOW_USER:$AGENTFLOW_PASS" "$AGENTFLOW_URL/api/bootstrap"
 
 ### `GET /api/agents`
 
-返回完整 `AgentDefinition[]`，`200`。传入 `projectId` 时仅返回该项目角色及其他项目明确共享的角色；无归属的历史角色不会作为全局角色返回。
+Returns full `AgentDefinition[]`, `200`. Passing `projectId` returns only Roles belonging to that project plus Roles explicitly shared by other projects; legacy unowned Roles are not returned as global Roles.
 
 ### `PUT /api/agents`
 
-`id`、`name`、`projectId` 必填（更新已有角色时可沿用其现有 `projectId`），`version` 为 `0` 时改为 `1`。成功 `200` 返回保存后的 Agent；存储/版本错误 `400`。
+`id`, `name`, and `projectId` are required (updating an existing Role may reuse its current `projectId`); `version` `0` is normalized to `1`. Returns `200` with the saved Agent on success, or `400` on storage/version error.
 
 ```bash
 curl -u "$AGENTFLOW_USER:$AGENTFLOW_PASS" -X PUT \
   -H 'Content-Type: application/json' \
-  -d '{"id":"agent-dev","name":"研发 Agent","projectId":"platform","version":1,"rules":[],"skills":[],"mcpServers":[],"loop":{"enabled":false},"verification":[]}' \
+  -d '{"id":"agent-dev","name":"R&D Agent","projectId":"platform","version":1,"rules":[],"skills":[],"mcpServers":[],"loop":{"enabled":false},"verification":[]}' \
   "$AGENTFLOW_URL/api/agents"
 ```
 
 ### `GET /api/agents/{id}`
 
-返回完整 Agent，`200`；不存在 `404`。
+Returns the full Agent, `200`; `404` if not found.
 
 ### `GET /api/agents/{id}/revisions`
 
-返回该 Agent 的 `DefinitionRevision[]`，`200`；Agent 不存在 `404`。revision 含 `id`、`kind`、`entityId`、`version`、`revision`、`name`、`summary`、`payload`、`createdAt`。
+Returns `DefinitionRevision[]` for the Agent, `200`; `404` if the Agent does not exist. Revisions contain `id`, `kind`, `entityId`, `version`, `revision`, `name`, `summary`, `payload`, and `createdAt`.
 
 ### `GET /api/agents/{id}/revisions/{revisionId}`
 
-返回一个属于该 Agent 的历史版本；不存在或版本不属于该 Agent 时返回 `404`。
+Returns a historical revision belonging to the Agent; returns `404` if not found or if the revision does not belong to this Agent.
 
 ### `POST /api/agents/{id}/revisions/{revisionId}/restore`
 
-无请求体。成功 `200` 返回恢复后的 Agent；Agent 不存在 `404`；revision 无效或恢复失败通常 `400`。
+No request body. Returns `200` with the restored Agent on success; `404` if the Agent does not exist; typically `400` if the revision is invalid or restore fails.
 
 ### `DELETE /api/agents/{id}`
 
-删除角色定义。前置条件：角色未被任何流程引用且不处于共享状态，否则返回 `409` 并说明原因；成功返回 `204`；角色不存在 `404`。
+Deletes a Role definition. Preconditions: the Role must not be referenced by any workflow and must not be shared; otherwise returns `409` explaining why. Returns `204` on success, or `404` if the Role does not exist.
 
-## 规则与 Skill
+## Rules & Skills
 
 ### `GET /api/rules`
 
-返回 `RuleDefinition[]`，字段为 `id`、`name`、`projectId`、`shared`、`description`、`content`、`priority`、`updatedAt`，`200`。可用 `projectId` 查询参数只返回指定项目资产。
+Returns `RuleDefinition[]` with fields `id`, `name`, `projectId`, `shared`, `description`, `content`, `priority`, and `updatedAt`, `200`. Use the `projectId` query parameter to return only assets for a specific project.
 
 ### `PUT /api/rules`
 
-`id`、`name`、`projectId` 必填。`shared=true` 后其他项目可只读使用；仍被共享角色引用时不能取消共享。成功 `200 {"ok":true}`；失败 `400/404/409`。
+`id`, `name`, and `projectId` are required. Setting `shared=true` makes it read-only accessible to other projects; sharing cannot be revoked while still referenced by shared Roles. Returns `200 {"ok":true}` on success, or `400/404/409` on failure.
 
 ### `DELETE /api/rules?id={id}`
 
-删除规则。前置条件：未共享且未被任何角色引用，否则 `409`；成功 `204`；缺少 id `400`；不存在 `404`。
+Deletes a rule. Preconditions: not shared and not referenced by any Role, otherwise `409`; returns `204` on success, `400` if `id` is missing, and `404` if not found.
 
 ### `GET /api/skills`
 
-返回 `SkillDefinition[]`，`200`。可用 `projectId` 查询参数只返回指定项目资产。文件清单由 `fileRefs` 提供，正文通过 `GET /api/skills/:id/files/SKILL.md` 下载。
+Returns `SkillDefinition[]`, `200`. Use the `projectId` query parameter to return only assets for a specific project. The file manifest is provided by `fileRefs`, and file contents are downloaded via `GET /api/skills/:id/files/SKILL.md`.
 
 ### `PUT /api/skills`
 
-`id`、`name`、`projectId` 必填。创建时兼容旧客户端提交 `content`，服务端将其保存为 `SKILL.md` 文件，单文件上限为 10 MiB。更新现有技能时只保存元数据。`files` 映射会被忽略，文件上传使用 `POST /api/skills/:id/files`。
+`id`, `name`, and `projectId` are required. On creation, legacy clients submitting `content` are supported by saving it as `SKILL.md` (10 MiB max per file). When updating an existing skill, only metadata is saved; the `files` map is ignored—use `POST /api/skills/:id/files` to upload files.
 
-`shared=true` 后其他项目可只读使用，仍被共享角色引用时不能取消共享。成功 `200 {"ok":true}`，失败 `400/404/409`。
+Setting `shared=true` makes it read-only accessible to other projects; sharing cannot be revoked while still referenced by shared Roles. Returns `200 {"ok":true}` on success, or `400/404/409` on failure.
 
 ### `DELETE /api/skills?id={id}`
 
-删除技能及其 `skill_files` 二进制文件。前置条件：未共享且未被任何角色引用，否则 `409`；成功 `204`；缺少 id `400`；不存在 `404`。
+Deletes a skill and its `skill_files` binary files. Preconditions: not shared and not referenced by any Role, otherwise `409`; returns `204` on success, `400` if `id` is missing, and `404` if not found.
 
 ```bash
 curl -u "$AGENTFLOW_USER:$AGENTFLOW_PASS" -X PUT \
   -H 'Content-Type: application/json' \
-  -d '{"id":"rule-secure","name":"安全规范","content":"不得提交密钥","priority":100}' \
+  -d '{"id":"rule-secure","name":"Security Guidelines","content":"Never commit secrets","priority":100}' \
   "$AGENTFLOW_URL/api/rules"
 ```
 
-## MCP Server
+## MCP Servers
 
-`MCPServerDefinition` 字段为 `id`、`name`、`description`、`transport`、`command`、`args`、`workingDirectory`、`installScript`、`fileRefs`、`url`、`environment`、`headers`、`authType`、`timeoutSec`、`updatedAt`。`authType=github-token` 表示运行时为 GitHub 官方 MCP 注入需求责任人的 GitHub Token，资产本身不得保存个人 Token。stdio 上传文件的内容保存在 `mcp_files`，payload 只保存 `fileRefs` 清单。
+`MCPServerDefinition` fields are `id`, `name`, `description`, `transport`, `command`, `args`, `workingDirectory`, `installScript`, `fileRefs`, `url`, `environment`, `headers`, `authType`, `timeoutSec`, and `updatedAt`. `authType=github-token` injects the requirement assignee's GitHub Token for the official GitHub MCP at runtime; the asset itself must never store personal tokens. Uploaded files for stdio MCPs are stored in `mcp_files`, while the payload stores only the `fileRefs` manifest.
 
 ### `GET /api/mcp-servers`
 
-返回 `MCPServerDefinition[]`，`200`。
+Returns `MCPServerDefinition[]`, `200`.
 
 ### `PUT /api/mcp-servers`
 
-`id` 必填。`transport=http` 时要求 `http://` 或 `https://` URL；`transport=stdio` 或空时要求 `command`；`timeoutSec` 范围为 0–600。成功 `200 {"ok":true}`，并重新加载同步配置；校验失败 `400`。
+`id` is required. `transport=http` requires an `http://` or `https://` URL; `transport=stdio` or empty requires `command`; `timeoutSec` range is 0-600. Returns `200 {"ok":true}` on success and reloads the sync config; `400` on validation failure.
 
 ### `POST /api/mcp-servers/:id/files`
 
-上传 stdio MCP 文件夹或 ZIP，multipart 文件字段为 `files`，文件夹相对路径通过同序 `paths` 字段传递。上传批次替换该 MCP 的完整文件树，内容存入 MySQL；单文件 1MB、总量 64MB、最多 500 个文件。ZIP 路径穿越、绝对路径和符号链接会被拒绝。
+Uploads a stdio MCP folder or ZIP via multipart file field `files`, passing relative folder paths in parallel `paths` fields. Each upload batch replaces the entire file tree for that MCP, stored in MySQL; limits are 1 MB per file, 64 MB total, and up to 500 files. ZIP path traversal, absolute paths, and symlinks are rejected.
 
 ### `GET|DELETE /api/mcp-servers/:id/files/:path`
 
-下载或删除一个上传文件。删除后同步刷新 MCP payload 的 `fileRefs`。
+Downloads or deletes an uploaded file. Deletion refreshes `fileRefs` on the MCP payload.
 
 ### `POST /api/mcp-servers/import`
 
-批量导入。请求可为：
+Batch import. Request body may be:
 
-- 单个 MCP 对象；
-- MCP 对象数组；
-- `{"mcpServers": ...}` 或 `{"servers": ...}`；
-- 以 server id 为 key 的对象映射。
+- A single MCP object;
+- An array of MCP objects;
+- `{"mcpServers": ...}` or `{"servers": ...}`;
+- An object map keyed by server ID.
 
-所有条目逐项校验、保存；成功 `200`：
+Every entry is validated and saved; returns `200` on success:
 
 ```json
-{"imported":2,"servers":[{"id":"gongfeng","name":"工蜂","transport":"http","url":"https://..."}]}
+{"imported":2,"servers":[{"id":"gongfeng","name":"Gongfeng","transport":"http","url":"https://..."}]}
 ```
 
-无效 JSON/空列表/条目校验失败返回 `400`。同一次导入中出现重复的 `id`（忽略首尾空白、不区分大小写）也返回 `400`，整批都不保存。
+Invalid JSON, an empty list, or entry validation failure returns `400`. Duplicate `id` values within the same import (trimmed, case-insensitive) also return `400`, and the entire batch is rejected.
 
 ```bash
 curl -u "$AGENTFLOW_USER:$AGENTFLOW_PASS" -X POST \
   -H 'Content-Type: application/json' \
-  -d '[{"id":"docs","name":"文档 MCP","transport":"http","url":"https://mcp.example.com","timeoutSec":30}]' \
+  -d '[{"id":"docs","name":"Docs MCP","transport":"http","url":"https://mcp.example.com","timeoutSec":30}]' \
   "$AGENTFLOW_URL/api/mcp-servers/import"
 ```
 
-## 执行器
+## Executors
 
 ### `GET /api/executors`
 
-返回只读的内置 CLI 目录（CodeBuddy、Codex、Claude Code，以及 OpenCode、Cursor CLI、Antigravity、Kimi Code、Pi、DeepSeek Harness、ZCode）。CLI 不允许通过 API 新增或修改；模型在 Agent 中设置，API Key/Base URL 使用需求责任人（未指定时为项目 Owner）的个人配置。
+Returns the read-only built-in CLI catalog (CodeBuddy, Codex, Claude Code, as well as OpenCode, Cursor CLI, Antigravity, Kimi Code, Pi, DeepSeek Harness, and ZCode). CLIs cannot be added or modified via API; models are configured per Agent, and API Key / Base URL come from the requirement assignee's Personal settings (or the project Owner's if unassigned).
 
-## Sandbox Profile
+## Sandbox Profiles
 
-docker 沙箱的 Dockerfile 存在沙箱里，随沙箱一起共享，没有单独的 Dockerfile 资产。native 沙箱只有环境变量，使用实际执行它的机器（用户的执行机器、云端 Runner 或平台本机）上已安装的工具，仓库从那台机器的仓库缓存共享克隆。旧的 `/api/dockerfiles`、`/api/environments`、环境安装脚本和 `local` 类型已移除；现有部署在启动新版前需要完成 [沙箱迁移 041](../deployment.md#migrating-existing-sandboxes-to-inline-assets)。
+For `docker` sandboxes, the Dockerfile is stored inline on the sandbox and shared along with it—there is no separate Dockerfile asset. `native` sandboxes hold only environment variables and use tools already installed on whichever machine actually executes them (the user's Runner, a cloud Runner, or the platform host), cloning repositories from that machine's shared repo cache. Legacy `/api/dockerfiles`, `/api/environments`, environment install scripts, and the `local` driver type have been removed; existing deployments must complete [Sandbox Migration 041](../deployment.md#migrating-existing-sandboxes-to-inline-assets) before starting the new version.
 
 ### `GET /api/sandboxes`
 
-返回 `SandboxProfile[]`，`200`。字段为 `id`、`name`、`driver`（`native|docker`；保存 `seatbelt` 或 `bwrap` 会归一成 `native`，运行时在 macOS 解析为 seatbelt、在 Linux 解析为 bwrap；尚未迁移的 `local` 行读出时也是 `native`）、`dockerfile`、`readOnlyRootFS`、`environment` 和可选的 `toolchain`、`cpuMillicores`、`memoryMiB`、`storageMiB`。`toolchain` 记录沙箱内的工具和版本，供 Agent 选择沙箱。`dockerfile` 为 `{content, files}`，`files` 是构建上下文文件（相对路径 → 内容）。
+Returns `SandboxProfile[]`, `200`. Fields are `id`, `name`, `driver` (`native|docker`; saving `seatbelt` or `bwrap` normalizes to `native`, which resolves at runtime to seatbelt on macOS and bwrap on Linux; unmigrated `local` rows also read as `native`), `dockerfile`, `readOnlyRootFS`, `environment`, and optional `toolchain`, `cpuMillicores`, `memoryMiB`, `storageMiB`. `toolchain` records installed tools and versions inside the sandbox so Agents can select a sandbox. `dockerfile` is `{content, files}`, where `files` maps build context relative paths to contents.
 
 ### `PUT /api/sandboxes`
 
-`id` 必填，成功 `200 {"ok":true}`；校验/存储失败 `400`。`docker` 必须带非空的 `dockerfile.content`；`dockerfile` 和 `readOnlyRootFS` 只对 `docker` 生效，改成 `native` 后在保存时丢弃。`files` 的 key 必须是安全的相对路径，变量名不得含 `=`/NUL。`driver` 为 `local` 时返回 `400`。
+`id` is required; returns `200 {"ok":true}` on success, or `400` on validation/storage error. `docker` requires non-empty `dockerfile.content`; `dockerfile` and `readOnlyRootFS` apply only to `docker` and are discarded on save if switched to `native`. Keys in `files` must be safe relative paths, and env var names must not contain `=` or NUL. Passing `driver` as `local` returns `400`.
 
-Docker 沙箱可设置整数 `cpuMillicores`、`memoryMiB` 和 `storageMiB`。`1000` 毫核等于 1 核。
-启用时 CPU 至少 `10` 毫核，内存至少 `6` MiB，存储至少 `1` MiB。
-省略或传 `0` 使用执行机器的配置。两处均设置时采用较小值。
-`storageMiB` 限制容器可写层，执行机器的 Docker 存储后端不支持配额时自动跳过。
-Native 沙箱的这三个字段可省略或传 `0`。
+Docker sandboxes accept integer `cpuMillicores`, `memoryMiB`, and `storageMiB`. `1000` millicores equals 1 core.
+When enabled, minimum values are `10` millicores for CPU, `6` MiB for memory, and `1` MiB for storage.
+Omitting or passing `0` uses the Runner's configured limit; when both are set, the smaller value is used.
+`storageMiB` limits the container writable layer and is skipped automatically if the Runner's Docker storage driver does not support quotas.
+For `native` sandboxes, these three fields may be omitted or set to `0`.
 
 ### `DELETE /api/sandboxes?id={id}`
 
-删除沙箱配置。前置条件：不是内置 `generic-docker`、未共享、且未被任何 LOOP 引用，否则 `409`；成功 `204`。
+Deletes a sandbox profile. Preconditions: must not be the built-in `generic-docker`, must not be shared, and must not be referenced by any LOOP, otherwise `409`; returns `204` on success.
 
 ```bash
 curl -u "$AGENTFLOW_USER:$AGENTFLOW_PASS" -X PUT \
   -H 'Content-Type: application/json' \
-  -d '{"id":"sandbox-go","name":"Go 隔离环境","projectId":"my-project","driver":"docker","cpuMillicores":1500,"memoryMiB":2048,"storageMiB":8192,"dockerfile":{"content":"FROM golang:1.23\nWORKDIR /workspace\n"},"readOnlyRootFS":false}' \
+  -d '{"id":"sandbox-go","name":"Go Isolated Sandbox","projectId":"my-project","driver":"docker","cpuMillicores":1500,"memoryMiB":2048,"storageMiB":8192,"dockerfile":{"content":"FROM golang:1.23\nWORKDIR /workspace\n"},"readOnlyRootFS":false}' \
   "$AGENTFLOW_URL/api/sandboxes"
 ```
 
-`/api/sandboxes` 仅管理供 LOOP 引用的配置，不创建、查询或回收运行时沙箱；沙箱回收不是公共 API。
+`/api/sandboxes` manages only profile configurations referenced by LOOPs; it does not create, query, or reclaim runtime sandboxes, and sandbox reclamation is not a public API.

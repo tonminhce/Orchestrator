@@ -1,9 +1,12 @@
--- 049: 知识库文档调用方明细表（knowledge_usage_events）及文档引用计数扩展
+-- 049: Knowledge document caller detail table (knowledge_usage_events) and cited count extension
 --
--- 说明：
--- - 在 knowledge_document_usage_counts 补增 cited_count，记录最终回答/节点输出中实际引用的次数。
--- - 新建 knowledge_usage_events，按「调用方 × 文档」粒度记录每次命中/读取文档的调用上下文（SOP/节点/角色/Chat/检索词/是否已引用）。
--- - 单用户自动保留最近 30 天且最多 2000 条记录；gorm 增量迁移（autoMigrateIncremental）同样会补建本表与列。
+-- Notes:
+-- - Adds cited_count to knowledge_document_usage_counts to track how many times
+--   a document is actually cited in final answers or node outputs.
+-- - Creates knowledge_usage_events to record invocation context at
+--   (caller x document) granularity for each document hit or read (LOOP/node/role/Chat/query/cited).
+-- - Retains the latest 30 days and up to 2000 records per user automatically;
+--   gorm incremental migration (autoMigrateIncremental) also adds this table and column.
 
 SET @kb_doc_usage_cited_ddl = IF(
  (SELECT COUNT(*) FROM information_schema.columns

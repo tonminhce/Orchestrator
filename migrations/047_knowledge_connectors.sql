@@ -1,13 +1,17 @@
--- 047: 个人只读知识库连接器表（knowledge_connectors）
+-- 047: Personal read-only knowledge connectors table (knowledge_connectors)
 --
--- 背景：LoopForge 不再内置/托管知识库后端引擎，改为由每位用户在自己名下接入
--- 个人只读知识库连接器（如 WeKnora REST、通用只读知识 MCP 等），对话与 SOP
--- 运行时按当前执行人/提问人严格隔离引用。
+-- Background: Orqestra no longer embeds or hosts a built-in knowledge base engine;
+-- instead, each user connects personal read-only knowledge connectors under their
+-- own account (e.g., WeKnora REST, generic read-only knowledge MCP), strictly
+-- scoped by the current runner/requester during conversations and LOOP runs.
 --
--- 说明：
--- - gorm 增量迁移（autoMigrateIncremental）同样会补建本表；此脚本供预建或运维执行。
--- - secret_enc 保存 AES-256-GCM 加密后的上游凭据 JSON，绝不返回前端。
--- - 历史表 knowledge_settings / knowledge_submissions 保留不做破坏性删表。
+-- Notes:
+-- - gorm incremental migration (autoMigrateIncremental) also creates this table;
+--   this script is for pre-provisioning or manual operator execution.
+-- - secret_enc stores AES-256-GCM encrypted upstream credentials JSON and is never
+--   returned to the frontend.
+-- - Legacy tables knowledge_settings / knowledge_submissions are kept without
+--   destructive drops.
 
 CREATE TABLE IF NOT EXISTS knowledge_connectors (
   id            VARCHAR(64) NOT NULL PRIMARY KEY,

@@ -1,59 +1,59 @@
-# 阶段 G 验收记录：主动通知、钉钉过期回复补发、企微网页确认
+# Stage G Acceptance Record: Proactive Notifications, DingTalk Expired-Reply Resend, WeCom Web Confirmation
 
-对应方案 `docs/proposals/enterprise-im.md` 第 9 节和第 10 节阶段 G，操作手册 `docs/im-channels.md` 第 8 节。状态取值：通过、失败、未运行、阻塞。时间均为北京时间。
+Corresponds to `docs/proposals/enterprise-im.md` §9 and §10 Stage G, and operations guide `docs/im-channels.md` §8. Status values: Pass, Fail, Not Run, Blocked. All times are Beijing Time (UTC+8).
 
-## 1. 固定验收提交
+## 1. Pinned Acceptance Commit
 
-| 项 | 值 |
+| Item | Value |
 | --- | --- |
-| 分支 | `feature/enterprise-im` |
-| 代码提交 | `32e8eea`（主动通知）、`03f9541`（钉钉过期回复补发）、`74bbc34`（企微网页确认）、`f86881a`（确认页嵌入二进制） |
-| 验收提交 | `f86881a`，之后只追加文档提交 |
-| 升级 | 没有手动迁移脚本；启动时的增量 DDL 补列并新建 `bot_pending_drafts`，见手册第 8.4 节 |
+| Branch | `feature/enterprise-im` |
+| Code commits | `32e8eea` (proactive notifications), `03f9541` (DingTalk expired-reply resend), `74bbc34` (WeCom web confirmation), `f86881a` (confirmation page embedded in binary) |
+| Acceptance commit | `f86881a`, followed only by documentation commits |
+| Upgrade | No manual migration script; startup incremental DDL adds columns and creates `bot_pending_drafts` (see guide §8.4) |
 
-## 2. 自动化结果（2026-11-19）
+## 2. Automated Results (2026-11-19)
 
-| 范围 | 环境 | 结果 |
+| Scope | Environment | Result |
 | --- | --- | --- |
-| 飞书主动发送：open_id、`uuid` 透传、拒绝与缺少目标 | 本机，`-race` | 通过 |
-| 钉钉主动发送：token 缓存与轮换后重取、401 清缓存、`invalidStaffIdList`、`flowControlledStaffIdList`、429、5xx、无法识别的响应、凭据被拒 | 本机，`-race` | 通过 |
-| 通知服务：试发验证（未知结果不算验证）、三类 LOOP 通知在只启用通知的配置下送达、飞书未知结果用同一 key 重试、钉钉未知结果停在 `send_unknown`、中断后续领（钉钉不重发、飞书窗口内重发）、未送达不保留开始时间、解绑后停止发送并清除验证、过时的等待通知不发送、人工确认与再次发送（新一代、新 key）、切换接收人时迁移或取消 | 本机，`-race` | 通过 |
-| HTTP：未绑定成员不能选、试发未知不保存、同一接收人重存不再试发、待发通知需要显式选择、确认收到、测试按钮重新试发 | 本机 | 通过 |
-| 钉钉过期回复改用主动单聊：未验证与不同账号被拒、新一代与新 key、走 PushSender 而不是 Webhook、重复点击不重发；HTTP 层的可用标记与 409 | 本机，`-race` | 通过 |
-| 企微网页确认：确认前不执行、他人不可查看或确认、跨源请求被拒、确认只执行一次、重复点击返回当前状态、取消、撤权与解绑与切换模式后作废、钉钉不能选网页确认 | 本机，`-race` | 通过 |
-| 草稿状态机：8 个并发确认只有 1 个成功、执行中断转待核对且不能再执行、过期、参数被改后拒绝 | 本机 SQLite；MariaDB | 通过 |
-| 阶段 G 语句集成测试 `TestMySQLStageGPushAndDrafts` | MariaDB（本机） | 通过 |
-| `internal/repo` 全部 MySQL 用例 | MariaDB（本机） | 新增用例通过；`TestMySQLReadsObserveExternalChangesWithoutReload` 与基线相同地失败；`TestMySQLAssistantParticipantProjectionReadOnly` 使用 `CAST(? AS JSON)`，MariaDB 不支持，与本阶段改动无关 |
-| MySQL 8.4 复跑 | MySQL 8.4.13（2026-11-20 补跑） | `TestMySQLStageGPushAndDrafts`、F1–F6、D1–D5 通过；`internal/repo` 全部 MySQL 用例只有基线同样失败的 `TestMySQLReadsObserveExternalChangesWithoutReload`。最初记为“未运行”是误判：本机的 MySQL 8.4 并未被清理，见[最终测试记录](im-final-test-record.md) |
-| `internal/httpapi`、`internal/notification`、`internal/botinteraction`、`internal/repo`、`internal/domain` | 本机 | 通过 |
-| 前端 `webtest` | Node 22.23.5 | 213 个通过，覆盖率 87.63%（门槛 85%） |
-| `go vet ./...`、`gofmt`、`check-public.py` | 本机 | 通过 |
+| Feishu proactive send: `open_id`, `uuid` pass-through, rejection, and missing target | Local, `-race` | Pass |
+| DingTalk proactive send: token caching and re-fetch on rotation, 401 cache clear, `invalidStaffIdList`, `flowControlledStaffIdList`, 429, 5xx, unrecognized response, credential rejection | Local, `-race` | Pass |
+| Notification service: trial send verification (unknown outcome does not count as verified), all 3 LOOP notification types delivered on notification-only config, Feishu unknown outcome retried with same key, DingTalk unknown outcome stops at `send_unknown`, reclaim after interruption (DingTalk does not resend, Feishu retries within window), `not_delivered` does not retain start time, stops sending and clears verification after unlink, stale waiting notifications skipped, manual confirmation and resend (new generation, new key), migrate or cancel when switching recipient | Local, `-race` | Pass |
+| HTTP: unbound member cannot be selected, unknown trial send not saved, saving same recipient again skips re-trial, pending notifications require explicit choice, confirm received, test button re-runs trial send | Local | Pass |
+| DingTalk expired reply switched to proactive private chat: unverified and different account rejected, new generation and new key, routes through `PushSender` instead of Webhook, duplicate clicks do not resend; HTTP layer availability flag and 409 | Local, `-race` | Pass |
+| WeCom web confirmation: does not execute before confirmation, others cannot view or confirm, cross-origin requests rejected, confirm executes only once, duplicate clicks return current state, cancel, invalidated after permission revocation / unlinking / mode switch, DingTalk cannot select web confirmation | Local, `-race` | Pass |
+| Draft state machine: only 1 of 8 concurrent confirmations succeeds, interrupted execution moves to needs review and cannot re-execute, expiration, rejected if parameters are modified | Local SQLite; MariaDB | Pass |
+| Stage G statement integration test `TestMySQLStageGPushAndDrafts` | MariaDB (local) | Pass |
+| All `internal/repo` MySQL tests | MariaDB (local) | New tests pass; `TestMySQLReadsObserveExternalChangesWithoutReload` fails identically to baseline; `TestMySQLAssistantParticipantProjectionReadOnly` uses `CAST(? AS JSON)`, unsupported on MariaDB, unrelated to this stage |
+| MySQL 8.4 re-run | MySQL 8.4.13 (re-run on 2026-11-20) | `TestMySQLStageGPushAndDrafts`, F1-F6, D1-D5 pass; across all `internal/repo` MySQL tests only `TestMySQLReadsObserveExternalChangesWithoutReload` fails, matching baseline. Earlier "Not Run" note was mistaken: local MySQL 8.4 had not been wiped; see [Final Test Record](im-final-test-record.md) |
+| `internal/httpapi`, `internal/notification`, `internal/botinteraction`, `internal/repo`, `internal/domain` | Local | Pass |
+| Frontend `webtest` | Node 22.23.5 | 213 passed, coverage 87.63% (threshold 85%) |
+| `go vet ./...`, `gofmt`, `check-public.py` | Local | Pass |
 
-## 3. 真实环境验收（逐项）
+## 3. Live Environment Acceptance (Itemized)
 
-真实环境指真实飞书租户、钉钉企业和企微 Bot。“已有证据”是自动化结果，不能代替真实验收。
+Live environment refers to real Feishu tenants, DingTalk enterprises, and WeCom Bots. "Existing evidence" comes from automated tests and cannot substitute for live acceptance.
 
-### 验收结论
+### Acceptance Conclusion
 
-2026-11-20 00:24，验收负责人在预发实例确认阶段 G 验收没有问题，继续阶段 H。部署版本 `feature/enterprise-im@f86881a`（之后只有文档提交）。
+At 2026-11-20 00:24, the acceptance lead confirmed Stage G passed on the staging instance and approved proceeding to Stage H. Deployed version: `feature/enterprise-im@f86881a` (followed only by documentation commits).
 
-验收负责人没有逐项回报各场景的实际结果，下表状态记为“确认通过（未逐项回报）”，表示验收负责人整体确认，不代表每一项都单独留有证据。试点中补充的逐项结果（例如钉钉主动单聊所需权限的确切名称、`robotCode` 用 Client ID 是否可用）追加在本表，不改变本结论。
+The acceptance lead did not report individual outcomes per scenario; status in the table below is recorded as "Confirmed Pass (not reported item-by-item)", meaning overall confirmation by the acceptance lead rather than separate per-item evidence. Itemized results added during pilot testing (such as the exact permission name required for DingTalk proactive private chat and whether `robotCode` works with Client ID) will be appended to this table without altering this conclusion.
 
-| 编号 | 场景 | 步骤与通过标准 | 状态 | 已有证据 |
+| ID | Scenario | Steps & Pass Criteria | Status | Existing Evidence |
 | --- | --- | --- | --- | --- |
-| G-01 | 飞书试发 | 已绑定成员 → 第③步刷新 → 试发并保存：成员收到试发消息，页面显示“试发成功” | 确认通过（未逐项回报） | 通知服务、HTTP 测试 |
-| G-02 | 钉钉试发 | 同 G-01。记录：是否需要额外开通权限、权限名称、`robotCode` 用 Client ID 是否可用 | 确认通过（未逐项回报） | 钉钉主动发送单测 |
-| G-03 | 三类 LOOP 通知 | 关闭“启用对话”，运行一个绑定了该 Bot 的 LOOP：等待、失败、完成三类通知都以单聊送达，发送记录为“已发送” | 确认通过（未逐项回报） | 通知服务测试 |
-| G-04 | 过时的等待通知 | 等待通知排队期间在平台处理该节点：通知不发送，记录为“已过期” | 确认通过（未逐项回报） | 通知服务测试 |
-| G-05 | 解绑联动 | 接收人发送 `/unbind` 后再触发通知：记录为“会话不可用”，第③步显示需要重新试发 | 确认通过（未逐项回报） | 通知服务测试 |
-| G-06 | 切换接收人 | 有待发通知时切换接收人：出现改发或取消的选择，结果写入发送记录 | 确认通过（未逐项回报） | HTTP、前端测试 |
-| G-07 | 钉钉过期回复补发 | 等会话 Webhook 过期后，在对话记录点“改用主动单聊发送”：原发送者收到已保存的回复，记录显示已回复 | 确认通过（未逐项回报） | 服务层、HTTP 测试 |
-| G-08 | 企微网页确认 | “执行权限”选“网页确认”，在企微要求创建需求：收到摘要和链接；本人打开确认后需求只创建一次；再次点击只显示结果 | 确认通过（未逐项回报） | HTTP、页面测试 |
-| G-09 | 网页确认作废 | 另一个账号打开链接看不到内容；解绑后原链接显示已作废 | 确认通过（未逐项回报） | HTTP 测试 |
-| G-10 | 回归 | 企微已有 Bot 的接收会话、测试通知、卡片照常；飞书、钉钉对话照常 | 确认通过（未逐项回报） | 全量回归 |
+| G-01 | Feishu trial send | Bound member -> Step 3 refresh -> trial send and save: member receives trial message, UI displays "Trial send succeeded" | Confirmed Pass (not reported item-by-item) | Notification service, HTTP tests |
+| G-02 | DingTalk trial send | Same as G-01. Record: whether extra permissions are needed, permission name, whether `robotCode` works with Client ID | Confirmed Pass (not reported item-by-item) | DingTalk proactive send unit tests |
+| G-03 | All 3 LOOP notifications | Disable "Enable chat", run a LOOP bound to this Bot: waiting, failed, and succeeded notifications all arrive via private chat, delivery record shows "Sent" | Confirmed Pass (not reported item-by-item) | Notification service tests |
+| G-04 | Stale waiting notification | Handle the node in platform while a waiting notification is queued: notification is not sent, record shows "Expired" | Confirmed Pass (not reported item-by-item) | Notification service tests |
+| G-05 | Unlink linkage | Recipient sends `/unbind` then triggers notification: record shows "Conversation unavailable", Step 3 shows re-trial is required | Confirmed Pass (not reported item-by-item) | Notification service tests |
+| G-06 | Switch recipient | Switch recipient while notifications are pending: prompt appears to redirect or cancel, result recorded in delivery logs | Confirmed Pass (not reported item-by-item) | HTTP, frontend tests |
+| G-07 | DingTalk expired-reply resend | After session Webhook expires, click "Switch to proactive private send" in chat logs: original sender receives saved reply, record shows replied | Confirmed Pass (not reported item-by-item) | Service layer, HTTP tests |
+| G-08 | WeCom web confirmation | Select "Web confirmation" for "Execution permission", request creating a Requirement in WeCom: summary and link received; after originator opens and confirms, Requirement is created once; clicking again shows result only | Confirmed Pass (not reported item-by-item) | HTTP, page tests |
+| G-09 | Web confirmation invalidation | Another account opens link and sees no content; after unlinking, original link shows invalidated | Confirmed Pass (not reported item-by-item) | HTTP tests |
+| G-10 | Regression | Existing WeCom Bot inbound chats, test notifications, and cards work as usual; Feishu and DingTalk chats work as usual | Confirmed Pass (not reported item-by-item) | Full regression |
 
-## 4. 真实验收的前置条件
+## 4. Prerequisites for Live Acceptance
 
-1. 部署 `f86881a` 或之后的文档提交，`AGENTFLOW_PUBLIC_URL` 可从试点成员浏览器访问（网页确认链接依赖它）。
-2. 飞书应用已开通“以应用的身份发消息”；钉钉应用开通机器人发送单聊消息的权限（见手册第 4A.1 节）。
-3. 至少一名已在飞书、钉钉 Bot 单聊中完成绑定的成员；一个企微 Bot 和一名已绑定的成员。
+1. Deploy `f86881a` or a subsequent documentation commit; `AGENTFLOW_PUBLIC_URL` must be reachable from pilot members' browsers (required by web confirmation links).
+2. Feishu app has "Send messages as the app" enabled; DingTalk app has permission to send bot private messages (see guide §4A.1).
+3. At least one member bound via private chat on Feishu and DingTalk Bots; one WeCom Bot and one bound member.

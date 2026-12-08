@@ -6,10 +6,10 @@ UPDATE generic_templates
 SET payload = JSON_SET(payload, '$.Workflow.name', REPLACE(name, ' SOP', ' LOOP')),
     name = REPLACE(name, ' SOP', ' LOOP')
 WHERE (id, BINARY name) IN (
-    ('generic-backend-delivery', '通用后端交付 SOP'),
-    ('generic-frontend-delivery', '通用前端交付 SOP'),
-    ('issue-fix-production', '通用缺陷修复 SOP'),
-    ('generic-product-delivery', '通用产品方案 SOP')
+    ('generic-backend-delivery', 'Generic Backend Delivery SOP'),
+    ('generic-frontend-delivery', 'Generic Frontend Delivery SOP'),
+    ('issue-fix-production', 'Generic Bug-Fix SOP'),
+    ('generic-product-delivery', 'Generic Product Proposal SOP')
 )
 AND BINARY JSON_UNQUOTE(JSON_EXTRACT(payload, '$.Workflow.name')) = BINARY name;
 
@@ -23,7 +23,7 @@ JOIN JSON_TABLE(t.payload, '$.Agents[*]' COLUMNS (
     agent_prompt LONGTEXT CHARACTER SET utf8mb4 PATH '$.prompt'
 )) AS a ON BINARY a.agent_id = BINARY CONCAT(t.id, '-mr')
 SET t.payload = JSON_SET(t.payload, CONCAT('$.Agents[', a.agent_order - 1, '].prompt'),
-    REPLACE(a.agent_prompt, '和 SOP 阶段文档', '和 LOOP 阶段文档'))
+    REPLACE(a.agent_prompt, 'and SOP stage docs', 'and LOOP stage docs'))
 WHERE t.id IN ('generic-backend-delivery', 'generic-frontend-delivery', 'issue-fix-production')
   AND SHA2(a.agent_prompt, 256) IN (
       'dc4bb66f5a301f0affc8ddb29683012947cffbc798e66ef1b47ce42dc104754b',
@@ -35,8 +35,8 @@ WHERE t.id IN ('generic-backend-delivery', 'generic-frontend-delivery', 'issue-f
   );
 
 UPDATE projects
-SET payload = JSON_SET(payload, '$.description', '从创建需求、选择 LOOP 到查看运行与审批，体验完整交付流程。')
+SET payload = JSON_SET(payload, '$.description', 'Create requirements, choose a LOOP, inspect runs, and review approvals end to end.')
 WHERE id = 'welcome'
-AND BINARY JSON_UNQUOTE(JSON_EXTRACT(payload, '$.description')) = '从创建需求、选择 SOP 到查看运行与审批，体验完整交付流程。';
+AND BINARY JSON_UNQUOTE(JSON_EXTRACT(payload, '$.description')) = 'Create requirements, choose an SOP, inspect runs, and review approvals end to end.';
 
 COMMIT;

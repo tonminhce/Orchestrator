@@ -1,14 +1,14 @@
-# 工蜂与 TAPD 同步 API
+# Gongfeng & TAPD Sync API
 
-认证和通用状态码见 [README](README.md)。同步服务使用注册表中的 MCP Server 和项目/仓库配置访问外部系统。
+See [README](README.md) for authentication and common status codes. The sync service accesses external systems using MCP Servers from the registry and project/repository configurations.
 
-首次导入工作项时，按工蜂 / TAPD 的状态初始化平台需求状态。已有需求再次同步（自动、手动、定时任务拉取或单条重新同步）时，保留平台状态、关闭来源与自动执行状态，只刷新外部内容和 `externalRef` 中的原始状态及同步时间。外部关闭仍通过原始状态阻止执行，但不会覆盖已有需求的平台状态；外部重新打开也不会自动重开平台需求。
+When a work item is first imported, its platform requirement status is initialized from its Gongfeng / TAPD status. On subsequent syncs of an existing requirement (automatic, manual, scheduled pull, or single-item re-sync), the platform status, close source, and automation execution state are preserved; only the external content and the raw status and sync timestamp inside `externalRef` are refreshed. External closure still blocks execution via the raw status without overwriting the existing requirement's platform status, and reopening externally does not automatically reopen the platform requirement.
 
-TAPD 需求和任务以处理人 `owner` 作为平台责任人，缺陷以 `current_owner` 为准。多人字段只取第一个非空人员，按平台登录名或中文名匹配；匹配不到时，手动导入使用当前操作人兜底，自动同步使用项目 Owner 兜底。已有工作项保留平台责任人，仅在责任人为空时按上述规则补齐。
+For TAPD requirements and tasks, `owner` is mapped as the platform assignee; for bugs, `current_owner` is used. For multi-user fields, only the first non-empty person is taken and matched by platform login name or Chinese name. If no match is found, manual imports fall back to the current operator, while automatic sync falls back to the project Owner. Existing work items keep their platform assignee and are filled in using the rules above only when unassigned.
 
-## 同步配置
+## Sync Configuration
 
-`SyncConfig` 字段：
+`SyncConfig` fields:
 
 ```json
 {
@@ -28,13 +28,13 @@ TAPD 需求和任务以处理人 `owner` 作为平台责任人，缺陷以 `curr
 
 ### `GET /api/sync/config`
 
-返回当前配置，`200`。
+Returns the current configuration, `200`.
 
 ### `POST|PUT /api/sync/config`
 
-两种方法语义相同。保存配置并重新配置同步服务、启动/刷新自动同步。`autoSyncIntervalSec<=0` 时设为 `300`；客户端提交的 `lastSyncAt`、`lastSyncStatus`、`lastSyncError` 会被忽略并保留服务端当前值。
+Both methods have identical semantics. Saves the configuration, reconfigures the sync service, and starts/refreshes automatic sync. If `autoSyncIntervalSec <= 0`, it defaults to `300`. Client-submitted `lastSyncAt`, `lastSyncStatus`, and `lastSyncError` are ignored so the server's current values are preserved.
 
-成功 `200` 返回保存后的 `SyncConfig`；JSON/存储错误 `400`。
+Returns `200` with the saved `SyncConfig` on success, or `400` on JSON/storage error.
 
 ```bash
 curl -u "$AGENTFLOW_USER:$AGENTFLOW_PASS" -X PUT \
@@ -43,17 +43,17 @@ curl -u "$AGENTFLOW_USER:$AGENTFLOW_PASS" -X PUT \
   "$AGENTFLOW_URL/api/sync/config"
 ```
 
-## 手动拉取
+## Manual Pull
 
 ### `POST /api/sync/now`
 
-无请求体。重新加载 MCP 认证配置，在后台启动一次全量 pull，并立即返回：
+No request body. Reloads MCP auth configuration, starts a full pull in the background, and returns immediately:
 
 ```json
 {"status":"started","syncing":true}
 ```
 
-正常状态码 `200`。它是异步长任务启动接口：`200` 只表示 goroutine 已启动，不表示同步成功，也不返回任务 ID。用 `/api/sync/status` 轮询 `syncing` 和配置中的最近结果；也可查看 `/api/sync/logs`。
+Normal status code is `200`. This is an async long-task starter endpoint: `200` means only that the goroutine has started, not that the sync succeeded, and no task ID is returned. Poll `/api/sync/status` for `syncing` and the latest result in `config`, or inspect `/api/sync/logs`.
 
 ```bash
 curl -u "$AGENTFLOW_USER:$AGENTFLOW_PASS" -X POST \
@@ -63,13 +63,13 @@ curl -u "$AGENTFLOW_USER:$AGENTFLOW_PASS" \
   "$AGENTFLOW_URL/api/sync/status"
 ```
 
-当前实现不会因另一次同步已在运行而改变 HTTP 响应；同步服务内部负责并发互斥。
+The current implementation does not change the HTTP response if another sync is already running; concurrency mutexes are handled internally by the sync service.
 
-## 状态与日志
+## Status & Logs
 
 ### `GET /api/sync/status`
 
-返回 `200`：
+Returns `200`:
 
 ```json
 {
@@ -79,11 +79,11 @@ curl -u "$AGENTFLOW_USER:$AGENTFLOW_PASS" \
 }
 ```
 
-`logs` 为最近同步记录，格式同下。
+`logs` contains recent sync records in the format below.
 
 ### `GET /api/sync/logs`
 
-返回最近最多 100 条 `SyncLog[]`，按新到旧排列，不提供游标分页：
+Returns up to the 100 most recent `SyncLog[]` entries, newest first, without cursor pagination:
 
 ```json
 [
@@ -101,24 +101,24 @@ curl -u "$AGENTFLOW_USER:$AGENTFLOW_PASS" \
 ]
 ```
 
-正常状态码 `200`。服务内部最多保留 200 条，但 API 只暴露最近 100 条。
+Normal status code is `200`. Up to 200 entries are retained internally, while the API exposes only the most recent 100.
 
-## 将已有 Issue 推送到外部系统
+## Pushing Existing Issues to External Systems
 
 ### `POST /api/sync/create`
 
-请求：
+Request:
 
 ```json
 {"issueId":"issue-1","target":"gongfeng"}
 ```
 
-- `issueId`、`target` 必填。
-- `target` 只能为 `gongfeng|tapd`。
-- 推送工蜂时，Issue 未绑定仓库会尝试继承项目默认仓库；最终仍需有效的工蜂仓库配置。
-- 调用前会重新加载 MCP 认证配置。
+- `issueId` and `target` are required.
+- `target` must be `gongfeng|tapd`.
+- When pushing to Gongfeng, an Issue without a bound repository tries to inherit the project's default repository; a valid Gongfeng repository configuration is still required.
+- Reloads MCP auth configuration before calling.
 
-成功 `200` 返回带 `source` 和 `externalRef` 的已保存 Issue；字段错误/外部创建失败通常 `400`；Issue 不存在 `404`。
+Returns `200` with the saved Issue including `source` and `externalRef`; field errors or external creation failures typically return `400`; missing Issue returns `404`.
 
 ```bash
 curl -u "$AGENTFLOW_USER:$AGENTFLOW_PASS" -X POST \
@@ -127,10 +127,10 @@ curl -u "$AGENTFLOW_USER:$AGENTFLOW_PASS" -X POST \
   "$AGENTFLOW_URL/api/sync/create"
 ```
 
-新建本地 Issue 时也可以在 `POST /api/issues` 中直接传 `syncTarget`，详见 [协作与需求 API](collaboration.md)。
+When creating a new local Issue, you can also pass `syncTarget` directly in `POST /api/issues`; see [Collaboration & Requirements API](collaboration.md).
 
-## 与定时任务的关系
+## Relationship to Scheduled Jobs
 
-自动同步配置控制周期性 pull；`/api/schedule-jobs` 则用于按工蜂/TAPD 来源拉取候选项并派发指定 LOOP，两者不是同一任务模型。定时任务接口见 [编排与运行 API](orchestration.md)。
+Auto-sync configuration controls periodic pulls; `/api/schedule-jobs` pulls candidates by Gongfeng/TAPD source and dispatches a designated LOOP—they are not the same task model. See [Orchestration & Runs API](orchestration.md) for scheduled job endpoints.
 
-同步接口没有 SSE、文件下载或分页端点。外部 MCP 认证、内部 Worker signals、OTLP、实例 lease 和沙箱回收均不属于本页公共 API。
+The sync API has no SSE, file download, or pagination endpoints. External MCP authentication, internal Worker signals, OTLP, instance leases, and sandbox reclamation are not part of the public API on this page.

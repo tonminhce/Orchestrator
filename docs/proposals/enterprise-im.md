@@ -1,122 +1,122 @@
-# LoopForge 企业 IM 接入实施方案（单分支开发）
+# LoopForge Enterprise IM Integration Plan (Single-Branch Development)
 
-版本为第 3 版，日期为 2026-11-18。状态为实施中：阶段 A–E（R1 飞书私聊闭环）的代码与自动化测试已完成，R1 已于 2026-11-18 验收通过（真实环境通过 R1-01/02/05，其余经验收负责人豁免）。阶段 F（R2 钉钉私聊闭环）已于 2026-11-19 验收通过，见 `docs/testing/im-r2-acceptance.md`。阶段 G 已于 2026-11-20 验收通过，见 `docs/testing/im-stage-g-acceptance.md`；实现与本文的差异见第 9.3 节。阶段 H（数据保留、安装配置、迁移与回退手册）已完成，最终测试记录见 `docs/testing/im-final-test-record.md`；实现与本文的差异见第 10.1 节。验收提交、预发演练、故障测试和逐项结果见 `docs/testing/im-r1-acceptance.md`。第 3 版补齐数据库时间、配置物理列、锁顺序、重试终态、停用语义、状态枚举、企业确认和维护窗口的实现约定，并按 `origin/main@e89cda9` 重新核对源码和迁移编号。本文是 `feature/enterprise-im` 分支的执行清单。
+Version 3, dated 2026-11-18. Status: In progress. Code and automated tests for Stages A-E (R1 Feishu private chat end-to-end) are complete, and R1 passed acceptance on 2026-11-18 (R1-01/02/05 passed in live environment, remaining items waived by the acceptance lead). Stage F (R2 DingTalk private chat end-to-end) passed acceptance on 2026-11-19; see `docs/testing/im-r2-acceptance.md`. Stage G passed acceptance on 2026-11-20; see `docs/testing/im-stage-g-acceptance.md` (implementation differences from this doc are noted in §9.3). Stage H (data retention, installation config, migration and rollback guide) is complete, with final test records in `docs/testing/im-final-test-record.md` (implementation differences are noted in §10.1). Acceptance commits, staging drills, fault tests, and itemized results are in `docs/testing/im-r1-acceptance.md`. Version 3 fills in implementation conventions for database time, physical config columns, lock ordering, retry terminal states, disable semantics, status enums, enterprise confirmation, and maintenance windows, and re-verifies source code and migration numbers against `origin/main@e89cda9`. This document serves as the execution checklist for the `feature/enterprise-im` branch.
 
-目标是在 LoopForge 已有的企微 Bot、账号绑定、交互队列和通知服务之上，扩展飞书和钉钉。首轮先完成三个渠道的账号绑定、私聊查询和可靠回复，再接入项目助手与 LOOP 主动通知。
+The goal is to expand LoopForge's existing WeCom Bot, account binding, interaction queue, and notification service to support Feishu and DingTalk. The first milestone completes account binding, private chat queries, and reliable replies across all three channels, followed by project assistant integration and proactive LOOP notifications.
 
-**基线。** 开发分支 `feature/enterprise-im` 于 2026-11-18 从 `origin/main@e89cda9804643d3631e77652d1bca47a079adb69` 建立。第 2 版依据的是 `69e4bf0`，两者之间共 20 个提交，其中第 2.1 节列出的 Bot、通知、身份、助手入口文件都没有改动。迁移目录的最大编号已从 033 变为 035，本方案的新迁移脚本改用 036、037。
+**Baseline.** Development branch `feature/enterprise-im` was created on 2026-11-18 from `origin/main@e89cda9804643d3631e77652d1bca47a079adb69`. Version 2 was based on `69e4bf0`, 20 commits earlier; none of the Bot, notification, identity, or assistant entry files listed in §2.1 changed in between. The highest migration number in `migrations/` moved from 033 to 035, so this proposal's new migration scripts use 036 and 037.
 
-## 1. 交付范围与默认行为
+## 1. Delivery Scope and Default Behavior
 
-| 范围 | 本分支交付 |
+| Scope | Delivered in This Branch |
 | --- | --- |
-| 企微兼容 | 已有 Bot、绑定、会话、通知与卡片继续可用；补齐发送状态和连接易主处理 |
-| 飞书 | 企业自建应用，使用官方 Go SDK 长连接；支持私聊文本、账号绑定、只读项目查询、回复原消息 |
-| 钉钉 | 企业内部应用，接入 Stream 协议（SDK 使用范围见第 8.3 节）；支持私聊文本、账号绑定、只读项目查询、通过会话 Webhook 回复 |
-| 助手 | 使用绑定用户的个人模型凭据和项目权限；新增渠道首轮只执行只读任务 |
-| 主动通知 | 向已验证的目标发送 `succeeded`、`failed`、`waiting` 文本通知，复用现有 LOOP 通知任务 |
-| 管理与运维 | Bot 配置、凭据轮换、连接状态、交互与投递记录、人工核对或补发、数据保留 |
-| 后续扩展 | 飞书、钉钉的群聊、交互卡片、附件和写操作，按渠道单独验收后开放 |
+| WeCom compatibility | Existing Bots, bindings, sessions, notifications, and cards remain functional; adds send outcomes and connection failover handling |
+| Feishu | Enterprise self-built app using official Go SDK long connection; supports private chat text, account binding, read-only project queries, replying to original message |
+| DingTalk | Enterprise internal app via Stream protocol (see §8.3 for SDK usage scope); supports private chat text, account binding, read-only project queries, replying via session Webhook |
+| Assistant | Uses the bound user's personal model credentials and project permissions; new channels execute read-only tasks only in the first round |
+| Proactive notifications | Sends `succeeded`, `failed`, and `waiting` text notifications to verified targets, reusing existing LOOP notification jobs |
+| Admin & operations | Bot configuration, credential rotation, connection status, interaction & delivery records, manual verification or resend, data retention |
+| Future extensions | Group chat, interactive cards, attachments, and write operations for Feishu and DingTalk, opened per channel after separate acceptance |
 
-首轮产品行为采用以下默认值。这些是本方案的设计选择，实施评审时可以调整。
+First-round product behavior adopts the following defaults. These are design choices for this proposal and can be adjusted during implementation review.
 
-- **写操作默认只读。** 新建 Bot（**包括新建的企微 Bot**）默认 `writeApproval=readonly`。企微历史记录缺少该字段时，继续映射现有的自动执行策略。新渠道收到写请求时，引导用户到项目页面操作。新建企微 Bot 从“自动执行”改为“只读”属于管理员能感知到的变化，写入上线说明和 `CHANGELOG.md`，见第 12 节。
-- **配置归属与执行权限。** 一个 Bot 配置固定归属一个项目。绑定用户的执行权限来自其平台账号和当前项目。即使 Bot 由平台管理员创建，普通成员发来的消息仍按该成员的权限执行。
-- **聊天范围。** 飞书、钉钉首轮只处理私聊文本，群消息计数后直接结束处理。企微已有的群聊和卡片按原协议继续工作。
-- **接收配置唯一。** 同一 LoopForge 部署中，一个企业应用只能启用一个接收配置。不同环境需要配置各自独立的机器人应用。租约在同一部署的数据库范围内协调。
-- **未绑定用户。** 未绑定的用户先收到网页绑定链接，在网页上确认现有 LoopForge 账号，再由原 IM 发送者提交 `/bind <code>`。绑定成功后，用户需要重新发送业务请求。
-- **回复形式。** 企微保留现有的流式进度。飞书、钉钉首轮只返回最终文本；处理时间较长时，另发一条接单提示，提示有独立的记录和投递 key。
-- **网页登录。** 网页绑定使用 LoopForge 现有的登录能力。企业 SSO 可以作为已有登录入口使用。
+- **Write operations default to read-only.** Newly created Bots (**including new WeCom Bots**) default to `writeApproval=readonly`. Legacy WeCom records missing this field continue mapping to the existing auto-execute policy. When a new channel receives a write request, it directs the user to operate on the project page. Changing new WeCom Bots from "auto-execute" to "read-only" is a user-visible change for admins and is documented in release notes and `CHANGELOG.md` (see §12).
+- **Config ownership and execution permissions.** One Bot configuration is pinned to one project. A bound user's execution permissions come from their platform account and current project. Even if a Bot is created by a platform admin, messages from a regular member still execute with that member's permissions.
+- **Chat scope.** Feishu and DingTalk handle private chat text only in the first round; group messages are counted and then dropped. Existing WeCom group chats and cards continue working per existing protocol.
+- **Unique receive config.** Within the same LoopForge deployment, an enterprise app may have only one enabled receive configuration. Different environments require separate bot apps. Leases are coordinated within the same deployment's database scope.
+- **Unbound users.** Unbound users first receive a web binding link, confirm their existing LoopForge account in the browser, and then submit `/bind <code>` from the original IM sender. After binding succeeds, the user must resend their business request.
+- **Reply format.** WeCom keeps existing streaming progress. Feishu and DingTalk return only final text in the first round; when processing takes longer, a separate receipt notice is sent with its own record and delivery key.
+- **Web sign-in.** Web binding uses LoopForge's existing sign-in capability. Enterprise SSO can be used as an existing sign-in entry point.
 
-本分支按第 11 节的 IM-01 至 IM-12 验收。三个渠道的真实联调分别记录证据。
+This branch is accepted against IM-01 through IM-12 in §11. Live integration evidence is recorded separately for all three channels.
 
-## 2. 现有代码与改动落点
+## 2. Existing Code and Change Locations
 
-### 2.1 已核对的实现
+### 2.1 Verified Implementation
 
-| 现有位置 | 当前行为 | 本次改动 |
+| Existing Location | Current Behavior | Change in This Effort |
 | --- | --- | --- |
-| `internal/domain/notification.go` | `NotificationBot` 保存外部 Bot ID、项目、启停、模型和通知目标 | 增加渠道、企业范围、配置版本和写策略 |
-| `internal/botinteraction/service.go` | 直接维护企微连接、入队、模型处理与回复 | 阶段 A 已改为通过渠道接口编排；阶段 C 增加租约版本与发送恢复 |
-| `internal/botinteraction/socket.go` | 企微发送和回执等待；原先错误以字符串返回 | 阶段 A 已改为记录是否开始写出、回执状态，转换成明确的发送结果 |
-| `internal/botinteraction/progress.go`、`cards.go` | 企微流式进度与交互卡片 | 阶段 A 已包装为企微适配器的可选能力 |
-| `internal/notification/service.go`、`provider.go` | 用官方 `wecom-cli` 查询会话和发送通知，复用现有通知队列 | 按渠道分流；飞书、钉钉新增独立于接收连接的主动发送 |
-| `internal/repo/notifications.go` | `NotificationsRepo` 以 JSON payload 保存配置，保存时逐行扫描以防重复启用；投递已有 `lease_token` | 补物理列、配置版本、投递 key 和生命周期事务 |
-| `internal/repo/bot_credentials.go` | `UsersRepo` 按**配置 ID** 把传入的 secret 原样写入名为 `ciphertext` 的列 | 引入带版本的凭据加密和密钥轮换 |
-| `internal/repo/bot_identities.go` | 两阶段绑定、nonce 摘要、15 分钟有效期、解绑 | 增加配置归属、渠道显示、原子限频和撤销联动 |
-| `internal/repo/bot_interactions.go` | 队列、会话、45 秒连接租约、10 秒续约、结果保存 | 增加 epoch、条件更新、发送阶段和旧 owner 保护 |
-| `internal/httpapi/bot_interactions.go` | `botExecutionUser` 校验绑定与项目权限，`generateBotReply` 接入现有助手 | 按渠道取身份范围，执行前复核配置，传入只读策略 |
-| `internal/httpapi/bot_identities.go` | 已登录网页确认，原发送者回传确认码 | 扩展元数据，按配置校验，多渠道文案 |
-| `web/app/bots.js`、`web/bot-bind.js` | Bot 管理、发送记录、绑定确认页面 | 沿用原页面，增加渠道、状态、确认信息和补发操作 |
-| `docs/api/openapi.yaml` | 已有 Bot、交互和绑定 API | 同步接口字段、错误码和新增操作 |
+| `internal/domain/notification.go` | `NotificationBot` stores external Bot ID, project, enabled flag, model, and notification target | Add channel, enterprise scope, config version, and write policy |
+| `internal/botinteraction/service.go` | Directly manages WeCom connection, enqueueing, model handling, and replies | Stage A refactored to orchestrate via channel interface; Stage C adds lease epochs and send recovery |
+| `internal/botinteraction/socket.go` | WeCom send and ack waiting; errors previously returned as strings | Stage A changed to track whether write started and ack state, mapped to explicit send outcomes |
+| `internal/botinteraction/progress.go`, `cards.go` | WeCom streaming progress and interactive cards | Stage A wrapped as optional capabilities of WeCom adapter |
+| `internal/notification/service.go`, `provider.go` | Uses official `wecom-cli` to query chats and send notifications, reusing notification queue | Dispatch by channel; add proactive sending independent of receive connection for Feishu and DingTalk |
+| `internal/repo/notifications.go` | `NotificationsRepo` stores config as JSON payload and scans rows on save to prevent duplicate enablement; deliveries already have `lease_token` | Add physical columns, config version, delivery key, and lifecycle transactions |
+| `internal/repo/bot_credentials.go` | `UsersRepo` writes incoming secret verbatim by **config ID** into column named `ciphertext` | Introduce versioned credential encryption and key rotation |
+| `internal/repo/bot_identities.go` | Two-phase binding, nonce digest, 15-minute TTL, unbind | Add config ownership, channel display, atomic rate limiting, and revocation linkage |
+| `internal/repo/bot_interactions.go` | Queue, sessions, 45s connection lease, 10s renewal, reply persistence | Add epoch, conditional updates, sending stage, and stale-owner fencing |
+| `internal/httpapi/bot_interactions.go` | `botExecutionUser` checks binding and project permissions; `generateBotReply` invokes assistant | Scope identity by channel, re-verify config before execution, pass read-only policy |
+| `internal/httpapi/bot_identities.go` | Logged-in web confirmation; original sender submits confirmation code | Extend metadata, validate per config, multi-channel copy |
+| `web/app/bots.js`, `web/bot-bind.js` | Bot management, delivery logs, binding confirmation page | Reuse existing pages; add channel, status, confirmation info, and resend actions |
+| `docs/api/openapi.yaml` | Existing Bot, interaction, and binding APIs | Sync endpoint fields, error codes, and new operations |
 
-以下事实已对照 `origin/main@e89cda9` 逐条核对。 [交互 Repo](../../internal/repo/bot_interactions.go) · [凭据 Repo](../../internal/repo/bot_credentials.go) · [Bot 对话入口](../../internal/httpapi/bot_interactions.go)
+The following facts have been verified line-by-line against `origin/main@e89cda9`. [Interactions Repo](../../internal/repo/bot_interactions.go) · [Credentials Repo](../../internal/repo/bot_credentials.go) · [Bot Chat Handler](../../internal/httpapi/bot_interactions.go)
 
-| 核对项 | 源码证据与修订落点 |
+| Item | Source Evidence & Revision Point |
 | --- | --- |
-| 结果写回 | `SaveBotReply` 只按交互 ID 和 `running` 状态更新，不检查 `RowsAffected`。阶段 C 增加归属条件，并处理更新 0 行的冲突 |
-| 发送完成 | `MarkBotReplySent` 直接把 `ready` 改为 `replied`。阶段 C 增加 `sending` 状态和明确的结果迁移 |
-| 凭据存储 | `putBotCredential` 原样写入传入的 secret，`BotCredential` 读取时也原样返回；行主键是配置 ID。阶段 B 增加加密封装 |
-| 企微备用发送 | `service.process` 在 `ws.stream` 失败后直接调用 `ws.send`。阶段 A 保留这一行为；阶段 C 改为按送达证据分类，用户能感知到的变化由 IM-08 单独验收 |
-| CLI 原生会话 | `generateBotReply` 每轮生成 `cliSessionID`，调用 `runAssistantCLI` 时丢弃了返回的 session ID。阶段 B 建表，并接入写入点 |
-| 通知卡片 ID | 用户消息的交互 ID 由 `BotMessageID(bot.BotID, msgid)` 派生，即外部 ID；而通知卡片和详情交互由 `BotMessageID(bot.ID, "notification:"…)` 派生，即配置 ID。两者都保持不变；`IdentityScope()` 只用于平台消息的去重 |
-| 防重复启用 | `SaveNotificationBot` 先用 `lockBotDefinition` 在 `bot_connections` 中按外部 BotID 建行并加锁，再扫描全部配置的 payload。阶段 B 改为 `receive_slot` 唯一列；企微的连接行键保持不变 |
-| 通知状态 | `notification_deliveries.status` 现有取值：`pending`、`sending`、`sent`、`failed`、`cancelled`、`expired`、`awaiting_authorization`、`target_unavailable`。企微的 `waiting`/`failed` 卡片通知进入交互队列后即记为 `sent`，实际送达状态在对应的交互记录里 |
-| 停用处理 | 通知 worker 领取任务时，若发现 Bot 已停用，把任务记为 `cancelled`。对话 worker 由 `reconcile` 停止连接，但交互记录的状态不变 |
-| 迁移编号 | `origin/main@e89cda9` 已有 `034_schedule_job_executions.sql`、`035_codebuddy_model_catalog.sql`。本方案使用 036、037；合并前如果目标分支又新增了迁移，再顺延，并在 PR 中说明 |
+| Reply writeback | `SaveBotReply` updates solely by interaction ID and `running` status without checking `RowsAffected`. Stage C adds ownership conditions and handles 0-row conflicts |
+| Send completion | `MarkBotReplySent` directly transitions `ready` to `replied`. Stage C adds `sending` state and explicit outcome transitions |
+| Credential storage | `putBotCredential` writes incoming secret verbatim and `BotCredential` returns it verbatim; row primary key is config ID. Stage B adds encryption envelope |
+| WeCom fallback send | `service.process` calls `ws.send` directly after `ws.stream` fails. Stage A preserves this; Stage C classifies by delivery evidence, with user-visible changes accepted separately under IM-08 |
+| CLI native session | `generateBotReply` generates `cliSessionID` per turn and discards the session ID returned by `runAssistantCLI`. Stage B creates the table and wires write points |
+| Notification card ID | User-message interaction IDs derive from `BotMessageID(bot.BotID, msgid)` (external ID), whereas notification cards and detail interactions derive from `BotMessageID(bot.ID, "notification:"...)` (config ID). Both remain unchanged; `IdentityScope()` is used only for platform message deduplication |
+| Duplicate enable guard | `SaveNotificationBot` first locks by external BotID in `bot_connections` via `lockBotDefinition`, then scans all config payloads. Stage B switches to unique `receive_slot` column; WeCom connection row key stays unchanged |
+| Notification status | Existing `notification_deliveries.status` values: `pending`, `sending`, `sent`, `failed`, `cancelled`, `expired`, `awaiting_authorization`, `target_unavailable`. WeCom `waiting`/`failed` card notifications are marked `sent` once queued into interactions, with actual delivery status in the interaction record |
+| Disable handling | Notification worker marks jobs `cancelled` if Bot is disabled on claim. Chat worker stops connection via `reconcile`, leaving interaction statuses unchanged |
+| Migration numbers | `origin/main@e89cda9` already has `034_schedule_job_executions.sql` and `035_codebuddy_model_catalog.sql`. This plan uses 036 and 037; if target branch adds migrations before merge, shift accordingly and note in PR |
 
-### 2.2 结构约定
+### 2.2 Structural Conventions
 
-遵守根目录 `AGENTS.md` 的约定：
+Follow the conventions in root `AGENTS.md`:
 
-- **Repo 归属。** 通知归 `NotificationsRepo`，凭据和绑定归 `UsersRepo`，交互与连接归 `BotInteractionsRepo`，草稿和原生会话映射归 `AssistantRepo`。
-- **方法与协作。** 新增的领域方法写在对应 Repo 上，跨领域通过现有的显式注入协作。共享的 `deps` 只保留 gorm 句柄。
-- **handler。** 按领域归属。
-- **前端。** 沿用 `design.md` 中 Bot 管理的布局、状态徽标和现有设计令牌。
+- **Repo ownership.** Notifications belong to `NotificationsRepo`, credentials and bindings to `UsersRepo`, interactions and connections to `BotInteractionsRepo`, and drafts and native session mappings to `AssistantRepo`.
+- **Methods & collaboration.** New domain methods live on their owning Repo, with cross-domain collaboration via existing explicit injection. Shared `deps` holds only the gorm handle.
+- **Handlers.** Grouped by domain ownership.
+- **Frontend.** Follow layout, status badges, and design tokens for Bot management in `design.md`.
 
-[仓库约定](../../AGENTS.md) · [前端约定](../../design.md)
+[Repository Conventions](../../AGENTS.md) · [Frontend Conventions](../../design.md)
 
-新增或调整的文件如下。“已新增”表示阶段 A 已提交。
+Files added or modified are listed below. "(added in Stage A)" indicates already committed in Stage A.
 
 ```text
 internal/botinteraction/
-  channel.go                 渠道接口与事件、回复、发送结果类型（阶段 A 已新增）
-  channel_wecom.go           包装现有 socket / progress / cards（阶段 A 已新增）
-  channel_feishu.go          飞书适配器（阶段 E 已新增）
-  channel_dingtalk.go        钉钉适配器（阶段 F）
-  inbound.go                 公共入站校验、分类和持久化（阶段 A 已新增）
-  delivery.go                回复状态机和恢复（阶段 C 已新增）
-  retention.go               数据保留（阶段 H）
-  service.go                 编排连接、领取和处理
+  channel.go                 Channel interface and event/reply/send-result types (added in Stage A)
+  channel_wecom.go           Wraps existing socket / progress / cards (added in Stage A)
+  channel_feishu.go          Feishu adapter (added in Stage E)
+  channel_dingtalk.go        DingTalk adapter (Stage F)
+  inbound.go                 Shared inbound validation, classification, persistence (added in Stage A)
+  delivery.go                Reply state machine and recovery (added in Stage C)
+  retention.go               Data retention (Stage H)
+  service.go                 Orchestrates connections, claiming, and processing
 internal/credcrypt/
-  keyring.go                 AES-GCM 凭据加解密（阶段 B 已新增）
+  keyring.go                 AES-GCM credential encryption/decryption (added in Stage B)
 internal/repo/
-  dbtime.go                  数据库时间方言函数（阶段 B 已新增）
-  notifications.go           Bot 配置与通知投递
-  bot_credentials.go         凭据存储
-  bot_identities.go          身份绑定
-  bot_interactions.go        连接、交互和会话
-  bot_native_sessions.go     Bot 与原生 CLI 会话映射，归 AssistantRepo（阶段 B 已新增）
+  dbtime.go                  Database time dialect functions (added in Stage B)
+  notifications.go           Bot configs and notification deliveries
+  bot_credentials.go         Credential storage
+  bot_identities.go          Identity bindings
+  bot_interactions.go        Connections, interactions, and conversations
+  bot_native_sessions.go     Bot-to-native CLI session mapping, owned by AssistantRepo (added in Stage B)
 internal/httpapi/
-  notifications.go           Bot 管理
-  bot_identities.go          绑定确认
-  bot_interactions.go        助手入口
-  bot_interaction_records.go 对话记录和人工操作
+  notifications.go           Bot management
+  bot_identities.go          Binding confirmation
+  bot_interactions.go        Assistant entry point
+  bot_interaction_records.go Conversation records and manual actions
 web/app/bots.js
 web/bot-bind.js
 migrations/
   036_enterprise_im_channels.sql
   037_bot_binding_ownership.sql
-scripts/im-sdk-probe/        SDK 固定版本探针，独立 Go 模块（阶段 A 已新增）
+scripts/im-sdk-probe/        Pinned SDK probe, standalone Go module (added in Stage A)
 docs/
-  im-channels.md             配置与联调手册
-  api/im.md                  IM 管理和使用接口
+  im-channels.md             Configuration and integration guide
+  api/im.md                  IM admin and usage APIs
   api/openapi.yaml
 ```
 
-## 3. 单分支开发方式
+## 3. Single-Branch Development Workflow
 
-全部阶段都在 `feature/enterprise-im` 分支上完成，最终合成一个 PR。每个阶段保留 1–3 个可以独立审阅的提交。开发目录使用独立的 worktree。
+All stages are completed on `feature/enterprise-im` and merged as a single PR. Each stage keeps 1-3 independently reviewable commits. Development uses an isolated worktree.
 
 ```bash
 git fetch origin main
@@ -125,26 +125,26 @@ cd ../LoopForge-im
 git rev-parse HEAD   # e89cda9804643d3631e77652d1bca47a079adb69
 ```
 
-`AGENTFLOW_*` 环境变量和 `cmd/agentflow` 名称沿用项目现有约定。
+`AGENTFLOW_*` environment variables and `cmd/agentflow` naming follow existing repository conventions.
 
-| 阶段 | 主要提交主题 | 阶段完成后的可验证结果 |
+| Stage | Primary Commit Subject | Verifiable Outcome After Stage |
 | --- | --- | --- |
-| A | `refactor(im): define channel contracts and wrap wecom` | 企微通过渠道接口工作，存量回归通过；模拟渠道覆盖接收、回执和断线；SDK 固定版本完成探针验证 |
-| B | `feat(im): scope bot configs and encrypt credentials` | 渠道配置、物理列、数据库时间函数、身份范围、加密、CLI 会话映射写入、手动迁移可用 |
-| C | `fix(im): fence workers and persist delivery outcomes` | 换主保护、发送恢复、停用和删除语义、人工补发和记录页可用 |
-| D | `feat(im): bind channel identities and enforce read-only policy` | 两阶段绑定与只读业务链路可用 |
-| E | `feat(im): connect feishu private chats` | 飞书真实私聊完成企业确认、绑定、查询和回复 |
-| F | `feat(im): connect dingtalk stream chats` | 钉钉真实私聊通过同一套验收，并完成回复过期验证 |
-| G | `feat(im): deliver sop notifications across channels` | 三个渠道发出主动通知；企微可选网页确认写操作；钉钉过期回复可改用主动单聊补发 |
-| H | `docs(im): record rollout and acceptance evidence` | 保留策略、部署说明、真实验收和最终 PR 齐全 |
+| A | `refactor(im): define channel contracts and wrap wecom` | WeCom works via channel interface, existing regressions pass; mock channel covers receive, ack, and disconnect; pinned SDK probe verified |
+| B | `feat(im): scope bot configs and encrypt credentials` | Channel config, physical columns, DB time functions, identity scoping, encryption, CLI session mapping writes, and manual migrations work |
+| C | `fix(im): fence workers and persist delivery outcomes` | Failover fencing, send recovery, disable/delete semantics, manual resend, and records page work |
+| D | `feat(im): bind channel identities and enforce read-only policy` | Two-phase binding and read-only business flow work |
+| E | `feat(im): connect feishu private chats` | Real Feishu private chats complete enterprise confirmation, binding, queries, and replies |
+| F | `feat(im): connect dingtalk stream chats` | Real DingTalk private chats pass the same acceptance plus reply expiration verification |
+| G | `feat(im): deliver sop notifications across channels` | Proactive notifications sent across all 3 channels; optional WeCom web confirmation for writes; DingTalk expired replies resendable via proactive private chat |
+| H | `docs(im): record rollout and acceptance evidence` | Retention policy, deployment guide, live acceptance, and final PR complete |
 
-阶段检查只使用已经实现的能力。尚未接入的渠道在 UI 中显示为开发中，API 返回明确的 `channel_not_ready`。飞书、钉钉的业务消息走同一个入口，所以阶段 D 的只读约束必须在阶段 E 之前完成。
+Stage checks use only already-implemented capabilities. Unintegrated channels display as in-development in the UI, and APIs return an explicit `channel_not_ready`. Feishu and DingTalk business messages share the same entry point, so Stage D read-only enforcement must be completed before Stage E.
 
-## 4. 渠道接口与运行规则
+## 4. Channel Contracts and Runtime Rules
 
-### 4.1 接收、回复与主动发送
+### 4.1 Receive, Reply, and Proactive Send
 
-渠道适配器放在 `internal/botinteraction` 包内，这样企微适配器可以直接包装已有的未导出 socket 方法。公共编排只处理领域事件和发送结果。下面的签名已在阶段 A 落地（`channel.go`）。
+Channel adapters live in package `internal/botinteraction` so the WeCom adapter can directly wrap existing unexported socket methods. Shared orchestration handles only domain events and send outcomes. The signatures below landed in Stage A (`channel.go`).
 
 ```go
 type Channel interface {
@@ -159,11 +159,11 @@ type Conn interface {
     Close() error
 }
 
-// 返回 Accepted=true 表示本次事件新建了交互；重复事件返回 Accepted=false 且 err 为 nil。
-// 返回 err 时适配器按平台协议回失败确认，让平台重投。
+// Accepted=true indicates this event created a new interaction; duplicate events return Accepted=false with err == nil.
+// Returning err instructs the adapter to send a failure ack per platform protocol so the platform redelivers.
 type InboundSink func(context.Context, InboundEvent) (InboundAck, error)
 
-// 主动通知通过应用 API 发送，实例只需持有通知投递租约。
+// Proactive notifications are sent via app APIs; an instance only needs the notification delivery lease.
 type PushSender interface {
     Push(context.Context, domain.NotificationBot, Credential, OutboundMessage) SendResult
 }
@@ -186,249 +186,249 @@ type SendResult struct {
 }
 ```
 
-第 2 版写的 `InboundSink` 只返回 `error`，第 3 版改为同时返回 `InboundAck`。原因是企微要在“新建交互成功”之后才发出“已收到，正在处理…”的接单流式消息，重复事件不能再发一次。
+Version 2 had `InboundSink` returning only `error`; Version 3 added `InboundAck`. The reason is that WeCom must send the streaming receipt "Received, processing..." only after a new interaction is created, and never repeat it for duplicate events.
 
-`InboundEvent` 包含以下内容：
+`InboundEvent` contains:
 
-- **消息字段：** 业务消息 ID、平台事件 ID、发送者、会话、聊天类型、消息类型、正文和引用；
-- **可信事件字段：** 适配器从可信事件中读取的应用标识、企业范围和回复路由；
-- **企微专用字段：** 卡片动作、投递 ID、卡片 task ID 和请求 ID。
+- **Message fields**: business message ID, platform event ID, sender, conversation, chat type, message type, text body, and quote reference;
+- **Trusted event fields**: app identifier, enterprise scope, and reply route read by the adapter from trusted events;
+- **WeCom-specific fields**: card action, delivery ID, card task ID, and request ID.
 
-服务端以当前连接对应的 Bot 配置决定项目、模型和权限，不信任事件中自带的项目信息。
+The server determines project, model, and permissions from the Bot config bound to the current connection and never trusts project info carried in events.
 
-`OutboundMessage` 包含：
+`OutboundMessage` contains:
 
-- 内部交互或投递 ID；
-- 冻结的目标；
-- 正文；
-- 是否为最终回复；
-- 持久化的 `send_key`；
-- 回复路由。
+- Internal interaction or delivery ID;
+- Frozen target;
+- Body text;
+- Whether it is a final reply;
+- Persisted `send_key`;
+- Reply route.
 
-日志和公共 DTO 只使用脱敏后的信息。
+Logs and public DTOs use only redacted information.
 
-企微的流式进度和卡片通过可选接口提供（`progressConn`、`cardConn`），飞书、钉钉首轮只用普通文本回复。
+WeCom streaming progress and cards are provided via optional interfaces (`progressConn`, `cardConn`); Feishu and DingTalk use plain-text replies only in the first round.
 
-`PushSender` 由渠道对象实现，与 `Conn` 相互独立。阶段 A 中，企微的 `Push` 包装注入的 `wecom-cli` 发送函数；通知服务仍按原路径直接调用 `Provider`，到阶段 G 再切换到 `PushSender`。
+`PushSender` is implemented by the channel object independently of `Conn`. In Stage A, WeCom's `Push` wraps the injected `wecom-cli` send function; the notification service continues calling `Provider` directly along the original path until Stage G switches to `PushSender`.
 
-企微的凭据校验复用 `CLIProvider` 的签名鉴权：阶段 A 新增 `CLIProvider.Verify`，由 `notification.New` 把它显式注入企微渠道。校验只调用鉴权接口，不建立短暂的验证连接，因此不会挤掉正在运行的接收连接。
+WeCom credential verification reuses `CLIProvider` signature authentication: Stage A adds `CLIProvider.Verify`, explicitly injected into the WeCom channel by `notification.New`. Verification calls only the auth endpoint without opening a transient receive connection, so it never kicks off an active receive connection.
 
-### 4.2 身份和连接范围
+### 4.2 Identity and Connection Scope
 
-JSON 中的 `botId` 继续作为外部应用标识。新增渠道字段 `channel`，取值为 `wecom`、`feishu`、`dingtalk`。
+`botId` in JSON remains the external app identifier. A new field `channel` is added with values `wecom`, `feishu`, and `dingtalk`.
 
-| 标识 | 历史企微 | 飞书、钉钉 |
+| Identifier | Legacy WeCom | Feishu & DingTalk |
 | --- | --- | --- |
-| 配置 ID | `NotificationBot.ID` | `NotificationBot.ID` |
-| 外部 ID | 原 `BotID` | App ID / Client ID |
-| 身份范围 `IdentityScope()` | 原外部 Bot ID | 内部配置 ID |
-| 平台消息去重 | `BotMessageID(bot.IdentityScope(), messageID)` | `BotMessageID(bot.IdentityScope(), messageID)` |
-| 内部卡片交互 ID | 保持 `BotMessageID(bot.ID, "notification:"…)` | 首轮不生成卡片 |
-| 会话 ID | 保留现有派生规则（内部配置 ID、聊天类型、Chat ID） | 使用相同派生函数 |
-| 接收占位 `ReceiveSlot()` | 对渠道和外部 ID 做稳定派生 | 对渠道和外部 ID 做稳定派生 |
-| 连接租约 `LeaseKey()` | 原外部 Bot ID | 接收占位值 |
+| Config ID | `NotificationBot.ID` | `NotificationBot.ID` |
+| External ID | Original `BotID` | App ID / Client ID |
+| Identity scope `IdentityScope()` | Original external Bot ID | Internal config ID |
+| Platform message dedup | `BotMessageID(bot.IdentityScope(), messageID)` | `BotMessageID(bot.IdentityScope(), messageID)` |
+| Internal card interaction ID | Keep `BotMessageID(bot.ID, "notification:"...)` | No cards in first round |
+| Conversation ID | Keep existing derivation (internal config ID, chat type, Chat ID) | Same derivation function |
+| Receive slot `ReceiveSlot()` | Stable hash of channel + external ID | Stable hash of channel + external ID |
+| Connection lease `LeaseKey()` | Original external Bot ID | Receive slot value |
 
-`ReceiveSlot` 采用 `channel + ":" + hex(sha256(externalID))`，长度小于现有列的 191 字符上限。只有在 `enabled && interactionEnabled` 时才写入这个唯一列，其余情况写 SQL `NULL`。
+`ReceiveSlot` uses `channel + ":" + hex(sha256(externalID))`, well under the 191-char column limit. This unique column is populated only when `enabled && interactionEnabled`, and SQL `NULL` otherwise.
 
-**创建后不可改的字段：** 配置 ID、渠道、外部应用 ID 和项目。企业范围按第 8.2、8.3 节先确认，进入 `locked` 状态后同样固定。
+**Immutable fields after creation**: config ID, channel, external app ID, and project. Enterprise scope is confirmed first per §8.2 and §8.3 and becomes immutable once `locked`.
 
-- 修改名称、模型、启停，或更换同一应用的 Secret，使用更新接口。
-- 切换项目或应用，需要新建配置并重新绑定。
-- 旧客户端提交时缺少 `channel`，一律按企微处理；新客户端必须明确提交渠道。
+- Use the update endpoint to change name, model, enabled flags, or rotate the Secret for the same app.
+- Switching projects or apps requires creating a new configuration and rebinding.
+- Submissions from old clients omitting `channel` are treated as WeCom; new clients must submit `channel` explicitly.
 
-绑定的读取、创建挑战、确认、解绑、平台消息去重和助手执行，统一调用 `IdentityScope()`。企微的旧绑定继续按原键访问。
+Reading bindings, creating challenges, confirming, unbinding, deduplicating platform messages, and assistant execution all call `IdentityScope()`. Legacy WeCom bindings remain accessible under the original key.
 
-`bot_connections.bot_id` 存的是 `LeaseKey()`：
+`bot_connections.bot_id` stores `LeaseKey()`:
 
-- 企微行存原外部 Bot ID；
-- 飞书和钉钉行存 `ReceiveSlot()`，即 `channel:hex(sha256(externalID))`，例如钉钉为 `dingtalk:<Client ID 的 SHA-256 小写十六进制>`。
+- WeCom rows store the original external Bot ID;
+- Feishu and DingTalk rows store `ReceiveSlot()`, i.e., `channel:hex(sha256(externalID))` (for DingTalk, `dingtalk:<lowercase SHA-256 hex of Client ID>`).
 
-连接的领取、续约、释放、状态查询，以及第 7.1 节中按连接行加锁的参数，都统一传 `bot.LeaseKey()`。而 `bot_interactions.bot_id` 继续存内部配置 ID。这两列分别表示连接租约和配置归属，不能混用。
+Acquiring, renewing, releasing, querying connection status, and locking by connection row in §7.1 all pass `bot.LeaseKey()`. Meanwhile `bot_interactions.bot_id` continues storing the internal config ID. These two columns represent connection lease and config ownership respectively and must not be mixed.
 
-### 4.3 配置、凭据与重连
+### 4.3 Configuration, Credentials, and Reconnection
 
-**保存流程。** Secret 的校验放在数据库事务之外完成。保存请求携带预期的 `configVersion`，事务内按第 7.1 节的锁顺序先锁配置行，比较版本，再原子更新配置和密文；版本冲突返回 `409 config_changed`。
+**Save flow.** Secret verification runs outside the database transaction. Save requests carry an expected `configVersion`; inside the transaction, lock the config row first per §7.1 lock order, compare versions, and atomically update config and ciphertext; version mismatch returns `409 config_changed`.
 
-**两个版本号。** 两者都是 `notification_bots` 上的物理列，payload 中同步保存一份用于展示：
+**Two version numbers.** Both are physical columns on `notification_bots` and mirrored in payload for display:
 
-| 版本号 | 递增时机 | 不递增的情况 |
+| Version | Incremented When | Not Incremented When |
 | --- | --- | --- |
-| `config_version` | 每次成功写配置：名称、模型、启停、写策略、企业锁定、目标变更 | 记录 `tenantCandidate` 等候选字段 |
-| `credential_version` | 只在 Secret 变更时 | — |
+| `config_version` | Every successful config write: name, model, enabled flags, write policy, enterprise lock, target change | Recording candidate fields like `tenantCandidate` |
+| `credential_version` | Secret changes only | — |
 
-**重连只看连接相关字段。** 接收服务比较以下字段的指纹：渠道、外部应用 ID、`credential_version`、`enabled`、`interaction_enabled`。指纹变化才关闭旧连接并重连。现有 `reconcile` 用 `UpdatedAt` 判断是否重连，阶段 B 改为比较这个指纹。
+**Reconnect checks connection-relevant fields only.** The receiver service compares a fingerprint of: channel, external app ID, `credential_version`, `enabled`, and `interaction_enabled`. Only when this fingerprint changes is the old connection closed and reconnected. Existing `reconcile` used `UpdatedAt`; Stage B switches to comparing this fingerprint.
 
-因此，企业锁定、改名称和模型只会增加 `config_version`，不会触发重连；从下一条事件或下一轮执行开始按新值校验。出站发送每次都重新读取配置和当前凭据。
+Consequently, enterprise locking and changing name or model only increment `config_version` without triggering a reconnect; subsequent events or turns validate against the new values. Outbound sends re-read the config and current credentials each time.
 
-停用和删除的状态处理见第 7.2 节。删除 Bot 的事务还会撤销该配置的挑战和绑定。对历史企微按外部 ID 关联的绑定，先核对是否还有其他保留的配置使用同一身份范围。历史记录中的 Secret 和会话 Webhook，在取消或进入终态后的清理中移除。
+Disable and delete state handling are detailed in §7.2. Deleting a Bot also revokes that config's challenges and bindings inside the transaction. For legacy WeCom bindings linked by external ID, check first whether any other retained config shares the same identity scope. Secrets and session Webhooks in historical records are removed during cancellation or terminal cleanup.
 
-## 5. 数据模型、凭据和迁移
+## 5. Data Model, Credentials, and Migrations
 
-### 5.1 增量字段
+### 5.1 Incremental Columns
 
-| 实体或表 | 拟新增字段与约束 |
+| Entity or Table | Proposed New Columns & Constraints |
 | --- | --- |
-| `notification_bots` | 物理列：`channel`、`external_app_id`、`tenant_key`、可空唯一列 `receive_slot`、`enabled`、`interaction_enabled`、`config_version BIGINT NOT NULL DEFAULT 0`、`credential_version BIGINT NOT NULL DEFAULT 0`。payload 同步保存渠道、企业名称、`tenantState`、`tenantCandidate`（含候选事件 ID、接收时间、当时的凭据版本）、确认人和确认时间、`writeApproval`。物理列与 payload 在同一事务写入；归属判定只读物理列 |
-| `user_bot_credentials` | 保留现有列，密文改用带版本的封装格式 |
-| `bot_connections` | `epoch BIGINT`、`lease_until_us BIGINT`、换主次数、最后事件时间、鉴权失败次数、忽略的群消息次数；原有 owner 和 `lease_until` 列保留，仅用于展示 |
-| `bot_interactions` | `project_id`（记录页授权快照）、`lease_owner`、`lease_epoch`、`config_version`、`platform_event_id`、`platform_message_id`、`msg_type`、`content_length`、`reply_route` 密文、`route_expires_at_us`、`send_key`、`delivery_generation`、`send_started_at_us`、`send_attempts`、`undelivered_retries`、`next_send_at_us`、`send_lease_until_us`、`resent_by`、`confirmed_by`、`confirmed_at`、`receipt_source`、`terminal_reason` |
-| `bot_conversations` | 当前渠道所需的发送目标元数据、`target_verified_at`、提示限频的窗口和计数。授权型 URL 另存为密文 |
-| `bot_user_bindings` | `config_id`，原身份主键保留。新渠道必填，历史企微通过核查回填 |
-| `bot_binding_challenges` | `config_id`、`channel`、`sender_mask`；原 nonce/code 哈希和有效期保留 |
-| `notification_deliveries` | `send_key`、`delivery_generation`、`send_started_at_us`、`send_lease_until_us`、`platform_message_id`、发送结果分类、`confirmed_by`、`confirmed_at`、`receipt_source`；继续使用现有 `lease_token` |
-| `bot_pending_drafts` | 阶段 G 的企微网页确认草稿：用户、配置、项目、操作摘要、冻结参数、有效期、状态、执行 key。方法归 `AssistantRepo` |
-| `bot_native_sessions` | 阶段 B 建表并写入：配置、项目、平台用户、会话、交互、engine、请求的 session ID、原生 session ID、服务端存储范围、相对日志路径、生命周期和清理状态。方法归 `AssistantRepo` |
+| `notification_bots` | Physical columns: `channel`, `external_app_id`, `tenant_key`, nullable unique `receive_slot`, `enabled`, `interaction_enabled`, `config_version BIGINT NOT NULL DEFAULT 0`, `credential_version BIGINT NOT NULL DEFAULT 0`. Payload mirrors channel, enterprise name, `tenantState`, `tenantCandidate` (candidate event ID, received time, credential version at the time), confirmer & confirmation time, `writeApproval`. Physical columns and payload are written in the same transaction; ownership checks read physical columns only |
+| `user_bot_credentials` | Keep existing columns; switch ciphertext to versioned envelope format |
+| `bot_connections` | `epoch BIGINT`, `lease_until_us BIGINT`, failover count, last event time, auth failure count, ignored group message count; keep legacy owner and `lease_until` columns for display only |
+| `bot_interactions` | `project_id` (records-page authorization snapshot), `lease_owner`, `lease_epoch`, `config_version`, `platform_event_id`, `platform_message_id`, `msg_type`, `content_length`, encrypted `reply_route`, `route_expires_at_us`, `send_key`, `delivery_generation`, `send_started_at_us`, `send_attempts`, `undelivered_retries`, `next_send_at_us`, `send_lease_until_us`, `resent_by`, `confirmed_by`, `confirmed_at`, `receipt_source`, `terminal_reason` |
+| `bot_conversations` | Target metadata needed by current channel, `target_verified_at`, prompt rate-limit window and count. Authorized URLs stored encrypted separately |
+| `bot_user_bindings` | `config_id`, keeping original identity primary key. Required for new channels; backfilled via verification for legacy WeCom |
+| `bot_binding_challenges` | `config_id`, `channel`, `sender_mask`; keep existing nonce/code hashes and TTL |
+| `notification_deliveries` | `send_key`, `delivery_generation`, `send_started_at_us`, `send_lease_until_us`, `platform_message_id`, send outcome classification, `confirmed_by`, `confirmed_at`, `receipt_source`; continue using `lease_token` |
+| `bot_pending_drafts` | Stage G WeCom web confirmation drafts: user, config, project, action summary, frozen params, TTL, status, execution key. Methods owned by `AssistantRepo` |
+| `bot_native_sessions` | Created and written in Stage B: config, project, platform user, conversation, interaction, engine, requested session ID, native session ID, server storage scope, relative log path, lifecycle and cleanup status. Methods owned by `AssistantRepo` |
 
-索引：
+Indexes:
 
-- `idx_bot_queue` 覆盖配置、状态和 `next_send_at_us`；待处理状态查询与记录页各建所需的索引。
-- 正文使用 utf8mb4。
-- 标识的相等比较使用稳定的派生键或二进制比较，避免大小写折叠。
+- `idx_bot_queue` covers config, status, and `next_send_at_us`; dedicated indexes for pending-status queries and records page.
+- Message bodies use utf8mb4.
+- Identifier equality uses stable derived keys or binary comparison to avoid case folding.
 
-#### 交互状态枚举（`bot_interactions.status`）
+#### Interaction Status Enum (`bot_interactions.status`)
 
-| 状态 | 含义 | 是否终态 |
+| Status | Meaning | Terminal |
 | --- | --- | --- |
-| `queued` | 已入队，等待执行 | 否 |
-| `running` | 正在由持有租约的 worker 执行模型或卡片动作 | 否 |
-| `ready` | 回复正文已保存，等待发送（包括 Bot 停用期间暂存的回复） | 否 |
-| `sending` | 已领取发送，网络调用可能在进行中 | 否 |
-| `replied` | 平台确认送达，或管理员人工确认已收到（`receipt_source=manual`） | 是 |
-| `reply_failed` | 平台明确拒绝、明确未送达且重试已耗尽，或回复路由已过期 | 是，可人工再次发送 |
-| `reply_unknown` | 无法确认是否送达，等待人工核对 | 是，可人工确认或再次发送 |
-| `cancelled` | 未执行就被取消，或执行中因停用、删除被取消 | 是 |
+| `queued` | Enqueued, waiting for execution | No |
+| `running` | Model or card action currently executing on lease-holding worker | No |
+| `ready` | Reply body saved, waiting to send (including replies staged while Bot is disabled) | No |
+| `sending` | Claimed for sending; network call may be in flight | No |
+| `replied` | Platform confirmed delivery, or admin manually confirmed receipt (`receipt_source=manual`) | Yes |
+| `reply_failed` | Platform explicitly rejected, explicitly not delivered after exhausting retries, or reply route expired | Yes, can manually resend |
+| `reply_unknown` | Delivery outcome cannot be confirmed, awaiting manual verification | Yes, can manually confirm or resend |
+| `cancelled` | Cancelled before execution, or cancelled mid-execution due to disable/delete | Yes |
 
-现有的 `ExpireBotCard` 把过期卡片记为 `replied` 并写入原因，这一行为保持不变。
+Existing `ExpireBotCard` marks expired cards as `replied` with a reason; that behavior remains unchanged.
 
-#### 通知状态枚举（`notification_deliveries.status`）
+#### Notification Status Enum (`notification_deliveries.status`)
 
-| 状态 | 含义 | 是否终态 |
+| Status | Meaning | Terminal |
 | --- | --- | --- |
-| `pending` | 等待发送或等待重试 | 否 |
-| `sending` | 已领取发送 | 否 |
-| `sent` | 平台确认送达、人工确认已收到，或企微卡片已交给交互队列 | 是 |
-| `failed` | 平台明确拒绝，或重试已耗尽 | 是，可重试 |
-| `send_unknown` | 无法确认是否送达，等待人工核对（新增） | 是，可人工确认或再次发送 |
-| `awaiting_authorization` | 渠道授权过期 | 否，授权恢复后重试 |
-| `target_unavailable` | 目标不可用 | 是，可重试 |
-| `cancelled` | Bot 停用或删除、来源已删除、项目不匹配 | 是 |
-| `expired` | 超过 24 小时，或等待节点已推进 | 是 |
+| `pending` | Waiting to send or retry | No |
+| `sending` | Claimed for sending | No |
+| `sent` | Platform confirmed delivery, manually confirmed received, or WeCom card handed to interaction queue | Yes |
+| `failed` | Platform explicitly rejected, or retries exhausted | Yes, retryable |
+| `send_unknown` | Delivery outcome cannot be confirmed, awaiting manual verification (new) | Yes, can manually confirm or resend |
+| `awaiting_authorization` | Channel authorization expired | No, retries after authorization recovers |
+| `target_unavailable` | Target unavailable | Yes, retryable |
+| `cancelled` | Bot disabled or deleted, source deleted, or project mismatch | Yes |
+| `expired` | Older than 24 hours, or waiting node already advanced | Yes |
 
-通知不使用交互的 `reply_*` 状态名。前端徽标和查询按两张表各自的枚举处理。
+Notifications do not use interaction `reply_*` status names. Frontend badges and queries follow each table's respective enum.
 
-### 5.2 数据库时间
+### 5.2 Database Time
 
-所有租约、发送窗口、重试时间和路由有效期，**写入和判断都使用数据库时间**，Go 进程的墙钟只用来决定何时在本地提前取消。
+All leases, send windows, retry times, and route expirations **use database time for both writes and comparisons**; the Go process wall clock is used only to decide when to cancel early locally.
 
-- **存储格式。** 这些字段以 epoch 微秒存为 `BIGINT`，列名带 `_us` 后缀，避免 MySQL `DATETIME` 与 SQLite 文本时间在格式和时区上的比较差异。
-- **方言函数。** `internal/repo/dbtime.go` 提供 `dbNowUS(db)`，返回当前方言的 SQL 表达式：
-  - MySQL：`CAST(UNIX_TIMESTAMP(NOW(6)) * 1000000 AS SIGNED)`，与会话时区无关；
-  - SQLite：`CAST(ROUND((julianday('now') - 2440587.5) * 86400000000.0) AS INTEGER)`。
-- **写入与判断都在 SQL 内。** 写入时用 `SET lease_until_us = <dbNowUS> + 45000000`，判断时用 `lease_until_us > <dbNowUS>`。Go 端不传入当前时间值。
-- **测试。** 阶段 B 为该函数单独写测试，覆盖 SQLite 下的写入、比较、跨秒边界和 `OpenTest` 时间注入；MySQL 测试覆盖相同的断言。可控时钟测试通过替换 `dbNowUS` 表达式为固定值实现。
-- **展示列。** 原有的 `DATETIME` 列（如 `lease_until`）保留，在同一语句中一并写入，仅用于展示和兼容，不参与判断。
+- **Storage format.** These fields are stored as epoch microseconds in `BIGINT` columns suffixed with `_us`, avoiding formatting and timezone comparison discrepancies between MySQL `DATETIME` and SQLite text timestamps.
+- **Dialect function.** `internal/repo/dbtime.go` provides `dbNowUS(db)`, returning the SQL expression for the current dialect:
+  - MySQL: `CAST(UNIX_TIMESTAMP(NOW(6)) * 1000000 AS SIGNED)`, independent of session timezone;
+  - SQLite: `CAST(ROUND((julianday('now') - 2440587.5) * 86400000000.0) AS INTEGER)`.
+- **Both writes and checks stay in SQL.** Write using `SET lease_until_us = <dbNowUS> + 45000000`, and check using `lease_until_us > <dbNowUS>`. Go never passes current timestamps as parameters.
+- **Tests.** Stage B includes dedicated tests for this function covering SQLite writes, comparisons, sub-second boundaries, and `OpenTest` time injection; MySQL tests cover the same assertions. Controllable clock tests swap the `dbNowUS` expression for a fixed value.
+- **Display columns.** Existing `DATETIME` columns (such as `lease_until`) are kept and written in the same statement strictly for display and compatibility, never for comparisons.
 
-### 5.3 凭据加密
+### 5.3 Credential Encryption
 
-`internal/credcrypt` 使用标准库的 AES-256-GCM，每次加密生成随机 nonce。
+`internal/credcrypt` uses standard library AES-256-GCM with a random nonce generated per encryption.
 
-**密钥配置。** 通过 `AGENTFLOW_CREDENTIAL_KEYS` 注入，格式为 `kid:base64(32字节)[,kid:base64(32字节)]`，第一把是当前写入密钥。
+**Key configuration.** Injected via `AGENTFLOW_CREDENTIAL_KEYS` in the format `kid:base64(32-byte-key)[,kid:base64(32-byte-key)]`; the first key is the active write key.
 
-**密文格式。** 封装为 `lf1:<kid>:<base64(nonce || ciphertext)>`。凭据内容序列化为 `{"secret":"..."}`，AAD 编码配置 ID 与渠道。会话 Webhook 的 AAD 编码配置、交互 ID 和字段用途。
+**Ciphertext format.** Encoded as `lf1:<kid>:<base64(nonce || ciphertext)>`. Credential content is serialized as `{"secret":"..."}`, with AAD encoding config ID and channel. Session Webhook AAD encodes config, interaction ID, and field purpose.
 
-**读写规则：**
+**Read/write rules:**
 
-- 历史明文仍可读取，管理页标记为“待迁移”。
-- 带 `lf1:` 前缀的数据必须按密文解析，解密失败直接返回错误。
-- 新写入需要有效密钥；密钥缺失时返回 `503 credential_key_missing`。
+- Legacy plaintext remains readable and is marked "Pending migration" on the admin page.
+- Values prefixed with `lf1:` must parse as ciphertext; decryption failure returns an error directly.
+- New writes require a valid key; missing key returns `503 credential_key_missing`.
 
-**迁移命令。** 增加运维子命令 `-credential-action status|reencrypt`，通过显式指令逐条迁移旧明文或旧 kid 密文，记录成功、跳过和失败的数量。命令可以重复执行。密钥解析和 Repo 注入使用现有的装配入口，日志只记录 kid 和计数。
+**Migration command.** Add ops subcommand `-credential-action status|reencrypt` to migrate legacy plaintext or old-`kid` ciphertexts item by item via explicit command, logging succeeded, skipped, and failed counts. The command is idempotent. Key parsing and Repo injection use existing wiring entry points; logs record only `kid` and counts.
 
-### 5.4 手动迁移顺序
+### 5.4 Manual Migration Order
 
-遵守 `AGENTS.md` 中“增量 DDL 与手工数据迁移”的约定。生产 MySQL 是验收数据库，SQLite `OpenTest` 用于服务测试。
+Follow `AGENTS.md` conventions for incremental DDL and manual data migrations. Production MySQL is the acceptance database; SQLite `OpenTest` is used for service tests.
 
-1. **备份与只读检查。** 备份数据库和原版本二进制。先跑只读检查，列出重复启用的企微配置、孤立绑定和无法判断归属的绑定。
-2. **停旧副本，以维护模式启动新版本。** 先停止**全部**旧版本副本。`AGENTFLOW_BOT_WORKERS_ENABLED` 是阶段 B 新增的开关，旧版本二进制不认识它，所以不能指望旧版本靠这个开关暂停 worker。然后以 `AGENTFLOW_BOT_WORKERS_ENABLED=false` 启动一个新版本实例。开关关闭时：
-   - 对话和通知两个后台入口都不启动；
-   - Bot 配置的写接口返回 `503 bot_maintenance`；
-   - 启动时的增量 DDL 补齐缺失的表、列和索引，`receive_slot` 初始为 `NULL`。
-3. **运行 `036` 回填段。** 填写渠道、外部应用 ID、接收占位、物理启停列和版本列。缺少渠道的旧值统一识别为企微。回填前先处理重复占位；脚本失败时事务回滚。
-4. **运行 `037` 归属查询。** 明确匹配的，回填绑定和挑战的 `config_id`。多个配置共用旧企微身份的记录，保留清单，按真实启用的配置确认归属。
-5. **重新加密凭据。** 所有副本配置相同的 Keyring，执行显式的 `reencrypt`，复核计数。
-6. **恢复服务。** 以 `AGENTFLOW_BOT_WORKERS_ENABLED=true` 重启全部新版本副本。先验证企微，再依次启用飞书和钉钉。
+1. **Backup and read-only inspection.** Back up database and old binary. Run read-only checks first to list duplicate enabled WeCom configs, orphaned bindings, and bindings with indeterminate ownership.
+2. **Stop old replicas, start new version in maintenance mode.** Stop **all** old-version replicas first. `AGENTFLOW_BOT_WORKERS_ENABLED` is newly added in Stage B and unknown to old binaries, so old binaries cannot be paused via this flag. Then start one new-version instance with `AGENTFLOW_BOT_WORKERS_ENABLED=false`. While disabled:
+   - Neither chat nor notification background workers start;
+   - Bot config write APIs return `503 bot_maintenance`;
+   - Startup incremental DDL adds missing tables, columns, and indexes, with `receive_slot` initially `NULL`.
+3. **Run `036` backfill.** Populate channel, external app ID, receive slot, physical enabled columns, and version columns. Legacy rows without a channel default to WeCom. Resolve duplicate slots before backfilling; script rolls back on failure.
+4. **Run `037` ownership queries.** Unambiguously matched rows backfill `config_id` on bindings and challenges. Records sharing a legacy WeCom identity across multiple configs are listed for manual confirmation against the actually enabled config.
+5. **Re-encrypt credentials.** Configure identical Keyrings on all replicas, run explicit `reencrypt`, and verify counts.
+6. **Resume service.** Restart all new-version replicas with `AGENTFLOW_BOT_WORKERS_ENABLED=true`. Verify WeCom first, then enable Feishu and DingTalk in order.
 
-**脚本补充说明：**
+**Additional script notes:**
 
-- `036` 同时补齐 `bot_native_sessions` 的基线 DDL 和交互的项目归属快照。
-- `037` 对历史原生会话单独输出“可证实映射”和“待核查”两份清单；映射证据不足的记录标记为待核查。
-- 脚本先确认所需的列存在再引用；DDL 与回填分段执行，出错即停止。
-- MySQL 版本兼容性通过目标测试镜像验证，按 schema 检查生成明确的手工 DDL。
-- 迁移前后记录表行数、绑定归属计数和冲突数。
+- `036` also completes baseline DDL for `bot_native_sessions` and project ownership snapshots on interactions.
+- `037` outputs separate "verifiable mapping" and "pending review" lists for historical native sessions; records lacking sufficient mapping evidence are marked pending review.
+- Scripts check column existence before referencing columns; DDL and backfill execute in stages and abort on error.
+- MySQL version compatibility is verified against target test images, generating explicit manual DDL from schema checks.
+- Record table row counts, binding ownership counts, and conflict counts before and after migration.
 
-**升级与回退。** 升级完成后，所有运行中的副本使用同一套新租约协议。凭据加密完成后，回退的二进制必须具备相同的解密能力；如果要退回更旧的版本，使用升级前的备份，并按停机窗口核对期间新增的业务数据。
+**Upgrade and rollback.** Once upgraded, all running replicas use the new lease protocol. After credentials are encrypted, any rollback binary must possess the same decryption capability; to roll back to an even older version, restore the pre-upgrade backup and reconcile new business data created after the maintenance window.
 
-## 6. 入站、绑定与业务权限
+## 6. Inbound, Binding, and Business Permissions
 
-### 6.1 公共入站流程
+### 6.1 Shared Inbound Pipeline
 
-处理链路：`SDK 事件 → 校验当前配置与应用/企业 → 分类 → 事务入队 → 平台确认 → worker 执行`。阶段 A 已把“由事件生成交互并入队”提取到 `inbound.go` 的 `Service.accept`；企微、模拟渠道以及后续的飞书、钉钉适配器都经过这个入口。
+Processing pipeline: `SDK event -> validate current config & app/enterprise -> classify -> transactional enqueue -> platform ack -> worker execution`. Stage A already extracted "interaction creation and enqueueing from events" into `Service.accept` in `inbound.go`; WeCom, mock channel, and later Feishu and DingTalk adapters all pass through this entry point.
 
-**确认时限。** 飞书 handler 只做校验和有界的数据库事务，要留在官方约 3 秒的确认窗口之内，因此入队操作设置短超时。
+**Ack deadline.** The Feishu handler performs only validation and a bounded DB transaction so it stays well within the ~3-second official ack window, using a short timeout for enqueueing.
 
-**确认结果。** 入库成功和重复事件都正常确认。数据库写入失败时，handler 返回错误；飞书固定版本 SDK 会据此回复 500，平台随后重投（见第 8.2 节）。 [飞书长连接](https://open.feishu.cn/document/ukTMukTMukTM/uYDNxYjL2QTM24iN0EjN/event-subscription-configure-) · [飞书事件重投](https://open.feishu.cn/document/uAjLw4CM/ukTMukTMukTM/event-subscription-guide/event-subscriptions)
+**Ack outcome.** Successful inserts and duplicate events both ack normally. If DB write fails, the handler returns an error; the pinned Feishu SDK responds 500 accordingly, prompting platform redelivery (see §8.2). [Feishu Long Connection](https://open.feishu.cn/document/ukTMukTMukTM/uYDNxYjL2QTM24iN0EjN/event-subscription-configure-) · [Feishu Event Redelivery](https://open.feishu.cn/document/uAjLw4CM/ukTMukTMukTM/event-subscription-guide/event-subscriptions)
 
-**去重。** 业务去重键是 `IdentityScope + 平台业务消息 ID`，平台事件 ID 另存，便于排查。平台重投时即使事件 ID 不同，同一业务消息也只执行一轮。接单提示同样通过持久化记录发送，与最终回复使用不同的 key。
+**Deduplication.** Business deduplication key is `IdentityScope + platform business message ID`; platform event ID is stored separately for troubleshooting. Even if platform redelivers with a different event ID, the same business message runs only once. Receipt notices are also sent via persistent records using a distinct key from the final reply.
 
-**输入限制：**
+**Input limits:**
 
-- 新渠道文本上限暂定 8000 个 Unicode 字符。
-- 非文本和超长输入只记录类型与长度，并按限频提示用户；正文在进入助手之前完成分类。
-- 企微沿用已有的输入与历史限额。
-- 同一个 Bot 的同一会话串行处理。
+- Text limit for new channels is tentatively 8,000 Unicode characters.
+- Non-text and oversized inputs record only type and length and reply with rate-limited prompts; classification happens before entering the assistant.
+- WeCom keeps existing input and history limits.
+- Conversations for the same Bot are processed serially per conversation.
 
-### 6.2 两阶段绑定
+### 6.2 Two-Phase Binding
 
-1. 未绑定的私聊发送者收到 `/bot-bind.html#request=<nonce>`。服务端只保存 nonce 的哈希，有效期 15 分钟。
-2. 网页通过现有的 `/api/auth/current` 登录，显示渠道、Bot 名称、项目、脱敏后的发送者，以及将要绑定的账号。
-3. 用户确认后，页面发起同源 POST `/api/bot-bindings/claim`。服务器保存短期确认码的摘要，页面显示 `/bind <code>`。
-4. 用户在原 IM 中发送确认码。适配器从原 Bot 的可信事件中读取发送者；公共处理校验配置范围、原发送者、有效期和确认码摘要，在同一事务中写入绑定并消费挑战。
-5. 绑定成功后提示用户重新发送业务请求。挑战、确认码和绑定指令在进入模型和构造历史之前剔除。
+1. Unbound private-chat sender receives `/bot-bind.html#request=<nonce>`. The server stores only the hash of the nonce, valid for 15 minutes.
+2. The web page authenticates via existing `/api/auth/current` and displays channel, Bot name, project, masked sender, and the target account to bind.
+3. After user confirmation, the page issues a same-origin POST to `/api/bot-bindings/claim`. The server stores a short-lived confirmation code digest and displays `/bind <code>`.
+4. User sends the confirmation code in the original IM. The adapter reads the sender from a trusted event on that Bot; shared logic checks config scope, original sender, TTL, and code digest, then writes the binding and consumes the challenge in one transaction.
+5. Upon binding success, the user is prompted to resend their business request. Challenges, confirmation codes, and binding commands are stripped before entering the model or conversation history.
 
-**解绑与复核。** 沿用现有的 `/unbind` 命令和个人配置中的解绑入口。状态 API 和确认 API 都会复核：配置存在、Bot 已启用、当前账号有效、有项目访问权限。绑定页只接受同源写请求，授权依赖网页登录会话。
+**Unbinding and re-checks.** Keeps existing `/unbind` command and unbind controls in Personal settings. Both status and claim APIs re-verify: config exists, Bot is enabled, current account is valid, and project access is held. The binding page accepts only same-origin write requests, authorized via web login session.
 
-**限频：**
+**Rate limits:**
 
-- 引导消息默认 10 分钟最多发 3 次；用户主动获取新链接每分钟最多 1 次；计数使用原子更新。
-- 已有有效挑战时，提示用户查看上一条链接。
-- 旧链接只存了哈希，无法重新生成；用户主动获取新链接时，作废旧挑战并创建新挑战。
+- Prompt messages default to max 3 per 10 minutes; user-initiated new link requests max 1 per minute; counters use atomic updates.
+- When an active challenge exists, prompt the user to check the previous link.
+- Because only the hash of old links is stored, they cannot be regenerated; requesting a new link invalidates the old challenge and creates a new one.
 
-### 6.3 执行业务和只读约束
+### 6.3 Business Execution and Read-Only Enforcement
 
-`botExecutionUser` 每轮都读取当前配置和绑定，核对：用户存在、Bot 状态、项目成员权限、配置版本。每次工具调用仍经过平台原有的权限检查。绑定有效性和工具授权在执行边界再验证一次，以覆盖执行过程中被解绑或撤权的情况。
+`botExecutionUser` reads the current config and binding on every turn, checking: user existence, Bot state, project membership permissions, and config version. Every tool invocation still goes through the platform's existing permission checks. Binding validity and tool authorization are re-validated at the execution boundary to cover unbinding or permission revocation mid-execution.
 
-阶段 D 在 `assistantExecMode` 中加入明确的只读标记，并贯穿工具目录、工具网关和终态草稿处理：
+Stage D adds an explicit read-only flag to `assistantExecMode`, threaded through tool catalog, tool gateway, and terminal draft handling:
 
-- **平台工具。** 只读工具继续按项目权限开放；写工具在工具目录和执行网关两处按同一策略拒绝。
-- **外部 MCP 和原生工具。** 按真实能力分类，只开放已确认为只读的能力。CLI 命令、文件写入和其他具有写入能力的工具，在只读模式下一律拒绝。
-- **写草稿。** 模型产生写草稿时，回复“请在平台页面确认操作”。新增渠道首轮只通过只读助手完成状态查询。
-- **模型凭据。** 使用绑定用户自己的模型凭据；用户未配置密钥时提示其配置，不回退到 Bot 创建者的身份。
-- **提示词边界。** 模型输入保留角色层级和用户原始消息，提示词中的输入标记用于区分材料来源。写权限和目标校验都在服务端实施，不依赖提示词。
+- **Platform tools.** Read-only tools stay open per project permissions; write tools are rejected consistently in both tool catalog and execution gateway.
+- **External MCP and native tools.** Classified by actual capability, exposing only verified read-only capabilities. CLI commands, file writes, and other write-capable tools are unconditionally rejected in read-only mode.
+- **Write drafts.** When the model produces a write draft, reply "Please confirm this action on the platform page". In the first round, new channels support status queries only via the read-only assistant.
+- **Model credentials.** Use the bound user's own model credentials; if unconfigured, prompt the user to configure their key rather than falling back to the Bot creator's identity.
+- **Prompt boundaries.** Model input preserves role hierarchy and original user message, using input tags in prompts to distinguish material sources. Write permissions and target validation are enforced server-side, never relying on prompts.
 
-用三类真实项目查询验证上述策略：项目状态、LOOP 进度、本人待办。首批真实验收使用普通项目成员账号。
+Verify the above policies with three real project query types: project status, LOOP progress, and personal to-dos. Initial live acceptance uses regular project member accounts.
 
-## 7. 连接租约与发送状态机
+## 7. Connection Leases and Send State Machine
 
-### 7.1 锁顺序、连接与交互归属
+### 7.1 Lock Ordering, Connections, and Interaction Ownership
 
-**锁顺序固定为：配置 → 连接 → 交互/投递。** 同一类表有多行时，按主键升序加锁。所有带归属条件的写操作（保存结果、开始发送、写回发送结果、写卡片 task ID、切换会话、恢复、停用、删除、人工补发、人工确认）都在一个事务内按以下步骤执行：
+**Lock order is fixed as: config -> connection -> interaction/delivery.** When locking multiple rows in the same table, lock in ascending primary key order. All ownership-conditioned writes (saving reply, starting send, writing send outcome, writing card task ID, switching conversation, recovery, disable, delete, manual resend, manual confirmation) execute in a single transaction following these steps:
 
-1. `SELECT … FROM notification_bots WHERE id = ? FOR UPDATE`：读物理列 `enabled`、`interaction_enabled`、`config_version`。
-2. `SELECT … FROM bot_connections WHERE bot_id = <bot.LeaseKey()> FOR UPDATE`：检查 `owner`、`epoch`，以及 `lease_until_us > <dbNowUS>`。删除、停用和人工操作没有连接 owner，只加锁，不比较 owner。
-3. 按条件更新交互或投递行，检查 `RowsAffected`。
+1. `SELECT ... FROM notification_bots WHERE id = ? FOR UPDATE`: read physical columns `enabled`, `interaction_enabled`, and `config_version`.
+2. `SELECT ... FROM bot_connections WHERE bot_id = <bot.LeaseKey()> FOR UPDATE`: check `owner`, `epoch`, and `lease_until_us > <dbNowUS>`. Delete, disable, and manual actions have no connection owner, so they lock without comparing owner.
+3. Conditionally update the interaction or delivery row and check `RowsAffected`.
 
 ```sql
--- 第 3 步示例（MySQL）；第 1、2 步已在同一事务内持锁
+-- Step 3 example (MySQL); Steps 1 and 2 already hold locks in the same transaction
 UPDATE bot_interactions
 SET status = ?, updated_at = ?
 WHERE id = ?
@@ -437,370 +437,370 @@ WHERE id = ?
   AND lease_epoch = ?;
 ```
 
-第 1、2 步任一条件不满足，或第 3 步更新了 0 行，就返回 `ErrLeaseLost` 或明确的状态冲突，执行循环随即停止本地工作。SQLite 没有行锁，以数据库级写锁串行化；`r.locking(tx)` 在 SQLite 上不加子句，测试中语义相同。阶段 C 的评审清单逐个核对每条写路径的加锁顺序；MySQL 测试用两个并发事务复现“删除”与“写回结果”的交错，确认不会死锁。
+If any condition in Steps 1 or 2 fails, or Step 3 updates 0 rows, return `ErrLeaseLost` or an explicit status conflict, and the execution loop immediately halts local work. SQLite lacks row locks and serializes via database-level write locks; `r.locking(tx)` omits clauses on SQLite with equivalent test semantics. The Stage C review checklist verifies lock order on every write path; MySQL tests interleave "delete" and "save reply" across two concurrent transactions to confirm no deadlocks.
 
-**连接租约。** 继续采用 45 秒 TTL、10 秒续约，写入和判断按第 5.2 节使用数据库时间。
+**Connection leases.** Keep 45s TTL and 10s renewal, using database time for writes and checks per §5.2.
 
-- owner 变更或租约过期后重新领取时，原子递增 `epoch`；同一个有效 owner 续约时保持 epoch 不变。
-- 领取交互时保存 `lease_owner`、`lease_epoch` 和 `config_version`。连接相关的 Repo 方法统一以 `bot.LeaseKey()` 为键；领取交互时的配置过滤条件使用 `bot.ID`。
+- Atomically increment `epoch` on owner change or reclaim after lease expiration; keep `epoch` unchanged when the same valid owner renews.
+- Record `lease_owner`, `lease_epoch`, and `config_version` when claiming an interaction. Connection-related Repo methods consistently key by `bot.LeaseKey()`; config filters when claiming interactions use `bot.ID`.
 
-**续约失败与恢复。** 接收副本续约失败时，关闭连接，并取消模型和发送的上下文。恢复时：
+**Renewal failure and recovery.** When a receiving replica fails to renew, it closes the connection and cancels model and send contexts. On recovery:
 
-- 旧 epoch 下的 `running` 记录，写入现有提示“执行已中断，请核查结果”；
-- `ready` 记录继续投递已保存的结果。
+- `running` records under an old epoch get the existing message "Execution was interrupted; please check the result";
+- `ready` records proceed to deliver their saved replies.
 
-### 7.2 回复发送、重试和终态
+### 7.2 Reply Sending, Retries, and Terminal States
 
 ```text
-queued → running → ready → sending → replied
-             └──中断──→ ready（中断说明）
+queued -> running -> ready -> sending -> replied
+             └─interrupted─> ready (interruption notice)
 
-sending → 明确未送达，未达重试上限      → ready（next_send_at_us，保留正文和 key）
-sending → 明确未送达，已达重试上限      → reply_failed（undelivered_exhausted）
-sending → 平台明确拒绝                  → reply_failed
-sending → 送达未知（飞书，窗口内）      → ready（同一 key，按窗口退避）
-sending → 送达未知（飞书窗口已到期 / 企微 / 钉钉） → reply_unknown
-ready   → 回复路由过期                  → reply_failed（route_expired）
-reply_unknown / reply_failed → 人工再次发送 → ready（generation + 1，新 key）
-reply_unknown → 人工确认已收到          → replied（receipt_source=manual）
+sending -> confirmed NotDelivered, retries remaining -> ready (next_send_at_us, keep body & key)
+sending -> confirmed NotDelivered, retries exhausted -> reply_failed (undelivered_exhausted)
+sending -> explicitly Rejected by platform           -> reply_failed
+sending -> Unknown (Feishu, within window)           -> ready (same key, backoff within window)
+sending -> Unknown (Feishu expired / WeCom / DingTalk) -> reply_unknown
+ready   -> reply route expired                       -> reply_failed (route_expired)
+reply_unknown / reply_failed -> manual resend        -> ready (generation + 1, new key)
+reply_unknown -> manual confirm received             -> replied (receipt_source=manual)
 
-queued              → 停用 / 删除 → cancelled（bot_disabled / bot_deleted）
-running             → 停用 / 删除 → cancelled，并向本地任务发送取消信号；执行记录保留
-ready               → 停用        → 保持 ready（暂存，停用期间不领取）
-ready               → 删除        → cancelled（bot_deleted，正文保留在记录页）
-sending             → 停用 / 删除 → reply_unknown（bot_disabled_during_send / bot_deleted_during_send）
+queued  -> disable / delete -> cancelled (bot_disabled / bot_deleted)
+running -> disable / delete -> cancelled, plus cancel signal to local task; execution log retained
+ready   -> disable          -> stay ready (staged, not claimed while disabled)
+ready   -> delete           -> cancelled (bot_deleted, body retained on records page)
+sending -> disable / delete -> reply_unknown (bot_disabled_during_send / bot_deleted_during_send)
 ```
 
-**两类自动重试分开处理：**
+**Two automatic retry tracks handled separately:**
 
-| 结果 | 判断依据 | 处理 |
+| Outcome | Basis | Handling |
 | --- | --- | --- |
-| `Delivered` | 平台确认该回复成功 | 记为 `replied`，保存回执。该状态只表示平台确认已发送 |
-| `NotDelivered` | 有证据表明请求未提交，或平台明确表示未发送且可重试 | **按次数重试**：首次失败后最多自动重试 3 次，间隔 5 秒、30 秒、2 分钟，`undelivered_retries` 单独计数；耗尽后转 `reply_failed`（通知转 `failed`）。所有渠道一致，重试沿用同一个 key |
-| `Rejected` | 平台明确拒绝 | 直接转 `reply_failed`，显示安全错误码。已核对过的限流码或可刷新的鉴权错误，按 `NotDelivered` 处理 |
-| `Unknown` | 请求可能已写出：读回执超时、网络中断，或进程在发送阶段退出 | **飞书**：按固定 key 和时间窗口恢复（第 7.3 节），不计入 `undelivered_retries`；窗口到期转 `reply_unknown`。**企微、钉钉**：直接转 `reply_unknown`（通知转 `send_unknown`） |
+| `Delivered` | Platform confirms reply succeeded | Mark `replied`, save receipt. Indicates only that platform confirmed sending |
+| `NotDelivered` | Evidence shows request was not submitted, or platform explicitly states unsent and retryable | **Retry by count**: up to 3 automatic retries after initial failure at 5s, 30s, and 2m intervals, tracked in `undelivered_retries`; transitions to `reply_failed` (`failed` for notifications) when exhausted. Uniform across all channels; retries reuse the same key |
+| `Rejected` | Platform explicitly rejects | Transition directly to `reply_failed` with safe error code. Verified rate-limit codes or refreshable auth errors are treated as `NotDelivered` |
+| `Unknown` | Request may have been written: read ack timeout, network drop, or process exited during send | **Feishu**: recover by fixed key and time window (§7.3) without incrementing `undelivered_retries`; transition to `reply_unknown` at window expiry. **WeCom, DingTalk**: transition directly to `reply_unknown` (`send_unknown` for notifications) |
 
-发送步骤：
+Send steps:
 
-1. 领取 `ready` 记录，复核绑定、项目、当前配置和回复路由。复核以当前配置为准，要求应用身份、企业范围和启用状态有效，不要求与生成回复时的 `config_version` 相等。这样停用期间暂存的回复，重新启用后仍可发送。
-2. 按第 7.1 节的锁顺序原子写入：`sending`、当前 generation 的首次 `send_started_at_us`（只在为空时写）、发送次数、短发送租约 `send_lease_until_us`。`send_key` 在首次生成回复时就已持久化。
-3. 事务提交后再调用 SDK，网络操作不在事务内。单次发送超时 10 秒；发送前要求连接租约至少还剩 15 秒。
-4. 按平台回执和请求证据分类，带条件写回结果和平台消息 ID。
+1. Claim a `ready` record, re-verifying binding, project, current config, and reply route. Re-verification checks current config for valid app identity, enterprise scope, and enabled status, without requiring equality with the `config_version` at reply generation. This allows replies staged while disabled to send once re-enabled.
+2. Atomically write per §7.1 lock order: `sending`, initial `send_started_at_us` for the current generation (only if null), attempt count, and short `send_lease_until_us`. `send_key` is already persisted when the reply is first generated.
+3. Call SDK only after transaction commits; network calls stay outside transactions. Single-send timeout is 10s; require at least 15s remaining on the connection lease before sending.
+4. Classify outcome from platform receipt and request evidence, then conditionally write back result and platform message ID.
 
-**送达证据。** `WriteJSON` 报错时请求可能已部分写出；HTTP 5xx 也可能出现在平台已经处理请求之后。因此分类依据实际的请求证据，不看错误类型。现有企微“流式失败就主动再发一次”的路径，阶段 C 起只在确认未送达时才启用备用发送。
+**Delivery evidence.** Requests may be partially written on `WriteJSON` errors; HTTP 5xx can also occur after the platform has processed the request. Classification therefore relies on actual request evidence rather than error type. Existing WeCom behavior of "proactively re-sending once on stream failure" is restricted starting in Stage C to invoke fallback send only when non-delivery is confirmed.
 
-**换主时的发送窗口。** `sending` 状态的交互被新 owner 接管时，保留它原有的发送占用窗口。新 owner 要等原发送租约到期、再加上预留的时钟偏差之后，才执行平台幂等恢复或转为待核对。外部 IM 接口无法检查数据库 epoch，所以靠发送窗口、固定 key 和未知状态三者共同防止重复发送。
+**Send window on failover.** When an interaction in `sending` is taken over by a new owner, preserve its existing send lease window. The new owner waits until the prior send lease expires plus a clock-skew margin before performing platform idempotent recovery or marking pending verification. External IM APIs cannot inspect database epochs, so send windows, fixed keys, and unknown states work together to prevent duplicate sends.
 
-**停用与删除。** 停用和删除事务都按锁顺序执行：
+**Disable and delete.** Both transactions follow lock order:
 
-- **迟到写回。** 成功写回先提交的，交互保留 `replied`、通知保留 `sent`；停用或删除先提交的，`sending` 记录转为 `reply_unknown` 或 `send_unknown`。旧 worker 迟到的写回会因状态、租约或配置校验失败而停止，迟到的回执写入独立审计。
-- **删除后的待核对记录。** 仍可人工核对、确认已收到；人工再次发送返回 `409 bot_deleted`。删除事务清空回复路由、发送租约和旧的写回凭据，保留正文、generation、key 和已有回执。对话记录保存项目归属快照，项目管理员可以从项目记录页继续查看。
-- **停用期间暂存的回复。** 记录页显示“停用期间暂存”。重新启用后，回复路由仍有效的正常发送，已过期的转 `reply_failed`（`route_expired`）。
-- **停用对通知的影响。** 沿用现有行为：领取时发现停用，记为 `cancelled`；处于 `sending` 的转为 `send_unknown`。
+- **Late writebacks.** If success writeback commits first, interaction keeps `replied` and notification keeps `sent`; if disable/delete commits first, `sending` records transition to `reply_unknown` or `send_unknown`. Late writebacks from stale workers fail on status, lease, or config checks and halt, logging the late receipt to a separate audit record.
+- **Pending-verification records after delete.** Can still be manually checked and confirmed received; manual resend returns `409 bot_deleted`. Delete transaction clears reply route, send lease, and stale writeback credentials while retaining body, generation, key, and existing receipts. Interaction records retain a project ownership snapshot so project admins can still view them on the project records page.
+- **Replies staged while disabled.** Records page displays "Staged while disabled". After re-enabling, replies with valid routes send normally, while expired ones transition to `reply_failed` (`route_expired`).
+- **Effect of disable on notifications.** Preserves existing behavior: if disabled when claimed, mark `cancelled`; if already `sending`, transition to `send_unknown`.
 
-### 7.3 固定 key 与人工处理
+### 7.3 Fixed Keys and Manual Handling
 
-**固定 key。** 首次生成回复时，持久化一个随机 UUID 或等价的不透明 key。自动重试从数据库读取同一个 key、正文和目标。
+**Fixed key.** Persist a random UUID or equivalent opaque key when a reply is first generated. Automatic retries read the same key, body, and target from the database.
 
-**飞书恢复窗口。** 飞书的 `uuid` 参数提供一小时的请求去重窗口，本方案以当前 generation 的“首次 `send_started_at_us` + 55 分钟”作为恢复上限：
+**Feishu recovery window.** Feishu's `uuid` parameter provides a 1-hour request deduplication window; this proposal caps recovery for the current generation at `initial send_started_at_us + 55 minutes`:
 
-- **时钟。** 首次时间值由数据库时间写入，恢复和重试资格也用同一个数据库时钟计算。自动重试、连接易主、进程重启都不重置这个值。
-- **每次发送前检查。** 每次调用 SDK 前都重新检查窗口，并要求单次请求的超时也落在上限之内。
-- **退避。** 窗口内依次按 5 秒、30 秒、2 分钟退避，之后最多每 2 分钟一次；到截止时刻转 `reply_unknown`。
+- **Clock.** Initial timestamp is written by DB time, and recovery/retry eligibility is evaluated by the same DB clock. Automatic retries, connection failovers, and process restarts do not reset this value.
+- **Pre-send check.** Re-check the window before every SDK call, requiring the single-request timeout to fit within the cap as well.
+- **Backoff.** Back off at 5s, 30s, and 2m inside the window, then at most once every 2m; transition to `reply_unknown` upon reaching the deadline.
 
-[飞书固定版本 SDK 的回复去重字段](https://github.com/larksuite/oapi-sdk-go/blob/v3.13.0/service/im/v1/model.go)
+[Reply deduplication field in pinned Feishu SDK](https://github.com/larksuite/oapi-sdk-go/blob/v3.13.0/service/im/v1/model.go)
 
-**SDK 自身的重试。** 适配器显式设置 SDK 和 HTTP 客户端的重试策略，确保底层重试沿用同一个 key。没有平台幂等保护的发送，由公共状态机决定是否重试，并关闭 SDK 的自动重发选项。
+**SDK internal retries.** Adapters explicitly configure SDK and HTTP client retry policies so underlying retries reuse the same key. Sends lacking platform idempotency let the shared state machine decide retries and disable SDK automatic resends.
 
-**记录页操作。** 企微和钉钉在缺少已验证的平台幂等能力时，`Unknown` 一律进入 `reply_unknown`。记录页分别提供“确认已收到”和“再次发送”两个操作，“再次发送”会明确提示可能重复。
+**Records page actions.** Lacking verified platform idempotency on WeCom and DingTalk, `Unknown` always transitions to `reply_unknown`. The records page offers separate "Confirm received" and "Resend" actions, with "Resend" clearly warning of potential duplicates.
 
-**人工再次发送：**
+**Manual resend:**
 
-- 只接受 `reply_unknown` 或 `reply_failed` 状态的记录。
-- 在事务内校验：操作权限、Bot 和绑定有效、目标和路由仍可用。
-- 校验通过后：状态改为 `ready`，`delivery_generation += 1`，生成新 key，重置发送次数、`undelivered_retries`、`next_send_at_us`，并把当前 generation 的 `send_started_at_us` 置空（首次进入 `sending` 时由数据库填写）。
-- 留下操作人和原因，只投递已保存的结果，之后由正常的发送 worker 领取。
-- 请求的 action key 去重覆盖状态更新，重复点击返回同一个 generation。
+- Accepts only `reply_unknown` or `reply_failed` records.
+- Inside transaction, validates: operator permissions, valid Bot and binding, and available target/route.
+- When valid: set status to `ready`, increment `delivery_generation += 1`, generate a new key, reset `send_attempts`, `undelivered_retries`, and `next_send_at_us`, and clear `send_started_at_us` for the new generation (populated by DB upon first entering `sending`).
+- Record operator and reason, deliver only the saved reply, and let normal send workers claim it.
+- Request action key deduplicates state updates so duplicate clicks return the same generation.
 
-**人工确认已收到：**
+**Manual confirm received:**
 
-- 交互从 `reply_unknown` 改为 `replied`，通知从 `send_unknown` 改为 `sent`。
-- 写入 `confirmed_by`、数据库时间 `confirmed_at` 和 `receipt_source=manual`，界面显示“人工确认”。
-- 相关审计字段在阶段 C 一并加入交互和通知模型。
+- Transitions interaction from `reply_unknown` to `replied`, and notification from `send_unknown` to `sent`.
+- Records `confirmed_by`, DB time `confirmed_at`, and `receipt_source=manual`; UI displays "Manually confirmed".
+- Related audit fields are added to both interaction and notification models in Stage C.
 
-**冲突返回。** Bot 已删除时，人工再次发送返回 `409 bot_deleted`；路由已过期时返回 `409 route_expired`。路由过期的钉钉回复，到阶段 G 后可改用主动单聊补发，见第 9.2 节。
+**Conflict responses.** When Bot is deleted, manual resend returns `409 bot_deleted`; when route is expired, returns `409 route_expired`. Expired DingTalk replies can switch to proactive private-chat resend starting in Stage G; see §9.2.
 
-## 8. 三个渠道的实现细节
+## 8. Implementation Details Across Three Channels
 
-### 8.1 企业微信
+### 8.1 WeCom
 
-**接收。** 阶段 A 起由 `channel_wecom.go` 包装 `dial`、`socket.request`、`stream` 和卡片更新。`socket.request` 的错误现在带有发送阶段，分类规则如下：
+**Receive.** Starting in Stage A, `channel_wecom.go` wraps `dial`, `socket.request`, `stream`, and card updates. `socket.request` errors now carry the send phase and classify as:
 
-| 情况 | 分类 |
+| Condition | Classification |
 | --- | --- |
-| 写出前失败 | `NotDelivered` |
-| 写出失败，或已写出后回执超时、连接关闭、上下文取消 | `Unknown` |
-| 平台返回非 0 错误码 | `Rejected` |
+| Failed before writing out | `NotDelivered` |
+| Write failure, or ack timeout / connection close / context cancel after write | `Unknown` |
+| Platform returned non-zero error code | `Rejected` |
 
-阶段 A 只把分类结果映射回原有行为，用户可感知的行为不变：
+Stage A only maps classification results back to existing behavior, keeping user-visible behavior unchanged:
 
-- `Delivered` 记为已发送；
-- `Rejected` 记为发送失败；
-- 其他情况断开重连，之后重发 `ready` 记录；
-- 流式失败后仍然备用发送一次。
+- `Delivered` marked sent;
+- `Rejected` marked send failed;
+- Other cases disconnect, reconnect, and resend `ready` records later;
+- Still performs one fallback send after stream failure.
 
-**主动通知。** 继续沿用官方 CLI 的会话发现、目标校验和授权状态。
+**Proactive notifications.** Continue using official CLI chat discovery, target validation, and authorization status.
 
-**兼容回归固定以下内容：**
+**Compatibility regressions pin the following:**
 
-- 历史外部 Bot ID、绑定 ID、消息 ID、租约 key 的派生结果；
-- 私聊、群聊、群内 @、新会话命令与流式进度；
-- `waiting`、`failed` 通知卡片的服务端 task ID 和操作者授权检查；
-- 主动通知的目标发现、授权过期处理和最终文本；
-- 同 key 的平台回执、连接中断、发送结果未知和人工补发。
+- Derived legacy external Bot IDs, binding IDs, message IDs, and lease keys;
+- Private chats, group chats, `@` mentions in groups, new-session commands, and streaming progress;
+- Server task IDs and operator authorization checks for `waiting`/`failed` notification cards;
+- Target discovery, expired-auth handling, and final text for proactive notifications;
+- Same-key platform acks, connection drops, unknown send outcomes, and manual resends.
 
-### 8.2 飞书
+### 8.2 Feishu
 
-**依赖版本。** 官方 `github.com/larksuite/oapi-sdk-go/v3@v3.13.0`。阶段 A 已在 Go 1.26.11 下用探针模块验证，结论如下：
+**Dependency version.** Official `github.com/larksuite/oapi-sdk-go/v3@v3.13.0`. Verified in Stage A with the probe module under Go 1.26.11:
 
-- `ws.Client.Start(ctx)` 会阻塞，context 取消后返回 `context canceled`；
-- 提供 `Close` 和 `CloseAndWait`；
-- 事件 handler 返回错误时，SDK 回复 500，平台据此重投；
-- `ReplyMessageReqBody.Uuid`、`CreateMessageReqBody.Uuid`、`tenant/v2` 的 `Query` 均可编译；
-- govulncheck v1.9.0 未发现漏洞。
+- `ws.Client.Start(ctx)` blocks and returns `context canceled` upon context cancellation;
+- Provides `Close` and `CloseAndWait`;
+- When event handler returns an error, SDK replies 500 and platform redelivers;
+- `ReplyMessageReqBody.Uuid`, `CreateMessageReqBody.Uuid`, and `tenant/v2` `Query` all compile;
+- govulncheck v1.9.0 reported zero vulnerabilities.
 
-依赖在阶段 E 首次实际使用时写入主模块的 `go.mod`、`go.sum` 和 `THIRD_PARTY_NOTICES.md`，避免 `go mod tidy` 移除尚未使用的依赖。 [飞书 Go SDK](https://github.com/larksuite/oapi-sdk-go)
+The dependency is added to the main module's `go.mod`, `go.sum`, and `THIRD_PARTY_NOTICES.md` when first actually used in Stage E, preventing `go mod tidy` from pruning an unused dependency. [Feishu Go SDK](https://github.com/larksuite/oapi-sdk-go)
 
-| 环节 | 实施约定 |
+| Aspect | Implementation Convention |
 | --- | --- |
-| 应用 | 企业自建应用，开启机器人、单聊接收和发送权限，发布给试点成员 |
-| Verify | 用 App ID / Secret 获取 `tenant_access_token`，验证凭据。企业归属进入 `awaiting_confirmation`，按下文流程锁定 |
-| 企业信息辅助 | 用应用令牌调用 `GET /open-apis/tenant/v2/tenant/query`（官方“获取企业信息”接口，自建应用可用，频率上限 1000 次/分钟）。固定版本 SDK 的 `Tenant` 模型包含 `tenant_key`、企业名称和 display_id。查询结果只作为确认页的辅助信息，与事件候选值并排展示；接口失败（如 `1184001` 无权限）不阻断流程。所需权限以开放平台应用后台的显示为准 |
-| Connect | 官方长连接客户端加消息事件 dispatcher，设置 `WithAutoReconnect(false)`，由公共连接循环负责重连。`Start` 返回时关闭 `Conn.Done()`，`Close` 调用 `CloseAndWait` |
-| 事件 | `header.app_id`、`header.tenant_key`、`event_id`、`message_id`、`sender.open_id`、`chat_id`、`chat_type`、`message_type`、文本 JSON |
-| 原会话回复 | Message Reply 接口，传原 `message_id`、文本和已持久化的 `send_key`（作为 `uuid`） |
-| 主动通知 | Message Create 接口，使用当前 Bot 已验证的目标，带独立的投递 key |
-| 鉴权与限流 | 从 SDK 返回中提取平台错误码，建立明确的可重试名单；遇到未知错误码时保守地停止自动重发，并显示可诊断的原因 |
+| App | Enterprise self-built app with bot, private chat receive, and send permissions enabled, published to pilot members |
+| Verify | Fetch `tenant_access_token` with App ID / Secret to validate credentials. Enterprise ownership enters `awaiting_confirmation` and locks via the flow below |
+| Enterprise info helper | Call `GET /open-apis/tenant/v2/tenant/query` with app token (official "Get enterprise info" API, usable by self-built apps, 1000 req/min limit). Pinned SDK `Tenant` model contains `tenant_key`, enterprise name, and `display_id`. Result is auxiliary info shown alongside event candidates on the confirmation page; API errors (e.g., `1184001` no permission) do not block the flow. Required permissions follow Open Platform console display |
+| Connect | Official long-connection client + message event dispatcher with `WithAutoReconnect(false)`, letting shared connection loop manage reconnects. Close `Conn.Done()` when `Start` returns; `Close` calls `CloseAndWait` |
+| Events | `header.app_id`, `header.tenant_key`, `event_id`, `message_id`, `sender.open_id`, `chat_id`, `chat_type`, `message_type`, text JSON |
+| In-thread reply | Message Reply API passing original `message_id`, text, and persisted `send_key` (as `uuid`) |
+| Proactive notification | Message Create API targeting the Bot's currently verified target with an independent delivery key |
+| Auth & rate limits | Extract platform error codes from SDK responses and build an explicit retryable allowlist; conservatively halt auto-resend on unknown error codes and surface diagnosable reasons |
 
-**企业确认流程（`tenantState`）。** 飞书和钉钉共用这套状态：`awaiting_confirmation` → `locked`，异常时为 `conflict`。
+**Enterprise confirmation flow (`tenantState`).** Feishu and DingTalk share these states: `awaiting_confirmation` -> `locked`, or `conflict` on mismatch.
 
-1. 新配置通过 Verify 后保存 `tenantState=awaiting_confirmation`。接收配置照常占用唯一的 ReceiveSlot，连接可以接收用于发现企业的事件。管理页显示“等待企业确认”。
-2. 适配器从当前凭据认证的 SDK 连接中，读取 App ID 匹配、`tenant_key` 非空的首个消息事件，保存 `tenantCandidate`、事件 ID、接收时间和当时的凭据版本。**写候选字段不增加 `config_version`。** 该事件到此结束：
-   - 不创建绑定或业务交互；
-   - 通过一条持久化提示记录回复发送者：“机器人正在完成企业确认，请稍后重发消息。”
-   - 出现不同的候选值时，状态转为 `conflict`，显示冲突诊断，等待管理员重新发起发现。
-3. Bot 管理员在同源页面确认候选企业：POST `/api/notification-bots/:id/tenant/confirm`，携带候选值和 `configVersion`。事务检查候选来源、当前凭据版本、管理权限，然后写入固定的 `tenant_key`、确认人、数据库确认时间，状态变为 `locked`，`config_version` 加一。因为第 2 步没有改版本号，管理员页面拿到的版本仍然有效；锁定也不触发重连（见第 4.3 节）。
-4. 锁定后，提示测试用户重新发送业务消息。之后接收的每个事件都必须与固定值匹配。轮换同一应用的凭据时保留锁定范围，并继续检查事件归属。要更换应用或已锁定的企业范围，需新建配置。
-5. 阶段 E 的适配器测试、HTTP 测试和真实测试覆盖：发现前、候选已采集、确认并发、凭据轮换、锁定后跨企业消息被拒绝。已取到令牌但尚未锁定的 Bot，在 UI 和 API 中持续显示“企业待确认”。
+1. After passing Verify, new config saves `tenantState=awaiting_confirmation`. Receive config occupies the unique ReceiveSlot normally so the connection can receive enterprise discovery events. Admin page displays "Awaiting enterprise confirmation".
+2. From the SDK connection authenticated with current credentials, the adapter reads the first message event with matching App ID and non-empty `tenant_key`, saving `tenantCandidate`, event ID, received timestamp, and credential version at that time. **Writing candidate fields does not increment `config_version`.** Processing for that event stops here:
+   - Neither binding nor business interaction is created;
+   - Replies to the sender via a persistent prompt record: "Bot is completing enterprise confirmation; please resend your message shortly."
+   - If a conflicting candidate value appears, state moves to `conflict`, showing conflict diagnostics until an admin restarts discovery.
+3. Bot admin confirms the candidate enterprise on a same-origin page: POST `/api/notification-bots/:id/tenant/confirm` with candidate value and `configVersion`. Transaction checks candidate source, current credential version, and admin permission, then writes pinned `tenant_key`, confirmer, and DB confirmation time, sets state to `locked`, and increments `config_version`. Because Step 2 left the version unchanged, the admin page's version stays valid; locking also triggers no reconnect (see §4.3).
+4. Once locked, prompt the test user to resend their business message. Every subsequent event must match the pinned value. Rotating credentials for the same app preserves the locked scope and continues checking event ownership. Changing apps or locked enterprise scope requires creating a new config.
+5. Stage E adapter, HTTP, and live tests cover: pre-discovery, candidate captured, concurrent confirmation, credential rotation, and post-lock cross-enterprise message rejection. Bots with valid tokens not yet locked persistently show "Enterprise pending confirmation" in UI and API.
 
-飞书事件样例需覆盖：企业或应用不匹配、同一消息不同投递 ID、应用范围内的 `open_id`、短事务失败、SDK 关闭。接收方使用 `open_id` 时保留其应用范围。 [飞书身份范围](https://open.feishu.cn/document/platform-overveiw/basic-concepts/user-identity-introduction/introduction)
+Feishu event fixtures must cover: enterprise or app mismatch, different delivery IDs for the same message, app-scoped `open_id`, short transaction failure, and SDK shutdown. Keep app scoping when receiving `open_id`. [Feishu Identity Scope](https://open.feishu.cn/document/platform-overveiw/basic-concepts/user-identity-introduction/introduction)
 
-### 8.3 钉钉
+### 8.3 DingTalk
 
-**SDK 只用一部分。** 依赖为官方 `github.com/open-dingtalk/dingtalk-stream-sdk-go@v0.9.1`，这是当前最新的稳定版，另有 `v0.9.2-beta.1`。阶段 A 的探针验证发现以下问题，因此**阶段 F 不使用 SDK 的 `StreamClient` 连接循环和 `ChatbotReplier`**：
+**Use only part of the SDK.** Dependency is official `github.com/open-dingtalk/dingtalk-stream-sdk-go@v0.9.1`, the latest stable release alongside `v0.9.2-beta.1`. Stage A probe verification uncovered the following issues, so **Stage F does not use the SDK's `StreamClient` connection loop or `ChatbotReplier`**:
 
-| 问题 | 证据 | 影响 |
+| Issue | Evidence | Impact |
 | --- | --- | --- |
-| 心跳超时后再收到一帧，未恢复的 panic 会使进程退出 | 探针中服务端不回 pong，10 秒后推送一帧文本，子进程以 `send on closed channel` 退出（exit 2）。原因是 `processLoop` 退出时关闭了 `readChan`/`closeChan`，而读协程和 pong 超时协程仍会向它们写入 | 宿主进程整体崩溃，所有项目的服务中断 |
-| `Start` 建连不接受 context | 内部调用 `dialer.Dial`，而不是 `DialContext` | 停止时可能卡住 |
-| 自动重连使用 `context.Background()` 无限循环 | `reconnect` 实现 | 调用 `Close` 后仍可能重新连上，形成僵尸连接 |
-| `ChatbotReplier` 使用默认重定向策略、固定 5 秒超时，200 响应未关闭 body | `ReplyMessage` 实现 | 违反“禁止重定向”约定，并泄漏连接 |
+| Unrecovered panic exits process if a frame arrives after heartbeat timeout | In probe, server withheld pong and pushed a text frame after 10s; child exited with `send on closed channel` (exit 2). Cause: `processLoop` closes `readChan`/`closeChan` on exit while read goroutine and pong timeout goroutine still write to them | Crashes entire host process, disrupting all projects |
+| `Start` connects without context | Internally calls `dialer.Dial` instead of `DialContext` | Can hang on shutdown |
+| Auto-reconnect loops infinitely with `context.Background()` | `reconnect` implementation | May reconnect after `Close`, creating zombie connections |
+| `ChatbotReplier` uses default redirect policy, fixed 5s timeout, and never closes 200 response body | `ReplyMessage` implementation | Violates "no redirects" rule and leaks connections |
 
-阶段 F 只采用该 SDK 中经过验证、无副作用的部分：
+Stage F adopts only verified, side-effect-free parts of the SDK:
 
-- 用 `payload.ConnectionEndpointRequest/Response` 获取接入点（实施时改为自建请求：SDK 的 `GetConnectionEndpoint` 挂在 `StreamClient` 上，使用默认传输和重定向策略，与本节的 HTTP 约定不符）；
-- 用 `payload` 包解析 DataFrame、构造确认帧；
-- 用 `chatbot.BotCallbackDataModel` 解析事件。
+- `payload.ConnectionEndpointRequest/Response` for endpoint lookup (built with a custom request during implementation: SDK's `GetConnectionEndpoint` hangs off `StreamClient` with default transport and redirect policy, violating this section's HTTP conventions);
+- `payload` package to parse DataFrames and build ack frames;
+- `chatbot.BotCallbackDataModel` to parse events.
 
-WebSocket 读写循环、心跳和重连由适配器基于主模块已有的 `gorilla/websocket v1.5.3` 实现，与企微连接的生命周期一致。
+WebSocket read/write loop, heartbeat, and reconnection are implemented by the adapter using `gorilla/websocket v1.5.3` already in the main module, matching WeCom connection lifecycle.
 
-会话 Webhook 和主动发送使用自建的 HTTP 客户端：禁止重定向，设置明确超时，限制响应读取长度。如果上游修复了上述问题并发布稳定版，再评估是否改回 SDK 循环。
+Session Webhooks and proactive sends use a custom HTTP client: redirects disabled, explicit timeouts, and bounded response reads. Re-evaluate switching back to the SDK loop only if upstream fixes these issues in a stable release.
 
-**凭据校验。** 该 SDK 不提供 access token 接口，Verify 直接调用官方 `POST https://api.dingtalk.com/v1.0/oauth2/accessToken`。 [钉钉 Stream Go SDK](https://github.com/open-dingtalk/dingtalk-stream-sdk-go)
+**Credential check.** The SDK provides no access token API, so Verify calls official `POST https://api.dingtalk.com/v1.0/oauth2/accessToken` directly. [DingTalk Stream Go SDK](https://github.com/open-dingtalk/dingtalk-stream-sdk-go)
 
-| 环节 | 实施约定 |
+| Aspect | Implementation Convention |
 | --- | --- |
-| Verify | 用官方 accessToken 接口校验 Client ID / Secret |
-| 企业确认 | 复用第 8.2 节的 `tenantState`。管理员必须手填企业 CorpId，作为预期值保存，状态为 `awaiting_confirmation`。首个可信事件的企业字段与预期值一致时，自动转为 `locked`，记录事件 ID 和数据库时间，确认人记为填写 CorpId 的管理员，`config_version` 加一；不一致时转为 `conflict`，不处理业务，由管理员修正后重新发现。等待确认期间的消息回复与飞书相同的提示 |
-| Connect | 自建 Stream 读写循环，注册机器人回调 topic；事件入库成功后回复成功确认帧，入库失败时回复错误帧 |
-| 发送者 | 优先读取经过验证的 `senderStaffId`，与当前企业范围组合；字段缺失时拒绝业务执行并记录诊断 |
-| 事件 | `msgId`、`conversationId`、`conversationType`、`chatbotCorpId`、`senderCorpId`、`msgtype`、`text.content` |
-| 应用归属 | 绑定当前应用的连接。平台原始事件中带有 `robotCode` 时，解析并核对；SDK 模型未暴露的字段，用原始 payload 的解析测试覆盖 |
-| 会话回复 | 保存 `sessionWebhook` 的密文和 `sessionWebhookExpiredTime`，后者按毫秒解释，转成 `route_expires_at_us`；发送前留出超时的安全余量 |
-| 到期 | 保存业务结果，原因记为“会话回复授权已过期”，状态为 `reply_failed`（`route_expired`），可在记录页查看结果 |
-| 主动通知 | 使用官方机器人单聊主动发送接口，发给已验证的本企业员工目标，不依赖 sessionWebhook |
+| Verify | Validate Client ID / Secret with official `accessToken` endpoint |
+| Enterprise confirmation | Reuses §8.2 `tenantState`. Admin must manually enter enterprise `CorpId`, saved as expected value in `awaiting_confirmation`. When the first trusted event's enterprise field matches expected value, automatically transitions to `locked`, records event ID and DB time, sets confirmer to the admin who entered `CorpId`, and increments `config_version`; on mismatch, transitions to `conflict`, skips business execution, and waits for admin correction and re-discovery. Messages during confirmation receive the same prompt as Feishu |
+| Connect | Custom Stream read/write loop registering the bot callback topic; replies with success ack frame after event persists, or error frame if DB write fails |
+| Sender | Prefer verified `senderStaffId` combined with current enterprise scope; if missing, reject business execution and log diagnostics |
+| Events | `msgId`, `conversationId`, `conversationType`, `chatbotCorpId`, `senderCorpId`, `msgtype`, `text.content` |
+| App ownership | Bound to current app's connection. When raw platform event includes `robotCode`, parse and verify it; fields not exposed by SDK model are covered by raw payload parsing tests |
+| Session reply | Store encrypted `sessionWebhook` and `sessionWebhookExpiredTime` (interpreted in ms and converted to `route_expires_at_us`); leave timeout safety margin before sending |
+| Expiration | Save business result, record reason "Session reply authorization expired", status `reply_failed` (`route_expired`), viewable on records page |
+| Proactive notification | Uses official bot private-chat proactive send API to verified employee targets in this enterprise, independent of `sessionWebhook` |
 
-`v0.9.1` 的公开事件模型没有定义 `robotCode`，因此应用归属校验基于实际的连接上下文和原始事件契约实现。`chatbotCorpId` 的格式与配置中 CorpId 的对应关系，在真实试点验证后记录到渠道手册。 [钉钉固定版本事件模型](https://github.com/open-dingtalk/dingtalk-stream-sdk-go/blob/v0.9.1/chatbot/model.go)
+`v0.9.1` public event model does not define `robotCode`, so app ownership verification relies on actual connection context and raw event contracts. Exact correspondence between `chatbotCorpId` format and configured `CorpId` is recorded in the channel guide after live pilot verification. [Pinned DingTalk Event Model](https://github.com/open-dingtalk/dingtalk-stream-sdk-go/blob/v0.9.1/chatbot/model.go)
 
-会话 Webhook 只接受可信 Stream 事件给出的平台 HTTPS 地址：校验官方允许的主机和路径，禁止重定向，固定请求方法和内容。用户输入和模型结果都不能提供该地址。发送进入终态后，按数据保留策略清理授权 URL。
+Session Webhooks accept only platform HTTPS URLs provided by trusted Stream events: validate allowed host and path, forbid redirects, and fix HTTP method and content. Neither user input nor model output can supply this URL. Authorized URLs are purged per data retention policy once sending reaches a terminal state.
 
-## 9. 助手与主动通知
+## 9. Assistant and Proactive Notifications
 
-### 9.1 助手接入
+### 9.1 Assistant Integration
 
-新增渠道首轮通过 `generateBotReply` 进入现有助手，复用 `openAssistantToolSession`、`botReplyMessages` 和平台工具网关。渠道适配器只负责传输，项目和用户权限仍由服务端确定。
+In the first round, new channels enter the existing assistant via `generateBotReply`, reusing `openAssistantToolSession`, `botReplyMessages`, and the platform tool gateway. Channel adapters handle transport only; project and user permissions remain server-determined.
 
-**写策略：**
+**Write policies:**
 
-- 企微旧 Bot 的 `auto` 策略通过兼容分支读取。
-- 新建 Bot 一律采用 `readonly`。
-- 阶段 G 为企微新增可选的 `confirm` 策略：写草稿保存后，在 IM 中返回操作摘要和 `/bot-approve.html#draft=<id>` 链接。
+- Legacy WeCom Bots' `auto` policy is read via compatibility branch.
+- Newly created Bots always default to `readonly`.
+- Stage G adds optional `confirm` policy for WeCom: after saving a write draft, returns an action summary and `/bot-approve.html#draft=<id>` link in IM.
 
-**网页确认。** 要求登录，并检查绑定用户、Bot 配置、项目权限、草稿有效期和冻结参数。
+**Web confirmation.** Requires sign-in and checks bound user, Bot config, project permissions, draft TTL, and frozen parameters.
 
-- 草稿使用随机 ID。确认请求（POST）原子地把状态从 `pending` 改为 `executing`，并把草稿的执行 key 传给实际的业务写入。
-- 执行中断的草稿进入待核对；用户重复点击时，返回当前的执行状态。
-- 解绑、停用、删除 Bot 或撤销权限，都会使 `pending` 状态的草稿失效。
-- 草稿执行复用现有的 `resolveAssistantDrafts` 和预检逻辑。网页确认相关的改动放在 `AssistantRepo` 和 `assistantHandlers`。
-- 飞书、钉钉的 `confirm` 模式，在后续按同一契约验收后开放。
+- Drafts use random IDs. Confirmation POST atomically transitions status from `pending` to `executing` and passes the draft's execution key to the business write.
+- Drafts interrupted mid-execution move to needs review; duplicate clicks return current execution status.
+- Unbinding, disabling, deleting the Bot, or revoking permissions invalidates `pending` drafts.
+- Draft execution reuses existing `resolveAssistantDrafts` and preflight logic. Web confirmation changes live in `AssistantRepo` and `assistantHandlers`.
+- `confirm` mode for Feishu and DingTalk opens later after acceptance against the same contract.
 
-### 9.2 LOOP 主动通知
+### 9.2 Proactive LOOP Notifications
 
-`notification.Service` 保留现有的投递任务、报告生成和 `lease_token`。飞书、钉钉通过 `PushSender` 发送，在只启用通知、未启用对话的配置下也能工作。
+`notification.Service` retains existing delivery jobs, report generation, and `lease_token`. Feishu and DingTalk send via `PushSender`, working even on configs with only notifications enabled and chat disabled.
 
-1. 在用户已绑定的可信私聊中记录目标元数据；管理页从本 Bot 已知的会话中选择目标。
-2. 服务端试发成功后写入 `target_verified_at`，并绑定当时的配置版本和实际平台目标。
-3. LOOP 用原有的状态事件生成通知，覆盖现有枚举 `succeeded`、`failed`、`waiting` 的全部取值。
-4. 发送前重新读取 Bot 和目标，保留投递记录中冻结的项目、目标和 key，按第 7 节的规则分类结果。通知的未知送达结果使用 `send_unknown`。
-5. 处理节点等待通知时，复用 `waitingNodeStale` 和原有的轮次校验；节点已经推进的，取消过时通知。
+1. Record target metadata in trusted private chats bound by users; admin page selects targets from conversations known to this Bot.
+2. After a successful server trial send, write `target_verified_at` bound to the config version and actual platform target at that time.
+3. LOOP generates notifications from existing status events, covering all existing enum values: `succeeded`, `failed`, and `waiting`.
+4. Before sending, re-read Bot and target while preserving frozen project, target, and key on the delivery record, classifying outcomes per §7. Unknown notification delivery outcomes use `send_unknown`.
+5. For node waiting notifications, reuse `waitingNodeStale` and existing round checks; cancel stale notifications if the node has already advanced.
 
-**目标维护：**
+**Target maintenance:**
 
-- Bot 更换 Secret 后，重新验证原应用身份，目标验证状态随轮换结果一并更新。
-- 切换目标时，旧的待发任务要么显式取消，要么由人工选择迁移，操作都记录下来。
+- After rotating a Bot's Secret, re-verify the original app identity and update target verification state alongside rotation.
+- When switching targets, pending jobs are either explicitly cancelled or migrated by operator choice, with actions logged.
 
-**钉钉的额外限制：**
+**Additional DingTalk constraints:**
 
-- 钉钉的通知配置，只有在独立主动发送接口真实验证成功后才能启用。
-- 管理页分别展示接收连接健康、会话回复能力和主动发送权限。
+- DingTalk notification configs can be enabled only after a standalone proactive send API call succeeds live.
+- Admin page separately displays receive connection health, session reply capability, and proactive send permission.
 
-**钉钉过期回复改用主动单聊补发（阶段 G）。** 前提是该 Bot 的主动单聊发送已通过真实验证，即 `target_verified_at` 有效。满足前提时，对于状态为 `reply_failed` 且原因是 `route_expired` 的钉钉私聊回复，管理员可以在记录页**显式选择**“改用主动单聊发送”。服务端在事务内重新校验以下几项：
+**DingTalk expired-reply resend via proactive private chat (Stage G).** Prerequisite: proactive private-chat sending for this Bot has passed live verification (`target_verified_at` valid). When met, for DingTalk private-chat replies in `reply_failed` with reason `route_expired`, admins can **explicitly select** "Switch to proactive private send" on the records page. Inside a transaction, the server re-verifies:
 
-- 操作者对该 Bot 的管理权限；
-- 原发送者的绑定仍然有效，并且对项目仍有权限；
-- 目标是本 Bot 已验证的、属于原发送者的单聊目标，且属于同一企业范围。
+- Operator's admin permission on this Bot;
+- Original sender's binding is still valid and still holds project permission;
+- Target is this Bot's verified private-chat target belonging to the original sender within the same enterprise scope.
 
-校验通过后，按人工再次发送的规则处理：`delivery_generation += 1`，生成新的发送 key；回复路由切换为主动发送，只投递已保存的结果；记录操作人、原因和路由切换。没有已验证目标时，该按钮不显示，接口返回 `409 push_target_unverified`。
+Once validated, handle per manual resend rules: `delivery_generation += 1`, generate a new send key, switch reply route to proactive send, deliver only the saved result, and record operator, reason, and route switch. When no verified target exists, the button is hidden and the API returns `409 push_target_unverified`.
 
-### 9.3 阶段 G 实现说明（与上文的差异）
+### 9.3 Stage G Implementation Notes (Differences from Above)
 
-- **目标验证记录在绑定上。** 第 5.1 节把 `target_verified_at` 放在 `bot_conversations`。实现放在 `bot_user_bindings`：飞书、钉钉的通知目标就是在本 Bot 单聊中绑定的成员（飞书 open_id、钉钉 staffId），解绑或重新绑定会清除验证，比按会话记录更直接。配置上的 `target` 只保存所选成员，展示时从绑定读取验证状态。
-- **验证不绑定凭据版本。** 应用标识创建后不可修改，更换 Secret 时先校验同一应用，因此验证在轮换后继续有效，不随凭据版本失效。
-- **业务写入没有幂等键。** 第 9.1 节要求把执行 key 传给业务写入；平台写入接口目前没有幂等参数。实现中执行 key 只记录在草稿上，“只执行一次”由 `pending → executing` 的加锁状态迁移保证，执行中断的草稿转为待核对、不再执行。
-- **切换接收人的处理只覆盖飞书、钉钉。** 企微切换接收会话的行为保持不变，以免改变已有配置的使用方式。
+- **Target verification stored on bindings.** §5.1 placed `target_verified_at` on `bot_conversations`. Implementation places it on `bot_user_bindings`: Feishu and DingTalk notification targets are members bound in private chat with this Bot (Feishu `open_id`, DingTalk `staffId`), so unbinding or rebinding clears verification more directly than per-conversation tracking. Config `target` stores only the selected member, reading verification state from the binding for display.
+- **Verification not tied to credential version.** App identifier is immutable after creation, and Secret rotation verifies the same app first, so verification remains valid across rotations without expiring on credential version changes.
+- **No idempotency key on business writes.** §9.1 asked to pass the execution key to business writes; platform write APIs currently lack an idempotency parameter. Implementation stores the execution key on the draft only, guaranteeing "execute once" via the locked `pending -> executing` transition; interrupted drafts move to needs review and do not re-execute.
+- **Recipient-switch handling covers Feishu and DingTalk only.** WeCom behavior when switching target chat stays unchanged to avoid altering existing configurations.
 
-## 10. 阶段任务清单
+## 10. Stage Task Checklist
 
-| 阶段 | 具体改动 | 必须通过的验证 |
+| Stage | Concrete Changes | Required Verification |
 | --- | --- | --- |
-| A | 定义渠道契约，包装企微，接入模拟渠道，提取公共入站入口，分类发送结果；用探针模块验证 SDK 固定版本 | 既有企微用例全部通过；模拟渠道能控制接收、回执和断线；探针记录 SDK 生命周期、确认行为和漏洞扫描结果 |
-| B | 领域字段和标识方法、物理列（含启停和版本）、`dbNowUS` 方言函数、凭据加密、生命周期事务、CLI 会话映射表及启动前写入、维护开关、手动 SQL、配置 UI | 历史键值逐字相等；并发保存时只启用一个接收配置；SQLite 和 MySQL 数据库时间比较测试通过；新 Bot 的原生 CLI 运行可追溯；密钥轮换和迁移重入通过 |
-| C | epoch、锁顺序和归属条件、发送 key、两段式发送、短发送租约、两类重试、停用和删除语义、状态枚举、人工操作 | 旧 owner 失效后无法保存结果；`sending` 恢复遵守窗口；未知状态不会误记为成功；重试耗尽转失败；停用保留 `ready`；删除与写回并发时不死锁 |
-| D | 两阶段绑定元数据与限频、项目权限复核、只读工具策略 | 换人点击链接无法完成原发送者的绑定；撤权生效；写工具与原生写入被拒绝 |
-| E | 飞书 Verify / Connect / Reply、企业确认（含企业信息辅助查询）、Bot 配置表单、官方事件 fixture；写入依赖 | 锁定前只采集候选；锁定后在真实租户完成绑定、状态查询、同消息去重和重启恢复 |
-| F | 钉钉自建 Stream 循环、企业确认（手填 CorpId）、会话路由密文与过期；写入依赖 | 真实企业通过与飞书相同的用例；过期回复可在记录页核对结果；连接异常不导致进程退出 |
-| G | 独立主动发送、三类 LOOP 通知、企微 confirm、身份撤销联动、钉钉过期回复改用主动单聊补发 | 通知专用 Bot 发送成功；过时的等待通知被取消；重复确认只执行一次；改用主动发送重新校验并使用新 key |
-| H | 分批清理、安装配置、迁移与回退手册、最终测试记录 | 三个渠道的实际验收结果可追溯；CI、API 和前端文档与最终实现一致 |
+| A | Define channel contracts, wrap WeCom, add mock channel, extract shared inbound entry, classify send outcomes; verify pinned SDKs with probe module | All existing WeCom cases pass; mock channel controls receive, ack, and disconnect; probe records SDK lifecycle, ack behavior, and vuln scan results |
+| B | Domain fields & ID methods, physical columns (incl. enabled & versions), `dbNowUS` dialect functions, credential encryption, lifecycle transactions, CLI session map table & pre-launch write, maintenance toggle, manual SQL, config UI | Legacy keys byte-identical; concurrent saves enable only one receive config; SQLite & MySQL DB time comparison tests pass; new Bot native CLI runs traceable; key rotation & migration re-entrancy pass |
+| C | Epoch, lock ordering & ownership conditions, send key, two-phase send, short send lease, two retry tracks, disable/delete semantics, status enums, manual actions | Stale owner cannot save reply after loss; `sending` recovery honors window; unknown outcome not misrecorded as success; retry exhaustion marks failure; disable preserves `ready`; concurrent delete & writeback never deadlock |
+| D | Two-phase binding metadata & rate limits, project permission re-checks, read-only tool policy | Different user clicking link cannot complete original sender's binding; revocation takes effect; write tools & native writes rejected |
+| E | Feishu Verify / Connect / Reply, enterprise confirmation (with enterprise info helper), Bot config form, official event fixtures; add dependencies | Before lock, captures candidate only; after lock, completes binding, status queries, same-message dedup, and restart recovery in real tenant |
+| F | DingTalk custom Stream loop, enterprise confirmation (manual CorpId), encrypted session route & expiry; add dependencies | Real enterprise passes same cases as Feishu; expired replies inspectable on records page; connection anomalies never crash process |
+| G | Independent proactive sending, 3 LOOP notification types, WeCom confirm, identity revocation linkage, DingTalk expired-reply proactive private resend | Notification-only Bot sends successfully; stale waiting notifications cancelled; duplicate confirmation executes once; proactive resend re-verifies and uses new key |
+| H | Batched cleanup, installation config, migration & rollback guide, final test record | Live acceptance results traceable across all 3 channels; CI, API, and frontend docs match final implementation |
 
-**数据保留。** 暂定正文保留 90 天、终态元数据保留 180 天，可通过配置调整。每小时分批清理一次，每批 1000 条，按终态白名单和实际完成时间筛选。`running`、`ready`、`sending` 以及待核对的记录，保留到人工处置或明确的业务过期为止。
+**Data retention.** Tentatively retain message bodies for 90 days and terminal metadata for 180 days, configurable. Hourly batched cleanup processes 1,000 rows per batch, filtering by terminal-state allowlist and actual completion time. `running`, `ready`, `sending`, and pending-verification records are retained until manual resolution or explicit business expiration.
 
-**CLI 会话日志：阶段 B 建映射表并持续写入，阶段 H 实现清理。** 同一个 Bot 逻辑会话可能对应多个消息轮次和多个原生 session，因此映射以“交互 + 请求 session”为单位保存，支持一对多。
+**CLI session logs: Stage B creates mapping table and writes continuously; Stage H implements cleanup.** A single logical Bot session may span multiple message turns and multiple native sessions, so mappings are stored per "interaction + requested session" (supporting one-to-many).
 
-- **启动前写入。** 在 `generateBotReply` 生成 `cliSessionID` 之后、调用 `runAssistantCLI` 启动进程之前，把 `config_id`、`project_id`、`user_id`、`conversation_id`、`bot_session_id`、`interaction_id`、`engine`、`requested_session_id` 原子写入 `bot_native_sessions`。写入失败时，本轮不启动 CLI，并在交互记录中写明追踪错误。
-- **补全实际 session。** 通过已有的原生事件解析逻辑和 `runAssistantCLI` 的返回值，更新实际的 session ID；进入终态时补充完成时间。
-  - 重试时恢复了同一个原生 session 的，复用原映射；实际新建了 session 的，新增一条映射。
-  - 原生 session 尚未确认、或进程中断的映射，保留其追踪状态。
-- **清理范围。** 保存服务端确定的存储范围和相对日志路径，按当前用户实际的 CLI HOME 解析，并验证归属。清理只处理同时满足以下条件的 Bot 原生日志：已终结、超过保留期、能由映射明确定位。逐文件记录清理结果和错误。
-- **历史日志。** 升级前产生的原生日志，只为有可信记录、能精确关联的 session 生成历史映射，其余列入 `legacy_unmapped` 清单，等待人工核查。共享 HOME 下网页助手和其他来源的日志，按各自的归属处理。
+- **Pre-launch write.** After `generateBotReply` generates `cliSessionID` and before `runAssistantCLI` spawns the process, atomically write `config_id`, `project_id`, `user_id`, `conversation_id`, `bot_session_id`, `interaction_id`, `engine`, and `requested_session_id` to `bot_native_sessions`. If writing fails, do not start the CLI for this turn and record the tracking error on the interaction.
+- **Backfill actual session.** Update the actual session ID using existing native event parsing and the return value of `runAssistantCLI`; fill completion time on reaching a terminal state.
+  - If a retry resumes the same native session, reuse the original mapping; if it actually creates a new session, add a new mapping row.
+  - Mappings whose native session is unconfirmed or interrupted retain their tracking status.
+- **Cleanup scope.** Store server-determined storage scope and relative log path, resolving against the current user's actual CLI HOME and verifying ownership. Cleanup deletes only Bot native logs satisfying all of: terminal state, past retention period, and unambiguously located by mapping. Log per-file cleanup results and errors.
+- **Historical logs.** Native logs produced before upgrade receive historical mappings only for sessions with credible records enabling exact correlation; all others go into `legacy_unmapped` for manual review. Logs from web assistant and other sources sharing HOME are handled by their own owners.
 
-阶段 B 的验证覆盖：启动前映射落库、映射写入失败、实际 session 与请求 ID 不同、同一 Bot 的多轮会话、崩溃记录。阶段 H 在临时目录构造混合来源的日志，验证只删除映射指向的到期 Bot 文件。
+Stage B tests cover: pre-launch mapping persistence, mapping write failure, actual session differing from requested ID, multi-turn sessions on the same Bot, and crash records. Stage H constructs mixed-origin logs in a temp directory to verify only expired Bot files pointed to by mappings are deleted.
 
-### 10.1 阶段 H 实现说明（与上文的差异）
+### 10.1 Stage H Implementation Notes (Differences from Above)
 
-- **清理范围包含企微已有数据。** 保留规则作用于 `bot_interactions`、`notification_deliveries` 和 `bot_pending_drafts` 的全部终态记录，不区分渠道，升级后首轮清理就会处理历史企微记录。手册第 2 节第 7 步要求先确认保留设置。
-- **通知记录的完成时间。** `notification_deliveries` 没有完成时间列，用“创建时间、最后一次尝试时间、发送时间都早于期限”判断，最近重试过的记录不会被提前清理。
-- **每轮批次上限。** 每类每轮最多 10 批（每批 1000 条），避免升级后积压数据导致首轮长时间占用数据库。
-- **飞书、钉钉开放网页确认。** 第 9.1 节原定飞书、钉钉只读；2026-11-20 按验收负责人要求，飞书、钉钉也可以选“网页确认”，以便在单聊中创建需求、派发或启动 LOOP。机制与企微相同，确认链接在纯文本中单独一行；“自动执行”仍只对企微开放。
-- **原生日志按文件名匹配。** 映射没有在运行时记录日志路径；清理时按请求和报告的 session ID 在该用户的 CLI HOME 中查找（CodeBuddy、Claude Code、Codex），删除后把相对路径写回 `log_path`。其他 CLI 记为 `unsupported`，留给人工核查。
+- **Cleanup includes existing WeCom data.** Retention rules apply to all terminal records across `bot_interactions`, `notification_deliveries`, and `bot_pending_drafts` regardless of channel, so the first cleanup pass after upgrade processes historical WeCom records. Guide §2 Step 7 requires confirming retention settings first.
+- **Notification completion time.** `notification_deliveries` has no completion-time column, so eligibility checks "created_at, last attempt time, and sent_at are all older than cutoff", preventing recently retried records from premature deletion.
+- **Per-cycle batch cap.** Up to 10 batches (1,000 rows each) per category per cycle, preventing post-upgrade backlogs from monopolizing the DB on the first run.
+- **Web confirmation enabled for Feishu and DingTalk.** §9.1 originally made Feishu and DingTalk read-only; on 2026-11-20, per acceptance lead request, Feishu and DingTalk can also select "Web confirmation" to create Requirements, dispatch, or start LOOPs in private chat. Mechanism matches WeCom, with the confirmation link on its own line in plain text; "Auto-execute" remains WeCom-only.
+- **Native logs matched by filename.** Mappings do not record log paths at runtime; during cleanup, files are matched by requested and reported session IDs inside the user's CLI HOME (CodeBuddy, Claude Code, Codex), writing the relative path back to `log_path` after deletion. Other CLIs are marked `unsupported` for manual review.
 
-## 11. 测试与验收
+## 11. Testing and Acceptance
 
-### 11.1 自动化
+### 11.1 Automated
 
-| 层级 | 覆盖 |
+| Layer | Coverage |
 | --- | --- |
-| 适配器 | 官方 fixture、消息字段、应用或企业不匹配时拒绝、非文本与超长输入、回复 key、发送阶段分类、WebSocket/Stream 生命周期；钉钉自建循环在心跳超时、断线和关闭时不 panic |
-| Repo | 原企微主键不变、跨 Bot 同名 ID、一次性绑定、多副本抢占、epoch、更新 0 行、删除事务、唯一索引冲突、`dbNowUS` 时间比较、锁顺序 |
-| 服务 | 同一消息重复投递；发送前、发送中、发送后崩溃；生成结果只保存一次；`sending` 恢复；删除与迟到回执的竞态；停用后 `ready` 暂存与恢复；明确未送达重试耗尽；人工补发回到 `ready`；数据库时钟下的飞书窗口边界；钉钉路由到期；通知专用配置 |
-| HTTP | Bot 越权访问、跨项目使用交互 ID、凭据校验失败、配置 CAS、企业确认 CAS、同源绑定、人工补发的权限与幂等、草稿确认 |
-| 前端 | 渠道切换、Secret 状态、连接与发送能力显示、企业待确认与冲突、绑定确认、补发按钮、出错后保留输入 |
-| 真实 CLI | 只读模式下的平台工具、外部 MCP、原生命令与文件写入约束；Bot 原生 session 映射与混合来源日志的清理；使用现有网关的契约测试 |
+| Adapter | Official fixtures, message fields, reject on app/enterprise mismatch, non-text & oversized input, reply key, send-phase classification, WebSocket/Stream lifecycle; DingTalk custom loop never panics on heartbeat timeout, disconnect, or close |
+| Repo | Original WeCom primary keys unchanged, same ID across Bots, one-time binding, multi-replica contention, epoch, 0-row update, delete transaction, unique index conflict, `dbNowUS` comparison, lock ordering |
+| Service | Duplicate delivery of same message; crashes before/during/after send; reply saved at most once; `sending` recovery; race between delete and late ack; staging & recovery of `ready` after disable; exhaustion of confirmed non-delivery retries; manual resend back to `ready`; Feishu window boundary under DB clock; DingTalk route expiration; notification-only configs |
+| HTTP | Unauthorized Bot access, cross-project interaction IDs, credential verification failures, config CAS, enterprise confirmation CAS, same-origin binding, permissions & idempotency of manual resend, draft confirmation |
+| Frontend | Channel switching, Secret status, connection & send capability display, enterprise pending/conflict, binding confirmation, resend button, input preserved on error |
+| Real CLI | Platform tools, external MCP, native commands, and file-write restrictions in read-only mode; Bot native session mapping and mixed-origin log cleanup; contract tests using existing gateway |
 
-MySQL 测试验证并发更新和唯一索引，SQLite 测试覆盖公共业务。租约竞态测试使用可控的数据库时钟和发送屏障，复现以下时序：旧进程在 `sending` 之后暂停，新进程接管，旧进程再恢复。
+MySQL tests verify concurrent updates and unique indexes; SQLite tests cover common business logic. Lease race tests use a controllable DB clock and send barriers to reproduce: old process pauses after `sending`, new process takes over, old process resumes.
 
-开发使用仓库当前的 Go 版本：`go.mod` 要求 `1.26.11`。先跑改动涉及的包和相关前端测试，再按贡献要求和 `platform` CI 完成全量检查。 [贡献要求](../../CONTRIBUTING.zh-CN.md) · [平台 CI](../../.github/workflows/platform.yml)
+Development uses the repository's current Go version: `go.mod` requires `1.26.11`. Run tests for affected packages and frontend first, then complete full checks per contributing guidelines and `platform` CI. [Contributing Guidelines](../../CONTRIBUTING.zh-CN.md) · [Platform CI](../../.github/workflows/platform.yml)
 
 ```bash
-# 在 IM 开发目录执行
+# Run in IM dev worktree
 go test -p=2 ./internal/botinteraction ./internal/notification ./internal/repo ./internal/httpapi -count=1 -timeout=600s
 go vet ./...
 npm --prefix webtest test
 python3 scripts/check-public.py
 
-# 构建嵌入的前端，再跑全量
+# Build embedded frontend, then run full suite
 bash scripts/build-chatbot.sh
 go test -p=2 ./... -count=1 -timeout=600s
 
-# 一次性本机 MySQL 测试库
+# Ephemeral local MySQL test DB
 make test-mysql
 
-# SDK 探针（独立模块）
+# SDK probe (standalone module)
 (cd scripts/im-sdk-probe && go test -count=1 ./... && go run golang.org/x/vuln/cmd/govulncheck@v1.9.0 ./...)
 
-# Linux CI 执行仓库提供的扫描与覆盖率流程
+# Linux CI executes repo-provided scan and coverage workflows
 bash scripts/scan-secrets.sh
 ```
 
-`scan-secrets.sh` 目前下载 Linux x64 二进制，在对应的 CI 环境中运行。覆盖率和真实浏览器测试沿用 `platform.yml` 的分组与门禁。依赖变更时，更新第三方来源声明，并执行 CI 的漏洞检查。
+`scan-secrets.sh` currently downloads a Linux x64 binary and runs in the corresponding CI environment. Coverage and real-browser tests follow the groupings and gates in `platform.yml`. Update third-party notices and run CI vulnerability checks whenever dependencies change.
 
-### 11.2 真实验收清单
+### 11.2 Live Acceptance Checklist
 
-| 编号 | 场景 | 通过标准 |
+| ID | Scenario | Pass Criteria |
 | --- | --- | --- |
-| IM-01 | 新建和轮换 Bot | 渠道字段、凭据校验、企业确认状态、连接与发送能力都可见；失败时保留原配置 |
-| IM-02 | 两阶段绑定 | 平台登录和原 IM 发送者都确认后才生效；确认码过期或跨 Bot 使用被拒绝 |
-| IM-03 | 原会话查询 | 普通成员查询当前项目状态，在原会话中收到以正确身份执行的回复 |
-| IM-04 | 重复入站 | 同一业务消息重复推送只产生一条交互，模型和业务只启动一轮 |
-| IM-05 | 重启与易主 | `queued` 恢复执行；`ready` 只发送已保存的结果；`running` 中断后可核查；旧 owner 无法覆盖结果 |
-| IM-06 | 发送结果未知 | 平台实际已接收而本地超时时，状态正确，并按渠道的幂等能力处理 |
-| IM-07 | 只读与撤权 | 写工具被阻止；解绑和项目权限撤销对下一次工具执行生效 |
-| IM-08 | 企微回归 | 旧机器人、旧绑定、群聊、流式进度、卡片与主动通知全部通过；备用发送的变化按下方专项验收 |
-| IM-09 | 钉钉回复到期 | 授权过期后记录原因，已生成的结果可查看，重发按钮按路由有效期处理；阶段 G 后可显式改用主动单聊补发 |
-| IM-10 | 主动通知 | 三个渠道都收到 `succeeded`、`failed`、`waiting` 通知，过时的等待通知被取消 |
-| IM-11 | 人工补发 | `reply_unknown`、`reply_failed` 原子变回 `ready`，generation 加一且 key 更新；沿用已保存的业务结果，记录操作者，相同 action key 去重 |
-| IM-12 | 数据升级和回退 | 旧记录可读、密钥可轮换、迁移可重入；维护窗口按“先停旧副本、再以关闭 worker 的配置启动新版本”执行；阶段 B 起新增的 CLI 会话都有映射；历史未映射清单保留；按版本与数据能力执行回退 |
+| IM-01 | Create & rotate Bot | Channel field, credential check, enterprise confirmation status, and connection & send capabilities visible; original config preserved on failure |
+| IM-02 | Two-phase binding | Takes effect only after both platform sign-in and original IM sender confirm; expired codes or cross-Bot usage rejected |
+| IM-03 | In-chat queries | Regular member queries current project status and receives reply in original chat executed with their own identity |
+| IM-04 | Duplicate inbound | Duplicate pushes of same business message create one interaction and run model/business logic only once |
+| IM-05 | Restart & failover | `queued` resumes execution; `ready` sends saved reply only; `running` interrupted and inspectable; stale owner cannot overwrite result |
+| IM-06 | Unknown send outcome | When platform received reply while local timed out, status is accurate and handled per channel's idempotency capability |
+| IM-07 | Read-only & revocation | Write tools blocked; unbind and project permission revocation take effect on next tool execution |
+| IM-08 | WeCom regression | Legacy bots, legacy bindings, group chat, streaming progress, cards, and proactive notifications all pass; fallback send change accepted separately below |
+| IM-09 | DingTalk reply expiration | Reason recorded after auth expires, generated reply viewable, resend button respects route TTL; from Stage G, can explicitly switch to proactive private resend |
+| IM-10 | Proactive notifications | `succeeded`, `failed`, and `waiting` notifications received across all 3 channels; stale waiting notifications cancelled |
+| IM-11 | Manual resend | `reply_unknown` and `reply_failed` atomically return to `ready` with incremented generation and new key; reuses saved result, logs operator, deduplicates same action key |
+| IM-12 | Data upgrade & rollback | Legacy records readable, keys rotatable, migrations re-entrant; maintenance window executes "stop all old replicas, then start new version with workers disabled"; CLI sessions from Stage B onward have mappings; legacy unmapped list preserved; rollback follows version & data compatibility rules |
 
-**IM-08 备用发送专项**，单独保存证据：
+**IM-08 fallback send focus**, with evidence saved separately:
 
-1. 传输前已确认未发送，或平台明确拒绝且该错误允许走备用路径时：验证主动发送最多补发一次，并记录原路径和备用路径的结果。
-2. 流式回复已被平台接收、但本地回执超时时：验证记录进入 `reply_unknown`，平台发送调用只计一次，页面明确提示“送达结果待核对”。
-3. 在上一场景中模拟用户实际未收到：验证管理员能从记录页查看已保存的回复，并可确认或人工再次发送。再次发送使用新的 generation，并提示可能重复。
-4. 发送中删除 Bot：验证 `sending → reply_unknown`，旧 worker 迟到的结果无法覆盖；项目管理员可以核对，补发操作返回 `bot_deleted`。
-5. 发送中停用 Bot：验证 `sending → reply_unknown`，`ready` 状态的记录保留为暂存，重新启用后路由有效的正常发送。
+1. Confirmed unsent before transport, or explicitly rejected by platform with an error eligible for fallback: verify proactive send retries at most once, logging outcomes of both primary and fallback paths.
+2. Stream reply received by platform while local ack timed out: verify record enters `reply_unknown`, platform send call counted only once, and page clearly shows "Delivery outcome pending verification".
+3. Simulate user actually not receiving in the previous scenario: verify admin can view saved reply on records page and manually confirm or resend. Resend uses a new generation and warns of possible duplicates.
+4. Delete Bot during send: verify `sending -> reply_unknown`, late result from stale worker cannot overwrite; project admin can verify, and resend returns `bot_deleted`.
+5. Disable Bot during send: verify `sending -> reply_unknown`, `ready` records remain staged, and valid routes send normally after re-enabling.
 
-**飞书窗口专项**：用可控的数据库时钟模拟以下情况——首次发送后 54 分 59 秒、55 分钟、实例重启、两个副本的本地墙钟存在偏差。检查首次发送时间不被重置；已达上限，或剩余时间不足一次请求的超时时，转为待核对。
+**Feishu window focus**: using a controllable DB clock, simulate 54m59s after initial send, 55m, instance restart, and wall-clock skew between two replicas. Verify initial send timestamp is never reset; transitions to pending verification when cap is reached or remaining time is shorter than one request timeout.
 
-每个平台保存一组测试企业、测试项目和普通成员的脱敏证据，记录配置版本、消息 ID、交互 ID、平台回执、实际结果和测试时间。报告使用“通过 / 失败 / 未运行 / 阻塞”四种状态。
+Save one set of redacted evidence per platform (test enterprise, test project, regular member), recording config version, message ID, interaction ID, platform receipt, actual outcome, and test timestamp. Report statuses using four values: "Pass / Fail / Not Run / Blocked".
 
-## 12. 上线执行与交接
+## 12. Rollout Execution and Handover
 
-**上线说明与 `CHANGELOG.md` 需写明三处用户可感知的变化：**
+**Release notes and `CHANGELOG.md` must document three user-visible changes:**
 
-1. **企微备用发送。** 原行为是流式失败后主动再发一次；新行为是只对确认未送达的错误执行备用发送，送达结果未知的显示“待核对”。用户可能需要到记录页查看已保存的回复，再选择人工补发。发布说明附 IM-08 专项结果、记录页入口和客服处理步骤。
-2. **新建企微 Bot 默认只读。** 新建的企微 Bot 默认 `writeApproval=readonly`，不再自动执行写操作；已有企微 Bot 保持原有策略。需要写操作的项目，由管理员在 Bot 配置中显式选择（阶段 G 起可选 `confirm`）。
-3. **停用 Bot 的处理。** 停用时取消正在执行的任务；已生成的回复暂存，重新启用后发送；发送中的记录进入待核对。
+1. **WeCom fallback send.** Previously, a stream failure proactively sent once more; now fallback send runs only for confirmed non-delivery errors, while unknown outcomes display "Pending verification". Users may need to check saved replies on the records page and manually resend. Attach IM-08 focus results, records page link, and support runbook to release notes.
+2. **New WeCom Bots default to read-only.** Newly created WeCom Bots default to `writeApproval=readonly` instead of auto-executing writes; existing WeCom Bots keep their current policy. Projects needing writes must explicitly configure them in Bot settings (`confirm` available from Stage G).
+3. **Disabling Bots.** Disabling cancels in-flight tasks; already-generated replies are staged and sent once re-enabled; in-flight `sending` records move to pending verification.
 
-**试点顺序。** 依次启用：企微兼容版本 → 一个项目的飞书 → 一个项目的钉钉 → 主动通知。迁移按第 5.4 节执行，所有副本同步配置密钥和新租约协议。公开地址沿用 `AGENTFLOW_PUBLIC_URL`，确保用户能从 IM 打开绑定页和运行页。
+**Pilot order.** Enable sequentially: WeCom compatibility release -> Feishu for one project -> DingTalk for one project -> proactive notifications. Migrate per §5.4 with encryption keys and the new lease protocol synchronized across all replicas. Keep `AGENTFLOW_PUBLIC_URL` so users can open binding and run pages from IM.
 
 ```dotenv
 AGENTFLOW_PUBLIC_URL=https://orqestra.example.com
@@ -810,24 +810,24 @@ AGENTFLOW_BOT_MESSAGE_RETENTION_DAYS=90
 AGENTFLOW_BOT_METADATA_RETENTION_DAYS=180
 ```
 
-**运维与可观测：**
+**Operations and observability:**
 
-- 机器人的 App ID、Secret、企业范围由管理页面保存。
-- 日志按项目、渠道、内部 Bot ID、交互或投递 ID 关联，记录安全错误码、发送阶段和平台回执。
-- 建立以下可观测指标：连接异常、最老的 `queued` 消息、`ready` 积压、发送结果未知、凭据失败。
+- App ID, Secret, and enterprise scope are managed through the admin UI.
+- Logs correlate by project, channel, internal Bot ID, and interaction or delivery ID, recording safe error codes, send phase, and platform receipts.
+- Establish observability metrics: connection anomalies, oldest `queued` message, `ready` backlog, unknown send outcomes, and credential failures.
 
-**交接物：** 本方案、`docs/im-channels.md`、API 文档和 OpenAPI、手动迁移脚本、配置样例、第三方依赖说明、SDK 探针、测试结果和真实渠道的验收记录。最终 PR 按 IM-01 至 IM-12 逐项列出状态，并保留各阶段提交供审阅。
+**Handover deliverables:** this proposal, `docs/im-channels.md`, API docs and OpenAPI, manual migration scripts, sample configs, third-party notices, SDK probe, test results, and live acceptance records across channels. Final PR lists IM-01 through IM-12 statuses item by item and preserves per-stage commits for review.
 
-**待核实的外部条件：**
+**External conditions pending verification:**
 
-| 条件 | 核实动作 | 对应阶段 | 状态 |
+| Condition | Verification Action | Stage | Status |
 | --- | --- | --- | --- |
-| SDK 版本和关闭/确认接口 | 用固定 tag 编译探针，核对源码和实际行为 | A | 已完成。飞书可用；钉钉连接循环不可用，改为只用部分 SDK（第 8.3 节）；复现步骤和调用栈见 `scripts/im-sdk-probe/README.md` |
-| 飞书企业信息接口 | 核对官方文档和固定版本 SDK 的模型 | A | 已完成。接口与字段已确认，所需权限在应用后台核实 |
-| 飞书企业范围与权限 | 准备一个自建应用，完成可信事件发现、管理员确认 tenant key，再做单聊收发 | E | 代码完成；最小权限清单见 `docs/im-channels.md` 4.1，真实租户待验 |
-| 钉钉企业标识和机器人字段 | 保存脱敏的原始事件，确认 CorpId、应用和发送者之间的对应关系 | F | 待准备 |
-| 钉钉主动发送权限 | 用实际的机器人 API 完成一次本企业单聊通知 | G | 待准备 |
-| 企微历史绑定归属 | 跑只读 SQL 清单，核对重复 Bot、孤立绑定和现有通知配置 | B、上线前 | 待执行 |
-| 目标基线变化 | 合并前对照目标分支复核本文列出的文件和迁移编号 | 每阶段 | 已核对 `e89cda9` |
+| SDK versions and close/ack APIs | Compile probe against pinned tags, inspect source and actual behavior | A | Done. Feishu usable; DingTalk connection loop unusable, switched to partial SDK usage (§8.3); reproduction steps and stack traces in `scripts/im-sdk-probe/README.md` |
+| Feishu enterprise info API | Verify official docs and pinned SDK models | A | Done. Endpoint and fields confirmed; required permissions verified in app console |
+| Feishu enterprise scope & permissions | Prepare self-built app, complete trusted event discovery, admin confirms tenant key, test private chat send/receive | E | Code complete; minimal permission list in `docs/im-channels.md` §4.1, live tenant pending |
+| DingTalk enterprise ID & bot fields | Capture redacted raw events, verify mapping among CorpId, app, and sender | F | Pending setup |
+| DingTalk proactive send permission | Send one private-chat notification in own enterprise via actual bot API | G | Pending setup |
+| Legacy WeCom binding ownership | Run read-only SQL inventory to check duplicate Bots, orphaned bindings, and existing notification configs | B, pre-launch | Pending execution |
+| Target baseline drift | Re-check files and migration numbers listed here against target branch before merge | Every stage | Verified against `e89cda9` |
 
-本方案以三渠道接入为目标，飞书先行试点，新增渠道首轮只读。各阶段的实现和真实租户的验收结果，由本分支后续提交补齐。
+This proposal targets three-channel integration, piloting Feishu first with read-only new channels in round one. Per-stage implementations and live tenant acceptance results are added by subsequent commits on this branch.

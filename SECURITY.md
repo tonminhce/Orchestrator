@@ -1,7 +1,5 @@
 # Security Policy
 
-English | [简体中文](SECURITY.zh-CN.md)
-
 ## Reporting a vulnerability
 
 Please use GitHub Security Advisory's private reporting feature to contact maintainers. Do not submit the following in public issues, discussions, or pull requests:

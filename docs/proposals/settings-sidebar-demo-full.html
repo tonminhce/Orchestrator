@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>LoopForge 设置收敛 Demo（完整版）</title>
+<title>LoopForge Settings Consolidation Demo (Full)</title>
 <style>
   :root{
     --accent:#7b61ff;--accent-soft:#f0edff;--text:#252529;--text-2:#62626c;--text-3:#9a9aa4;
@@ -26,7 +26,7 @@
   }
   *{box-sizing:border-box}
   html,body{height:100%;margin:0}
-  body{display:flex;flex-direction:column;background:var(--canvas);color:var(--text);font:14px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;-webkit-font-smoothing:antialiased}
+  body{display:flex;flex-direction:column;background:var(--canvas);color:var(--text);font:14px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
   button,input,select,textarea{font:inherit;color:inherit}
   :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
   .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
@@ -36,7 +36,7 @@
   .num{text-align:right;font-variant-numeric:tabular-nums}
   [hidden]{display:none!important}
 
-  /* 演示条 */
+  /* Demo bar */
   .demo-bar{flex:none;position:relative;z-index:60;display:flex;align-items:center;gap:12px;height:40px;padding:0 14px;background:var(--surface);border-bottom:1px solid var(--border);font-size:12.5px}
   .demo-bar b{font-weight:600}
   .switch-label{display:inline-flex;align-items:center;gap:8px;color:var(--text-2);cursor:pointer;user-select:none}
@@ -50,7 +50,7 @@
   .pop li{margin:3px 0}
   .pop li b{color:var(--text);font-weight:500}
 
-  /* 外壳 */
+  /* App shell */
   .app{flex:1;min-height:0;display:flex;position:relative}
   .rail{flex:none;width:56px;display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 0;background:var(--rail);border-right:1px solid var(--border);z-index:30}
   .rail .logo{width:30px;height:30px;margin-bottom:10px;border-radius:9px;display:grid;place-items:center;background:var(--text);color:var(--surface);font:700 11px var(--mono)}
@@ -101,7 +101,7 @@
     .page{padding:20px 18px 64px}
   }
 
-  /* 通用组件 */
+  /* Common components */
   .heading{display:flex;align-items:flex-start;gap:16px;margin-bottom:18px}
   .heading>div:first-child{flex:1;min-width:0}
   .eyebrow{margin:0 0 2px;font-size:12px;color:var(--text-3)}
@@ -223,7 +223,7 @@
   .menu small{color:var(--text-3);font-size:12px}
   .menu hr{margin:4px 0;border:0;border-top:1px solid var(--border-soft)}
 
-  /* 表单 */
+  /* Forms */
   .field{display:flex;flex-direction:column;gap:6px;font-size:12.5px;color:var(--text-2)}
   .field small{color:var(--text-3);font-size:12px}
   fieldset.field{margin:0;padding:0;border:0}
@@ -241,7 +241,7 @@
   .inline-form .field{min-width:200px}
   .inline-form .field.wide{flex:1}
 
-  /* 首页 */
+  /* Home */
   .home{min-height:100%;display:grid;place-items:center;padding:40px 24px}
   .home-inner{width:min(720px,100%);text-align:center}
   .home-logo{width:52px;height:52px;margin:0 auto 14px;border-radius:15px;display:grid;place-items:center;background:var(--text);color:var(--surface);font:700 16px var(--mono)}
@@ -258,7 +258,7 @@
   .starter b{font-size:13.5px;font-weight:600}
   .starter span{color:var(--text-3);font-size:12px}
 
-  /* 待我确认 */
+  /* Needs review */
   .approval{padding:16px}
   .ap-head{display:flex;align-items:flex-start;gap:12px}
   .ap-head>div{flex:1;min-width:0}
@@ -267,7 +267,7 @@
   .ap-sum b{color:var(--text);font-weight:500}
   .ap-foot{display:flex;align-items:center;gap:8px}
 
-  /* 流程设计 */
+  /* Flow designer */
   .flow-head{display:flex;align-items:center;gap:12px;margin-bottom:16px;flex-wrap:wrap}
   .flow-wrap{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px}
   @media (max-width:1100px){.flow-wrap{grid-template-columns:1fr}}
@@ -284,7 +284,7 @@
   .fnode .t1{fill:var(--text);font-size:13px;font-weight:600}
   .fnode .t2{fill:var(--text-3);font-size:11.5px}
 
-  /* 时间线 */
+  /* Timeline */
   .timeline{margin:0;padding:6px 16px 10px;list-style:none}
   .tl{position:relative;display:flex;align-items:center;gap:12px;padding:10px 0 10px 22px}
   .tl::before{content:"";position:absolute;left:5px;top:0;bottom:0;width:1px;background:var(--border)}
@@ -301,7 +301,7 @@
   .log{margin:0;padding:12px 14px;max-height:220px;overflow:auto;border-radius:10px;background:var(--soft);font:12px/1.6 var(--mono);color:var(--text-2);white-space:pre-wrap}
   .log .e{color:var(--error)}
 
-  /* 环境资产 */
+  /* Environment assets */
   .split{display:grid;grid-template-columns:280px minmax(0,1fr)}
   @media (max-width:820px){.split{grid-template-columns:1fr}}
   .split-list{border-right:1px solid var(--border-soft)}
@@ -312,7 +312,7 @@
   .split-item small{color:var(--text-3);font-size:12px}
   .code{margin:0;padding:16px;min-height:240px;overflow:auto;font:12.5px/1.7 var(--mono);color:var(--text);white-space:pre}
 
-  /* 执行机器 */
+  /* Runners */
   .runner-status{display:inline-flex;align-items:center;gap:6px;font-size:12px}
   .runner-status::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--text-3)}
   .runner-status.on{color:var(--success)}
@@ -325,7 +325,7 @@
   .reveal code{display:block;margin:10px 0;padding:8px 10px;border-radius:8px;background:var(--surface);border:1px solid var(--border);font:12.5px var(--mono);overflow-wrap:anywhere}
   .reveal .btns{display:flex;flex-wrap:wrap;gap:8px}
 
-  /* 抽屉与弹窗 */
+  /* Drawer & modals */
   .scrim{position:fixed;inset:0;z-index:80;background:rgba(10,10,15,.32)}
   .drawer{position:fixed;top:0;right:0;bottom:0;z-index:90;width:min(520px,100vw);display:flex;flex-direction:column;background:var(--surface);border-left:1px solid var(--border);box-shadow:var(--pop);transform:translateX(100%);transition:transform .24s var(--ease)}
   .drawer.open{transform:none}
@@ -363,38 +363,38 @@
 <body class="marks">
 
 <div class="demo-bar">
-  <b>LoopForge 设置收敛 Demo</b>
-  <span class="muted">数据均为模拟，刷新页面后重置</span>
+  <b>LoopForge Settings Consolidation Demo</b>
+  <span class="muted">All data is mocked and resets on refresh</span>
   <span class="grow"></span>
-  <label class="switch-label"><input type="checkbox" class="switch" id="marksToggle" checked>标注改动</label>
-  <button type="button" class="btn sm" id="changesBtn" aria-expanded="false" aria-controls="changesPop">改动清单</button>
-  <div class="pop" id="changesPop" role="dialog" aria-label="改动清单" hidden>
-    <h3>删除</h3>
+  <label class="switch-label"><input type="checkbox" class="switch" id="marksToggle" checked>Highlight changes</label>
+  <button type="button" class="btn sm" id="changesBtn" aria-expanded="false" aria-controls="changesPop">Change list</button>
+  <div class="pop" id="changesPop" role="dialog" aria-label="Change list" hidden>
+    <h3>Removed</h3>
     <ol>
-      <li><b>研发效能、知识中心、业务领域、领域管理</b>四个模块下线；旧链接会转到个人配置</li>
-      <li>设置里的<b>流程设计</b>入口去掉，从流程模板卡片「打开」进入设计器</li>
-      <li>MCP 页去掉<b>MCP 市场</b>，只保留已添加列表</li>
+      <li>Retired four modules: <b>Eng Metrics, Knowledge Center, Business Domains, Domain Admin</b>; legacy links redirect to Personal settings</li>
+      <li>Removed standalone <b>Flow Designer</b> entry in Settings; open designer via "Open" on LOOP template cards</li>
+      <li>Removed <b>MCP Marketplace</b> from the MCP page, keeping only added servers</li>
     </ol>
-    <h3>移动</h3>
+    <h3>Moved</h3>
     <ol>
-      <li><b>流程模板、运行记录、定时任务</b>从图标栏移入设置，组成「流程与任务」</li>
-      <li>需求列表「更多」里的<b>触发配置</b>移入定时任务，作为「LOOP 触发」标签</li>
-      <li><b>Bot 管理</b>更名为<b>通道管理</b>并归「项目」，<b>执行机器</b>归「运行环境」</li>
+      <li>Moved <b>LOOP Templates, Run History, Scheduled Jobs</b> from icon rail into Settings under "Workflows & Tasks"</li>
+      <li>Moved <b>Trigger Config</b> from Requirements "More" menu into Scheduled Jobs as the "LOOP Triggers" tab</li>
+      <li>Renamed <b>Bot Management</b> to <b>Channels</b> under "Project", and moved <b>Runners</b> under "Runtime Environment"</li>
     </ol>
-    <h3>合并与简化</h3>
+    <h3>Merged & Simplified</h3>
     <ol>
-      <li>MCP / 规则 / 技能合成<b>能力资产</b>；Dockerfile / 安装脚本 / 沙箱合成<b>环境资产</b></li>
-      <li><b>接入指南</b>只保留访问密钥，改名 <b>访问密钥</b></li>
-      <li>图标栏 7 项减到 4 项；设置侧栏 21 项减到 12 项，最多两层</li>
+      <li>Combined MCP / Rules / Skills into <b>Capability Assets</b>; combined Dockerfiles / Install Scripts / Sandboxes into <b>Environment Assets</b></li>
+      <li>Kept only access tokens in <b>Integration Guide</b> and renamed it to <b>Access Tokens</b></li>
+      <li>Reduced icon rail from 7 items to 4; reduced Settings sidebar from 21 items to 12 with at most two levels</li>
     </ol>
   </div>
 </div>
 
 <div class="app">
-  <aside class="rail" id="rail" aria-label="全局导航"></aside>
-  <aside class="sidebar" id="sidebar" aria-label="设置导航">
+  <aside class="rail" id="rail" aria-label="Global navigation"></aside>
+  <aside class="sidebar" id="sidebar" aria-label="Settings navigation">
     <div class="sb-inner">
-      <div class="sb-head"><h2>设置</h2><button type="button" class="icon-btn" data-act="toggleSidebar" aria-label="收起设置导航"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18"/><path d="m16 15-3-3 3-3"/></svg></button></div>
+      <div class="sb-head"><h2>Settings</h2><button type="button" class="icon-btn" data-act="toggleSidebar" aria-label="Collapse settings navigation"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18"/><path d="m16 15-3-3 3-3"/></svg></button></div>
       <nav class="sb-nav" id="sbNav"></nav>
     </div>
   </aside>
@@ -406,7 +406,7 @@
 
 <div class="scrim" id="scrim" hidden></div>
 <aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="drawerTitle" inert>
-  <div class="drawer-head"><div><h2 id="drawerTitle"></h2><div class="drawer-sub" id="drawerSub"></div></div><button type="button" class="icon-btn" id="drawerClose" data-act="closeDrawer" aria-label="关闭"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+  <div class="drawer-head"><div><h2 id="drawerTitle"></h2><div class="drawer-sub" id="drawerSub"></div></div><button type="button" class="icon-btn" id="drawerClose" data-act="closeDrawer" aria-label="Close"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
   <div class="drawer-body" id="drawerBody"></div>
 </aside>
 <div class="modal-wrap" id="modalWrap" hidden><form class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle" novalidate></form></div>
@@ -416,7 +416,7 @@
 (function(){
 'use strict';
 
-/* ---------- 工具 ---------- */
+/* ---------- Helpers ---------- */
 const $=(s,r=document)=>r.querySelector(s);
 const $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -460,171 +460,171 @@ const P={
 };
 const ic=(n,s=16)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${P[n]||''}</svg>`;
 
-/* ---------- 模拟数据 ---------- */
+/* ---------- Mock Data ---------- */
 const N=(id,name,kind,agent,desc)=>({id,name,kind,agent,desc});
 const NODES={
-  req:[N('n1','需求澄清','agent','需求分析师','补全背景和验收标准，有疑问时向负责人提问。'),N('n2','方案设计','agent','架构师','输出技术方案、影响面和回滚方案。'),N('n3','方案评审','gate','','负责人确认方案后再开始开发。'),N('n4','开发实现','agent','开发工程师','按方案实现，并补齐单元测试。'),N('n5','测试','agent','测试工程师','编写并执行测试用例，输出测试报告。'),N('n6','测试验收','gate','','负责人确认测试结果。'),N('n7','提交 MR','action','','创建合并请求并通知评审人。')],
-  bug:[N('n1','问题复现','agent','测试工程师','根据描述复现问题并记录步骤。'),N('n2','定位修复','agent','开发工程师','定位根因并修复，补充回归用例。'),N('n3','回归验证','agent','测试工程师','执行回归用例并对比修复前后结果。'),N('n4','修复确认','gate','','负责人确认修复结果。'),N('n5','提交 MR','action','','创建合并请求。')],
-  fe:[N('n1','需求澄清','agent','需求分析师','补全交互细节和验收标准。'),N('n2','交互方案','agent','前端工程师','输出页面结构和交互说明。'),N('n3','方案评审','gate','','负责人确认交互方案。'),N('n4','页面开发','agent','前端工程师','实现页面并补齐组件测试。'),N('n5','视觉验收','gate','','负责人对照设计稿验收。'),N('n6','提交 MR','action','','创建合并请求。')],
-  dep:[N('n1','依赖扫描','agent','开发工程师','扫描过期依赖与安全公告。'),N('n2','升级与测试','agent','开发工程师','逐个升级依赖并运行测试。'),N('n3','提交 MR','action','','创建升级合并请求。')]
+  req:[N('n1','Clarify Requirement','agent','Requirement Analyst','Fill in context and acceptance criteria; ask the owner if anything is unclear.'),N('n2','Technical Design','agent','Architect','Produce technical plan, impact analysis, and rollback plan.'),N('n3','Design Review','gate','','Owner approves the design before implementation starts.'),N('n4','Implementation','agent','Developer','Implement per design and add unit tests.'),N('n5','Testing','agent','QA Engineer','Write and execute test cases and produce a test report.'),N('n6','QA Sign-off','gate','','Owner confirms test results.'),N('n7','Create MR','action','','Create merge request and notify reviewers.')],
+  bug:[N('n1','Reproduce Issue','agent','QA Engineer','Reproduce the issue from description and document steps.'),N('n2','Diagnose & Fix','agent','Developer','Find root cause, implement fix, and add regression tests.'),N('n3','Regression Check','agent','QA Engineer','Run regression suite and compare before/after behavior.'),N('n4','Fix Sign-off','gate','','Owner confirms the fix.'),N('n5','Create MR','action','','Create merge request.')],
+  fe:[N('n1','Clarify Requirement','agent','Requirement Analyst','Fill in interaction details and acceptance criteria.'),N('n2','UX Design','agent','Frontend Engineer','Produce page structure and interaction specs.'),N('n3','Design Review','gate','','Owner approves the interaction design.'),N('n4','UI Implementation','agent','Frontend Engineer','Implement pages and add component tests.'),N('n5','Visual QA','gate','','Owner verifies against design specs.'),N('n6','Create MR','action','','Create merge request.')],
+  dep:[N('n1','Dependency Scan','agent','Developer','Scan outdated dependencies and security advisories.'),N('n2','Upgrade & Test','agent','Developer','Upgrade dependencies incrementally and run tests.'),N('n3','Create MR','action','','Create upgrade merge request.')]
 };
 const cloneNodes=k=>NODES[k].map(n=>({...n}));
-const KIND={agent:'Agent 节点',gate:'人工确认',action:'自动动作'};
-const STATUS={running:['run','运行中'],waiting:['wait','待确认'],merged:['ok','已合入'],succeeded:['ok','已完成'],todo:['off','未开始'],failed:['err','失败']};
-const INTERVALS=[['900','每 15 分钟'],['1800','每 30 分钟'],['3600','每小时'],['14400','每 4 小时'],['86400','每天']];
-const WHENS=['每天 09:00','工作日 09:00','每周一 10:00','每周五 17:30','每月 1 日 10:00','每 30 分钟'];
-const TRIGGER_STATUSES=[['todo','未开始'],['confirmed','已确认'],['reopened','已重开']];
-const USERS=['林悦','陈默','周宁','许然','宋一','唐果'];
+const KIND={agent:'Agent Node',gate:'Needs Review',action:'Auto Action'};
+const STATUS={running:['run','Running'],waiting:['wait','Needs Review'],merged:['ok','Merged'],succeeded:['ok','Succeeded'],todo:['off','To Do'],failed:['err','Failed']};
+const INTERVALS=[['900','Every 15 min'],['1800','Every 30 min'],['3600','Every hour'],['14400','Every 4 hours'],['86400','Daily']];
+const WHENS=['Daily 09:00','Weekdays 09:00','Mon 10:00','Fri 17:30','1st of month 10:00','Every 30 min'];
+const TRIGGER_STATUSES=[['todo','To Do'],['confirmed','Confirmed'],['reopened','Reopened']];
+const USERS=['Alice Lin','Mo Chen','Ning Zhou','Ran Xu','Yi Song','Guo Tang'];
 const FACTOR={'p-pay':1,'p-app':.56,'p-ops':.31};
 
 const DB={
-  me:{name:'林悦',login:'linyue',email:'linyue@example.com'},
+  me:{name:'Alice Lin',login:'alicelin',email:'alicelin@example.com'},
   projects:[
-    {id:'p-pay',name:'支付中台',key:'PAY',owner:'林悦',repos:3,sop:'需求交付 LOOP',updated:'今天 10:24'},
-    {id:'p-app',name:'会员 App',key:'APP',owner:'陈默',repos:2,sop:'前端交付 LOOP',updated:'昨天 18:02'},
-    {id:'p-ops',name:'运维平台',key:'OPS',owner:'周宁',repos:1,sop:'缺陷修复 LOOP',updated:'3 天前'}
+    {id:'p-pay',name:'Payments Core',key:'PAY',owner:'Alice Lin',repos:3,sop:'Feature Delivery LOOP',updated:'Today 10:24'},
+    {id:'p-app',name:'Member App',key:'APP',owner:'Mo Chen',repos:2,sop:'Frontend Delivery LOOP',updated:'Yesterday 18:02'},
+    {id:'p-ops',name:'Ops Platform',key:'OPS',owner:'Ning Zhou',repos:1,sop:'Bugfix LOOP',updated:'3 days ago'}
   ],
-  members:{'p-pay':[['林悦','负责人'],['陈默','成员'],['许然','成员'],['宋一','成员'],['唐果','只读']],'p-app':[['陈默','负责人'],['林悦','成员'],['唐果','成员']],'p-ops':[['周宁','负责人'],['许然','成员']]},
+  members:{'p-pay':[['Alice Lin','Owner'],['Mo Chen','Member'],['Ran Xu','Member'],['Yi Song','Member'],['Guo Tang','Read-only']],'p-app':[['Mo Chen','Owner'],['Alice Lin','Member'],['Guo Tang','Member']],'p-ops':[['Ning Zhou','Owner'],['Ran Xu','Member']]},
   repos:{'p-pay':['pay/gateway','pay/settlement','pay/admin-web'],'p-app':['app/member-ios','app/member-web'],'p-ops':['ops/inspector']},
   issues:[
-    {id:'PAY-1024',p:'p-pay',title:'登录状态在 Token 过期后自动恢复',status:'running',sop:'需求交付 LOOP',owner:'林悦',prio:'P1',updated:'5 分钟前',run:'r-8812'},
-    {id:'PAY-1023',p:'p-pay',title:'任务完成后推送企业微信通知',status:'waiting',sop:'需求交付 LOOP',owner:'陈默',prio:'P1',updated:'12 分钟前',run:'r-8810'},
-    {id:'PAY-1021',p:'p-pay',title:'退款单导出支持按商户筛选',status:'waiting',sop:'需求交付 LOOP',owner:'许然',prio:'P2',updated:'40 分钟前',run:'r-8806'},
-    {id:'PAY-1019',p:'p-pay',title:'对账报表增加手续费列',status:'merged',sop:'需求交付 LOOP',owner:'宋一',prio:'P2',updated:'2 小时前',run:'r-8799'},
-    {id:'PAY-1017',p:'p-pay',title:'导出 CSV 时中文乱码',status:'failed',sop:'缺陷修复 LOOP',owner:'林悦',prio:'P0',updated:'3 小时前',run:'r-8790'},
-    {id:'PAY-1016',p:'p-pay',title:'支付回调重试改为指数退避',status:'merged',sop:'需求交付 LOOP',owner:'陈默',prio:'P1',updated:'昨天',run:'r-8781'},
-    {id:'PAY-1015',p:'p-pay',title:'商户后台新增风控标签',status:'todo',sop:'—',owner:'唐果',prio:'P2',updated:'昨天'},
-    {id:'PAY-1012',p:'p-pay',title:'清算任务失败时自动告警',status:'todo',sop:'—',owner:'未指定',prio:'P3',updated:'2 天前'},
-    {id:'PAY-1009',p:'p-pay',title:'订单详情页加载慢',status:'merged',sop:'缺陷修复 LOOP',owner:'许然',prio:'P1',updated:'3 天前',run:'r-8774'},
-    {id:'APP-311',p:'p-app',title:'会员等级页改版',status:'running',sop:'前端交付 LOOP',owner:'陈默',prio:'P1',updated:'20 分钟前',run:'r-8805'},
-    {id:'APP-309',p:'p-app',title:'积分兑换弹窗在小屏溢出',status:'waiting',sop:'缺陷修复 LOOP',owner:'唐果',prio:'P2',updated:'1 小时前',run:'r-8802'},
-    {id:'APP-305',p:'p-app',title:'签到日历支持补签',status:'merged',sop:'前端交付 LOOP',owner:'林悦',prio:'P2',updated:'2 天前',run:'r-8770'},
-    {id:'OPS-88',p:'p-ops',title:'告警规则支持静默时段',status:'todo',sop:'—',owner:'周宁',prio:'P2',updated:'今天'},
-    {id:'OPS-86',p:'p-ops',title:'主机巡检脚本超时',status:'failed',sop:'缺陷修复 LOOP',owner:'许然',prio:'P1',updated:'5 小时前',run:'r-8793'}
+    {id:'PAY-1024',p:'p-pay',title:'Auto-restore login state after token expiration',status:'running',sop:'Feature Delivery LOOP',owner:'Alice Lin',prio:'P1',updated:'5m ago',run:'r-8812'},
+    {id:'PAY-1023',p:'p-pay',title:'Push WeCom notification when task finishes',status:'waiting',sop:'Feature Delivery LOOP',owner:'Mo Chen',prio:'P1',updated:'12m ago',run:'r-8810'},
+    {id:'PAY-1021',p:'p-pay',title:'Support merchant filter in refund export',status:'waiting',sop:'Feature Delivery LOOP',owner:'Ran Xu',prio:'P2',updated:'40m ago',run:'r-8806'},
+    {id:'PAY-1019',p:'p-pay',title:'Add fee column to reconciliation report',status:'merged',sop:'Feature Delivery LOOP',owner:'Yi Song',prio:'P2',updated:'2h ago',run:'r-8799'},
+    {id:'PAY-1017',p:'p-pay',title:'Garbled UTF-8 text on CSV export',status:'failed',sop:'Bugfix LOOP',owner:'Alice Lin',prio:'P0',updated:'3h ago',run:'r-8790'},
+    {id:'PAY-1016',p:'p-pay',title:'Switch payment callback retries to exponential backoff',status:'merged',sop:'Feature Delivery LOOP',owner:'Mo Chen',prio:'P1',updated:'Yesterday',run:'r-8781'},
+    {id:'PAY-1015',p:'p-pay',title:'Add risk tags to merchant admin console',status:'todo',sop:'—',owner:'Guo Tang',prio:'P2',updated:'Yesterday'},
+    {id:'PAY-1012',p:'p-pay',title:'Auto-alert when settlement job fails',status:'todo',sop:'—',owner:'Unassigned',prio:'P3',updated:'2 days ago'},
+    {id:'PAY-1009',p:'p-pay',title:'Slow loading on order detail page',status:'merged',sop:'Bugfix LOOP',owner:'Ran Xu',prio:'P1',updated:'3 days ago',run:'r-8774'},
+    {id:'APP-311',p:'p-app',title:'Member tier page redesign',status:'running',sop:'Frontend Delivery LOOP',owner:'Mo Chen',prio:'P1',updated:'20m ago',run:'r-8805'},
+    {id:'APP-309',p:'p-app',title:'Points redemption modal overflows on small screens',status:'waiting',sop:'Bugfix LOOP',owner:'Guo Tang',prio:'P2',updated:'1h ago',run:'r-8802'},
+    {id:'APP-305',p:'p-app',title:'Support retroactive check-in on calendar',status:'merged',sop:'Frontend Delivery LOOP',owner:'Alice Lin',prio:'P2',updated:'2 days ago',run:'r-8770'},
+    {id:'OPS-88',p:'p-ops',title:'Support quiet hours for alert rules',status:'todo',sop:'—',owner:'Ning Zhou',prio:'P2',updated:'Today'},
+    {id:'OPS-86',p:'p-ops',title:'Host inspection script timed out',status:'failed',sop:'Bugfix LOOP',owner:'Ran Xu',prio:'P1',updated:'5h ago',run:'r-8793'}
   ],
   approvals:[
-    {id:'ap1',p:'p-pay',issue:'PAY-1023',title:'任务完成后推送企业微信通知',node:'方案评审',run:'r-8810',waited:'12 分钟',by:'架构师',summary:'新增 notify 模块，复用现有通知通道；影响 gateway 与 settlement 两个服务，无数据库变更，可按开关回滚。'},
-    {id:'ap2',p:'p-pay',issue:'PAY-1021',title:'退款单导出支持按商户筛选',node:'测试验收',run:'r-8806',waited:'40 分钟',by:'测试工程师',summary:'单测 46 条、E2E 3 条全部通过；覆盖率 81% → 83%；导出 10 万行耗时 4.2 秒。'},
-    {id:'ap3',p:'p-app',issue:'APP-309',title:'积分兑换弹窗在小屏溢出',node:'修复确认',run:'r-8802',waited:'1 小时',by:'测试工程师',summary:'在 320px、375px 两种宽度下回归通过，附 4 张截图。'}
+    {id:'ap1',p:'p-pay',issue:'PAY-1023',title:'Push WeCom notification when task finishes',node:'Design Review',run:'r-8810',waited:'12m',by:'Architect',summary:'Added notify module reusing existing notification channel; affects gateway and settlement services with no DB changes, toggleable for rollback.'},
+    {id:'ap2',p:'p-pay',issue:'PAY-1021',title:'Support merchant filter in refund export',node:'QA Sign-off',run:'r-8806',waited:'40m',by:'QA Engineer',summary:'46 unit tests and 3 E2E tests passed; coverage 81% -> 83%; exporting 100k rows takes 4.2s.'},
+    {id:'ap3',p:'p-app',issue:'APP-309',title:'Points redemption modal overflows on small screens',node:'Fix Sign-off',run:'r-8802',waited:'1h',by:'QA Engineer',summary:'Regression passed at 320px and 375px widths with 4 screenshots attached.'}
   ],
   runs:[
-    {id:'r-8812',p:'p-pay',issue:'PAY-1024',title:'登录状态在 Token 过期后自动恢复',sopId:'sop-req',status:'running',node:'开发实现',started:'今天 10:02',dur:'22 分钟',tokens:184,by:'林悦'},
-    {id:'r-8810',p:'p-pay',issue:'PAY-1023',title:'任务完成后推送企业微信通知',sopId:'sop-req',status:'waiting',node:'方案评审',started:'今天 09:51',dur:'9 分钟',tokens:62,by:'陈默'},
-    {id:'r-8806',p:'p-pay',issue:'PAY-1021',title:'退款单导出支持按商户筛选',sopId:'sop-req',status:'waiting',node:'测试验收',started:'今天 08:40',dur:'48 分钟',tokens:410,by:'许然'},
-    {id:'r-8799',p:'p-pay',issue:'PAY-1019',title:'对账报表增加手续费列',sopId:'sop-req',status:'succeeded',node:'提交 MR',started:'今天 07:12',dur:'1 小时 12 分',tokens:522,by:'宋一'},
-    {id:'r-8790',p:'p-pay',issue:'PAY-1017',title:'导出 CSV 时中文乱码',sopId:'sop-bug',status:'failed',node:'定位修复',started:'今天 06:30',dur:'31 分钟',tokens:233,by:'林悦',error:'单测 3 条失败：csv_export_test.go:88 期望 UTF-8 BOM'},
-    {id:'r-8781',p:'p-pay',issue:'PAY-1016',title:'支付回调重试改为指数退避',sopId:'sop-req',status:'succeeded',node:'提交 MR',started:'昨天 15:20',dur:'58 分钟',tokens:446,by:'陈默'},
-    {id:'r-8774',p:'p-pay',issue:'PAY-1009',title:'订单详情页加载慢',sopId:'sop-bug',status:'succeeded',node:'提交 MR',started:'3 天前',dur:'36 分钟',tokens:198,by:'许然'},
-    {id:'r-8760',p:'p-pay',issue:'',title:'每日需求整理',sopId:null,status:'succeeded',node:'AI 定时任务',started:'今天 09:00',dur:'3 分钟',tokens:21,by:'定时任务'},
-    {id:'r-8805',p:'p-app',issue:'APP-311',title:'会员等级页改版',sopId:'sop-fe',status:'running',node:'页面开发',started:'今天 09:40',dur:'31 分钟',tokens:260,by:'陈默'},
-    {id:'r-8802',p:'p-app',issue:'APP-309',title:'积分兑换弹窗在小屏溢出',sopId:'sop-bug',status:'waiting',node:'修复确认',started:'今天 08:55',dur:'26 分钟',tokens:120,by:'唐果'},
-    {id:'r-8770',p:'p-app',issue:'APP-305',title:'签到日历支持补签',sopId:'sop-fe',status:'succeeded',node:'提交 MR',started:'2 天前',dur:'1 小时 4 分',tokens:390,by:'林悦'},
-    {id:'r-8793',p:'p-ops',issue:'OPS-86',title:'主机巡检脚本超时',sopId:'sop-bug',status:'failed',node:'问题复现',started:'今天 05:10',dur:'12 分钟',tokens:44,by:'许然',error:'沙箱访问 10.0.0.0/8 被拒绝：离线沙箱禁止外网'}
+    {id:'r-8812',p:'p-pay',issue:'PAY-1024',title:'Auto-restore login state after token expiration',sopId:'sop-req',status:'running',node:'Implementation',started:'Today 10:02',dur:'22m',tokens:184,by:'Alice Lin'},
+    {id:'r-8810',p:'p-pay',issue:'PAY-1023',title:'Push WeCom notification when task finishes',sopId:'sop-req',status:'waiting',node:'Design Review',started:'Today 09:51',dur:'9m',tokens:62,by:'Mo Chen'},
+    {id:'r-8806',p:'p-pay',issue:'PAY-1021',title:'Support merchant filter in refund export',sopId:'sop-req',status:'waiting',node:'QA Sign-off',started:'Today 08:40',dur:'48m',tokens:410,by:'Ran Xu'},
+    {id:'r-8799',p:'p-pay',issue:'PAY-1019',title:'Add fee column to reconciliation report',sopId:'sop-req',status:'succeeded',node:'Create MR',started:'Today 07:12',dur:'1h 12m',tokens:522,by:'Yi Song'},
+    {id:'r-8790',p:'p-pay',issue:'PAY-1017',title:'Garbled UTF-8 text on CSV export',sopId:'sop-bug',status:'failed',node:'Diagnose & Fix',started:'Today 06:30',dur:'31m',tokens:233,by:'Alice Lin',error:'3 unit tests failed: csv_export_test.go:88 expected UTF-8 BOM'},
+    {id:'r-8781',p:'p-pay',issue:'PAY-1016',title:'Switch payment callback retries to exponential backoff',sopId:'sop-req',status:'succeeded',node:'Create MR',started:'Yesterday 15:20',dur:'58m',tokens:446,by:'Mo Chen'},
+    {id:'r-8774',p:'p-pay',issue:'PAY-1009',title:'Slow loading on order detail page',sopId:'sop-bug',status:'succeeded',node:'Create MR',started:'3 days ago',dur:'36m',tokens:198,by:'Ran Xu'},
+    {id:'r-8760',p:'p-pay',issue:'',title:'Daily Requirement triage',sopId:null,status:'succeeded',node:'AI Scheduled Job',started:'Today 09:00',dur:'3m',tokens:21,by:'Scheduler'},
+    {id:'r-8805',p:'p-app',issue:'APP-311',title:'Member tier page redesign',sopId:'sop-fe',status:'running',node:'UI Implementation',started:'Today 09:40',dur:'31m',tokens:260,by:'Mo Chen'},
+    {id:'r-8802',p:'p-app',issue:'APP-309',title:'Points redemption modal overflows on small screens',sopId:'sop-bug',status:'waiting',node:'Fix Sign-off',started:'Today 08:55',dur:'26m',tokens:120,by:'Guo Tang'},
+    {id:'r-8770',p:'p-app',issue:'APP-305',title:'Support retroactive check-in on calendar',sopId:'sop-fe',status:'succeeded',node:'Create MR',started:'2 days ago',dur:'1h 4m',tokens:390,by:'Alice Lin'},
+    {id:'r-8793',p:'p-ops',issue:'OPS-86',title:'Host inspection script timed out',sopId:'sop-bug',status:'failed',node:'Reproduce Issue',started:'Today 05:10',dur:'12m',tokens:44,by:'Ran Xu',error:'Sandbox access to 10.0.0.0/8 denied: offline sandbox blocks outbound network'}
   ],
   sops:[
-    {id:'sop-req',p:'p-pay',scope:'project',name:'需求交付 LOOP',desc:'从需求澄清到提交 MR，含方案评审和测试验收两道人工确认。',version:'v5',runs:96,rate:92,last:'5 分钟前',nodes:cloneNodes('req')},
-    {id:'sop-bug',p:'p-pay',scope:'project',name:'缺陷修复 LOOP',desc:'复现、定位、修复、回归验证，修复结果需负责人确认。',version:'v3',runs:41,rate:88,last:'3 小时前',nodes:cloneNodes('bug')},
-    {id:'sop-fe',p:'p-app',scope:'project',name:'前端交付 LOOP',desc:'交互方案先评审，页面开发后对照设计稿验收。',version:'v2',runs:23,rate:91,last:'20 分钟前',nodes:cloneNodes('fe')},
-    {id:'sop-bug-app',p:'p-app',scope:'project',name:'缺陷修复 LOOP',desc:'复现、定位、修复、回归验证。',version:'v1',runs:9,rate:89,last:'1 小时前',nodes:cloneNodes('bug')},
-    {id:'sop-dep',p:'p-ops',scope:'shared',name:'依赖升级 LOOP',desc:'扫描过期依赖并提交升级 MR，由运维平台共享。',version:'v4',runs:57,rate:95,last:'昨天',nodes:cloneNodes('dep')},
-    {id:'sop-generic',p:'',scope:'builtin',name:'通用后端交付 LOOP',desc:'平台维护的只读蓝图，复制到项目后才能派发和修改。',version:'v8',runs:0,rate:0,last:'—',nodes:cloneNodes('req'),builtin:true}
+    {id:'sop-req',p:'p-pay',scope:'project',name:'Feature Delivery LOOP',desc:'From requirement clarification to MR creation, with Design Review and QA Sign-off gates.',version:'v5',runs:96,rate:92,last:'5m ago',nodes:cloneNodes('req')},
+    {id:'sop-bug',p:'p-pay',scope:'project',name:'Bugfix LOOP',desc:'Reproduce, diagnose, fix, and regression check; fix requires owner sign-off.',version:'v3',runs:41,rate:88,last:'3h ago',nodes:cloneNodes('bug')},
+    {id:'sop-fe',p:'p-app',scope:'project',name:'Frontend Delivery LOOP',desc:'UX design reviewed first, then UI verified against design specs.',version:'v2',runs:23,rate:91,last:'20m ago',nodes:cloneNodes('fe')},
+    {id:'sop-bug-app',p:'p-app',scope:'project',name:'Bugfix LOOP',desc:'Reproduce, diagnose, fix, and regression check.',version:'v1',runs:9,rate:89,last:'1h ago',nodes:cloneNodes('bug')},
+    {id:'sop-dep',p:'p-ops',scope:'shared',name:'Dependency Upgrade LOOP',desc:'Scan outdated dependencies and open upgrade MRs; shared by Ops Platform.',version:'v4',runs:57,rate:95,last:'Yesterday',nodes:cloneNodes('dep')},
+    {id:'sop-generic',p:'',scope:'builtin',name:'Generic Backend Delivery LOOP',desc:'Platform-maintained read-only blueprint; copy to a project to dispatch or edit.',version:'v8',runs:0,rate:0,last:'—',nodes:cloneNodes('req'),builtin:true}
   ],
   prompts:[
-    {id:'s1',p:'p-pay',name:'每日需求整理',when:'工作日 09:00',bot:'研发群',enabled:true,last:'今天 09:00 · 成功',prompt:'整理昨天新增和变更的需求，按优先级列出待澄清的问题，发到研发群。'},
-    {id:'s2',p:'p-pay',name:'周五进展汇总',when:'每周五 17:30',bot:'周报群',enabled:true,last:'上周五 17:30 · 成功',prompt:'汇总本周合入的 MR、完成的需求和遇到的阻塞。'},
-    {id:'s3',p:'p-pay',name:'仓库依赖巡检',when:'每月 1 日 10:00',bot:'',enabled:false,last:'11-01 10:00 · 成功',prompt:'检查三个仓库的依赖是否有安全公告，有则新建缺陷需求。'},
-    {id:'s4',p:'p-app',name:'每日崩溃汇总',when:'每天 09:00',bot:'App 研发群',enabled:true,last:'今天 09:00 · 成功',prompt:'汇总昨天的崩溃 Top 10 并给出可能原因。'}
+    {id:'s1',p:'p-pay',name:'Daily Requirement triage',when:'Weekdays 09:00',bot:'R&D Group',enabled:true,last:'Today 09:00 · Succeeded',prompt:'Summarize Requirements added or updated yesterday, list open clarification questions by priority, and post to R&D Group.'},
+    {id:'s2',p:'p-pay',name:'Friday progress digest',when:'Fri 17:30',bot:'Weekly Digest Group',enabled:true,last:'Last Fri 17:30 · Succeeded',prompt:'Summarize MRs merged, Requirements completed, and blockers hit this week.'},
+    {id:'s3',p:'p-pay',name:'Repo dependency audit',when:'1st of month 10:00',bot:'',enabled:false,last:'11-01 10:00 · Succeeded',prompt:'Check dependencies across all three repos for security advisories and create bug Requirements if any exist.'},
+    {id:'s4',p:'p-app',name:'Daily crash digest',when:'Daily 09:00',bot:'App R&D Group',enabled:true,last:'Today 09:00 · Succeeded',prompt:'Summarize yesterday top 10 crashes and list likely root causes.'}
   ],
   triggers:{
-    'p-pay':{enabled:true,interval:'1800',sop:'sop-req',statuses:['todo','confirmed'],max:10,last:'8 分钟前',next:'22 分钟后',history:[['10:30','候选 3，启动 2','ok'],['10:00','候选 1，启动 1','ok'],['09:30','基线冲突，暂停派发，对齐 Agent 处理中','wait'],['09:00','没有符合条件的需求','off']]}
+    'p-pay':{enabled:true,interval:'1800',sop:'sop-req',statuses:['todo','confirmed'],max:10,last:'8m ago',next:'in 22m',history:[['10:30','3 candidates, 2 started','ok'],['10:00','1 candidate, 1 started','ok'],['09:30','Baseline conflict, dispatch paused while Alignment Agent resolves','wait'],['09:00','No eligible Requirements','off']]}
   },
   market:[
-    {id:'m1',name:'周报生成',desc:'汇总本周合入的 MR 与需求进展，生成周报草稿发到群里。',source:'平台示例项目',version:3,params:2,subs:6,when:'每周五 17:30'},
-    {id:'m2',name:'缺陷巡检',desc:'扫描最近 7 天的失败运行，按原因归类并给出处理建议。',source:'运维平台',version:2,params:1,subs:4,when:'每天 09:00'},
-    {id:'m3',name:'依赖升级提醒',desc:'检查依赖安全公告，有风险时新建缺陷需求。',source:'运维平台',version:5,params:3,subs:9,when:'每周一 10:00'},
-    {id:'m4',name:'需求澄清提醒',desc:'对超过 2 天还没澄清的需求，提醒负责人补充信息。',source:'会员 App',version:1,params:1,subs:2,when:'工作日 09:00'}
+    {id:'m1',name:'Weekly Digest Generator',desc:'Summarize MRs merged and Requirement progress this week into a draft digest posted to chat.',source:'Platform Sample Project',version:3,params:2,subs:6,when:'Fri 17:30'},
+    {id:'m2',name:'Failure Triage',desc:'Scan failed runs from the last 7 days, group by cause, and suggest next actions.',source:'Ops Platform',version:2,params:1,subs:4,when:'Daily 09:00'},
+    {id:'m3',name:'Dependency Upgrade Alert',desc:'Check dependency security advisories and create bug Requirements when risks appear.',source:'Ops Platform',version:5,params:3,subs:9,when:'Mon 10:00'},
+    {id:'m4',name:'Clarification Nudge',desc:'Remind assignees to provide missing details for Requirements unclarified for over 2 days.',source:'Member App',version:1,params:1,subs:2,when:'Weekdays 09:00'}
   ],
   bots:[
-    {id:'b1',p:'p-pay',name:'研发群',channel:'企业微信群聊',bound:true,usedBy:'2 个定时任务 · 需求交付 LOOP',last:'今天 09:00'},
-    {id:'b2',p:'p-pay',name:'周报群',channel:'企业微信群聊',bound:true,usedBy:'1 个定时任务',last:'上周五 17:30'},
-    {id:'b3',p:'p-pay',name:'林悦（单聊）',channel:'企业微信单聊',bound:false,usedBy:'未使用',last:'—'},
-    {id:'b4',p:'p-app',name:'App 研发群',channel:'企业微信群聊',bound:true,usedBy:'1 个定时任务',last:'今天 09:00'}
+    {id:'b1',p:'p-pay',name:'R&D Group',channel:'WeCom Group',bound:true,usedBy:'2 scheduled jobs · Feature Delivery LOOP',last:'Today 09:00'},
+    {id:'b2',p:'p-pay',name:'Weekly Digest Group',channel:'WeCom Group',bound:true,usedBy:'1 scheduled job',last:'Last Fri 17:30'},
+    {id:'b3',p:'p-pay',name:'Alice Lin (DM)',channel:'WeCom DM',bound:false,usedBy:'Unused',last:'—'},
+    {id:'b4',p:'p-app',name:'App R&D Group',channel:'WeCom Group',bound:true,usedBy:'1 scheduled job',last:'Today 09:00'}
   ],
   agents:[
-    {id:'a1',name:'需求分析师',desc:'澄清需求，补全背景和验收标准。',exec:'CodeBuddy',model:'Deepseek-V4.1-Flash',sops:'需求交付 LOOP、前端交付 LOOP',scope:'本项目'},
-    {id:'a2',name:'架构师',desc:'输出技术方案、影响面和回滚方案。',exec:'Claude Code',model:'Claude Sonnet',sops:'需求交付 LOOP',scope:'本项目'},
-    {id:'a3',name:'开发工程师',desc:'按方案实现，并补齐单元测试。',exec:'CodeBuddy',model:'Deepseek-V4.1',sops:'需求交付 LOOP、缺陷修复 LOOP',scope:'本项目'},
-    {id:'a4',name:'测试工程师',desc:'编写并执行测试用例，输出测试报告。',exec:'Codex',model:'GPT Codex',sops:'需求交付 LOOP、缺陷修复 LOOP',scope:'本项目'},
-    {id:'a5',name:'前端工程师',desc:'实现页面并补齐组件测试。',exec:'CodeBuddy',model:'Deepseek-V4.1',sops:'前端交付 LOOP',scope:'共享'},
-    {id:'a6',name:'对齐 Agent',desc:'解决集成分支与默认分支的合并冲突。',exec:'CodeBuddy',model:'Deepseek-V4.1',sops:'LOOP 触发（基线对齐）',scope:'内置'}
+    {id:'a1',name:'Requirement Analyst',desc:'Clarify Requirements, fill in background and acceptance criteria.',exec:'CodeBuddy',model:'Deepseek-V4.1-Flash',sops:'Feature Delivery LOOP, Frontend Delivery LOOP',scope:'Project'},
+    {id:'a2',name:'Architect',desc:'Produce technical design, impact scope, and rollback plan.',exec:'Claude Code',model:'Claude Sonnet',sops:'Feature Delivery LOOP',scope:'Project'},
+    {id:'a3',name:'Developer',desc:'Implement according to design and add unit tests.',exec:'CodeBuddy',model:'Deepseek-V4.1',sops:'Feature Delivery LOOP, Bugfix LOOP',scope:'Project'},
+    {id:'a4',name:'QA Engineer',desc:'Write and execute test cases and produce test reports.',exec:'Codex',model:'GPT Codex',sops:'Feature Delivery LOOP, Bugfix LOOP',scope:'Project'},
+    {id:'a5',name:'Frontend Engineer',desc:'Implement pages and add component tests.',exec:'CodeBuddy',model:'Deepseek-V4.1',sops:'Frontend Delivery LOOP',scope:'Shared'},
+    {id:'a6',name:'Alignment Agent',desc:'Resolve merge conflicts between integration and default branches.',exec:'CodeBuddy',model:'Deepseek-V4.1',sops:'LOOP Trigger (Baseline Alignment)',scope:'Built-in'}
   ],
   mcps:[
-    {id:'c1',name:'GitHub',url:'https://mcp.example.com/github',scope:'project',tools:12,status:'ok',added:'20 天前'},
-    {id:'c2',name:'企业微信文档',url:'https://mcp.example.com/wedoc',scope:'personal',tools:6,status:'ok',added:'3 天前'},
-    {id:'c3',name:'内部监控查询',url:'https://mcp.example.com/monitor',scope:'project',tools:4,status:'err',added:'9 天前',error:'连接超时'},
-    {id:'c4',name:'Figma',url:'https://mcp.example.com/figma',scope:'personal',tools:8,status:'ok',added:'1 个月前'}
+    {id:'c1',name:'GitHub',url:'https://mcp.example.com/github',scope:'project',tools:12,status:'ok',added:'20 days ago'},
+    {id:'c2',name:'WeCom Docs',url:'https://mcp.example.com/wedoc',scope:'personal',tools:6,status:'ok',added:'3 days ago'},
+    {id:'c3',name:'Internal Monitor Query',url:'https://mcp.example.com/monitor',scope:'project',tools:4,status:'err',added:'9 days ago',error:'Connection timed out'},
+    {id:'c4',name:'Figma',url:'https://mcp.example.com/figma',scope:'personal',tools:8,status:'ok',added:'1 month ago'}
   ],
   rules:[
-    {id:'r1',scope:'project',name:'代码规范',desc:'Go 代码遵循 gofmt 与 golangci-lint，禁止裸 panic。',updated:'3 天前'},
-    {id:'r2',scope:'project',name:'提交信息格式',desc:'使用 Conventional Commits，标题不超过 72 个字符。',updated:'2 周前'},
-    {id:'r3',scope:'shared',name:'安全基线',desc:'禁止在代码与日志里输出密钥；对外请求需做 SSRF 校验。',updated:'1 个月前'},
-    {id:'r4',scope:'shared',name:'数据库变更规范',desc:'DDL 写在 migrations 目录，由运维手动执行，代码里不做自动迁移。',updated:'1 个月前'}
+    {id:'r1',scope:'project',name:'Coding Standards',desc:'Go code must follow gofmt and golangci-lint; bare panic is prohibited.',updated:'3 days ago'},
+    {id:'r2',scope:'project',name:'Commit Message Format',desc:'Use Conventional Commits with subject lines at most 72 characters.',updated:'2 weeks ago'},
+    {id:'r3',scope:'shared',name:'Security Baseline',desc:'Never print secrets in code or logs; validate outbound requests against SSRF.',updated:'1 month ago'},
+    {id:'r4',scope:'shared',name:'Database Migration Policy',desc:'Write DDL in migrations directory for manual execution by ops; never auto-migrate data in code.',updated:'1 month ago'}
   ],
   skills:[
-    {id:'k1',scope:'project',name:'go-test-writer',desc:'为改动的 Go 函数生成表驱动测试。',files:3},
-    {id:'k2',scope:'project',name:'api-doc-sync',desc:'接口变更后同步更新 OpenAPI 文档。',files:2},
-    {id:'k3',scope:'project',name:'sql-review',desc:'检查 SQL 是否使用参数绑定、是否命中索引。',files:1},
-    {id:'k4',scope:'shared',name:'frontend-a11y',desc:'检查组件的键盘可达性与颜色对比度。',files:4}
+    {id:'k1',scope:'project',name:'go-test-writer',desc:'Generate table-driven tests for modified Go functions.',files:3},
+    {id:'k2',scope:'project',name:'api-doc-sync',desc:'Keep OpenAPI docs synced after endpoint changes.',files:2},
+    {id:'k3',scope:'project',name:'sql-review',desc:'Check SQL for parameterized queries and index usage.',files:1},
+    {id:'k4',scope:'shared',name:'frontend-a11y',desc:'Check components for keyboard accessibility and color contrast.',files:4}
   ],
   skillhub:[
-    {id:'h1',name:'pdf',desc:'读取、拆分、合并 PDF 文件。',installs:'1.2k'},
-    {id:'h2',name:'xlsx',desc:'读写电子表格，生成图表。',installs:'980'},
-    {id:'h3',name:'playwright-cli',desc:'浏览器自动化、表单填写与截图。',installs:'860'},
-    {id:'h4',name:'docx',desc:'生成和编辑 Word 文档。',installs:'640'}
+    {id:'h1',name:'pdf',desc:'Read, split, and merge PDF files.',installs:'1.2k'},
+    {id:'h2',name:'xlsx',desc:'Read/write spreadsheets and generate charts.',installs:'980'},
+    {id:'h3',name:'playwright-cli',desc:'Browser automation, form filling, and screenshots.',installs:'860'},
+    {id:'h4',name:'docx',desc:'Create and edit Word documents.',installs:'640'}
   ],
   runners:[
-    {id:'n1',name:'林悦的 MacBook Pro',os:'macOS 15.1 · arm64',scope:'个人',online:true,cli:'CodeBuddy CLI 2.3.1',tasks:1,beat:'1 分钟前'},
-    {id:'n2',name:'cvm-sh-02',os:'Ubuntu 22.04 · 8 核 16 GB',scope:'项目共享',online:true,cli:'LoopForge Runner 1.8.0',tasks:3,beat:'刚刚'},
-    {id:'n3',name:'cvm-sh-03',os:'Ubuntu 22.04 · 4 核 8 GB',scope:'项目共享',online:false,cli:'LoopForge Runner 1.7.2',tasks:0,beat:'2 小时前'}
+    {id:'n1',name:'Alice Lin MacBook Pro',os:'macOS 15.1 · arm64',scope:'Personal',online:true,cli:'CodeBuddy CLI 2.3.1',tasks:1,beat:'1m ago'},
+    {id:'n2',name:'cvm-sh-02',os:'Ubuntu 22.04 · 8 vCPU 16 GB',scope:'Project Shared',online:true,cli:'LoopForge Runner 1.8.0',tasks:3,beat:'Just now'},
+    {id:'n3',name:'cvm-sh-03',os:'Ubuntu 22.04 · 4 vCPU 8 GB',scope:'Project Shared',online:false,cli:'LoopForge Runner 1.7.2',tasks:0,beat:'2h ago'}
   ],
   dockerfiles:[
-    {id:'d1',scope:'本项目',name:'go122-build',desc:'后端编译与单测',updated:'5 天前',content:'FROM golang:1.22-bookworm\nRUN go install github.com/golangci/golangci-lint/cmd/golangci-lint@v1.59.1\nENV CGO_ENABLED=0 GOFLAGS=-mod=mod\nWORKDIR /workspace'},
-    {id:'d2',scope:'本项目',name:'node20-base',desc:'前端构建与 E2E',updated:'2 周前',content:'FROM node:20-bookworm\nRUN corepack enable && npm i -g pnpm@9\nRUN npx playwright install --with-deps chromium\nWORKDIR /workspace'},
-    {id:'d3',scope:'共享',name:'python311-tools',desc:'脚本与数据处理',updated:'1 个月前',content:'FROM python:3.11-slim\nRUN pip install --no-cache-dir uv ruff pytest\nWORKDIR /workspace'}
+    {id:'d1',scope:'Project',name:'go122-build',desc:'Backend build & unit tests',updated:'5 days ago',content:'FROM golang:1.22-bookworm\nRUN go install github.com/golangci/golangci-lint/cmd/golangci-lint@v1.59.1\nENV CGO_ENABLED=0 GOFLAGS=-mod=mod\nWORKDIR /workspace'},
+    {id:'d2',scope:'Project',name:'node20-base',desc:'Frontend build & E2E',updated:'2 weeks ago',content:'FROM node:20-bookworm\nRUN corepack enable && npm i -g pnpm@9\nRUN npx playwright install --with-deps chromium\nWORKDIR /workspace'},
+    {id:'d3',scope:'Shared',name:'python311-tools',desc:'Scripts & data processing',updated:'1 month ago',content:'FROM python:3.11-slim\nRUN pip install --no-cache-dir uv ruff pytest\nWORKDIR /workspace'}
   ],
   scripts:[
-    {id:'e1',scope:'本项目',name:'install-go.sh',desc:'安装 Go 1.22 和常用工具',updated:'5 天前',content:'#!/usr/bin/env bash\nset -euo pipefail\ncurl -fsSL https://go.dev/dl/go1.22.5.linux-amd64.tar.gz | tar -C /usr/local -xz\necho \'export PATH=$PATH:/usr/local/go/bin\' >> ~/.profile\ngo version'},
-    {id:'e2',scope:'本项目',name:'install-playwright.sh',desc:'安装 Playwright 与 Chromium',updated:'2 周前',content:'#!/usr/bin/env bash\nset -euo pipefail\nnpm i -g playwright@1.48\nplaywright install --with-deps chromium'},
-    {id:'e3',scope:'共享',name:'install-protoc.sh',desc:'安装 protoc 与 Go 插件',updated:'1 个月前',content:'#!/usr/bin/env bash\nset -euo pipefail\napt-get update && apt-get install -y protobuf-compiler\ngo install google.golang.org/protobuf/cmd/protoc-gen-go@latest'}
+    {id:'e1',scope:'Project',name:'install-go.sh',desc:'Install Go 1.22 and common tools',updated:'5 days ago',content:'#!/usr/bin/env bash\nset -euo pipefail\ncurl -fsSL https://go.dev/dl/go1.22.5.linux-amd64.tar.gz | tar -C /usr/local -xz\necho \'export PATH=$PATH:/usr/local/go/bin\' >> ~/.profile\ngo version'},
+    {id:'e2',scope:'Project',name:'install-playwright.sh',desc:'Install Playwright and Chromium',updated:'2 weeks ago',content:'#!/usr/bin/env bash\nset -euo pipefail\nnpm i -g playwright@1.48\nplaywright install --with-deps chromium'},
+    {id:'e3',scope:'Shared',name:'install-protoc.sh',desc:'Install protoc and Go plugin',updated:'1 month ago',content:'#!/usr/bin/env bash\nset -euo pipefail\napt-get update && apt-get install -y protobuf-compiler\ngo install google.golang.org/protobuf/cmd/protoc-gen-go@latest'}
   ],
   sandboxes:[
-    {id:'x1',name:'默认沙箱',image:'go122-build',net:'仅白名单域名',cpu:'4 核',mem:'8 GB',timeout:'2 小时',used:'需求交付 LOOP、缺陷修复 LOOP'},
-    {id:'x2',name:'高配沙箱',image:'node20-base',net:'仅白名单域名',cpu:'8 核',mem:'16 GB',timeout:'4 小时',used:'前端交付 LOOP'},
-    {id:'x3',name:'离线沙箱',image:'go122-build',net:'禁止外网',cpu:'2 核',mem:'4 GB',timeout:'1 小时',used:'依赖升级 LOOP'}
+    {id:'x1',name:'Default Sandbox',image:'go122-build',net:'Allowlisted domains only',cpu:'4 vCPU',mem:'8 GB',timeout:'2h',used:'Feature Delivery LOOP, Bugfix LOOP'},
+    {id:'x2',name:'High-Spec Sandbox',image:'node20-base',net:'Allowlisted domains only',cpu:'8 vCPU',mem:'16 GB',timeout:'4h',used:'Frontend Delivery LOOP'},
+    {id:'x3',name:'Offline Sandbox',image:'go122-build',net:'No outbound network',cpu:'2 vCPU',mem:'4 GB',timeout:'1h',used:'Dependency Upgrade LOOP'}
   ],
   tokens:[
-    {id:'t1',name:'我的 Cursor',prefix:'lf_8a3f',created:'12 天前',used:'2 小时前',expires:'2027-02-08',status:'active'},
-    {id:'t2',name:'CI 流水线',prefix:'lf_c71e',created:'40 天前',used:'1 天前',expires:'2027-01-11',status:'active'},
-    {id:'t3',name:'旧笔记本',prefix:'lf_29bd',created:'120 天前',used:'95 天前',expires:'2026-10-01',status:'revoked'}
+    {id:'t1',name:'My Cursor',prefix:'lf_8a3f',created:'12 days ago',used:'2h ago',expires:'2027-02-08',status:'active'},
+    {id:'t2',name:'CI Pipeline',prefix:'lf_c71e',created:'40 days ago',used:'1 day ago',expires:'2027-01-11',status:'active'},
+    {id:'t3',name:'Old Laptop',prefix:'lf_29bd',created:'120 days ago',used:'95 days ago',expires:'2026-10-01',status:'revoked'}
   ],
   creds:[
-    {key:'codebuddy',name:'CodeBuddy API Key',ok:true,hint:'Agent 调模型执行任务；未配置时使用平台共享模型'},
-    {key:'codex',name:'Codex API Key',ok:false,hint:'公共 LOOP 可选的执行器'},
-    {key:'claude',name:'Claude Code API Key',ok:false,hint:'可以按角色选择的执行器'},
-    {key:'git',name:'GitHub Git Token',ok:true,hint:'目标仓库需要 Contents 和 Pull requests 读写权限'}
+    {key:'codebuddy',name:'CodeBuddy API Key',ok:true,hint:'Used by Agents to invoke models; falls back to platform shared model if unset'},
+    {key:'codex',name:'Codex API Key',ok:false,hint:'Optional executor for shared LOOPs'},
+    {key:'claude',name:'Claude Code API Key',ok:false,hint:'Executor selectable per Role'},
+    {key:'git',name:'GitHub Git Token',ok:true,hint:'Requires read/write Contents and Pull requests permissions on target repos'}
   ],
-  platform:{admins:['林悦','周宁'],shared:true,model:'Deepseek-V4.1-Flash',quota:2000000,concurrency:20},
+  platform:{admins:['Alice Lin','Ning Zhou'],shared:true,model:'Deepseek-V4.1-Flash',quota:2000000,concurrency:20},
   stats:{
     tokens:[182,210,164,240,268,120,96,230,256,301,278,322,140,118],
-    users:[['林悦',820,34],['陈默',640,27],['许然',512,22],['宋一',388,18],['唐果',204,9]],
+    users:[['Alice Lin',820,34],['Mo Chen',640,27],['Ran Xu',512,22],['Yi Song',388,18],['Guo Tang',204,9]],
     weekly:[4,6,5,7,6,8,9,7],
-    bySop:[['需求交付 LOOP',96,92,'52 分钟',1900],['缺陷修复 LOOP',41,88,'31 分钟',820],['AI 定时任务',64,98,'4 分钟',510]]
+    bySop:[['Feature Delivery LOOP',96,92,'52m',1900],['Bugfix LOOP',41,88,'31m',820],['AI Scheduled Job',64,98,'4m',510]]
   }
 };
 const DAYS=(()=>{const out=[],end=new Date(2026,10,10);for(let i=13;i>=0;i--){const d=new Date(end);d.setDate(end.getDate()-i);out.push(`${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`)}return out})();
 const WEEKS=['W38','W39','W40','W41','W42','W43','W44','W45'];
 
-/* ---------- 状态与路由 ---------- */
+/* ---------- State & Routing ---------- */
 const state={
   view:'home',project:'p-pay',lastSettings:'settings',sidebarOpen:true,menu:null,focusAfter:null,
   tab:{observability:'usage',schedules:'prompt',capability:'mcp',environment:'dockerfiles'},
@@ -632,34 +632,34 @@ const state={
   ui:{issueQuery:'',issueStatus:'all',runQuery:'',runFilter:'all',sopScope:'project',mcpScope:'all',ruleScope:'project',skillScope:'project',marketQuery:'',tokenClient:'cursor',envSel:{dockerfiles:'d1',scripts:'e1'}}
 };
 const VIEWS={
-  home:{title:'AI 工作台',area:'rail',render:vHome,bare:true},
-  observability:{title:'统计',area:'rail',render:vStats,tabs:['usage','delivery']},
-  issues:{title:'需求列表',area:'rail',render:vIssues},
-  approvals:{title:'待我确认',area:'rail',render:vApprovals},
-  settings:{title:'个人配置',area:'settings',render:vSettings},
-  projects:{title:'项目配置',area:'settings',render:vProjects},
-  bots:{title:'通道管理',area:'settings',render:vBots},
-  sops:{title:'流程模板',area:'settings',render:vSops},
-  flow:{title:'流程设计',area:'settings',render:vFlow},
-  runs:{title:'运行记录',area:'settings',render:vRuns},
-  schedules:{title:'定时任务',area:'settings',render:vSchedules,tabs:['prompt','trigger','market']},
-  agents:{title:'角色定义',area:'settings',render:vAgents},
-  capability:{title:'能力资产',area:'settings',render:vCapability,tabs:['mcp','rules','skills']},
-  runners:{title:'执行机器',area:'settings',render:vRunners},
-  environment:{title:'环境资产',area:'settings',render:vEnvironment,tabs:['dockerfiles','scripts','sandboxes']},
-  tokens:{title:'访问密钥',area:'settings',render:vTokens},
-  platform:{title:'平台管理',area:'settings',render:vPlatform}
+  home:{title:'AI Workbench',area:'rail',render:vHome,bare:true},
+  observability:{title:'Analytics',area:'rail',render:vStats,tabs:['usage','delivery']},
+  issues:{title:'Requirements',area:'rail',render:vIssues},
+  approvals:{title:'Needs review',area:'rail',render:vApprovals},
+  settings:{title:'Personal settings',area:'settings',render:vSettings},
+  projects:{title:'Project Settings',area:'settings',render:vProjects},
+  bots:{title:'Channels',area:'settings',render:vBots},
+  sops:{title:'LOOP Templates',area:'settings',render:vSops},
+  flow:{title:'Flow Designer',area:'settings',render:vFlow},
+  runs:{title:'Run History',area:'settings',render:vRuns},
+  schedules:{title:'Scheduled Jobs',area:'settings',render:vSchedules,tabs:['prompt','trigger','market']},
+  agents:{title:'Roles',area:'settings',render:vAgents},
+  capability:{title:'Capability Assets',area:'settings',render:vCapability,tabs:['mcp','rules','skills']},
+  runners:{title:'Runners',area:'settings',render:vRunners},
+  environment:{title:'Environment Assets',area:'settings',render:vEnvironment,tabs:['dockerfiles','scripts','sandboxes']},
+  tokens:{title:'Access Tokens',area:'settings',render:vTokens},
+  platform:{title:'Platform Admin',area:'settings',render:vPlatform}
 };
-// 旧路由仍可直达新位置；下线模块提示后落到个人配置。
+// Legacy routes redirect to new locations; retired modules toast and fall back to Personal settings.
 const ALIASES={collaboration:'home',dashboard:'home',mcp:'capability/mcp',rules:'capability/rules',skills:'capability/skills',dockerfiles:'environment/dockerfiles',environments:'environment/scripts',sandboxes:'environment/sandboxes',aiSchedules:'schedules/prompt',guide:'tokens',access:'tokens'};
-const REMOVED={metrics:'研发效能',knowledge:'知识中心',businessDomains:'业务领域',businessDomainManagement:'领域管理'};
+const REMOVED={metrics:'Eng Metrics',knowledge:'Knowledge Center',businessDomains:'Business Domains',businessDomainManagement:'Domain Admin'};
 
 function hashParts(){return location.hash.replace(/^#\/?/,'').split('/').filter(Boolean).map(s=>{try{return decodeURIComponent(s)}catch{return s}})}
 function go(path){const h='#/'+path;if(location.hash===h)route();else location.hash=h}
 function route(){
   const parts=hashParts(),v=parts[0]||'home';
   if(ALIASES[v]){history.replaceState(null,'','#/'+ALIASES[v]);return route()}
-  if(REMOVED[v]){toast(`「${REMOVED[v]}」模块已下线，已转到个人配置`);history.replaceState(null,'','#/settings');return route()}
+  if(REMOVED[v]){toast(`"${REMOVED[v]}" has been retired; redirected to Personal settings`);history.replaceState(null,'','#/settings');return route()}
   if(!VIEWS[v]){history.replaceState(null,'','#/home');return route()}
   const prevArea=VIEWS[state.view].area,conf=VIEWS[v];
   state.view=v;
@@ -677,7 +677,7 @@ function route(){
   if(state.focusAfter){const el=$(state.focusAfter);state.focusAfter=null;el?.focus()}
 }
 
-/* ---------- 数据查询 ---------- */
+/* ---------- Data Queries ---------- */
 const proj=()=>DB.projects.find(p=>p.id===state.project)||DB.projects[0];
 const projIssues=()=>DB.issues.filter(i=>i.p===state.project);
 const projApprovals=()=>DB.approvals.filter(a=>a.p===state.project);
@@ -686,26 +686,26 @@ const projSops=()=>DB.sops.filter(s=>s.scope==='project'&&s.p===state.project);
 const projPrompts=()=>DB.prompts.filter(s=>s.p===state.project);
 const projBots=()=>DB.bots.filter(b=>b.p===state.project);
 const sopById=id=>DB.sops.find(s=>s.id===id);
-const trigger=()=>DB.triggers[state.project]||(DB.triggers[state.project]={enabled:false,interval:'3600',sop:projSops()[0]?.id||'',statuses:['todo'],max:10,last:'尚未运行',next:'—',history:[]});
+const trigger=()=>DB.triggers[state.project]||(DB.triggers[state.project]={enabled:false,interval:'3600',sop:projSops()[0]?.id||'',statuses:['todo'],max:10,last:'Never run',next:'—',history:[]});
 const fmtK=v=>v>=1000?`${(v/1000).toFixed(2)}M`:`${Math.round(v)}K`;
 
-/* ---------- 渲染骨架 ---------- */
+/* ---------- Shell Rendering ---------- */
 function render(){renderRail();renderSidebar();renderTopbar();renderMain()}
-const RAIL=[['home','AI 工作台','home'],['observability','统计','chart'],['issues','需求列表','form'],['approvals','待我确认','gate']];
+const RAIL=[['home','AI Workbench','home'],['observability','Analytics','chart'],['issues','Requirements','form'],['approvals','Needs review','gate']];
 function renderRail(){
   const area=VIEWS[state.view].area,count=projApprovals().length;
   $('#rail').innerHTML='<div class="logo" aria-hidden="true">LF</div>'+RAIL.map(([v,l,i])=>{
     const on=state.view===v,badgeHtml=v==='approvals'&&count?`<span class="rail-count" aria-hidden="true">${count}</span>`:'';
-    return `<button type="button" class="rail-btn${on?' active':''}" data-go="${v}" aria-label="${l}${v==='approvals'&&count?`，${count} 条待确认`:''}"${on?' aria-current="page"':''}>${ic(i,18)}${badgeHtml}<span class="tip" aria-hidden="true">${l}</span></button>`;
-  }).join('')+`<span class="grow"></span><span class="rail-sep"></span><button type="button" class="rail-btn${area==='settings'?' active':''}" data-act="toggleSettings" aria-label="设置" aria-expanded="${area==='settings'}" aria-controls="sidebar">${ic('settings',18)}<span class="tip" aria-hidden="true">设置</span></button><button type="button" class="avatar" data-go="settings" aria-label="个人配置：${esc(DB.me.name)}">${esc(DB.me.name.slice(-1))}</button>`;
+    return `<button type="button" class="rail-btn${on?' active':''}" data-go="${v}" aria-label="${l}${v==='approvals'&&count?`, ${count} pending`:''}"${on?' aria-current="page"':''}>${ic(i,18)}${badgeHtml}<span class="tip" aria-hidden="true">${l}</span></button>`;
+  }).join('')+`<span class="grow"></span><span class="rail-sep"></span><button type="button" class="rail-btn${area==='settings'?' active':''}" data-act="toggleSettings" aria-label="Settings" aria-expanded="${area==='settings'}" aria-controls="sidebar">${ic('settings',18)}<span class="tip" aria-hidden="true">Settings</span></button><button type="button" class="avatar" data-go="settings" aria-label="Personal settings: ${esc(DB.me.name)}">${esc(DB.me.name.slice(0,1))}</button>`;
 }
 const NAV=[
-  {item:'settings',label:'个人配置',icon:'user'},
-  {group:'项目',items:[{item:'projects',label:'项目配置',icon:'users'},{item:'bots',label:'通道管理',icon:'robot',mark:['move','原·管理与记录/Bot 管理']}]},
-  {group:'流程与任务',items:[{item:'sops',label:'流程模板',icon:'workflow',mark:['new','原·图标栏'],match:['flow']},{item:'runs',label:'运行记录',icon:'runs',mark:['new','原·图标栏']},{item:'schedules',label:'定时任务',icon:'clock',mark:['new','原·图标栏']}]},
-  {group:'Agent 能力',items:[{item:'agents',label:'角色定义',icon:'user'},{item:'capability',label:'能力资产',icon:'skills',mark:['merge','合并 3 项']}]},
-  {group:'运行环境',items:[{item:'runners',label:'执行机器',icon:'server',mark:['move','原·管理与记录']},{item:'environment',label:'环境资产',icon:'layers',mark:['merge','合并 3 项']}]},
-  {group:'开放与平台',items:[{item:'tokens',label:'访问密钥',icon:'key',mark:['move','原·接入指南']},{item:'platform',label:'平台管理',icon:'shield'}]}
+  {item:'settings',label:'Personal settings',icon:'user'},
+  {group:'Project',items:[{item:'projects',label:'Project Settings',icon:'users'},{item:'bots',label:'Channels',icon:'robot',mark:['move','was Ops/Bots']}]},
+  {group:'Workflows & Tasks',items:[{item:'sops',label:'LOOP Templates',icon:'workflow',mark:['new','was Rail'],match:['flow']},{item:'runs',label:'Run History',icon:'runs',mark:['new','was Rail']},{item:'schedules',label:'Scheduled Jobs',icon:'clock',mark:['new','was Rail']}]},
+  {group:'Agent Capabilities',items:[{item:'agents',label:'Roles',icon:'user'},{item:'capability',label:'Capability Assets',icon:'skills',mark:['merge','Merged 3']}]},
+  {group:'Runtime Environment',items:[{item:'runners',label:'Runners',icon:'server',mark:['move','was Ops']},{item:'environment',label:'Environment Assets',icon:'layers',mark:['merge','Merged 3']}]},
+  {group:'Open & Platform',items:[{item:'tokens',label:'Access Tokens',icon:'key',mark:['move','was Guide']},{item:'platform',label:'Platform Admin',icon:'shield'}]}
 ];
 function navBtn(n){
   const on=state.view===n.item||(n.match||[]).includes(state.view);
@@ -715,18 +715,18 @@ function renderSidebar(){
   const show=VIEWS[state.view].area==='settings'&&state.sidebarOpen,sb=$('#sidebar');
   sb.classList.toggle('closed',!show);
   sb.toggleAttribute('inert',!show);
-  $('#sbNav').innerHTML=`<button type="button" class="nav narrow-only" data-go="home">${ic('chevL')}<span class="label">返回工作台</span></button>`+NAV.map(n=>n.group?`<div class="sb-group"><p>${n.group}</p>${n.items.map(navBtn).join('')}</div>`:navBtn(n)).join('');
+  $('#sbNav').innerHTML=`<button type="button" class="nav narrow-only" data-go="home">${ic('chevL')}<span class="label">Back to Workbench</span></button>`+NAV.map(n=>n.group?`<div class="sb-group"><p>${n.group}</p>${n.items.map(navBtn).join('')}</div>`:navBtn(n)).join('');
 }
 function renderTopbar(){
   const conf=VIEWS[state.view],settings=conf.area==='settings';
   let crumb=`<b>${esc(conf.title)}</b>`;
-  if(state.view==='flow'){const s=sopById(state.flowSop);crumb=`<button type="button" data-go="sops">流程模板</button>${ic('chevR',14)}<b>${esc(s?.name||'流程设计')}</b>`}
+  if(state.view==='flow'){const s=sopById(state.flowSop);crumb=`<button type="button" data-go="sops">LOOP Templates</button>${ic('chevR',14)}<b>${esc(s?.name||'Flow Designer')}</b>`}
   const options=DB.projects.map(p=>`<option value="${p.id}"${p.id===state.project?' selected':''}>${esc(p.name)}</option>`).join('');
-  $('#topbar').innerHTML=`${settings?`<button type="button" class="icon-btn" data-act="toggleSidebar" aria-label="${state.sidebarOpen?'收起':'展开'}设置导航" aria-expanded="${state.sidebarOpen}" aria-controls="sidebar">${ic('panel')}</button>`:''}<div class="crumb">${settings?`<span>设置</span>${ic('chevR',14)}`:''}${crumb}</div><span class="grow"></span><label class="proj"><span>项目</span><select id="projectSelect" class="input" style="width:auto;min-height:32px">${options}</select></label>`;
+  $('#topbar').innerHTML=`${settings?`<button type="button" class="icon-btn" data-act="toggleSidebar" aria-label="${state.sidebarOpen?'Collapse':'Expand'} settings navigation" aria-expanded="${state.sidebarOpen}" aria-controls="sidebar">${ic('panel')}</button>`:''}<div class="crumb">${settings?`<span>Settings</span>${ic('chevR',14)}`:''}${crumb}</div><span class="grow"></span><label class="proj"><span>Project</span><select id="projectSelect" class="input" style="width:auto;min-height:32px">${options}</select></label>`;
 }
 function renderMain(){const c=VIEWS[state.view];$('#main').innerHTML=c.bare?c.render():`<div class="page">${c.render()}</div>`}
 
-/* ---------- 组件 ---------- */
+/* ---------- Components ---------- */
 const badge=(tone,text)=>`<span class="badge ${tone}">${esc(text)}</span>`;
 const st=s=>badge(...(STATUS[s]||['off',s]));
 const tag=t=>`<span class="tag">${esc(t)}</span>`;
@@ -751,43 +751,43 @@ const opts=(list,cur)=>list.map(([v,l])=>`<option value="${esc(v)}"${String(v)==
 function kpi(label,value,sub='',tone=''){return `<div class="kpi"><small>${esc(label)}</small><b>${esc(value)}</b>${sub?`<span class="${tone}">${esc(sub)}</span>`:''}</div>`}
 function barChart(vals,labels,fmt,label){
   const W=680,H=190,pad=28,bw=(W-pad*2)/vals.length,max=Math.max(...vals,1)*1.15,step=Math.ceil(labels.length/7);
-  const bars=vals.map((v,i)=>{const h=(H-44)*v/max,x=pad+i*bw+bw*.18,y=H-26-h;return `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${(bw*.64).toFixed(1)}" height="${Math.max(h,1).toFixed(1)}" rx="3"><title>${esc(labels[i])}：${esc(fmt(v))}</title></rect>`}).join('');
+  const bars=vals.map((v,i)=>{const h=(H-44)*v/max,x=pad+i*bw+bw*.18,y=H-26-h;return `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${(bw*.64).toFixed(1)}" height="${Math.max(h,1).toFixed(1)}" rx="3"><title>${esc(labels[i])}: ${esc(fmt(v))}</title></rect>`}).join('');
   const ticks=labels.map((l,i)=>i%step===0||i===labels.length-1?`<text x="${(pad+i*bw+bw/2).toFixed(1)}" y="${H-8}" text-anchor="middle">${esc(l)}</text>`:'').join('');
   return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(label)}"><line x1="${pad}" x2="${W-pad}" y1="${H-26}" y2="${H-26}"/>${bars}${ticks}</svg>`;
 }
 
-/* ---------- 页面：图标栏 ---------- */
+/* ---------- Views: Icon Rail ---------- */
 function vHome(){
   const p=proj();
   return `<div class="home"><div class="home-inner">
     <div class="home-logo" aria-hidden="true">LF</div>
-    <h1>把想法，变成下一步。</h1>
-    <p class="desc">在「${esc(p.name)}」里描述你要做的事，AI 会拆成需求、调用 LOOP，或者直接回答。</p>
-    <form class="composer" data-form="chat"><label class="sr-only" for="chatInput">输入内容</label><textarea id="chatInput" name="text" rows="3" placeholder="例如：把 PAY-1017 的 CSV 乱码修掉，并补上回归测试"></textarea>
-      <div class="composer-bar"><button type="button" class="icon-btn" data-act="demoOnly" aria-label="添加附件">${ic('plus')}</button><span class="chip">CodeBuddy</span><span class="chip">${esc(DB.platform.model)}</span><span class="grow"></span><button type="submit" class="btn primary">${ic('send',14)}发送</button></div></form>
+    <h1>Turn ideas into next steps.</h1>
+    <p class="desc">Describe what you want to build in "${esc(p.name)}"; AI will break it into Requirements, invoke LOOPs, or answer directly.</p>
+    <form class="composer" data-form="chat"><label class="sr-only" for="chatInput">Message input</label><textarea id="chatInput" name="text" rows="3" placeholder="e.g., Fix the garbled CSV export in PAY-1017 and add regression tests"></textarea>
+      <div class="composer-bar"><button type="button" class="icon-btn" data-act="demoOnly" aria-label="Add attachment">${ic('plus')}</button><span class="chip">CodeBuddy</span><span class="chip">${esc(DB.platform.model)}</span><span class="grow"></span><button type="submit" class="btn primary">${ic('send',14)}Send</button></div></form>
     <div class="starters">
-      <button type="button" class="starter" data-act="newIssue">${ic('form')}<b>新建一条需求</b><span>写清目标，选 LOOP 自动交付</span></button>
-      <button type="button" class="starter" data-go="schedules/prompt">${ic('clock')}<b>配置定时任务</b><span>按计划执行提示词或派发 LOOP</span></button>
-      <button type="button" class="starter" data-go="sops">${ic('workflow')}<b>查看流程模板</b><span>打开 LOOP，调整节点和人工确认</span></button>
+      <button type="button" class="starter" data-act="newIssue">${ic('form')}<b>Create a Requirement</b><span>Define the goal and pick a LOOP for automated delivery</span></button>
+      <button type="button" class="starter" data-go="schedules/prompt">${ic('clock')}<b>Configure Scheduled Jobs</b><span>Run prompts or dispatch LOOPs on a schedule</span></button>
+      <button type="button" class="starter" data-go="sops">${ic('workflow')}<b>Browse LOOP Templates</b><span>Open a LOOP to adjust nodes and review gates</span></button>
     </div></div></div>`;
 }
 
 function vStats(){
   const t=state.tab.observability,k=FACTOR[state.project];
-  const head=heading('统计',`「${proj().name}」的用量与交付数据。`,`<button type="button" class="btn" data-act="toast" data-msg="已导出 CSV（模拟）">导出</button>`);
-  const tb=tabs('observability',[['usage','用量'],['delivery','交付']],t,'统计视图');
+  const head=heading('Analytics',`Usage and delivery metrics for "${proj().name}".`,`<button type="button" class="btn" data-act="toast" data-msg="CSV exported (mock)">Export</button>`);
+  const tb=tabs('observability',[['usage','Usage'],['delivery','Delivery']],t,'Analytics view');
   if(t==='usage'){
     const tokens=DB.stats.tokens.map(v=>v*k),total=tokens.reduce((a,b)=>a+b,0);
     const users=DB.stats.users.map(([n,tk,r])=>`<tr><td>${esc(n)}</td><td class="num">${fmtK(tk*k)}</td><td class="num">${Math.max(1,Math.round(r*k))}</td><td class="num">${Math.round(tk*k/Math.max(1,r*k))}K</td></tr>`).join('');
-    return head+tb+`<div class="kpis">${kpi('近 14 天 Token',fmtK(total),'较前 14 天 +12%','up')}${kpi('运行次数',String(Math.round(128*k)),'LOOP 与定时任务')}${kpi('成功率','92%','较前 14 天 +3%','up')}${kpi('人均 Token',fmtK(total/5),'5 名活跃成员')}</div>
-      <section class="panel"><div class="panel-head"><b>每日 Token 用量</b><span class="r">单位 K</span></div><div class="chart-box">${barChart(tokens,DAYS,v=>fmtK(v),'近 14 天每日 Token 用量')}</div></section>
-      <section class="panel"><div class="panel-head"><b>成员用量</b></div><div class="table-wrap"><table class="table"><thead><tr><th>成员</th><th class="num">Token</th><th class="num">运行</th><th class="num">单次平均</th></tr></thead><tbody>${users}</tbody></table></div></section>`;
+    return head+tb+`<div class="kpis">${kpi('14-Day Tokens',fmtK(total),'+12% vs prior 14 days','up')}${kpi('Runs',String(Math.round(128*k)),'LOOPs & scheduled jobs')}${kpi('Success Rate','92%','+3% vs prior 14 days','up')}${kpi('Tokens / Member',fmtK(total/5),'5 active members')}</div>
+      <section class="panel"><div class="panel-head"><b>Daily Token Usage</b><span class="r">Unit: K</span></div><div class="chart-box">${barChart(tokens,DAYS,v=>fmtK(v),'Daily token usage over 14 days')}</div></section>
+      <section class="panel"><div class="panel-head"><b>Member Usage</b></div><div class="table-wrap"><table class="table"><thead><tr><th>Member</th><th class="num">Tokens</th><th class="num">Runs</th><th class="num">Avg / Run</th></tr></thead><tbody>${users}</tbody></table></div></section>`;
   }
   const weekly=DB.stats.weekly.map(v=>Math.max(1,Math.round(v*k)));
   const bySop=DB.stats.bySop.map(([n,r,rate,d,tk])=>`<tr><td>${esc(n)}</td><td class="num">${Math.max(1,Math.round(r*k))}</td><td class="num">${rate}%</td><td class="num">${esc(d)}</td><td class="num">${fmtK(tk*k)}</td></tr>`).join('');
-  return head+tb+`<div class="kpis">${kpi('交付需求',String(weekly.reduce((a,b)=>a+b,0)),'近 8 周')}${kpi('合入 MR',String(Math.round(41*k)),'含缺陷修复')}${kpi('平均交付周期','1.8 天','较上月 -0.4 天','up')}${kpi('人工确认',String(Math.round(52*k)),'平均等待 23 分钟')}</div>
-    <section class="panel"><div class="panel-head"><b>每周交付需求数</b></div><div class="chart-box">${barChart(weekly,WEEKS,v=>v+' 条','近 8 周每周交付需求数')}</div></section>
-    <section class="panel"><div class="panel-head"><b>按 LOOP 统计</b></div><div class="table-wrap"><table class="table"><thead><tr><th>LOOP</th><th class="num">运行</th><th class="num">成功率</th><th class="num">平均耗时</th><th class="num">Token</th></tr></thead><tbody>${bySop}</tbody></table></div></section>`;
+  return head+tb+`<div class="kpis">${kpi('Delivered Requirements',String(weekly.reduce((a,b)=>a+b,0)),'Last 8 weeks')}${kpi('Merged MRs',String(Math.round(41*k)),'Including bugfixes')}${kpi('Avg Lead Time','1.8 days','-0.4 days vs last month','up')}${kpi('Reviews',String(Math.round(52*k)),'Avg wait 23m')}</div>
+    <section class="panel"><div class="panel-head"><b>Weekly Delivered Requirements</b></div><div class="chart-box">${barChart(weekly,WEEKS,v=>v+' items','Weekly delivered Requirements over 8 weeks')}</div></section>
+    <section class="panel"><div class="panel-head"><b>By LOOP</b></div><div class="table-wrap"><table class="table"><thead><tr><th>LOOP</th><th class="num">Runs</th><th class="num">Success Rate</th><th class="num">Avg Duration</th><th class="num">Tokens</th></tr></thead><tbody>${bySop}</tbody></table></div></section>`;
 }
 
 function filteredIssues(){
@@ -796,76 +796,76 @@ function filteredIssues(){
 }
 function issueTable(){
   const list=filteredIssues();
-  if(!list.length)return empty('没有匹配的需求','换个关键词或状态试试。');
-  return `<div class="table-wrap"><table class="table"><thead><tr><th>编号</th><th>标题</th><th>状态</th><th>LOOP</th><th>负责人</th><th>优先级</th><th>更新</th></tr></thead><tbody>${list.map(i=>`<tr><td class="mono">${esc(i.id)}</td><td><button type="button" class="link" data-act="issue" data-id="${esc(i.id)}">${esc(i.title)}</button></td><td>${st(i.status)}</td><td>${esc(i.sop)}</td><td>${esc(i.owner)}</td><td>${tag(i.prio)}</td><td class="muted">${esc(i.updated)}</td></tr>`).join('')}</tbody></table></div>`;
+  if(!list.length)return empty('No matching Requirements','Try another keyword or status filter.');
+  return `<div class="table-wrap"><table class="table"><thead><tr><th>ID</th><th>Title</th><th>Status</th><th>LOOP</th><th>Owner</th><th>Priority</th><th>Updated</th></tr></thead><tbody>${list.map(i=>`<tr><td class="mono">${esc(i.id)}</td><td><button type="button" class="link" data-act="issue" data-id="${esc(i.id)}">${esc(i.title)}</button></td><td>${st(i.status)}</td><td>${esc(i.sop)}</td><td>${esc(i.owner)}</td><td>${tag(i.prio)}</td><td class="muted">${esc(i.updated)}</td></tr>`).join('')}</tbody></table></div>`;
 }
 function vIssues(){
   const all=projIssues(),cnt=s=>all.filter(i=>i.status===s).length,open=state.menu==='issueMore';
-  const menu=`<div class="menu-anchor"><button type="button" class="btn" data-act="menu" data-menu="issueMore" aria-haspopup="menu" aria-expanded="${open}">更多${ic('down',14)}</button>${open?`<div class="menu" role="menu"><button type="button" role="menuitem" data-act="toast" data-msg="外部同步尚未配置（模拟）">${ic('sync',15)}<span>外部同步</span><small>未配置</small></button><hr><button type="button" role="menuitem" data-act="toast" data-msg="已从 GitHub 同步，没有新需求（模拟）">${ic('git',15)}<span>同步 GitHub</span></button></div>`:''}</div>`;
-  const actions=`<button type="button" class="icon-btn" data-act="toast" data-msg="已刷新" aria-label="刷新">${ic('refresh')}</button>${menu}<button type="button" class="btn primary" data-act="newIssue">${ic('plus',14)}新建需求</button>`;
-  return heading('需求列表','查看每条需求的执行结果。失败的点进去看卡在哪，再决定重试或修改。',actions,'需求与缺陷')+
-    note(`「更多」里的<b>触发配置</b>已移到 设置 › 定时任务 › LOOP 触发。<button type="button" class="btn sm soft" data-go="schedules/trigger">去看看</button>`)+
-    `<section class="panel"><div class="toolbar"><label class="search">${ic('search',15)}<input type="search" data-input="issueQuery" value="${esc(state.ui.issueQuery)}" placeholder="搜索编号、标题或负责人" aria-label="搜索需求"></label>${seg('issueStatus',[['all','全部',all.length],['running','运行中',cnt('running')],['waiting','待确认',cnt('waiting')],['failed','失败',cnt('failed')],['merged','已合入',cnt('merged')],['todo','未开始',cnt('todo')]],'按状态筛选')}</div><div id="issueTable">${issueTable()}</div></section>`;
+  const menu=`<div class="menu-anchor"><button type="button" class="btn" data-act="menu" data-menu="issueMore" aria-haspopup="menu" aria-expanded="${open}">More${ic('down',14)}</button>${open?`<div class="menu" role="menu"><button type="button" role="menuitem" data-act="toast" data-msg="External sync is not configured (mock)">${ic('sync',15)}<span>External Sync</span><small>Unconfigured</small></button><hr><button type="button" role="menuitem" data-act="toast" data-msg="Synced from GitHub; no new Requirements (mock)">${ic('git',15)}<span>Sync GitHub</span></button></div>`:''}</div>`;
+  const actions=`<button type="button" class="icon-btn" data-act="toast" data-msg="Refreshed" aria-label="Refresh">${ic('refresh')}</button>${menu}<button type="button" class="btn primary" data-act="newIssue">${ic('plus',14)}New Requirement</button>`;
+  return heading('Requirements','View execution status for each Requirement. Open failed items to inspect where they stopped, then retry or edit.',actions,'Requirements & Bugs')+
+    note(`<b>Trigger Config</b> from "More" moved to Settings › Scheduled Jobs › LOOP Triggers. <button type="button" class="btn sm soft" data-go="schedules/trigger">View</button>`)+
+    `<section class="panel"><div class="toolbar"><label class="search">${ic('search',15)}<input type="search" data-input="issueQuery" value="${esc(state.ui.issueQuery)}" placeholder="Search ID, title, or owner" aria-label="Search Requirements"></label>${seg('issueStatus',[['all','All',all.length],['running','Running',cnt('running')],['waiting','Needs Review',cnt('waiting')],['failed','Failed',cnt('failed')],['merged','Merged',cnt('merged')],['todo','To Do',cnt('todo')]],'Filter by status')}</div><div id="issueTable">${issueTable()}</div></section>`;
 }
 
 function vApprovals(){
   const list=projApprovals();
-  return heading('待我确认',list.length?`${list.length} 条需要你处理。确认后流程继续，退回会回到上一个节点。`:'流程走到人工确认节点时会出现在这里。')+
-    (list.length?`<div class="stack">${list.map(a=>`<article class="panel approval"><div class="ap-head"><div><p class="eyebrow">${esc(a.node)} · ${esc(a.issue)}</p><h3>${esc(a.title)}</h3></div>${badge('wait','已等待 '+a.waited)}</div><p class="ap-sum"><b>${esc(a.by)}：</b>${esc(a.summary)}</p><div class="ap-foot"><button type="button" class="link" data-act="run" data-id="${esc(a.run)}">查看运行 ${esc(a.run)}</button><span class="grow"></span><button type="button" class="btn" data-act="reject" data-id="${esc(a.id)}">退回</button><button type="button" class="btn primary" data-act="approve" data-id="${esc(a.id)}">确认通过</button></div></article>`).join('')}</div>`:`<section class="panel">${empty('没有待确认的事项','现在可以去做别的了。')}</section>`);
+  return heading('Needs review',list.length?`${list.length} items awaiting your review. Approving continues the workflow; returning sends it back to the previous node.`:'Items appear here when a workflow reaches a manual review gate.')+
+    (list.length?`<div class="stack">${list.map(a=>`<article class="panel approval"><div class="ap-head"><div><p class="eyebrow">${esc(a.node)} · ${esc(a.issue)}</p><h3>${esc(a.title)}</h3></div>${badge('wait','Waiting '+a.waited)}</div><p class="ap-sum"><b>${esc(a.by)}:</b> ${esc(a.summary)}</p><div class="ap-foot"><button type="button" class="link" data-act="run" data-id="${esc(a.run)}">View run ${esc(a.run)}</button><span class="grow"></span><button type="button" class="btn" data-act="reject" data-id="${esc(a.id)}">Return</button><button type="button" class="btn primary" data-act="approve" data-id="${esc(a.id)}">Approve</button></div></article>`).join('')}</div>`:`<section class="panel">${empty('Nothing waiting for review','You are all caught up.')}</section>`);
 }
 
-/* ---------- 页面：设置 ---------- */
+/* ---------- Views: Settings ---------- */
 function vSettings(){
   const me=DB.me;
-  const creds=DB.creds.map(c=>row({icon:'key',title:`${esc(c.name)} ${c.ok?badge('ok','已配置'):badge('off','未配置')}`,sub:esc(c.hint),right:`<button type="button" class="btn sm" data-act="credEdit" data-id="${c.key}">${c.ok?'更新':'去配置'}</button>`})).join('');
-  return heading('个人配置','管理个人账号与执行凭据。','','个人中心')+
-    `<div class="grid2"><section class="panel"><div class="panel-head"><b>账号</b></div><dl class="kv"><dt>姓名</dt><dd>${esc(me.name)}</dd><dt>登录名</dt><dd class="mono">${esc(me.login)}</dd><dt>邮箱</dt><dd>${esc(me.email)}</dd><dt>平台角色</dt><dd>${DB.platform.admins.includes(me.name)?'平台管理员':'成员'}</dd></dl></section>
-    <section class="panel"><div class="panel-head"><b>本机 CLI</b>${badge('ok','已绑定')}</div><dl class="kv"><dt>设备</dt><dd>林悦的 MacBook Pro</dd><dt>版本</dt><dd class="mono">CodeBuddy CLI 2.3.1</dd><dt>心跳</dt><dd>1 分钟前</dd></dl></section></div>
-    <section class="panel"><div class="panel-head"><b>执行凭据</b><span class="r">只保存在你的账号下，保存后不再明文展示</span></div>${creds}</section>`;
+  const creds=DB.creds.map(c=>row({icon:'key',title:`${esc(c.name)} ${c.ok?badge('ok','Configured'):badge('off','Unconfigured')}`,sub:esc(c.hint),right:`<button type="button" class="btn sm" data-act="credEdit" data-id="${c.key}">${c.ok?'Update':'Configure'}</button>`})).join('');
+  return heading('Personal settings','Manage your account and execution credentials.','','Personal')+
+    `<div class="grid2"><section class="panel"><div class="panel-head"><b>Account</b></div><dl class="kv"><dt>Name</dt><dd>${esc(me.name)}</dd><dt>Login</dt><dd class="mono">${esc(me.login)}</dd><dt>Email</dt><dd>${esc(me.email)}</dd><dt>Role</dt><dd>${DB.platform.admins.includes(me.name)?'Platform Admin':'Member'}</dd></dl></section>
+    <section class="panel"><div class="panel-head"><b>Local CLI</b>${badge('ok','Bound')}</div><dl class="kv"><dt>Device</dt><dd>Alice Lin MacBook Pro</dd><dt>Version</dt><dd class="mono">CodeBuddy CLI 2.3.1</dd><dt>Heartbeat</dt><dd>1m ago</dd></dl></section></div>
+    <section class="panel"><div class="panel-head"><b>Execution Credentials</b><span class="r">Stored under your account only; never displayed in plaintext after saving</span></div>${creds}</section>`;
 }
 function vProjects(){
-  const rows=DB.projects.map(p=>`<tr><td><button type="button" class="link" data-act="project" data-id="${p.id}">${esc(p.name)}</button> <span class="mono muted">${esc(p.key)}</span>${p.id===state.project?' '+badge('run','当前'):''}</td><td>${esc(p.owner)}</td><td class="num">${(DB.members[p.id]||[]).length}</td><td class="num">${(DB.repos[p.id]||[]).length}</td><td>${esc(p.sop)}</td><td class="muted">${esc(p.updated)}</td></tr>`).join('');
-  return heading('项目配置','项目、成员和仓库。需求、角色和运行都归属到顶栏选中的项目。',`<button type="button" class="btn primary" data-act="newProject">${ic('plus',14)}新建项目</button>`)+
-    `<section class="panel"><div class="table-wrap"><table class="table"><thead><tr><th>项目</th><th>负责人</th><th class="num">成员</th><th class="num">仓库</th><th>默认 LOOP</th><th>更新</th></tr></thead><tbody>${rows}</tbody></table></div></section>`;
+  const rows=DB.projects.map(p=>`<tr><td><button type="button" class="link" data-act="project" data-id="${p.id}">${esc(p.name)}</button> <span class="mono muted">${esc(p.key)}</span>${p.id===state.project?' '+badge('run','Current'):''}</td><td>${esc(p.owner)}</td><td class="num">${(DB.members[p.id]||[]).length}</td><td class="num">${(DB.repos[p.id]||[]).length}</td><td>${esc(p.sop)}</td><td class="muted">${esc(p.updated)}</td></tr>`).join('');
+  return heading('Project Settings','Projects, members, and repositories. Requirements, Roles, and runs belong to the project selected in the top bar.',`<button type="button" class="btn primary" data-act="newProject">${ic('plus',14)}New Project</button>`)+
+    `<section class="panel"><div class="table-wrap"><table class="table"><thead><tr><th>Project</th><th>Owner</th><th class="num">Members</th><th class="num">Repos</th><th>Default LOOP</th><th>Updated</th></tr></thead><tbody>${rows}</tbody></table></div></section>`;
 }
 function vBots(){
   const list=projBots();
-  return heading('通道管理','配置通知通道，把任务进展发到企业微信单聊或群聊，在 LOOP 和定时任务里选用。',`<button type="button" class="btn primary" data-act="newBot">${ic('plus',14)}新建通道</button>`)+
-    `<section class="panel"><div class="panel-head"><b>「${esc(proj().name)}」的通道</b><span class="r">${list.length} 个</span></div>${list.length?list.map(b=>row({icon:'robot',title:`${esc(b.name)} ${tag(b.channel)} ${b.bound?badge('ok','已绑定'):badge('wait','待绑定')}`,sub:`用于：${esc(b.usedBy)} · 最近发送 ${esc(b.last)}`,right:`<button type="button" class="btn sm" data-act="testBot" data-id="${b.id}"${b.bound?'':' disabled'}>发送测试</button><button type="button" class="btn sm danger-outline" data-act="deleteBot" data-id="${b.id}">删除</button>`})).join(''):empty('还没有通道','新建一个，把运行结果发到群里。')}</section>`;
+  return heading('Channels','Configure notification channels to send task progress to WeCom private or group chats in LOOPs and scheduled jobs.',`<button type="button" class="btn primary" data-act="newBot">${ic('plus',14)}New Channel</button>`)+
+    `<section class="panel"><div class="panel-head"><b>Channels in "${esc(proj().name)}"</b><span class="r">${list.length} total</span></div>${list.length?list.map(b=>row({icon:'robot',title:`${esc(b.name)} ${tag(b.channel)} ${b.bound?badge('ok','Bound'):badge('wait','Unbound')}`,sub:`Used by: ${esc(b.usedBy)} · Last sent ${esc(b.last)}`,right:`<button type="button" class="btn sm" data-act="testBot" data-id="${b.id}"${b.bound?'':' disabled'}>Send Test</button><button type="button" class="btn sm danger-outline" data-act="deleteBot" data-id="${b.id}">Delete</button>`})).join(''):empty('No channels yet','Create one to send run updates to your group chat.')}</section>`;
 }
 
 function vSops(){
   const scope=state.ui.sopScope;
   const list=DB.sops.filter(s=>scope==='project'?s.scope==='project'&&s.p===state.project:s.scope===scope);
   const cards=list.map(s=>{
-    const health=s.builtin?badge('off','只读蓝图'):s.rate>=90?badge('ok','健康'):badge('wait','需关注');
+    const health=s.builtin?badge('off','Read-only blueprint'):s.rate>=90?badge('ok','Healthy'):badge('wait','Needs attention');
     const chain=s.nodes.slice(0,4).map(n=>`<span>${esc(n.name)}</span>`).join('→')+(s.nodes.length>4?`<span>+${s.nodes.length-4}</span>`:'');
-    const btns=s.builtin?`<button type="button" class="btn sm" data-go="flow/${s.id}">查看</button><button type="button" class="btn sm soft" data-act="copySop" data-id="${s.id}">复制到本项目</button>`:`<button type="button" class="btn sm" data-act="runSop" data-id="${s.id}">${ic('play',12)}派发</button><button type="button" class="btn sm soft" data-go="flow/${s.id}">打开</button>`;
-    return `<article class="card"><div class="card-head"><h3>${esc(s.name)}</h3>${tag(s.version)}</div><p>${esc(s.desc)}</p><div class="chain">${chain}</div><div class="meta"><span>${s.nodes.length} 个节点</span>${s.builtin?'':`<span>运行 ${s.runs} 次</span><span>成功率 ${s.rate}%</span><span>最近 ${esc(s.last)}</span>`}</div><footer>${health}<span class="grow"></span>${btns}</footer></article>`;
+    const btns=s.builtin?`<button type="button" class="btn sm" data-go="flow/${s.id}">View</button><button type="button" class="btn sm soft" data-act="copySop" data-id="${s.id}">Copy to Project</button>`:`<button type="button" class="btn sm" data-act="runSop" data-id="${s.id}">${ic('play',12)}Dispatch</button><button type="button" class="btn sm soft" data-go="flow/${s.id}">Open</button>`;
+    return `<article class="card"><div class="card-head"><h3>${esc(s.name)}</h3>${tag(s.version)}</div><p>${esc(s.desc)}</p><div class="chain">${chain}</div><div class="meta"><span>${s.nodes.length} nodes</span>${s.builtin?'':`<span>${s.runs} runs</span><span>${s.rate}% pass</span><span>Last ${esc(s.last)}</span>`}</div><footer>${health}<span class="grow"></span>${btns}</footer></article>`;
   }).join('');
   const count=k=>DB.sops.filter(s=>k==='project'?s.scope==='project'&&s.p===state.project:s.scope===k).length;
-  return heading('流程模板','可复用的 AI 协作流程。点「打开」进入设计器，编辑节点和人工确认。',`<button type="button" class="btn primary" data-act="newSop">${ic('plus',14)}新建 LOOP</button>`)+
-    note('设置里不再单独放「流程设计」入口，从卡片上的<b>打开</b>进入设计器。')+
-    `<div style="margin-bottom:14px">${seg('sopScope',[['project','本项目',count('project')],['shared','共享',count('shared')],['builtin','内置',count('builtin')]],'流程范围')}</div>`+
-    (list.length?`<div class="cards">${cards}</div>`:`<section class="panel">${empty('这里还没有 LOOP','从「内置」复制一个，或者新建。')}</section>`);
+  return heading('LOOP Templates','Reusable AI collaboration workflows. Click "Open" to enter the designer and edit nodes or review gates.',`<button type="button" class="btn primary" data-act="newSop">${ic('plus',14)}New LOOP</button>`)+
+    note('Removed standalone "Flow Designer" from Settings; open the designer via <b>Open</b> on a template card.')+
+    `<div style="margin-bottom:14px">${seg('sopScope',[['project','This Project',count('project')],['shared','Shared',count('shared')],['builtin','Built-in',count('builtin')]],'LOOP scope')}</div>`+
+    (list.length?`<div class="cards">${cards}</div>`:`<section class="panel">${empty('No LOOPs here yet','Copy one from "Built-in" or create a new one.')}</section>`);
 }
 function flowSvg(s){
   const W=168,H=72,gap=44,y=56,width=40+s.nodes.length*(W+gap)-gap+40,height=y*2+H;
-  const nodes=s.nodes.map((n,i)=>{const x=40+i*(W+gap),sel=state.flowNode===n.id;return `<g class="fnode ${n.kind}${sel?' sel':''}" data-act="flowNode" data-id="${esc(n.id)}" role="button" tabindex="0" aria-pressed="${sel}" aria-label="${esc(n.name)}，${KIND[n.kind]}"><rect x="${x}" y="${y}" width="${W}" height="${H}" rx="12"/><text class="t1" x="${x+16}" y="${y+29}">${esc(n.name)}</text><text class="t2" x="${x+16}" y="${y+51}">${esc(n.agent||KIND[n.kind])}</text></g>`}).join('');
+  const nodes=s.nodes.map((n,i)=>{const x=40+i*(W+gap),sel=state.flowNode===n.id;return `<g class="fnode ${n.kind}${sel?' sel':''}" data-act="flowNode" data-id="${esc(n.id)}" role="button" tabindex="0" aria-pressed="${sel}" aria-label="${esc(n.name)}, ${KIND[n.kind]}"><rect x="${x}" y="${y}" width="${W}" height="${H}" rx="12"/><text class="t1" x="${x+16}" y="${y+29}">${esc(n.name)}</text><text class="t2" x="${x+16}" y="${y+51}">${esc(n.agent||KIND[n.kind])}</text></g>`}).join('');
   const edges=s.nodes.slice(1).map((n,i)=>{const x1=40+i*(W+gap)+W,x2=x1+gap;return `<path d="M${x1} ${y+H/2}H${x2-4}" marker-end="url(#arrow)"/>`}).join('');
-  return `<svg class="flow" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="group" aria-label="${esc(s.name)} 流程图"><defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z"/></marker></defs><g class="edges">${edges}</g>${nodes}</svg>`;
+  return `<svg class="flow" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="group" aria-label="${esc(s.name)} flow diagram"><defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z"/></marker></defs><g class="edges">${edges}</g>${nodes}</svg>`;
 }
 function flowProps(n){
-  if(!n)return `<div class="empty sm"><b>节点属性</b>点画布上的节点，查看它的配置。</div>`;
+  if(!n)return `<div class="empty sm"><b>Node Properties</b>Click any node on the canvas to inspect its configuration.</div>`;
   const agent=DB.agents.find(a=>a.name===n.agent);
-  const io={agent:[['输入','需求描述、上一节点产物'],['产物','Markdown 文档 / 代码变更'],['执行器',agent?`${agent.exec} · ${agent.model}`:'—'],['沙箱','默认沙箱']],gate:[['确认人','需求负责人'],['超时提醒','24 小时'],['退回到','上一节点']],action:[['动作','创建 MR 并通知评审人'],['目标分支','默认分支']]}[n.kind];
-  return `<div class="panel-head"><b>${esc(n.name)}</b>${badge(n.kind==='gate'?'wait':n.kind==='agent'?'run':'off',KIND[n.kind])}</div><dl class="kv">${n.agent?`<dt>角色</dt><dd>${esc(n.agent)}</dd>`:''}${io.map(([k,v])=>`<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}<dt>说明</dt><dd>${esc(n.desc||'—')}</dd></dl>`;
+  const io={agent:[['Input','Requirement & prior node artifacts'],['Output','Markdown docs / code changes'],['Executor',agent?`${agent.exec} · ${agent.model}`:'—'],['Sandbox','Default Sandbox']],gate:[['Reviewer','Requirement Owner'],['Reminder','24h'],['Return to','Previous node']],action:[['Action','Create MR & notify reviewers'],['Target Branch','Default branch']]}[n.kind];
+  return `<div class="panel-head"><b>${esc(n.name)}</b>${badge(n.kind==='gate'?'wait':n.kind==='agent'?'run':'off',KIND[n.kind])}</div><dl class="kv">${n.agent?`<dt>Role</dt><dd>${esc(n.agent)}</dd>`:''}${io.map(([k,v])=>`<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}<dt>Description</dt><dd>${esc(n.desc||'—')}</dd></dl>`;
 }
 function vFlow(){
   const s=sopById(state.flowSop)||DB.sops[0],n=s.nodes.find(x=>x.id===state.flowNode);
   const next='v'+(parseInt(s.version.slice(1),10)+1);
-  return `<div class="flow-head"><button type="button" class="btn ghost" data-go="sops">${ic('chevL',14)}流程模板</button><div class="grow"><h1>${esc(s.name)}</h1><p class="desc">${esc(s.version)} · ${s.nodes.length} 个节点 · ${s.builtin?'内置蓝图，只读':'可编辑'}</p></div><button type="button" class="btn" data-act="toast" data-msg="草稿已保存（模拟）"${s.builtin?' disabled':''}>保存草稿</button><button type="button" class="btn primary" data-act="publishSop" data-id="${s.id}"${s.builtin?' disabled':''}>发布 ${next}</button></div>
-    <div class="flow-wrap"><section class="panel canvas" aria-label="流程画布">${flowSvg(s)}</section><aside class="panel" aria-label="节点属性">${flowProps(n)}</aside></div>`;
+  return `<div class="flow-head"><button type="button" class="btn ghost" data-go="sops">${ic('chevL',14)}LOOP Templates</button><div class="grow"><h1>${esc(s.name)}</h1><p class="desc">${esc(s.version)} · ${s.nodes.length} nodes · ${s.builtin?'Built-in blueprint, read-only':'Editable'}</p></div><button type="button" class="btn" data-act="toast" data-msg="Draft saved (mock)"${s.builtin?' disabled':''}>Save Draft</button><button type="button" class="btn primary" data-act="publishSop" data-id="${s.id}"${s.builtin?' disabled':''}>Publish ${next}</button></div>
+    <div class="flow-wrap"><section class="panel canvas" aria-label="Flow canvas">${flowSvg(s)}</section><aside class="panel" aria-label="Node properties">${flowProps(n)}</aside></div>`;
 }
 
 function filteredRuns(){
@@ -874,121 +874,121 @@ function filteredRuns(){
 }
 function runTable(){
   const list=filteredRuns();
-  if(!list.length)return empty('没有匹配的运行','换个关键词或状态试试。');
-  return `<div class="table-wrap"><table class="table"><thead><tr><th>运行</th><th>需求</th><th>LOOP</th><th>状态</th><th>当前节点</th><th>开始</th><th class="num">耗时</th><th class="num">Token</th></tr></thead><tbody>${list.map(r=>`<tr><td><button type="button" class="link mono" data-act="run" data-id="${esc(r.id)}">${esc(r.id)}</button></td><td>${esc(r.title)}</td><td>${esc(sopById(r.sopId)?.name||'AI 定时任务')}</td><td>${st(r.status)}</td><td>${esc(r.node)}</td><td class="muted">${esc(r.started)}</td><td class="num">${esc(r.dur)}</td><td class="num">${fmtK(r.tokens)}</td></tr>`).join('')}</tbody></table></div>`;
+  if(!list.length)return empty('No matching runs','Try another keyword or status filter.');
+  return `<div class="table-wrap"><table class="table"><thead><tr><th>Run</th><th>Requirement</th><th>LOOP</th><th>Status</th><th>Current Node</th><th>Started</th><th class="num">Duration</th><th class="num">Tokens</th></tr></thead><tbody>${list.map(r=>`<tr><td><button type="button" class="link mono" data-act="run" data-id="${esc(r.id)}">${esc(r.id)}</button></td><td>${esc(r.title)}</td><td>${esc(sopById(r.sopId)?.name||'AI Scheduled Job')}</td><td>${st(r.status)}</td><td>${esc(r.node)}</td><td class="muted">${esc(r.started)}</td><td class="num">${esc(r.dur)}</td><td class="num">${fmtK(r.tokens)}</td></tr>`).join('')}</tbody></table></div>`;
 }
 function vRuns(){
   const all=projRuns(),cnt=s=>all.filter(r=>r.status===s).length,done=all.filter(r=>r.status==='succeeded'||r.status==='failed');
   const rate=done.length?Math.round(cnt('succeeded')/done.length*100):0;
-  return heading('运行记录','查看每次运行的节点进度、日志和产物。')+
-    `<div class="kpis">${kpi('运行中',String(cnt('running')))}${kpi('待确认',String(cnt('waiting')),cnt('waiting')?'去「待我确认」处理':'')}${kpi('成功率',rate+'%','已结束的运行')}${kpi('累计 Token',fmtK(all.reduce((a,r)=>a+r.tokens,0)))}</div>`+
-    `<section class="panel"><div class="toolbar"><label class="search">${ic('search',15)}<input type="search" data-input="runQuery" value="${esc(state.ui.runQuery)}" placeholder="搜索运行 ID 或需求" aria-label="搜索运行"></label>${seg('runFilter',[['all','全部',all.length],['running','运行中',cnt('running')],['waiting','待确认',cnt('waiting')],['failed','失败',cnt('failed')],['succeeded','已完成',cnt('succeeded')]],'按状态筛选')}</div><div id="runTable">${runTable()}</div></section>`;
+  return heading('Run History','Inspect node progress, logs, and artifacts for every run.')+
+    `<div class="kpis">${kpi('Running',String(cnt('running')))}${kpi('Needs Review',String(cnt('waiting')),cnt('waiting')?'Go to Needs review':'')}${kpi('Success Rate',rate+'%','Completed runs')}${kpi('Total Tokens',fmtK(all.reduce((a,r)=>a+r.tokens,0)))}</div>`+
+    `<section class="panel"><div class="toolbar"><label class="search">${ic('search',15)}<input type="search" data-input="runQuery" value="${esc(state.ui.runQuery)}" placeholder="Search Run ID or Requirement" aria-label="Search runs"></label>${seg('runFilter',[['all','All',all.length],['running','Running',cnt('running')],['waiting','Needs Review',cnt('waiting')],['failed','Failed',cnt('failed')],['succeeded','Succeeded',cnt('succeeded')]],'Filter by status')}</div><div id="runTable">${runTable()}</div></section>`;
 }
 
 function marketGrid(){
   const q=state.ui.marketQuery.trim().toLowerCase();
   const list=DB.market.filter(m=>!q||`${m.name} ${m.desc} ${m.source}`.toLowerCase().includes(q));
-  if(!list.length)return `<section class="panel">${empty('没有匹配的共享任务','换个关键词试试。')}</section>`;
-  return `<div class="cards">${list.map(m=>{const mine=DB.prompts.filter(s=>s.p===state.project&&s.sharedId===m.id).length;return `<article class="card"><div class="card-head"><h3>${esc(m.name)}</h3>${tag('v'+m.version)}</div><p>${esc(m.desc)}</p><div class="meta"><span>来自 ${esc(m.source)}</span><span>推荐 ${esc(m.when)}</span><span>${m.params} 个参数</span><span>${m.subs} 个项目订阅</span></div><footer>${mine?badge('ok',`本项目已订阅 ${mine} 个`):''}<span class="grow"></span><button type="button" class="btn sm soft" data-act="subscribe" data-id="${m.id}">${mine?'继续添加':'添加订阅'}</button></footer></article>`}).join('')}</div>`;
+  if(!list.length)return `<section class="panel">${empty('No matching shared jobs','Try another keyword.')}</section>`;
+  return `<div class="cards">${list.map(m=>{const mine=DB.prompts.filter(s=>s.p===state.project&&s.sharedId===m.id).length;return `<article class="card"><div class="card-head"><h3>${esc(m.name)}</h3>${tag('v'+m.version)}</div><p>${esc(m.desc)}</p><div class="meta"><span>From ${esc(m.source)}</span><span>Suggested ${esc(m.when)}</span><span>${m.params} params</span><span>${m.subs} projects subscribed</span></div><footer>${mine?badge('ok',`${mine} subscribed here`):''}<span class="grow"></span><button type="button" class="btn sm soft" data-act="subscribe" data-id="${m.id}">${mine?'Add another':'Subscribe'}</button></footer></article>`}).join('')}</div>`;
 }
 function vSchedules(){
   const t=state.tab.schedules,prompts=projPrompts(),trig=trigger();
-  const actions=t==='prompt'?`<button type="button" class="btn primary" data-act="editPrompt">${ic('plus',14)}新建 AI 定时任务</button>`:'';
+  const actions=t==='prompt'?`<button type="button" class="btn primary" data-act="editPrompt">${ic('plus',14)}New AI Scheduled Job</button>`:'';
   let body='';
   if(t==='prompt'){
-    body=`<section class="panel"><div class="panel-head"><b>「${esc(proj().name)}」的提示词任务</b><span class="r">用项目 Owner 的 CodeBuddy 执行，关闭页面不会中断</span></div>${prompts.length?prompts.map(s=>row({icon:'clock',title:`${esc(s.name)}${s.sharedId?' '+tag('共享订阅'):''} ${s.enabled?badge('ok','已启用'):badge('off','已停用')}`,sub:`${esc(s.when)} · ${s.bot?'通知 '+esc(s.bot):'不通知'} · 最近：${esc(s.last)}`,right:`<input type="checkbox" class="switch" data-change="togglePrompt" data-id="${s.id}"${s.enabled?' checked':''} aria-label="启用 ${esc(s.name)}"><button type="button" class="btn sm" data-act="runPrompt" data-id="${s.id}">立即运行</button><button type="button" class="btn sm" data-act="editPrompt" data-id="${s.id}">编辑</button><button type="button" class="btn sm danger-outline" data-act="deletePrompt" data-id="${s.id}">删除</button>`})).join(''):empty('还没有提示词任务','点右上角新建，或到「共享任务市场」订阅。')}</section>`;
+    body=`<section class="panel"><div class="panel-head"><b>Prompt Jobs in "${esc(proj().name)}"</b><span class="r">Runs with project owner's CodeBuddy; closing this page does not interrupt</span></div>${prompts.length?prompts.map(s=>row({icon:'clock',title:`${esc(s.name)}${s.sharedId?' '+tag('Shared subscription'):''} ${s.enabled?badge('ok','Enabled'):badge('off','Disabled')}`,sub:`${esc(s.when)} · ${s.bot?'Notify '+esc(s.bot):'No notification'} · Last: ${esc(s.last)}`,right:`<input type="checkbox" class="switch" data-change="togglePrompt" data-id="${s.id}"${s.enabled?' checked':''} aria-label="Enable ${esc(s.name)}"><button type="button" class="btn sm" data-act="runPrompt" data-id="${s.id}">Run Now</button><button type="button" class="btn sm" data-act="editPrompt" data-id="${s.id}">Edit</button><button type="button" class="btn sm danger-outline" data-act="deletePrompt" data-id="${s.id}">Delete</button>`})).join(''):empty('No prompt jobs yet','Create one above or subscribe from the Shared Job Marketplace.')}</section>`;
   }else if(t==='trigger'){
     const sops=projSops();
-    const hist=trig.history.length?trig.history.map(([time,text,tone])=>row({icon:'sync',title:`${esc(time)} ${badge(tone,tone==='ok'?'已派发':tone==='wait'?'已暂停':'无候选')}`,sub:esc(text)})).join(''):empty('还没有运行记录','保存并启用后，按间隔扫描需求。');
-    body=note('原来在需求列表「更多 → 触发配置」，现在和提示词任务放在一起管理。')+
-      `<div class="grid2"><form class="panel" data-form="trigger" novalidate><div class="panel-head"><b>LOOP 自动派发</b><span class="r">每个项目一份配置</span></div><div class="fields">
-        <label class="field-row"><span>启用自动派发</span><input type="checkbox" class="switch" name="enabled"${trig.enabled?' checked':''}></label>
-        ${field('扫描间隔',`<select name="interval">${opts(INTERVALS,trig.interval)}</select>`)}
-        ${field('默认 LOOP',sops.length?`<select name="sop">${opts(sops.map(s=>[s.id,s.name]),trig.sop)}</select>`:`<select name="sop" disabled><option value="">本项目还没有 LOOP</option></select>`,'需求没指定 LOOP 时使用')}
-        <fieldset class="field"><legend>触发状态</legend><div class="checks">${TRIGGER_STATUSES.map(([v,l])=>`<label><input type="checkbox" name="status" value="${v}"${trig.statuses.includes(v)?' checked':''}>${l}</label>`).join('')}</div></fieldset>
-        ${field('单次最多派发',`<input type="number" name="max" min="1" max="10" value="${trig.max}">`,'1–10 个需求')}
-      </div><div class="form-foot"><button type="submit" class="btn primary">保存触发配置</button></div></form>
-      <section class="panel"><div class="panel-head"><b>运行情况</b>${trig.enabled?badge('ok','已启用'):badge('off','未启用')}</div><dl class="kv"><dt>最近一次</dt><dd>${esc(trig.last)}</dd><dt>下一次</dt><dd>${esc(trig.enabled?trig.next:'—')}</dd></dl><div class="panel-head" style="border-top:1px solid var(--border-soft)"><b>最近记录</b><button type="button" class="btn sm" style="margin-left:auto" data-act="runTrigger"${trig.enabled?'':' disabled'}>立即运行</button></div>${hist}</section></div>`;
+    const hist=trig.history.length?trig.history.map(([time,text,tone])=>row({icon:'sync',title:`${esc(time)} ${badge(tone,tone==='ok'?'Dispatched':tone==='wait'?'Paused':'No candidates')}`,sub:esc(text)})).join(''):empty('No runs yet','Save and enable to scan Requirements on interval.');
+    body=note('Previously under Requirements "More → Trigger Config"; now managed alongside prompt jobs.')+
+      `<div class="grid2"><form class="panel" data-form="trigger" novalidate><div class="panel-head"><b>LOOP Auto-Dispatch</b><span class="r">One configuration per project</span></div><div class="fields">
+        <label class="field-row"><span>Enable auto-dispatch</span><input type="checkbox" class="switch" name="enabled"${trig.enabled?' checked':''}></label>
+        ${field('Scan Interval',`<select name="interval">${opts(INTERVALS,trig.interval)}</select>`)}
+        ${field('Default LOOP',sops.length?`<select name="sop">${opts(sops.map(s=>[s.id,s.name]),trig.sop)}</select>`:`<select name="sop" disabled><option value="">No LOOPs in this project yet</option></select>`,'Used when Requirement has no LOOP assigned')}
+        <fieldset class="field"><legend>Trigger Statuses</legend><div class="checks">${TRIGGER_STATUSES.map(([v,l])=>`<label><input type="checkbox" name="status" value="${v}"${trig.statuses.includes(v)?' checked':''}>${l}</label>`).join('')}</div></fieldset>
+        ${field('Max Dispatches / Run',`<input type="number" name="max" min="1" max="10" value="${trig.max}">`,'1–10 Requirements')}
+      </div><div class="form-foot"><button type="submit" class="btn primary">Save Trigger Config</button></div></form>
+      <section class="panel"><div class="panel-head"><b>Status</b>${trig.enabled?badge('ok','Enabled'):badge('off','Disabled')}</div><dl class="kv"><dt>Last Run</dt><dd>${esc(trig.last)}</dd><dt>Next Run</dt><dd>${esc(trig.enabled?trig.next:'—')}</dd></dl><div class="panel-head" style="border-top:1px solid var(--border-soft)"><b>Recent History</b><button type="button" class="btn sm" style="margin-left:auto" data-act="runTrigger"${trig.enabled?'':' disabled'}>Run Now</button></div>${hist}</section></div>`;
   }else{
-    body=`<div style="margin-bottom:14px"><label class="search">${ic('search',15)}<input type="search" data-input="marketQuery" value="${esc(state.ui.marketQuery)}" placeholder="搜索名称、用途或来源项目" aria-label="搜索共享任务"></label></div><div id="marketGrid">${marketGrid()}</div>`;
+    body=`<div style="margin-bottom:14px"><label class="search">${ic('search',15)}<input type="search" data-input="marketQuery" value="${esc(state.ui.marketQuery)}" placeholder="Search name, purpose, or source project" aria-label="Search shared jobs"></label></div><div id="marketGrid">${marketGrid()}</div>`;
   }
-  return heading('定时任务','提示词任务和 LOOP 自动派发统一在这里管理。',actions)+
-    tabs('schedules',[['prompt','提示词任务',prompts.length],['trigger','LOOP 触发',trig.enabled?'已启用':'未启用',['new','从需求列表移入']],['market','共享任务市场',DB.market.length]],t,'定时任务类型')+body;
+  return heading('Scheduled Jobs','Manage prompt jobs and LOOP auto-dispatch in one place.',actions)+
+    tabs('schedules',[['prompt','Prompt Jobs',prompts.length],['trigger','LOOP Triggers',trig.enabled?'Enabled':'Disabled',['new','Moved from Requirements']],['market','Shared Job Marketplace',DB.market.length]],t,'Scheduled job type')+body;
 }
 
 function vAgents(){
-  const scopeTone={'本项目':'run','共享':'ok','内置':'off'};
-  return heading('角色定义','每个角色有自己的职责、执行器和模型，在 LOOP 节点里选用。',`<button type="button" class="btn primary" data-act="newAgent">${ic('plus',14)}新建角色</button>`)+
-    `<section class="panel"><div class="table-wrap"><table class="table"><thead><tr><th>角色</th><th>职责</th><th>执行器</th><th>模型</th><th>用于</th><th>范围</th></tr></thead><tbody>${DB.agents.map(a=>`<tr><td><b style="font-weight:500">${esc(a.name)}</b></td><td class="muted">${esc(a.desc)}</td><td>${esc(a.exec)}</td><td class="mono">${esc(a.model)}</td><td>${esc(a.sops)}</td><td>${badge(scopeTone[a.scope]||'off',a.scope)}</td></tr>`).join('')}</tbody></table></div></section>`;
+  const scopeTone={'Project':'run','Shared':'ok','Built-in':'off'};
+  return heading('Roles','Each Role defines its own responsibilities, executor, and model for use in LOOP nodes.',`<button type="button" class="btn primary" data-act="newAgent">${ic('plus',14)}New Role</button>`)+
+    `<section class="panel"><div class="table-wrap"><table class="table"><thead><tr><th>Role</th><th>Responsibilities</th><th>Executor</th><th>Model</th><th>Used In</th><th>Scope</th></tr></thead><tbody>${DB.agents.map(a=>`<tr><td><b style="font-weight:500">${esc(a.name)}</b></td><td class="muted">${esc(a.desc)}</td><td>${esc(a.exec)}</td><td class="mono">${esc(a.model)}</td><td>${esc(a.sops)}</td><td>${badge(scopeTone[a.scope]||'off',a.scope)}</td></tr>`).join('')}</tbody></table></div></section>`;
 }
 
 function vCapability(){
   const t=state.tab.capability;
-  const act={mcp:`<button type="button" class="btn primary" data-act="mcpEdit">${ic('plus',14)}添加自定义 MCP</button>`,rules:`<button type="button" class="btn primary" data-act="newRule">${ic('plus',14)}新建规则</button>`,skills:state.ui.skillScope==='market'?'':`<button type="button" class="btn primary" data-act="newSkill">${ic('plus',14)}新建技能</button>`}[t];
+  const act={mcp:`<button type="button" class="btn primary" data-act="mcpEdit">${ic('plus',14)}Add Custom MCP</button>`,rules:`<button type="button" class="btn primary" data-act="newRule">${ic('plus',14)}New Rule</button>`,skills:state.ui.skillScope==='market'?'':`<button type="button" class="btn primary" data-act="newSkill">${ic('plus',14)}New Skill</button>`}[t];
   let body='';
   if(t==='mcp'){
     const s=state.ui.mcpScope,list=DB.mcps.filter(m=>s==='all'||m.scope===s);
-    body=note('已去掉「MCP 市场」，这里只保留已经添加的 MCP。')+`<section class="panel"><div class="panel-head"><b>已添加的 MCP</b>${seg('mcpScope',[['all','全部',DB.mcps.length],['project','本项目',DB.mcps.filter(m=>m.scope==='project').length],['personal','个人',DB.mcps.filter(m=>m.scope==='personal').length]],'MCP 范围')}<span class="r">安装脚本只在隔离沙箱里执行</span></div>${list.length?list.map(m=>row({icon:'plug',title:`${esc(m.name)} ${tag(m.scope==='project'?'本项目':'个人')} ${m.status==='ok'?badge('ok','已连接'):badge('err',m.error||'连接异常')}`,sub:`<span class="mono">${esc(m.url)}</span> · ${m.tools} 个工具 · 添加于 ${esc(m.added)}`,right:`<button type="button" class="btn sm" data-act="mcpEdit" data-id="${m.id}">编辑</button><button type="button" class="btn sm danger-outline" data-act="mcpDelete" data-id="${m.id}">删除</button>`})).join(''):empty('这个范围还没有 MCP','点右上角添加。')}</section>`;
+    body=note('Removed "MCP Marketplace", keeping only added MCP servers.')+`<section class="panel"><div class="panel-head"><b>Added MCP Servers</b>${seg('mcpScope',[['all','All',DB.mcps.length],['project','This Project',DB.mcps.filter(m=>m.scope==='project').length],['personal','Personal',DB.mcps.filter(m=>m.scope==='personal').length]],'MCP scope')}<span class="r">Install scripts execute only inside isolated Sandboxes</span></div>${list.length?list.map(m=>row({icon:'plug',title:`${esc(m.name)} ${tag(m.scope==='project'?'This Project':'Personal')} ${m.status==='ok'?badge('ok','Connected'):badge('err',m.error||'Connection error')}`,sub:`<span class="mono">${esc(m.url)}</span> · ${m.tools} tools · Added ${esc(m.added)}`,right:`<button type="button" class="btn sm" data-act="mcpEdit" data-id="${m.id}">Edit</button><button type="button" class="btn sm danger-outline" data-act="mcpDelete" data-id="${m.id}">Delete</button>`})).join(''):empty('No MCP servers in this scope','Click above to add one.')}</section>`;
   }else if(t==='rules'){
     const s=state.ui.ruleScope,list=DB.rules.filter(r=>r.scope===s);
-    body=`<section class="panel"><div class="panel-head"><b>规则</b>${seg('ruleScope',[['project','本项目',DB.rules.filter(r=>r.scope==='project').length],['shared','共享',DB.rules.filter(r=>r.scope==='shared').length]],'规则范围')}</div>${list.length?list.map(r=>row({icon:'doc',title:esc(r.name),sub:esc(r.desc),meta:`更新于 ${esc(r.updated)}`,right:`<button type="button" class="btn sm" data-act="demoOnly">编辑</button>`})).join(''):empty('还没有规则','规则会注入到每个 Agent 的上下文里。')}</section>`;
+    body=`<section class="panel"><div class="panel-head"><b>Rules</b>${seg('ruleScope',[['project','This Project',DB.rules.filter(r=>r.scope==='project').length],['shared','Shared',DB.rules.filter(r=>r.scope==='shared').length]],'Rule scope')}</div>${list.length?list.map(r=>row({icon:'doc',title:esc(r.name),sub:esc(r.desc),meta:`Updated ${esc(r.updated)}`,right:`<button type="button" class="btn sm" data-act="demoOnly">Edit</button>`})).join(''):empty('No rules yet','Rules are injected into every Agent context.')}</section>`;
   }else{
     const s=state.ui.skillScope;
-    const head=`<div class="panel-head"><b>技能</b>${seg('skillScope',[['project','本项目',DB.skills.filter(k=>k.scope==='project').length],['shared','共享',DB.skills.filter(k=>k.scope==='shared').length],['market','SkillHub 市场',DB.skillhub.length]],'技能范围')}</div>`;
+    const head=`<div class="panel-head"><b>Skills</b>${seg('skillScope',[['project','This Project',DB.skills.filter(k=>k.scope==='project').length],['shared','Shared',DB.skills.filter(k=>k.scope==='shared').length],['market','SkillHub Marketplace',DB.skillhub.length]],'Skill scope')}</div>`;
     if(s==='market'){
-      body=`<section class="panel">${head}<div style="padding:16px"><div class="cards">${DB.skillhub.map(h=>{const has=DB.skills.some(k=>k.name===h.name&&k.scope==='project');return `<article class="card"><div class="card-head"><h3 class="mono">${esc(h.name)}</h3>${tag(h.installs+' 次安装')}</div><p>${esc(h.desc)}</p><footer><span class="grow"></span>${has?badge('ok','已安装'):`<button type="button" class="btn sm soft" data-act="installSkill" data-id="${h.id}">安装到本项目</button>`}</footer></article>`}).join('')}</div></div></section>`;
+      body=`<section class="panel">${head}<div style="padding:16px"><div class="cards">${DB.skillhub.map(h=>{const has=DB.skills.some(k=>k.name===h.name&&k.scope==='project');return `<article class="card"><div class="card-head"><h3 class="mono">${esc(h.name)}</h3>${tag(h.installs+' installs')}</div><p>${esc(h.desc)}</p><footer><span class="grow"></span>${has?badge('ok','Installed'):`<button type="button" class="btn sm soft" data-act="installSkill" data-id="${h.id}">Install to Project</button>`}</footer></article>`}).join('')}</div></div></section>`;
     }else{
       const list=DB.skills.filter(k=>k.scope===s);
-      body=`<section class="panel">${head}${list.length?list.map(k=>row({icon:'skills',title:`<span class="mono">${esc(k.name)}</span>`,sub:esc(k.desc),meta:`${k.files} 个文件`,right:`<button type="button" class="btn sm" data-act="demoOnly">编辑</button>`})).join(''):empty('还没有技能','新建一个，或从 SkillHub 市场安装。')}</section>`;
+      body=`<section class="panel">${head}${list.length?list.map(k=>row({icon:'skills',title:`<span class="mono">${esc(k.name)}</span>`,sub:esc(k.desc),meta:`${k.files} files`,right:`<button type="button" class="btn sm" data-act="demoOnly">Edit</button>`})).join(''):empty('No skills yet','Create one or install from SkillHub Marketplace.')}</section>`;
     }
   }
-  return heading('能力资产','Agent 可以调用的 MCP、规则和技能。',act)+tabs('capability',[['mcp','MCP',DB.mcps.length],['rules','规则',DB.rules.length],['skills','技能',DB.skills.length]],t,'能力资产类型')+body;
+  return heading('Capability Assets','MCP servers, Rules, and Skills available to Agents.',act)+tabs('capability',[['mcp','MCP',DB.mcps.length],['rules','Rules',DB.rules.length],['skills','Skills',DB.skills.length]],t,'Capability asset type')+body;
 }
 
 function vRunners(){
-  return heading('执行机器','用自己的电脑或云主机跑任务。个人机器只跑你发起的任务，项目共享机器所有成员可用。',`<button type="button" class="btn primary" data-act="addRunner">${ic('plus',14)}添加执行机器</button>`)+
-    note('执行机器从「管理与记录」移到了「运行环境」，和镜像、沙箱放在一起。')+
-    `<div class="cards">${DB.runners.map(r=>`<article class="card"><div class="card-head"><h3>${esc(r.name)}</h3><span class="runner-status${r.online?' on':''}">${r.online?'在线':'离线'}</span></div><dl class="kv" style="padding:0"><dt>系统</dt><dd>${esc(r.os)}</dd><dt>客户端</dt><dd class="mono">${esc(r.cli)}</dd><dt>范围</dt><dd>${esc(r.scope)}</dd><dt>心跳</dt><dd>${esc(r.beat)}</dd></dl><footer>${r.tasks?badge('run',`${r.tasks} 个任务执行中`):badge('off','空闲')}<span class="grow"></span><button type="button" class="btn sm" data-act="toast" data-msg="已向 ${esc(r.name)} 发送诊断请求（模拟）"${r.online?'':' disabled'}>诊断</button></footer></article>`).join('')}</div>`;
+  return heading('Runners','Run tasks on your own machine or cloud hosts. Personal Runners only execute tasks you trigger; project-shared Runners are available to all members.',`<button type="button" class="btn primary" data-act="addRunner">${ic('plus',14)}Add Runner</button>`)+
+    note('Moved Runners from "Admin & Logs" into "Runtime Environment" alongside images and Sandboxes.')+
+    `<div class="cards">${DB.runners.map(r=>`<article class="card"><div class="card-head"><h3>${esc(r.name)}</h3><span class="runner-status${r.online?' on':''}">${r.online?'Online':'Offline'}</span></div><dl class="kv" style="padding:0"><dt>OS</dt><dd>${esc(r.os)}</dd><dt>Client</dt><dd class="mono">${esc(r.cli)}</dd><dt>Scope</dt><dd>${esc(r.scope)}</dd><dt>Heartbeat</dt><dd>${esc(r.beat)}</dd></dl><footer>${r.tasks?badge('run',`${r.tasks} running`):badge('off','Idle')}<span class="grow"></span><button type="button" class="btn sm" data-act="toast" data-msg="Sent diagnostic request to ${esc(r.name)} (mock)"${r.online?'':' disabled'}>Diagnose</button></footer></article>`).join('')}</div>`;
 }
 
 function vEnvironment(){
   const t=state.tab.environment;
-  const label={dockerfiles:'Dockerfile',scripts:'安装脚本',sandboxes:'沙箱'}[t];
+  const label={dockerfiles:'Dockerfile',scripts:'Install Script',sandboxes:'Sandbox'}[t];
   let body='';
   if(t==='sandboxes'){
-    body=`<section class="panel"><div class="table-wrap"><table class="table"><thead><tr><th>沙箱</th><th>镜像</th><th>网络</th><th class="num">CPU</th><th class="num">内存</th><th class="num">超时</th><th>用于</th></tr></thead><tbody>${DB.sandboxes.map(x=>`<tr><td><b style="font-weight:500">${esc(x.name)}</b></td><td class="mono">${esc(x.image)}</td><td>${x.net==='禁止外网'?badge('wait',x.net):badge('ok',x.net)}</td><td class="num">${esc(x.cpu)}</td><td class="num">${esc(x.mem)}</td><td class="num">${esc(x.timeout)}</td><td class="muted">${esc(x.used)}</td></tr>`).join('')}</tbody></table></div></section>`;
+    body=`<section class="panel"><div class="table-wrap"><table class="table"><thead><tr><th>Sandbox</th><th>Image</th><th>Network</th><th class="num">CPU</th><th class="num">Memory</th><th class="num">Timeout</th><th>Used In</th></tr></thead><tbody>${DB.sandboxes.map(x=>`<tr><td><b style="font-weight:500">${esc(x.name)}</b></td><td class="mono">${esc(x.image)}</td><td>${x.net==='No outbound network'?badge('wait',x.net):badge('ok',x.net)}</td><td class="num">${esc(x.cpu)}</td><td class="num">${esc(x.mem)}</td><td class="num">${esc(x.timeout)}</td><td class="muted">${esc(x.used)}</td></tr>`).join('')}</tbody></table></div></section>`;
   }else{
     const list=DB[t],sel=list.find(x=>x.id===state.ui.envSel[t])||list[0];
-    body=`<section class="panel split"><div class="split-list" role="list">${list.map(x=>`<button type="button" role="listitem" class="split-item" data-act="envSel" data-tab="${t}" data-id="${x.id}" aria-current="${x.id===sel.id}"><b class="mono">${esc(x.name)}</b><small>${esc(x.desc)} · ${esc(x.scope)} · ${esc(x.updated)}</small></button>`).join('')}</div><div><div class="panel-head"><b class="mono">${esc(sel.name)}</b>${tag(sel.scope)}<span class="grow"></span><button type="button" class="btn sm" data-act="copyText" data-text="${esc(sel.content)}">${ic('copy',13)}复制</button><button type="button" class="btn sm" data-act="demoOnly">编辑</button></div><pre class="code">${esc(sel.content)}</pre></div></section>`;
+    body=`<section class="panel split"><div class="split-list" role="list">${list.map(x=>`<button type="button" role="listitem" class="split-item" data-act="envSel" data-tab="${t}" data-id="${x.id}" aria-current="${x.id===sel.id}"><b class="mono">${esc(x.name)}</b><small>${esc(x.desc)} · ${esc(x.scope)} · ${esc(x.updated)}</small></button>`).join('')}</div><div><div class="panel-head"><b class="mono">${esc(sel.name)}</b>${tag(sel.scope)}<span class="grow"></span><button type="button" class="btn sm" data-act="copyText" data-text="${esc(sel.content)}">${ic('copy',13)}Copy</button><button type="button" class="btn sm" data-act="demoOnly">Edit</button></div><pre class="code">${esc(sel.content)}</pre></div></section>`;
   }
-  return heading('环境资产','任务运行用的镜像、安装脚本和沙箱策略。',t==='sandboxes'?`<button type="button" class="btn primary" data-act="demoOnly">${ic('plus',14)}新建沙箱</button>`:`<button type="button" class="btn primary" data-act="demoOnly">${ic('plus',14)}新建 ${label}</button>`)+
-    tabs('environment',[['dockerfiles','Dockerfile',DB.dockerfiles.length],['scripts','安装脚本',DB.scripts.length],['sandboxes','沙箱',DB.sandboxes.length]],t,'环境资产类型')+body;
+  return heading('Environment Assets','Images, install scripts, and Sandbox policies used by task runs.',t==='sandboxes'?`<button type="button" class="btn primary" data-act="demoOnly">${ic('plus',14)}New Sandbox</button>`:`<button type="button" class="btn primary" data-act="demoOnly">${ic('plus',14)}New ${label}</button>`)+
+    tabs('environment',[['dockerfiles','Dockerfiles',DB.dockerfiles.length],['scripts','Install Scripts',DB.scripts.length],['sandboxes','Sandboxes',DB.sandboxes.length]],t,'Environment asset type')+body;
 }
 
 const CLIENTS=[['cursor','Cursor'],['claude','Claude Code'],['codebuddy','CodeBuddy'],['codex','Codex']];
-function mcpPrompt(token){const c=CLIENTS.find(x=>x[0]===state.ui.tokenClient)?.[1]||'Cursor';return `按照这个流程安装并验证 Orqestra MCP（客户端：${c}）：\n1. 用 curl 下载安装流程：https://orqestra.example.com/mcp-setup.txt\n2. 把两个占位符替换为：\n   API_TOKEN = ${token}\n   ENDPOINT = https://orqestra.example.com/mcp`}
+function mcpPrompt(token){const c=CLIENTS.find(x=>x[0]===state.ui.tokenClient)?.[1]||'Cursor';return `Follow these steps to install and verify Orqestra MCP (Client: ${c}):\n1. Fetch setup instructions with curl: https://orqestra.example.com/mcp-setup.txt\n2. Replace the two placeholders with:\n   API_TOKEN = ${token}\n   ENDPOINT = https://orqestra.example.com/mcp`}
 function vTokens(){
   const r=state.revealed,active=DB.tokens.filter(t=>t.status==='active').length;
-  const reveal=r?`<div class="reveal" role="status"><b>访问密钥已创建：${esc(r.name)}</b><p>平台只保存哈希，关闭后无法再次查看明文。选择客户端，可以直接复制带好访问密钥的接入提示词。</p>${seg('tokenClient',CLIENTS,'客户端')}<code>${esc(r.token)}</code><div class="btns"><button type="button" class="btn sm primary" data-act="copyText" data-text="${esc(mcpPrompt(r.token))}">${ic('copy',13)}复制接入提示词</button><button type="button" class="btn sm" data-act="copyText" data-text="${esc(r.token)}">仅复制密钥</button><button type="button" class="btn sm ghost" data-act="closeReveal">我已保存</button></div></div>`:'';
-  const rows=DB.tokens.map(t=>{const off=t.status!=='active';return row({icon:'key',title:`${esc(t.name)} <span class="mono muted">${esc(t.prefix)}••••••••</span> ${off?badge('off','已撤销'):badge('ok','可用')}`,sub:`创建 ${esc(t.created)} · ${t.used?'最近使用 '+esc(t.used):'尚未使用'} · ${off?'已失效':'有效至 '+esc(t.expires)}`,right:off?'':`<button type="button" class="btn sm danger-outline" data-act="revokeToken" data-id="${t.id}">撤销</button>`})}).join('');
-  return heading('访问密钥','创建和撤销访问密钥，REST API 与 MCP 共用同一个访问密钥。',`<button type="button" class="btn" data-act="toast" data-msg="OpenAPI 契约：/api/openapi.yaml（模拟）">OpenAPI 契约</button>`,'开放与平台')+
-    note('原「接入指南」的 5 个标签只保留了「我的访问密钥」，页面改名为 访问密钥。')+
-    `<section class="panel">${reveal}<form class="inline-form" data-form="token" novalidate>${field('密钥名称','<input name="name" maxlength="64" placeholder="例如：我的 Cursor" autocomplete="off" required>').replace('class="field"','class="field wide"')}${field('有效期',`<select name="days">${opts([['30','30 天'],['90','90 天'],['180','180 天'],['365','365 天']],'90')}</select>`)}<button type="submit" class="btn primary">创建访问密钥</button></form><div class="panel-head"><b>我的访问密钥</b><span class="r">${active} 个可用</span></div>${rows}</section>`;
+  const reveal=r?`<div class="reveal" role="status"><b>Access token created: ${esc(r.name)}</b><p>The platform stores only a hash; plaintext cannot be viewed again after closing. Pick your client to copy a ready-to-use setup prompt with your token.</p>${seg('tokenClient',CLIENTS,'Client')}<code>${esc(r.token)}</code><div class="btns"><button type="button" class="btn sm primary" data-act="copyText" data-text="${esc(mcpPrompt(r.token))}">${ic('copy',13)}Copy Setup Prompt</button><button type="button" class="btn sm" data-act="copyText" data-text="${esc(r.token)}">Copy Token Only</button><button type="button" class="btn sm ghost" data-act="closeReveal">I've Saved It</button></div></div>`:'';
+  const rows=DB.tokens.map(t=>{const off=t.status!=='active';return row({icon:'key',title:`${esc(t.name)} <span class="mono muted">${esc(t.prefix)}••••••••</span> ${off?badge('off','Revoked'):badge('ok','Active')}`,sub:`Created ${esc(t.created)} · ${t.used?'Last used '+esc(t.used):'Never used'} · ${off?'Expired':'Expires '+esc(t.expires)}`,right:off?'':`<button type="button" class="btn sm danger-outline" data-act="revokeToken" data-id="${t.id}">Revoke</button>`})}).join('');
+  return heading('Access Tokens','Create and revoke access tokens; REST API and MCP share the same token.',`<button type="button" class="btn" data-act="toast" data-msg="OpenAPI spec: /api/openapi.yaml (mock)">OpenAPI Spec</button>`,'Open & Platform')+
+    note('Kept only "My Access Tokens" out of the 5 tabs from the old "Integration Guide", and renamed the page to Access Tokens.')+
+    `<section class="panel">${reveal}<form class="inline-form" data-form="token" novalidate>${field('Token Name','<input name="name" maxlength="64" placeholder="e.g., My Cursor" autocomplete="off" required>').replace('class="field"','class="field wide"')}${field('Expiration',`<select name="days">${opts([['30','30 days'],['90','90 days'],['180','180 days'],['365','365 days']],'90')}</select>`)}<button type="submit" class="btn primary">Create Token</button></form><div class="panel-head"><b>My Access Tokens</b><span class="r">${active} active</span></div>${rows}</section>`;
 }
 
 function vPlatform(){
   const pf=DB.platform;
-  return heading('平台管理','跨项目生效的平台级设置，只有平台管理员可见。','','平台')+
-    `<div class="grid2"><section class="panel"><div class="panel-head"><b>平台管理员</b><button type="button" class="btn sm" style="margin-left:auto" data-act="addAdmin">${ic('plus',13)}添加</button></div>${pf.admins.map(n=>row({icon:'user',title:esc(n)+(n===DB.me.name?' '+tag('你'):''),right:`<button type="button" class="btn sm danger-outline" data-act="removeAdmin" data-name="${esc(n)}">移除</button>`})).join('')}</section>
-    <form class="panel" data-form="platform" novalidate><div class="panel-head"><b>共享模型与配额</b></div><div class="fields">
-      <label class="field-row"><span>未配置个人 Key 时使用共享模型</span><input type="checkbox" class="switch" name="shared"${pf.shared?' checked':''}></label>
-      ${field('共享模型',`<select name="model">${opts([['Deepseek-V4.1-Flash','Deepseek-V4.1-Flash'],['Deepseek-V4.1','Deepseek-V4.1'],['GLM-4.6','GLM-4.6']],pf.model)}</select>`)}
-      ${field('每人每日 Token 上限',`<input type="number" name="quota" min="10000" step="10000" value="${pf.quota}">`,'超出后当天只能使用个人 Key')}
-      ${field('平台最大并发运行数',`<input type="number" name="concurrency" min="1" max="200" value="${pf.concurrency}">`)}
-    </div><div class="form-foot"><button type="submit" class="btn primary">保存</button></div></form></div>`;
+  return heading('Platform Admin','Platform-wide settings across projects; visible only to platform admins.','','Platform')+
+    `<div class="grid2"><section class="panel"><div class="panel-head"><b>Platform Admins</b><button type="button" class="btn sm" style="margin-left:auto" data-act="addAdmin">${ic('plus',13)}Add</button></div>${pf.admins.map(n=>row({icon:'user',title:esc(n)+(n===DB.me.name?' '+tag('You'):''),right:`<button type="button" class="btn sm danger-outline" data-act="removeAdmin" data-name="${esc(n)}">Remove</button>`})).join('')}</section>
+    <form class="panel" data-form="platform" novalidate><div class="panel-head"><b>Shared Model & Quotas</b></div><div class="fields">
+      <label class="field-row"><span>Use shared model when personal Key is unset</span><input type="checkbox" class="switch" name="shared"${pf.shared?' checked':''}></label>
+      ${field('Shared Model',`<select name="model">${opts([['Deepseek-V4.1-Flash','Deepseek-V4.1-Flash'],['Deepseek-V4.1','Deepseek-V4.1'],['GLM-4.6','GLM-4.6']],pf.model)}</select>`)}
+      ${field('Daily Token Limit / User',`<input type="number" name="quota" min="10000" step="10000" value="${pf.quota}">`,'Once exceeded, only personal Keys can be used that day')}
+      ${field('Max Concurrent Platform Runs',`<input type="number" name="concurrency" min="1" max="200" value="${pf.concurrency}">`)}
+    </div><div class="form-foot"><button type="submit" class="btn primary">Save</button></div></form></div>`;
 }
 
-/* ---------- 抽屉、弹窗、提示 ---------- */
+/* ---------- Drawer, Modals, Toasts ---------- */
 let drawerOpener=null,modalCtx=null;
 function openDrawer(title,sub,body){
   drawerOpener=document.activeElement;
@@ -1001,9 +1001,9 @@ function closeDrawer(silent){
   d.classList.remove('open');d.setAttribute('inert','');$('#scrim').hidden=true;
   if(!silent&&drawerOpener?.isConnected)drawerOpener.focus();drawerOpener=null;
 }
-function openModal({title,desc='',body,submit='保存',danger=false,onSubmit}){
+function openModal({title,desc='',body,submit='Save',danger=false,onSubmit}){
   modalCtx={onSubmit,opener:document.activeElement};
-  $('#modal').innerHTML=`<div class="modal-head"><h2 id="modalTitle">${esc(title)}</h2><button type="button" class="icon-btn" data-act="closeModal" aria-label="关闭"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>${desc?`<p class="modal-desc">${esc(desc)}</p>`:''}<div class="modal-body">${body}</div><div class="modal-foot"><button type="button" class="btn" data-act="closeModal">取消</button><button type="submit" class="btn ${danger?'danger':'primary'}">${esc(submit)}</button></div>`;
+  $('#modal').innerHTML=`<div class="modal-head"><h2 id="modalTitle">${esc(title)}</h2><button type="button" class="icon-btn" data-act="closeModal" aria-label="Close"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>${desc?`<p class="modal-desc">${esc(desc)}</p>`:''}<div class="modal-body">${body}</div><div class="modal-foot"><button type="button" class="btn" data-act="closeModal">Cancel</button><button type="submit" class="btn ${danger?'danger':'primary'}">${esc(submit)}</button></div>`;
   $('#modalWrap').hidden=false;
   requestAnimationFrame(()=>($('#modal .modal-body').querySelector('input:not([readonly]),textarea,select')||$('#modal [type=submit]')).focus());
 }
@@ -1018,47 +1018,47 @@ function toast(msg,tone=''){
   const t=document.createElement('div');t.className='toast '+tone;t.textContent=msg;$('#toasts').append(t);
   setTimeout(()=>{t.classList.add('out');setTimeout(()=>t.remove(),220)},2600);
 }
-async function copyText(text,msg='已复制'){
+async function copyText(text,msg='Copied'){
   try{await navigator.clipboard.writeText(text);toast(msg,'ok')}
-  catch{const ta=document.createElement('textarea');ta.value=text;ta.style.position='fixed';ta.style.opacity='0';document.body.append(ta);ta.select();let ok=false;try{ok=document.execCommand('copy')}catch{}ta.remove();toast(ok?msg:'复制失败，请手动复制',ok?'ok':'err')}
+  catch{const ta=document.createElement('textarea');ta.value=text;ta.style.position='fixed';ta.style.opacity='0';document.body.append(ta);ta.select();let ok=false;try{ok=document.execCommand('copy')}catch{}ta.remove();toast(ok?msg:'Copy failed; please copy manually',ok?'ok':'err')}
 }
 function randomToken(){const b=new Uint8Array(16);crypto.getRandomValues(b);return 'lf_'+[...b].map(x=>x.toString(16).padStart(2,'0')).join('')}
 
 function openIssue(id){
   const i=DB.issues.find(x=>x.id===id);if(!i)return;
   const r=i.run&&DB.runs.find(x=>x.id===i.run),sops=projSops();
-  const body=`<dl class="kv"><dt>状态</dt><dd>${st(i.status)}</dd><dt>优先级</dt><dd>${tag(i.prio)}</dd><dt>负责人</dt><dd>${esc(i.owner)}</dd><dt>LOOP</dt><dd>${esc(i.sop)}</dd><dt>更新</dt><dd>${esc(i.updated)}</dd></dl>
-    <h3 class="sec">验收标准</h3><ol class="list muted"><li>${esc(i.title)}，覆盖正常和异常分支</li><li>补齐单元测试，CI 全部通过</li><li>合入前完成方案评审与测试验收</li></ol>
-    ${r?`<h3 class="sec">关联运行</h3><div class="panel">${row({icon:'runs',title:`<button type="button" class="link mono" data-act="run" data-id="${esc(r.id)}">${esc(r.id)}</button> ${st(r.status)}`,sub:`当前节点：${esc(r.node)} · ${esc(r.dur)}`})}</div>`:''}
-    ${i.status==='todo'?`<h3 class="sec">派发</h3>${sops.length?`<form class="panel inline-form" data-form="dispatch" data-id="${esc(i.id)}">${field('选择 LOOP',`<select name="sop">${opts(sops.map(s=>[s.id,s.name]),sops[0].id)}</select>`)}<button type="submit" class="btn primary">${ic('play',12)}派发</button></form>`:'<p class="muted">本项目还没有 LOOP，先到流程模板复制一个。</p>'}`:''}`;
+  const body=`<dl class="kv"><dt>Status</dt><dd>${st(i.status)}</dd><dt>Priority</dt><dd>${tag(i.prio)}</dd><dt>Owner</dt><dd>${esc(i.owner)}</dd><dt>LOOP</dt><dd>${esc(i.sop)}</dd><dt>Updated</dt><dd>${esc(i.updated)}</dd></dl>
+    <h3 class="sec">Acceptance Criteria</h3><ol class="list muted"><li>${esc(i.title)}, covering normal and error paths</li><li>Add unit tests and pass all CI checks</li><li>Complete design review and QA sign-off before merge</li></ol>
+    ${r?`<h3 class="sec">Linked Run</h3><div class="panel">${row({icon:'runs',title:`<button type="button" class="link mono" data-act="run" data-id="${esc(r.id)}">${esc(r.id)}</button> ${st(r.status)}`,sub:`Current node: ${esc(r.node)} · ${esc(r.dur)}`})}</div>`:''}
+    ${i.status==='todo'?`<h3 class="sec">Dispatch</h3>${sops.length?`<form class="panel inline-form" data-form="dispatch" data-id="${esc(i.id)}">${field('Select LOOP',`<select name="sop">${opts(sops.map(s=>[s.id,s.name]),sops[0].id)}</select>`)}<button type="submit" class="btn primary">${ic('play',12)}Dispatch</button></form>`:'<p class="muted">No LOOPs in this project yet; copy one from LOOP Templates first.</p>'}`:''}`;
   openDrawer(`${i.id} ${i.title}`,`${esc(proj().name)} · ${esc(i.owner)}`,body);
 }
 function openRun(id){
   const r=DB.runs.find(x=>x.id===id);if(!r)return;
   const s=sopById(r.sopId),nodes=s?s.nodes:[],cur=nodes.findIndex(n=>n.name===r.node);
-  const tl=nodes.map((n,i)=>{let tone='off',label='未开始';if(r.status==='succeeded'||i<cur){tone='ok';label='完成'}else if(i===cur){[tone,label]=STATUS[r.status]}return `<li class="tl ${tone}"><span class="dot"></span><div><b>${esc(n.name)}</b><small>${esc(n.agent||KIND[n.kind])}${tone==='ok'?` · ${3+i*2} 分钟`:''}</small></div>${badge(tone,label)}</li>`}).join('');
-  const log=[`[${esc(r.started)}] 运行开始，LOOP：${esc(s?.name||'AI 定时任务')}`,`[+00:01] 准备工作区：默认沙箱 · go122-build`,`[+00:02] 拉取仓库并切到集成分支`,`[+00:05] 进入节点「${esc(r.node)}」`];
-  if(r.error)log.push(`<span class="e">[+${esc(r.dur)}] 失败：${esc(r.error)}</span>`);
-  else if(r.status==='waiting')log.push(`[+${esc(r.dur)}] 等待人工确认`);
-  else if(r.status==='succeeded')log.push(`[+${esc(r.dur)}] 运行完成`);
-  const actions=r.status==='failed'?`<button type="button" class="btn primary" data-act="retryRun" data-id="${esc(r.id)}">${ic('refresh',13)}从失败节点重试</button>`:r.status==='waiting'?`<button type="button" class="btn primary" data-go="approvals">去确认</button>`:'';
-  const body=`<dl class="kv"><dt>状态</dt><dd>${st(r.status)}</dd><dt>需求</dt><dd>${r.issue?`<button type="button" class="link" data-act="issue" data-id="${esc(r.issue)}">${esc(r.issue)}</button>`:'—'}</dd><dt>发起</dt><dd>${esc(r.by)}</dd><dt>开始</dt><dd>${esc(r.started)}</dd><dt>耗时</dt><dd>${esc(r.dur)}</dd><dt>Token</dt><dd>${fmtK(r.tokens)}</dd></dl>
-    ${nodes.length?`<h3 class="sec">节点进度</h3><div class="panel"><ol class="timeline">${tl}</ol></div>`:''}
-    <h3 class="sec">日志</h3><pre class="log">${log.join('\n')}</pre>${actions?`<div class="drawer-actions">${actions}</div>`:''}`;
-  openDrawer(`${r.id} · ${r.title}`,esc(s?.name||'AI 定时任务'),body);
+  const tl=nodes.map((n,i)=>{let tone='off',label='To Do';if(r.status==='succeeded'||i<cur){tone='ok';label='Done'}else if(i===cur){[tone,label]=STATUS[r.status]}return `<li class="tl ${tone}"><span class="dot"></span><div><b>${esc(n.name)}</b><small>${esc(n.agent||KIND[n.kind])}${tone==='ok'?` · ${3+i*2}m`:''}</small></div>${badge(tone,label)}</li>`}).join('');
+  const log=[`[${esc(r.started)}] Run started, LOOP: ${esc(s?.name||'AI Scheduled Job')}`,`[+00:01] Preparing workspace: Default Sandbox · go122-build`,`[+00:02] Cloning repo and checking out integration branch`,`[+00:05] Entered node "${esc(r.node)}"`];
+  if(r.error)log.push(`<span class="e">[+${esc(r.dur)}] Failed: ${esc(r.error)}</span>`);
+  else if(r.status==='waiting')log.push(`[+${esc(r.dur)}] Waiting for manual review`);
+  else if(r.status==='succeeded')log.push(`[+${esc(r.dur)}] Run completed`);
+  const actions=r.status==='failed'?`<button type="button" class="btn primary" data-act="retryRun" data-id="${esc(r.id)}">${ic('refresh',13)}Retry from Failed Node</button>`:r.status==='waiting'?`<button type="button" class="btn primary" data-go="approvals">Go to Review</button>`:'';
+  const body=`<dl class="kv"><dt>Status</dt><dd>${st(r.status)}</dd><dt>Requirement</dt><dd>${r.issue?`<button type="button" class="link" data-act="issue" data-id="${esc(r.issue)}">${esc(r.issue)}</button>`:'—'}</dd><dt>Triggered by</dt><dd>${esc(r.by)}</dd><dt>Started</dt><dd>${esc(r.started)}</dd><dt>Duration</dt><dd>${esc(r.dur)}</dd><dt>Tokens</dt><dd>${fmtK(r.tokens)}</dd></dl>
+    ${nodes.length?`<h3 class="sec">Node Progress</h3><div class="panel"><ol class="timeline">${tl}</ol></div>`:''}
+    <h3 class="sec">Logs</h3><pre class="log">${log.join('\n')}</pre>${actions?`<div class="drawer-actions">${actions}</div>`:''}`;
+  openDrawer(`${r.id} · ${r.title}`,esc(s?.name||'AI Scheduled Job'),body);
 }
 function createRun(issue,sop){
   const first=sop.nodes[0];
-  const r={id:'r-'+(++seq),p:state.project,issue:issue?.id||'',title:issue?.title||sop.name,sopId:sop.id,status:'running',node:first.name,started:'刚刚',dur:'1 分钟',tokens:2,by:DB.me.name};
-  DB.runs.unshift(r);sop.runs++;sop.last='刚刚';
-  if(issue){issue.status='running';issue.sop=sop.name;issue.run=r.id;issue.updated='刚刚'}
+  const r={id:'r-'+(++seq),p:state.project,issue:issue?.id||'',title:issue?.title||sop.name,sopId:sop.id,status:'running',node:first.name,started:'Just now',dur:'1m',tokens:2,by:DB.me.name};
+  DB.runs.unshift(r);sop.runs++;sop.last='Just now';
+  if(issue){issue.status='running';issue.sop=sop.name;issue.run=r.id;issue.updated='Just now'}
   return r;
 }
 
-/* ---------- 交互 ---------- */
+/* ---------- Interactions ---------- */
 const ACT={
   toast:a=>toast(a.dataset.msg),
-  demoOnly:()=>toast('Demo 里没有实现这个操作'),
+  demoOnly:()=>toast('This action is not implemented in the demo'),
   toggleSettings:()=>{if(VIEWS[state.view].area==='settings')go('home');else go(state.lastSettings||'settings')},
   toggleSidebar:()=>{state.sidebarOpen=!state.sidebarOpen;renderSidebar();renderTopbar();if(state.sidebarOpen)$('#sbNav .nav.active')?.focus()},
   setUi:a=>{state.ui[a.dataset.key]=a.dataset.val;renderMain();$(`[data-act="setUi"][data-key="${a.dataset.key}"][data-val="${a.dataset.val}"]`)?.focus()},
@@ -1070,16 +1070,16 @@ const ACT={
   run:a=>openRun(a.dataset.id),
   newIssue:()=>{
     const sops=projSops();
-    openModal({title:'新建需求',desc:`需求会创建在「${proj().name}」。选了 LOOP 就会立即派发。`,submit:'创建',body:
-      field('标题','<input name="title" maxlength="80" required placeholder="一句话说清要做什么">')+
-      field('优先级',`<select name="prio">${opts([['P0','P0 紧急'],['P1','P1 高'],['P2','P2 中'],['P3','P3 低']],'P2')}</select>`)+
-      field('LOOP',`<select name="sop"><option value="">暂不派发</option>${opts(sops.map(s=>[s.id,s.name]),'')}</select>`),
+    openModal({title:'New Requirement',desc:`Created in "${proj().name}". Selecting a LOOP dispatches immediately.`,submit:'Create',body:
+      field('Title','<input name="title" maxlength="80" required placeholder="Briefly describe what to do">')+
+      field('Priority',`<select name="prio">${opts([['P0','P0 Urgent'],['P1','P1 High'],['P2','P2 Medium'],['P3','P3 Low']],'P2')}</select>`)+
+      field('LOOP',`<select name="sop"><option value="">Do not dispatch yet</option>${opts(sops.map(s=>[s.id,s.name]),'')}</select>`),
       onSubmit:f=>{
-        const title=f.get('title').trim();if(!title){toast('请填写标题','err');return false}
-        const i={id:`${proj().key}-${++seq}`,p:state.project,title,status:'todo',sop:'—',owner:DB.me.name,prio:f.get('prio'),updated:'刚刚'};
+        const title=f.get('title').trim();if(!title){toast('Please enter a title','err');return false}
+        const i={id:`${proj().key}-${++seq}`,p:state.project,title,status:'todo',sop:'—',owner:DB.me.name,prio:f.get('prio'),updated:'Just now'};
         DB.issues.unshift(i);const sop=sopById(f.get('sop'));
         if(sop)createRun(i,sop);
-        toast(sop?`已创建 ${i.id}，并派发到「${sop.name}」`:`已创建 ${i.id}`,'ok');
+        toast(sop?`Created ${i.id} and dispatched to "${sop.name}"`:`Created ${i.id}`,'ok');
         if(state.view!=='issues')go('issues');else render();
       }});
   },
@@ -1088,158 +1088,158 @@ const ACT={
     DB.approvals=DB.approvals.filter(x=>x!==ap);
     const r=DB.runs.find(x=>x.id===ap.run),s=r&&sopById(r.sopId);
     if(r){r.status='running';const i=s?s.nodes.findIndex(n=>n.name===r.node):-1;if(s&&s.nodes[i+1])r.node=s.nodes[i+1].name}
-    const is=DB.issues.find(x=>x.id===ap.issue);if(is){is.status='running';is.updated='刚刚'}
-    toast(`已确认「${ap.node}」，流程继续执行`,'ok');render();
+    const is=DB.issues.find(x=>x.id===ap.issue);if(is){is.status='running';is.updated='Just now'}
+    toast(`Approved "${ap.node}"; workflow continuing`,'ok');render();
   },
   reject:a=>{
     const ap=DB.approvals.find(x=>x.id===a.dataset.id);if(!ap)return;
-    openModal({title:'退回到上一节点',desc:`「${ap.title}」会回到「${ap.node}」之前的节点重新执行。`,submit:'退回',danger:true,body:field('退回原因','<textarea name="reason" maxlength="500" required placeholder="说明需要怎么改，Agent 会带着这段话重做"></textarea>'),
+    openModal({title:'Return to Previous Node',desc:`"${ap.title}" will go back to the node before "${ap.node}" and re-run.`,submit:'Return',danger:true,body:field('Return Reason','<textarea name="reason" maxlength="500" required placeholder="Explain what needs to change; the Agent will retry with this feedback"></textarea>'),
       onSubmit:f=>{
-        if(!f.get('reason').trim()){toast('请填写退回原因','err');return false}
+        if(!f.get('reason').trim()){toast('Please provide a return reason','err');return false}
         DB.approvals=DB.approvals.filter(x=>x!==ap);
         const r=DB.runs.find(x=>x.id===ap.run),s=r&&sopById(r.sopId);
         if(r){r.status='running';const i=s?s.nodes.findIndex(n=>n.name===r.node):-1;if(s&&i>0)r.node=s.nodes[i-1].name}
         const is=DB.issues.find(x=>x.id===ap.issue);if(is)is.status='running';
-        toast('已退回，Agent 正在按意见重做','ok');render();
+        toast('Returned; Agent is retrying with your feedback','ok');render();
       }});
   },
-  retryRun:a=>{const r=DB.runs.find(x=>x.id===a.dataset.id);if(!r)return;r.status='running';delete r.error;const is=DB.issues.find(x=>x.id===r.issue);if(is)is.status='running';toast(`${r.id} 已从「${r.node}」重试`,'ok');closeDrawer(true);render();openRun(r.id)},
+  retryRun:a=>{const r=DB.runs.find(x=>x.id===a.dataset.id);if(!r)return;r.status='running';delete r.error;const is=DB.issues.find(x=>x.id===r.issue);if(is)is.status='running';toast(`${r.id} retried from "${r.node}"`,'ok');closeDrawer(true);render();openRun(r.id)},
   credEdit:a=>{
     const c=DB.creds.find(x=>x.key===a.dataset.id);if(!c)return;
-    openModal({title:`配置 ${c.name}`,desc:'保存后只显示是否已配置，不会再展示明文。',body:field(c.name,'<input type="password" name="value" autocomplete="off" required placeholder="粘贴你的 Key">'),
-      onSubmit:f=>{if(!f.get('value').trim()){toast('请填写内容','err');return false}c.ok=true;toast(`${c.name} 已保存`,'ok');renderMain()}});
+    openModal({title:`Configure ${c.name}`,desc:'Only configured status is shown after saving; plaintext is never displayed again.',body:field(c.name,'<input type="password" name="value" autocomplete="off" required placeholder="Paste your Key">'),
+      onSubmit:f=>{if(!f.get('value').trim()){toast('Please enter a value','err');return false}c.ok=true;toast(`${c.name} saved`,'ok');renderMain()}});
   },
   project:a=>{
     const p=DB.projects.find(x=>x.id===a.dataset.id);if(!p)return;
     const members=(DB.members[p.id]||[]).map(([n,r])=>row({icon:'user',title:esc(n),meta:esc(r)})).join('');
-    const repos=(DB.repos[p.id]||[]).map(r=>row({icon:'git',title:`<span class="mono">${esc(r)}</span>`,meta:'默认分支 main'})).join('');
-    openDrawer(p.name,`<span class="mono">${esc(p.key)}</span> · 负责人 ${esc(p.owner)}`,`<h3 class="sec">成员</h3><div class="panel">${members}</div><h3 class="sec">仓库</h3><div class="panel">${repos}</div><div class="drawer-actions">${p.id===state.project?badge('run','当前项目'):`<button type="button" class="btn primary" data-act="setProject" data-id="${p.id}">切换到这个项目</button>`}</div>`);
+    const repos=(DB.repos[p.id]||[]).map(r=>row({icon:'git',title:`<span class="mono">${esc(r)}</span>`,meta:'Default branch main'})).join('');
+    openDrawer(p.name,`<span class="mono">${esc(p.key)}</span> · Owner ${esc(p.owner)}`,`<h3 class="sec">Members</h3><div class="panel">${members}</div><h3 class="sec">Repositories</h3><div class="panel">${repos}</div><div class="drawer-actions">${p.id===state.project?badge('run','Current Project'):`<button type="button" class="btn primary" data-act="setProject" data-id="${p.id}">Switch to This Project</button>`}</div>`);
   },
-  setProject:a=>{state.project=a.dataset.id;closeDrawer(true);toast(`已切换到「${proj().name}」`);render()},
-  newProject:()=>openModal({title:'新建项目',submit:'创建',body:field('项目名称','<input name="name" maxlength="40" required>')+field('项目 Key','<input name="key" maxlength="6" required placeholder="2–6 位大写字母，例如 CRM">','用作需求编号前缀'),
+  setProject:a=>{state.project=a.dataset.id;closeDrawer(true);toast(`Switched to "${proj().name}"`);render()},
+  newProject:()=>openModal({title:'New Project',submit:'Create',body:field('Project Name','<input name="name" maxlength="40" required>')+field('Project Key','<input name="key" maxlength="6" required placeholder="2-6 uppercase letters, e.g. CRM">','Used as Requirement ID prefix'),
     onSubmit:f=>{
       const name=f.get('name').trim(),key=f.get('key').trim().toUpperCase();
-      if(!name){toast('请填写项目名称','err');return false}
-      if(!/^[A-Z]{2,6}$/.test(key)){toast('Key 需要 2–6 位大写字母','err');return false}
-      if(DB.projects.some(p=>p.key===key)){toast('Key 已被占用','err');return false}
-      const id='p-'+key.toLowerCase()+(++seq);DB.projects.push({id,name,key,owner:DB.me.name,repos:0,sop:'—',updated:'刚刚'});DB.members[id]=[[DB.me.name,'负责人']];DB.repos[id]=[];FACTOR[id]=.2;
-      toast(`已创建「${name}」`,'ok');render();
+      if(!name){toast('Please enter a project name','err');return false}
+      if(!/^[A-Z]{2,6}$/.test(key)){toast('Key must be 2-6 uppercase letters','err');return false}
+      if(DB.projects.some(p=>p.key===key)){toast('Key is already in use','err');return false}
+      const id='p-'+key.toLowerCase()+(++seq);DB.projects.push({id,name,key,owner:DB.me.name,repos:0,sop:'—',updated:'Just now'});DB.members[id]=[[DB.me.name,'Owner']];DB.repos[id]=[];FACTOR[id]=.2;
+      toast(`Created "${name}"`,'ok');render();
     }}),
-  newBot:()=>openModal({title:'新建通道',desc:`通道归属「${proj().name}」。`,submit:'创建',body:field('名称','<input name="name" maxlength="30" required placeholder="例如：研发群">')+field('通道类型',`<select name="channel">${opts([['企业微信群聊','企业微信群聊'],['企业微信单聊','企业微信单聊']],'企业微信群聊')}</select>`)+field('Webhook 地址','<input name="url" type="url" required placeholder="https://">','只接受 https 地址；Demo 不会真正请求'),
+  newBot:()=>openModal({title:'New Channel',desc:`Channel belongs to "${proj().name}".`,submit:'Create',body:field('Name','<input name="name" maxlength="30" required placeholder="e.g., R&D Group">')+field('Channel Type',`<select name="channel">${opts([['WeCom Group','WeCom Group'],['WeCom DM','WeCom DM']],'WeCom Group')}</select>`)+field('Webhook URL','<input name="url" type="url" required placeholder="https://">','Only https URLs accepted; demo does not make live requests'),
     onSubmit:f=>{
       const name=f.get('name').trim(),url=f.get('url').trim();
-      if(!name){toast('请填写名称','err');return false}
-      if(!/^https:\/\/\S+$/.test(url)){toast('Webhook 地址需要以 https:// 开头','err');return false}
-      DB.bots.push({id:'b'+(++seq),p:state.project,name,channel:f.get('channel'),bound:true,usedBy:'未使用',last:'—'});toast(`已创建「${name}」`,'ok');renderMain();
+      if(!name){toast('Please enter a name','err');return false}
+      if(!/^https:\/\/\S+$/.test(url)){toast('Webhook URL must start with https://','err');return false}
+      DB.bots.push({id:'b'+(++seq),p:state.project,name,channel:f.get('channel'),bound:true,usedBy:'Unused',last:'—'});toast(`Created "${name}"`,'ok');renderMain();
     }}),
-  testBot:a=>{const b=DB.bots.find(x=>x.id===a.dataset.id);if(b){b.last='刚刚';toast(`已向「${b.name}」发送测试消息（模拟）`,'ok');renderMain()}},
-  deleteBot:a=>{const b=DB.bots.find(x=>x.id===a.dataset.id);if(b)confirmModal('删除通道',`删除后，使用「${b.name}」的定时任务和 LOOP 将不再发送通知。`,'删除',()=>{DB.bots=DB.bots.filter(x=>x!==b);toast('已删除');renderMain()})},
+  testBot:a=>{const b=DB.bots.find(x=>x.id===a.dataset.id);if(b){b.last='Just now';toast(`Sent test message to "${b.name}" (mock)`,'ok');renderMain()}},
+  deleteBot:a=>{const b=DB.bots.find(x=>x.id===a.dataset.id);if(b)confirmModal('Delete Channel',`After deleting, scheduled jobs and LOOPs using "${b.name}" will stop sending notifications.`,'Delete',()=>{DB.bots=DB.bots.filter(x=>x!==b);toast('Deleted');renderMain()})},
   newSop:()=>{
     const bases=DB.sops.filter(s=>s.scope!=='project'||s.p===state.project);
-    openModal({title:'新建 LOOP',submit:'创建并打开',body:field('名称','<input name="name" maxlength="40" required placeholder="例如：数据修复 LOOP">')+field('基于',`<select name="base">${opts(bases.map(s=>[s.id,`${s.name}（${s.scope==='builtin'?'内置':s.scope==='shared'?'共享':'本项目'}）`]),bases[0]?.id)}</select>`,'复制它的节点作为起点'),
+    openModal({title:'New LOOP',submit:'Create & Open',body:field('Name','<input name="name" maxlength="40" required placeholder="e.g., Data Fix LOOP">')+field('Based On',`<select name="base">${opts(bases.map(s=>[s.id,`${s.name} (${s.scope==='builtin'?'Built-in':s.scope==='shared'?'Shared':'This Project'})`]),bases[0]?.id)}</select>`,'Copies its nodes as a starting point'),
       onSubmit:f=>{
-        const name=f.get('name').trim();if(!name){toast('请填写名称','err');return false}
+        const name=f.get('name').trim();if(!name){toast('Please enter a name','err');return false}
         const base=sopById(f.get('base'))||DB.sops[0],id='sop-'+(++seq);
-        DB.sops.push({id,p:state.project,scope:'project',name,desc:base.desc,version:'v1',runs:0,rate:0,last:'尚未运行',nodes:base.nodes.map(n=>({...n}))});
-        state.ui.sopScope='project';closeModal();go('flow/'+id);toast(`已创建「${name}」`,'ok');
+        DB.sops.push({id,p:state.project,scope:'project',name,desc:base.desc,version:'v1',runs:0,rate:0,last:'Never run',nodes:base.nodes.map(n=>({...n}))});
+        state.ui.sopScope='project';closeModal();go('flow/'+id);toast(`Created "${name}"`,'ok');
       }});
   },
-  copySop:a=>{const s=sopById(a.dataset.id);if(!s)return;const id='sop-'+(++seq);DB.sops.push({...s,id,p:state.project,scope:'project',builtin:false,name:s.name,version:'v1',runs:0,rate:0,last:'尚未运行',nodes:s.nodes.map(n=>({...n}))});state.ui.sopScope='project';toast(`已复制到「${proj().name}」`,'ok');renderMain()},
+  copySop:a=>{const s=sopById(a.dataset.id);if(!s)return;const id='sop-'+(++seq);DB.sops.push({...s,id,p:state.project,scope:'project',builtin:false,name:s.name,version:'v1',runs:0,rate:0,last:'Never run',nodes:s.nodes.map(n=>({...n}))});state.ui.sopScope='project';toast(`Copied to "${proj().name}"`,'ok');renderMain()},
   runSop:a=>{
     const s=sopById(a.dataset.id);if(!s)return;
     const todo=projIssues().filter(i=>i.status==='todo');
-    if(!todo.length){toast('本项目没有未开始的需求，先新建一条');return}
-    openModal({title:`派发到「${s.name}」`,submit:'派发',body:field('选择需求',`<select name="issue">${opts(todo.map(i=>[i.id,`${i.id} ${i.title}`]),todo[0].id)}</select>`),
-      onSubmit:f=>{const i=DB.issues.find(x=>x.id===f.get('issue'));if(!i)return false;const r=createRun(i,s);toast(`已派发，运行 ${r.id} 开始执行`,'ok');renderMain()}});
+    if(!todo.length){toast('No To Do Requirements in this project; create one first');return}
+    openModal({title:`Dispatch to "${s.name}"`,submit:'Dispatch',body:field('Select Requirement',`<select name="issue">${opts(todo.map(i=>[i.id,`${i.id} ${i.title}`]),todo[0].id)}</select>`),
+      onSubmit:f=>{const i=DB.issues.find(x=>x.id===f.get('issue'));if(!i)return false;const r=createRun(i,s);toast(`Dispatched; run ${r.id} started`,'ok');renderMain()}});
   },
-  publishSop:a=>{const s=sopById(a.dataset.id);if(!s)return;s.version='v'+(parseInt(s.version.slice(1),10)+1);toast(`已发布 ${s.version}，新运行会使用这个版本`,'ok');renderMain();renderTopbar()},
+  publishSop:a=>{const s=sopById(a.dataset.id);if(!s)return;s.version='v'+(parseInt(s.version.slice(1),10)+1);toast(`Published ${s.version}; new runs will use this version`,'ok');renderMain();renderTopbar()},
   flowNode:a=>{const id=a.dataset.id;state.flowNode=state.flowNode===id?null:id;renderMain();$(`.fnode[data-id="${id}"]`)?.focus()},
   editPrompt:a=>{
     const s=a.dataset.id&&DB.prompts.find(x=>x.id===a.dataset.id),bots=projBots();
-    openModal({title:s?'编辑 AI 定时任务':'新建 AI 定时任务',desc:'用项目 Owner 的 CodeBuddy 执行，与首页 AI 对话的权限相同。',submit:s?'保存':'创建',body:
-      field('任务名称',`<input name="name" maxlength="40" required value="${esc(s?.name||'')}">`)+
-      field('执行时间',`<select name="when">${opts(WHENS.map(w=>[w,w]),s?.when||WHENS[1])}</select>`)+
-      field('提示词',`<textarea name="prompt" maxlength="2000" required placeholder="说清楚要做什么、结果发到哪里">${esc(s?.prompt||'')}</textarea>`)+
-      field('通知通道',`<select name="bot"><option value="">不通知</option>${opts(bots.map(b=>[b.name,b.name]),s?.bot||'')}</select>`)+
-      `<label class="field-row"><span>保存后启用</span><input type="checkbox" class="switch" name="enabled"${!s||s.enabled?' checked':''}></label>`,
+    openModal({title:s?'Edit AI Scheduled Job':'New AI Scheduled Job',desc:'Runs with project owner CodeBuddy, matching home AI chat permissions.',submit:s?'Save':'Create',body:
+      field('Job Name',`<input name="name" maxlength="40" required value="${esc(s?.name||'')}">`)+
+      field('Schedule',`<select name="when">${opts(WHENS.map(w=>[w,w]),s?.when||WHENS[1])}</select>`)+
+      field('Prompt',`<textarea name="prompt" maxlength="2000" required placeholder="Describe what to do and where to send results">${esc(s?.prompt||'')}</textarea>`)+
+      field('Notification Channel',`<select name="bot"><option value="">No notification</option>${opts(bots.map(b=>[b.name,b.name]),s?.bot||'')}</select>`)+
+      `<label class="field-row"><span>Enable after saving</span><input type="checkbox" class="switch" name="enabled"${!s||s.enabled?' checked':''}></label>`,
       onSubmit:f=>{
         const name=f.get('name').trim(),prompt=f.get('prompt').trim();
-        if(!name||!prompt){toast('请填写任务名称和提示词','err');return false}
+        if(!name||!prompt){toast('Please fill in job name and prompt','err');return false}
         const data={name,when:f.get('when'),prompt,bot:f.get('bot'),enabled:f.get('enabled')==='on'};
-        if(s)Object.assign(s,data);else DB.prompts.push({id:'s'+(++seq),p:state.project,last:'尚未运行',...data});
-        toast(s?'已保存':`已创建「${name}」`,'ok');renderMain();
+        if(s)Object.assign(s,data);else DB.prompts.push({id:'s'+(++seq),p:state.project,last:'Never run',...data});
+        toast(s?'Saved':`Created "${name}"`,'ok');renderMain();
       }});
   },
   runPrompt:a=>{
     const s=DB.prompts.find(x=>x.id===a.dataset.id);if(!s)return;
-    s.last='刚刚 · 运行中';toast(`「${s.name}」开始执行`);renderMain();
-    setTimeout(()=>{s.last='刚刚 · 成功';DB.runs.unshift({id:'r-'+(++seq),p:s.p,issue:'',title:s.name,sopId:null,status:'succeeded',node:'AI 定时任务',started:'刚刚',dur:'1 分钟',tokens:12,by:'定时任务'});if(state.view==='schedules')renderMain();toast(`「${s.name}」执行完成`,'ok')},1500);
+    s.last='Just now · Running';toast(`"${s.name}" started`);renderMain();
+    setTimeout(()=>{s.last='Just now · Succeeded';DB.runs.unshift({id:'r-'+(++seq),p:s.p,issue:'',title:s.name,sopId:null,status:'succeeded',node:'AI Scheduled Job',started:'Just now',dur:'1m',tokens:12,by:'Scheduler'});if(state.view==='schedules')renderMain();toast(`"${s.name}" finished`,'ok')},1500);
   },
-  deletePrompt:a=>{const s=DB.prompts.find(x=>x.id===a.dataset.id);if(s)confirmModal('删除定时任务',`删除「${s.name}」后不会再按计划执行。`,'删除',()=>{DB.prompts=DB.prompts.filter(x=>x!==s);toast('已删除');renderMain()})},
-  runTrigger:()=>{const t=trigger(),c=projIssues().filter(i=>t.statuses.includes(i.status)).length;t.last='刚刚';t.history.unshift([new Date().toTimeString().slice(0,5),c?`候选 ${c}，启动 ${Math.min(c,t.max)}`:'没有符合条件的需求',c?'ok':'off']);toast('已触发一次扫描（模拟）','ok');renderMain()},
+  deletePrompt:a=>{const s=DB.prompts.find(x=>x.id===a.dataset.id);if(s)confirmModal('Delete Scheduled Job',`Deleting "${s.name}" stops it from running on schedule.`,'Delete',()=>{DB.prompts=DB.prompts.filter(x=>x!==s);toast('Deleted');renderMain()})},
+  runTrigger:()=>{const t=trigger(),c=projIssues().filter(i=>t.statuses.includes(i.status)).length;t.last='Just now';t.history.unshift([new Date().toTimeString().slice(0,5),c?`${c} candidates, ${Math.min(c,t.max)} started`:'No eligible Requirements',c?'ok':'off']);toast('Triggered one scan (mock)','ok');renderMain()},
   subscribe:a=>{
     const m=DB.market.find(x=>x.id===a.dataset.id);if(!m)return;
-    DB.prompts.push({id:'s'+(++seq),p:state.project,name:m.name,when:m.when,bot:'',enabled:true,last:'尚未运行',prompt:m.desc,sharedId:m.id});m.subs++;
-    toast(`已订阅「${m.name}」，可以在提示词任务里调整参数`,'ok');renderMain();
+    DB.prompts.push({id:'s'+(++seq),p:state.project,name:m.name,when:m.when,bot:'',enabled:true,last:'Never run',prompt:m.desc,sharedId:m.id});m.subs++;
+    toast(`Subscribed to "${m.name}"; adjust parameters under Prompt Jobs`,'ok');renderMain();
   },
   mcpEdit:a=>{
     const m=a.dataset.id&&DB.mcps.find(x=>x.id===a.dataset.id);
-    openModal({title:m?'编辑 MCP':'添加自定义 MCP',desc:'配置只保存在所选范围内。',submit:m?'保存':'添加',body:
-      field('名称',`<input name="name" maxlength="40" required value="${esc(m?.name||'')}">`)+
-      field('地址',`<input name="url" type="url" required value="${esc(m?.url||'')}" placeholder="https://">`,'只接受 https 地址；Demo 不会真正连接')+
-      field('范围',`<select name="scope">${opts([['project','本项目'],['personal','个人']],m?.scope||'project')}</select>`),
+    openModal({title:m?'Edit MCP':'Add Custom MCP',desc:'Configuration is saved only within the selected scope.',submit:m?'Save':'Add',body:
+      field('Name',`<input name="name" maxlength="40" required value="${esc(m?.name||'')}">`)+
+      field('URL',`<input name="url" type="url" required value="${esc(m?.url||'')}" placeholder="https://">`,'Only https URLs accepted; demo does not connect')+
+      field('Scope',`<select name="scope">${opts([['project','This Project'],['personal','Personal']],m?.scope||'project')}</select>`),
       onSubmit:f=>{
         const name=f.get('name').trim(),url=f.get('url').trim();
-        if(!name){toast('请填写名称','err');return false}
-        if(!/^https:\/\/\S+$/.test(url)){toast('地址需要以 https:// 开头','err');return false}
+        if(!name){toast('Please enter a name','err');return false}
+        if(!/^https:\/\/\S+$/.test(url)){toast('URL must start with https://','err');return false}
         if(m)Object.assign(m,{name,url,scope:f.get('scope')});
-        else DB.mcps.push({id:'c'+(++seq),name,url,scope:f.get('scope'),tools:Math.floor(Math.random()*8)+2,status:'ok',added:'刚刚'});
-        toast(m?'已保存':`已添加「${name}」`,'ok');renderMain();
+        else DB.mcps.push({id:'c'+(++seq),name,url,scope:f.get('scope'),tools:Math.floor(Math.random()*8)+2,status:'ok',added:'Just now'});
+        toast(m?'Saved':`Added "${name}"`,'ok');renderMain();
       }});
   },
-  mcpDelete:a=>{const m=DB.mcps.find(x=>x.id===a.dataset.id);if(m)confirmModal('删除 MCP',`删除后，Agent 无法再调用「${m.name}」的工具。`,'删除',()=>{DB.mcps=DB.mcps.filter(x=>x!==m);toast('已删除');renderMain()})},
-  newRule:()=>openModal({title:'新建规则',submit:'创建',body:field('名称','<input name="name" maxlength="40" required>')+field('内容','<textarea name="desc" maxlength="2000" required placeholder="写给 Agent 的约束，例如：禁止修改 migrations 目录"></textarea>'),
-    onSubmit:f=>{const name=f.get('name').trim(),desc=f.get('desc').trim();if(!name||!desc){toast('请填写名称和内容','err');return false}DB.rules.push({id:'r'+(++seq),scope:'project',name,desc,updated:'刚刚'});state.ui.ruleScope='project';toast('已创建规则','ok');renderMain()}}),
-  newSkill:()=>openModal({title:'新建技能',submit:'创建',body:field('名称','<input name="name" maxlength="40" required placeholder="小写字母和短横线，例如 log-triage">')+field('用途','<input name="desc" maxlength="120" required>'),
-    onSubmit:f=>{const name=f.get('name').trim(),desc=f.get('desc').trim();if(!/^[a-z0-9-]{2,40}$/.test(name)){toast('名称只能用小写字母、数字和短横线','err');return false}if(!desc){toast('请填写用途','err');return false}DB.skills.push({id:'k'+(++seq),scope:'project',name,desc,files:1});state.ui.skillScope='project';toast('已创建技能','ok');renderMain()}}),
-  installSkill:a=>{const h=DB.skillhub.find(x=>x.id===a.dataset.id);if(!h)return;DB.skills.push({id:'k'+(++seq),scope:'project',name:h.name,desc:h.desc,files:2});toast(`已安装 ${h.name}`,'ok');renderMain()},
-  addRunner:()=>openModal({title:'添加执行机器',desc:'在要接入的机器上运行下面的命令，连接成功后会出现在列表里。',submit:'完成',body:`<div class="copy-line"><input class="input" readonly value="npx agentflow-runner connect --server https://orqestra.example.com" aria-label="连接命令"><button type="button" class="btn" data-act="copyText" data-text="npx agentflow-runner connect --server https://orqestra.example.com">${ic('copy',13)}复制</button></div><p>命令会打开浏览器完成授权，不需要手动粘贴访问密钥。</p>`,onSubmit:()=>true}),
+  mcpDelete:a=>{const m=DB.mcps.find(x=>x.id===a.dataset.id);if(m)confirmModal('Delete MCP',`After deleting, Agents can no longer invoke tools from "${m.name}".`,'Delete',()=>{DB.mcps=DB.mcps.filter(x=>x!==m);toast('Deleted');renderMain()})},
+  newRule:()=>openModal({title:'New Rule',submit:'Create',body:field('Name','<input name="name" maxlength="40" required>')+field('Content','<textarea name="desc" maxlength="2000" required placeholder="Constraints for Agents, e.g., never modify the migrations directory"></textarea>'),
+    onSubmit:f=>{const name=f.get('name').trim(),desc=f.get('desc').trim();if(!name||!desc){toast('Please fill in name and content','err');return false}DB.rules.push({id:'r'+(++seq),scope:'project',name,desc,updated:'Just now'});state.ui.ruleScope='project';toast('Rule created','ok');renderMain()}}),
+  newSkill:()=>openModal({title:'New Skill',submit:'Create',body:field('Name','<input name="name" maxlength="40" required placeholder="Lowercase letters and hyphens, e.g. log-triage">')+field('Purpose','<input name="desc" maxlength="120" required>'),
+    onSubmit:f=>{const name=f.get('name').trim(),desc=f.get('desc').trim();if(!/^[a-z0-9-]{2,40}$/.test(name)){toast('Name may use only lowercase letters, digits, and hyphens','err');return false}if(!desc){toast('Please enter a purpose','err');return false}DB.skills.push({id:'k'+(++seq),scope:'project',name,desc,files:1});state.ui.skillScope='project';toast('Skill created','ok');renderMain()}}),
+  installSkill:a=>{const h=DB.skillhub.find(x=>x.id===a.dataset.id);if(!h)return;DB.skills.push({id:'k'+(++seq),scope:'project',name:h.name,desc:h.desc,files:2});toast(`Installed ${h.name}`,'ok');renderMain()},
+  addRunner:()=>openModal({title:'Add Runner',desc:'Run the command below on the target machine; once connected, it will appear in the list.',submit:'Done',body:`<div class="copy-line"><input class="input" readonly value="npx agentflow-runner connect --server https://orqestra.example.com" aria-label="Connect command"><button type="button" class="btn" data-act="copyText" data-text="npx agentflow-runner connect --server https://orqestra.example.com">${ic('copy',13)}Copy</button></div><p>The command opens a browser to complete authorization; no manual token pasting needed.</p>`,onSubmit:()=>true}),
   envSel:a=>{state.ui.envSel[a.dataset.tab]=a.dataset.id;renderMain();$(`.split-item[data-id="${a.dataset.id}"]`)?.focus()},
   closeReveal:()=>{state.revealed=null;renderMain()},
-  revokeToken:a=>{const t=DB.tokens.find(x=>x.id===a.dataset.id);if(t)confirmModal('撤销访问密钥',`撤销后，正在使用「${t.name}」的 API 和 MCP 客户端会立即失效。`,'撤销',()=>{t.status='revoked';if(state.revealed?.id===t.id)state.revealed=null;toast('访问密钥已撤销');renderMain()})},
+  revokeToken:a=>{const t=DB.tokens.find(x=>x.id===a.dataset.id);if(t)confirmModal('Revoke Access Token',`Revoking immediately disconnects API and MCP clients using "${t.name}".`,'Revoke',()=>{t.status='revoked';if(state.revealed?.id===t.id)state.revealed=null;toast('Access token revoked');renderMain()})},
   addAdmin:()=>{
     const left=USERS.filter(u=>!DB.platform.admins.includes(u));
-    if(!left.length){toast('所有成员都已经是管理员');return}
-    openModal({title:'添加平台管理员',submit:'添加',body:field('成员',`<select name="user">${opts(left.map(u=>[u,u]),left[0])}</select>`),onSubmit:f=>{DB.platform.admins.push(f.get('user'));toast(`已添加 ${f.get('user')}`,'ok');renderMain()}});
+    if(!left.length){toast('All members are already admins');return}
+    openModal({title:'Add Platform Admin',submit:'Add',body:field('Member',`<select name="user">${opts(left.map(u=>[u,u]),left[0])}</select>`),onSubmit:f=>{DB.platform.admins.push(f.get('user'));toast(`Added ${f.get('user')}`,'ok');renderMain()}});
   },
   removeAdmin:a=>{
     const n=a.dataset.name;
-    if(DB.platform.admins.length<=1){toast('至少需要保留一名平台管理员','err');return}
-    confirmModal('移除平台管理员',`移除后，${n} 将看不到平台管理。`,'移除',()=>{DB.platform.admins=DB.platform.admins.filter(x=>x!==n);toast('已移除');render()});
+    if(DB.platform.admins.length<=1){toast('At least one platform admin must remain','err');return}
+    confirmModal('Remove Platform Admin',`After removal, ${n} will no longer see Platform Admin.`,'Remove',()=>{DB.platform.admins=DB.platform.admins.filter(x=>x!==n);toast('Removed');render()});
   }
 };
 const FORM={
-  chat:f=>{const v=f.elements.text.value.trim();if(!v){toast('先输入点什么');return}f.elements.text.value='';toast('Demo 里不会真正发送消息')},
-  dispatch:f=>{const i=DB.issues.find(x=>x.id===f.dataset.id),s=sopById(f.elements.sop.value);if(!i||!s)return;const r=createRun(i,s);toast(`已派发，运行 ${r.id} 开始执行`,'ok');closeDrawer(true);renderMain();openIssue(i.id)},
+  chat:f=>{const v=f.elements.text.value.trim();if(!v){toast('Enter a message first');return}f.elements.text.value='';toast('Demo does not send live messages')},
+  dispatch:f=>{const i=DB.issues.find(x=>x.id===f.dataset.id),s=sopById(f.elements.sop.value);if(!i||!s)return;const r=createRun(i,s);toast(`Dispatched; run ${r.id} started`,'ok');closeDrawer(true);renderMain();openIssue(i.id)},
   trigger:f=>{
     const t=trigger(),statuses=[...f.querySelectorAll('[name=status]:checked')].map(x=>x.value),max=Number(f.elements.max.value);
-    if(!statuses.length){toast('至少选择一个触发状态','err');return}
-    if(!Number.isInteger(max)||max<1||max>10){toast('单次最多派发需要是 1–10','err');return}
-    if(f.elements.enabled.checked&&!f.elements.sop.value){toast('请先选择默认 LOOP','err');return}
-    Object.assign(t,{enabled:f.elements.enabled.checked,interval:f.elements.interval.value,sop:f.elements.sop.value,statuses,max,next:INTERVALS.find(x=>x[0]===f.elements.interval.value)[1].replace('每 ','')+'后'});
-    toast('触发配置已保存','ok');renderMain();
+    if(!statuses.length){toast('Select at least one trigger status','err');return}
+    if(!Number.isInteger(max)||max<1||max>10){toast('Max dispatches per run must be 1-10','err');return}
+    if(f.elements.enabled.checked&&!f.elements.sop.value){toast('Select a default LOOP first','err');return}
+    Object.assign(t,{enabled:f.elements.enabled.checked,interval:f.elements.interval.value,sop:f.elements.sop.value,statuses,max,next:INTERVALS.find(x=>x[0]===f.elements.interval.value)[1].replace(/^Every /,'in ').replace('Daily','in 1 day')});
+    toast('Trigger config saved','ok');renderMain();
   },
   token:f=>{
-    const name=f.elements.name.value.trim();if(!name){toast('请填写 密钥名称','err');f.elements.name.focus();return}
+    const name=f.elements.name.value.trim();if(!name){toast('Please enter a token name','err');f.elements.name.focus();return}
     const token=randomToken(),days=Number(f.elements.days.value),exp=new Date(2026,10,10);exp.setDate(exp.getDate()+days);
-    const t={id:'t'+(++seq),name,prefix:token.slice(0,7),created:'刚刚',used:'',expires:exp.toISOString().slice(0,10),status:'active'};
-    DB.tokens.unshift(t);state.revealed={id:t.id,name,token};toast('访问密钥已创建，请立即复制','ok');renderMain();
+    const t={id:'t'+(++seq),name,prefix:token.slice(0,7),created:'Just now',used:'',expires:exp.toISOString().slice(0,10),status:'active'};
+    DB.tokens.unshift(t);state.revealed={id:t.id,name,token};toast('Access token created; copy it now','ok');renderMain();
   },
   platform:f=>{
     const quota=Number(f.elements.quota.value),c=Number(f.elements.concurrency.value);
-    if(!Number.isFinite(quota)||quota<10000){toast('每日 Token 上限至少 10000','err');return}
-    if(!Number.isInteger(c)||c<1||c>200){toast('并发数需要是 1–200','err');return}
-    Object.assign(DB.platform,{shared:f.elements.shared.checked,model:f.elements.model.value,quota,concurrency:c});toast('平台设置已保存','ok');
+    if(!Number.isFinite(quota)||quota<10000){toast('Daily token limit must be at least 10000','err');return}
+    if(!Number.isInteger(c)||c<1||c>200){toast('Concurrency must be 1-200','err');return}
+    Object.assign(DB.platform,{shared:f.elements.shared.checked,model:f.elements.model.value,quota,concurrency:c});toast('Platform settings saved','ok');
   }
 };
 const PARTIAL={issueQuery:()=>{$('#issueTable').innerHTML=issueTable()},runQuery:()=>{$('#runTable').innerHTML=runTable()},marketQuery:()=>{$('#marketGrid').innerHTML=marketGrid()}};
@@ -1281,9 +1281,9 @@ document.addEventListener('keydown',e=>{
 document.addEventListener('input',e=>{const k=e.target.dataset?.input;if(!k)return;state.ui[k]=e.target.value;PARTIAL[k]?.()});
 document.addEventListener('change',e=>{
   const t=e.target;
-  if(t.id==='projectSelect'){state.project=t.value;state.revealed=null;toast(`已切换到「${proj().name}」`);render();return}
+  if(t.id==='projectSelect'){state.project=t.value;state.revealed=null;toast(`Switched to "${proj().name}"`);render();return}
   if(t.id==='marksToggle'){document.body.classList.toggle('marks',t.checked);return}
-  if(t.dataset?.change==='togglePrompt'){const s=DB.prompts.find(x=>x.id===t.dataset.id);if(s){s.enabled=t.checked;toast(`「${s.name}」已${s.enabled?'启用':'停用'}`);renderMain();$(`[data-change="togglePrompt"][data-id="${s.id}"]`)?.focus()}}
+  if(t.dataset?.change==='togglePrompt'){const s=DB.prompts.find(x=>x.id===t.dataset.id);if(s){s.enabled=t.checked;toast(`"${s.name}" ${s.enabled?'enabled':'disabled'}`);renderMain();$(`[data-change="togglePrompt"][data-id="${s.id}"]`)?.focus()}}
 });
 document.addEventListener('submit',e=>{
   const f=e.target;e.preventDefault();

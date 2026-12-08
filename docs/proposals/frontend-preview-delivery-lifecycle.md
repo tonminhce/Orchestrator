@@ -1,177 +1,177 @@
-# AgentFlow 前端预览与交付物生命周期方案
+# AgentFlow Frontend Preview and Deliverable Lifecycle Proposal
 
-> 状态：待评审  
-> 基线：`master@4ee2db5`（2026-09-19）  
-> 目标读者：负责 Engine、Runner、HTTP API、Studio 和基础设施的开发 Agent  
-> 核心原则：**Workspace 是生产过程，Preview 是交付资产。**
+> Status: Pending review  
+> Baseline: `master@4ee2db5` (2026-09-19)  
+> Target audience: Development agents working on Engine, Runner, HTTP API, Studio, and infrastructure  
+> Core principle: **Workspace is the production process; Preview is the delivered asset.**
 
-## 1. 背景
+## 1. Background
 
-当前 AgentFlow 已支持在 Run 详情中通过内嵌 VS Code 浏览运行工作区，但成功交付后会立即清理工作区。这个行为对后端任务合理；对前端任务而言，如果预览依赖工作区和开发服务器继续存在，成功后预览也会一起消失。反过来，如果为了预览长期保留 workspace，又会把源码、`.git`、依赖、缓存、CLI Home 和 Docker writable layer 一起保留，磁盘成本不可控。
+AgentFlow already supports browsing a run's workspace via embedded VS Code in Run Details, but cleans up the workspace immediately upon successful delivery. This behavior makes sense for backend tasks; for frontend tasks, however, if previewing depends on the workspace and dev server staying alive, the preview vanishes along with the workspace upon success. Conversely, keeping the workspace alive long-term just for previews would retain source code, `.git`, dependencies, caches, CLI Home, and Docker writable layers, leading to unbounded disk costs.
 
-正确的抽象不是“前端 Run 不清理 workspace”，而是：
+The right abstraction is not "skip workspace cleanup for frontend runs", but:
 
 ```text
-运行中的 Workspace
-      ↓ 交付收尾
-提取 Preview Artifact
+Running Workspace
+      ↓ Delivery finalization
+Extract Preview Artifact
       ↓
-销毁 Workspace / Sandbox
+Destroy Workspace / Sandbox
       ↓
-保留轻量、受控、有 TTL 的 Preview
+Retain lightweight, controlled, TTL-bound Preview
 ```
 
-## 2. 当前 master 的事实
+## 2. Current Master Facts
 
-### 2.1 工作区与 UI
+### 2.1 Workspace and UI
 
-- Run 详情已有“工作区”Tab，通过 `/vscode.html?run=...` 嵌入只读 VS Code。
-- VS Code 通过 `/api/runs/:id/workspace/*` 读取目录、文件、diff、日志和搜索结果。
-- 工作区可能位于控制面，也可能位于 Runner；Runner 工作区通过现有控制通道读取。
-- `workspaceCleanedAt` 一旦设置，UI 和 API 都明确显示工作区已删除。
+- Run Details already has a "Workspace" tab embedding read-only VS Code via `/vscode.html?run=...`.
+- VS Code reads directories, files, diffs, logs, and search results through `/api/runs/:id/workspace/*`.
+- The workspace may reside on the control plane or on a Runner; Runner workspaces are read through the existing control channel.
+- Once `workspaceCleanedAt` is set, both UI and API explicitly show that the workspace has been deleted.
 
-相关代码：
+Related code:
 
-- `web/app.js`：`vscodeWorkbenchURL`、`workspacePaneHTML`。
-- `web/vscode.js`：只读 VS Code workbench。
-- `internal/httpapi/run_workspace.go`：工作区读取和 Runner 转发。
+- `web/app.js`: `vscodeWorkbenchURL`, `workspacePaneHTML`.
+- `web/vscode.js`: read-only VS Code workbench.
+- `internal/httpapi/run_workspace.go`: workspace reading and Runner forwarding.
 
-### 2.2 成功后的清理
+### 2.2 Cleanup After Success
 
-- Run 进入 `succeeded` 或 `cancelled` 后立即调用 `cleanupRunWorkspace`。
-- 清理先将 `workspace_cleaned_at` 设为当前时间，使工作区立即不可再访问。
-- 本地执行时销毁 Docker container、临时 image 和 workspace。
-- Runner 执行时创建持久化 `cleanup_run` task，在 Runner 上删除容器和 `runs/<runId>`。
-- 失败 Run 保留 workspace，供原地重试；重新派发后会回收旧容器。
+- Once a Run enters `succeeded` or `cancelled`, `cleanupRunWorkspace` is called immediately.
+- Cleanup first sets `workspace_cleaned_at` to the current time, making the workspace immediately inaccessible.
+- For local execution, the Docker container, temporary image, and workspace are destroyed.
+- For Runner execution, a persistent `cleanup_run` task is created to delete the container and `runs/<runId>` on the Runner.
+- Failed Runs retain their workspace for in-place retry; old containers are reclaimed upon re-dispatch.
 
-相关代码：
+Related code:
 
-- `internal/engine/engine.go`：`finish`、`cleanupWorkspace`。
-- `internal/repo/runs.go`：`TerminalWorkspaceCleanupRuns`、`ClaimRunWorkspaceCleanup`。
-- `internal/runtime/sandbox_manager.go`：`DestroyRun`。
-- `internal/runner/daemon.go`：`executeRunCleanup`。
+- `internal/engine/engine.go`: `finish`, `cleanupWorkspace`.
+- `internal/repo/runs.go`: `TerminalWorkspaceCleanupRuns`, `ClaimRunWorkspaceCleanup`.
+- `internal/runtime/sandbox_manager.go`: `DestroyRun`.
+- `internal/runner/daemon.go`: `executeRunCleanup`.
 
-### 2.3 现有 Artifact 不能承载网站构建产物
+### 2.3 Existing Artifacts Cannot Carry Website Build Outputs
 
-现有 `run_artifacts` 面向 Markdown/JSON 等小型不可变报告：
+Current `run_artifacts` is designed for small immutable reports like Markdown/JSON:
 
-- 内容存储在 MySQL `LONGTEXT`。
-- Runner 完成接口最多 64 个文件。
-- Runner 单文件最大 1MB。
-- `ArtifactContract` 只描述单文件路径。
-- 目前没有 blob/object storage 抽象、目录打包上传或二进制下载通道。
+- Content is stored in MySQL `LONGTEXT`.
+- Runner completion endpoint allows at most 64 files.
+- Runner single-file limit is 1MB.
+- `ArtifactContract` describes only single-file paths.
+- There is currently no blob/object storage abstraction, directory archive upload, or binary download channel.
 
-因此不能把 `dist/` 简单塞进现有 `run_artifacts.content`。
+Therefore `dist/` cannot simply be stuffed into `run_artifacts.content`.
 
-## 3. 目标
+## 3. Goals
 
-1. 成功 Run 仍能及时删除 workspace 和开发 sandbox。
-2. 纯静态前端交付后可以长期或按 TTL 预览。
-3. 预览内容和 AgentFlow 主站隔离，不能读取平台 Cookie、LocalStorage 或调用平台 API。
-4. 本地执行和 Runner 执行使用同一种 Preview 元数据与存储协议。
-5. 预览生成失败默认不改变业务交付结果，但必须可见；工作流可显式配置为必需。
-6. 预览有容量、文件数、TTL、闲置停止、按项目配额和审计。
-7. 为 SSR、服务型前端和复杂全栈环境保留演进路径，但 MVP 不为此永久保留 workspace。
+1. Successful Runs still delete their workspace and dev sandbox promptly.
+2. Purely static frontend deliverables can be previewed long-term or per TTL after delivery.
+3. Preview content is isolated from the AgentFlow main site and cannot read platform cookies, LocalStorage, or call platform APIs.
+4. Local execution and Runner execution share the same Preview metadata and storage protocol.
+5. Preview generation failure does not alter the business delivery outcome by default, but must be visible; workflows can explicitly configure it as required.
+6. Previews have size limits, file count limits, TTLs, idle stop, per-project quotas, and auditing.
+7. Preserve an evolution path for SSR, service-based frontends, and complex full-stack environments without permanently retaining workspaces in MVP.
 
-## 4. 非目标
+## 4. Non-Goals
 
-- MVP 不自动猜测任意项目的构建命令。
-- MVP 不扫描监听端口并选择“最大的端口”。
-- MVP 不把完整 workspace 打包成预览。
-- MVP 不直接把容器 IP 暴露给浏览器。
-- MVP 不在 AgentFlow 主站同源路径下执行不可信 HTML。
-- MVP 不支持永久运行的预览容器。
-- MVP 不把 Docker 本地 image 当作跨机器的长期交付资产。
+- MVP does not auto-guess build commands for arbitrary projects.
+- MVP does not scan listening ports and pick "the largest port".
+- MVP does not archive the entire workspace as a preview.
+- MVP does not expose container IPs directly to the browser.
+- MVP does not execute untrusted HTML under the same-origin path of the AgentFlow main site.
+- MVP does not support permanently running preview containers.
+- MVP does not treat local Docker images as long-term cross-machine deliverables.
 
-## 5. 分层生命周期
+## 5. Tiered Lifecycle
 
 ```text
-Hot：Run 正在执行
-- 完整 workspace
+Hot: Run is executing
+- Full workspace
 - Sandbox / Docker container
 - VS Code
-- 可选开发服务器
-- 生命周期跟随 Run
+- Optional dev server
+- Lifecycle tied to Run
 
-Warm：Run 已交付，可交互预览
-- workspace 已删除
-- static bundle 或 OCI image
-- screenshot
-- preview metadata
+Warm: Run delivered, interactive preview available
+- Workspace deleted
+- Static bundle or OCI image
+- Screenshot
+- Preview metadata
 - TTL / quota / idle stop
 
-Cold：预览已过期
+Cold: Preview expired
 - Git commit / MR / patch
 - Run logs / telemetry
-- 普通不可变 artifacts
-- screenshot（可选长期保留）
-- Preview bundle/image 已删除
+- Standard immutable artifacts
+- Screenshot (optionally retained long-term)
+- Preview bundle/image deleted
 ```
 
-建议默认策略：
+Recommended default policies:
 
-| 类型 | Warm 资产 | 默认 TTL | 运行资源 |
+| Type | Warm Asset | Default TTL | Runtime Resources |
 |---|---|---:|---|
-| 后端任务 | 无 | 0 | 成功后立即清理 |
-| 静态 SPA | 压缩后的静态 bundle + screenshot | 30 天（硬上限） | 无常驻容器 |
-| SSR/Node 服务 | OCI image + screenshot | 3 天 | 按需启动，闲置 10 分钟停止 |
-| 复杂全栈 | Preview Environment bundle | 24 小时 | 显式启动、严格配额 |
-| 已固定/Pin | 按项目策略保留 | 最大 30 天或管理员策略 | 仍受容量上限 |
+| Backend task | None | 0 | Cleaned up immediately on success |
+| Static SPA | Compressed static bundle + screenshot | 30 days (hard cap) | No resident container |
+| SSR/Node service | OCI image + screenshot | 3 days | Started on demand, stopped after 10m idle |
+| Complex full-stack | Preview Environment bundle | 24 hours | Explicit start, strict quota |
+| Pinned | Retained per project policy | Max 30 days or admin policy | Still subject to capacity cap |
 
-所有默认值必须可配置，不应写死在前端。
+All defaults must be configurable and must not be hardcoded in the frontend.
 
-## 6. 总体架构
+## 6. Overall Architecture
 
 ```text
 WorkflowSnapshot.preview
         |
         v
-Run 完成节点执行
+Run finishes node execution
         |
         v
 Preview Finalizer
-  |-- 校验 PreviewContract
-  |-- 本地或 Runner 打包
-  |-- 上传 PreviewStore
-  |-- 可选截图
-  |-- 写 run_previews
+  |-- Validate PreviewContract
+  |-- Archive locally or on Runner
+  |-- Upload to PreviewStore
+  |-- Optional screenshot
+  |-- Write run_previews
         |
         v
-Preview 状态进入 ready / failed
+Preview status becomes ready / failed
         |
         v
-释放 cleanup hold
+Release cleanup hold
         |
         v
-现有 workspace/sandbox 清理
+Existing workspace/sandbox cleanup
         |
         v
-Studio 获取短期 Preview Session
+Studio obtains short-lived Preview Session
         |
         v
-独立 preview origin 提供静态内容或反向代理
+Separate preview origin serves static content or reverse-proxies
 ```
 
-核心新增组件：
+Core new components:
 
-1. `PreviewContract`：随 WorkflowSnapshot 冻结的交付契约。
-2. `PreviewFinalizer`：Run 成功与 workspace 清理之间的收尾阶段。
-3. `PreviewStore`：二进制/目录交付物存储接口。
-4. `run_previews`：预览元数据与状态。
-5. `Preview Gateway`：独立 origin 的访问入口。
-6. `Preview GC`：TTL、容量和孤儿资源清理。
-7. Runner 的 preview archive/upload 内置 action。
+1. `PreviewContract`: delivery contract frozen with `WorkflowSnapshot`.
+2. `PreviewFinalizer`: finalization stage between Run success and workspace cleanup.
+3. `PreviewStore`: binary/directory deliverable storage interface.
+4. `run_previews`: preview metadata and state.
+5. `Preview Gateway`: access entry point on a separate origin.
+6. `Preview GC`: cleanup for TTL, capacity, and orphaned resources.
+7. Runner built-in action for preview archive/upload.
 
 ## 7. PreviewContract
 
-建议在 `domain.WorkflowDefinition` 增加 Run 级别的预览契约，并随 `WorkflowSnapshot` 冻结：
+Recommend adding a Run-level preview contract to `domain.WorkflowDefinition`, frozen with `WorkflowSnapshot`:
 
 ```go
 type PreviewContract struct {
     Enabled      bool   `json:"enabled"`
-    Kind         string `json:"kind"`          // static；后续 service/environment
-    SourcePath   string `json:"sourcePath"`    // run workspace 相对路径
-    IndexFile    string `json:"indexFile"`     // 默认 index.html
+    Kind         string `json:"kind"`          // static; later service/environment
+    SourcePath   string `json:"sourcePath"`    // relative path in run workspace
+    IndexFile    string `json:"indexFile"`     // defaults to index.html
     SPAFallback  bool   `json:"spaFallback"`
     Required     bool   `json:"required"`
     CaptureShot  bool   `json:"captureScreenshot"`
@@ -179,40 +179,40 @@ type PreviewContract struct {
 }
 ```
 
-MVP 只接受 `kind=static`。
+MVP accepts only `kind=static`.
 
-### 7.1 为什么不在 Finalizer 自动运行 npm build
+### 7.1 Why Not Run `npm build` Automatically in Finalizer
 
-构建属于工作流行为，应由可观测、可重试的 script/agent node 完成。Preview Finalizer 只负责验证和归档声明的目录，不执行模型生成的任意命令。
+Building is workflow behavior and should be performed by an observable, retryable script/agent node. Preview Finalizer only validates and archives the declared directory and does not execute arbitrary model-generated commands.
 
-推荐 LOOP：
+Recommended LOOP:
 
 ```text
-实现节点
+Implementation node
   ↓
-测试节点
+Test node
   ↓
-前端构建节点：npm ci && npm run build
+Frontend build node: npm ci && npm run build
   ↓
-Preview Finalizer：归档 repo/dist
+Preview Finalizer: archive repo/dist
   ↓
-工作区清理
+Workspace cleanup
 ```
 
-这样构建日志和失败原因进入正常 Run 轨迹，构建失败可走现有 retry/onFailure，Finalizer 也不需要重新注入 Git、npm 或业务密钥。
+This keeps build logs and failure causes in the normal Run trace, allows build failures to use existing retry/onFailure mechanisms, and avoids re-injecting Git, npm, or business credentials into Finalizer.
 
-### 7.2 路径规则
+### 7.2 Path Rules
 
-- `SourcePath` 必须是 run workspace 内的相对路径。
-- 多仓库任务必须明确带目录，例如 `frontend/dist`。
-- 禁止绝对路径、`..`、空路径和符号链接越界。
-- 归档时拒绝 symlink、hardlink、device、socket 和 FIFO。
-- 必须存在 `IndexFile`。
-- 默认最大 20,000 个文件、压缩包 100MB、展开后 500MB；可配置但受平台硬上限约束。
+- `SourcePath` must be a relative path within the run workspace.
+- Multi-repository tasks must explicitly include the directory, e.g., `frontend/dist`.
+- Reject absolute paths, `..`, empty paths, and symlinks escaping boundaries.
+- Reject symlinks, hardlinks, devices, sockets, and FIFOs when archiving.
+- `IndexFile` must exist.
+- Defaults: max 20,000 files, 100MB compressed archive, 500MB expanded; configurable within platform hard caps.
 
-## 8. 数据模型
+## 8. Data Model
 
-新增独立表，不复用 `run_artifacts.content`：
+Add a dedicated table rather than reusing `run_artifacts.content`:
 
 ```sql
 CREATE TABLE run_previews (
@@ -242,19 +242,19 @@ CREATE TABLE run_previews (
 );
 ```
 
-状态建议：
+Recommended states:
 
 ```text
 pending -> archiving -> ready -> expired -> deleting -> deleted
 pending/archiving -> failed
-pending -> skipped   # 工作区没有前端工程，不失败主流程
+pending -> skipped   # No frontend project in workspace; do not fail main flow
 ```
 
-后续服务型预览再增加 `starting -> running -> stopped`。不要把容器 ID、动态端口当作长期真值；它们属于短期 Preview Session。
+Later service-based previews add `starting -> running -> stopped`. Do not treat container IDs or dynamic ports as long-term truth; they belong to short-lived Preview Sessions.
 
 ## 9. PreviewStore
 
-定义独立接口：
+Define a standalone interface:
 
 ```go
 type PreviewStore interface {
@@ -264,74 +264,74 @@ type PreviewStore interface {
 }
 ```
 
-实现顺序：
+Implementation order:
 
 1. `DBPreviewStore`
-   - tar.zst 存在 MySQL `preview_blobs`，按 SHA-256 去重。
-   - 任意 API 实例按请求从库中取出成员，不依赖本机目录或 `AGENTFLOW_PREVIEW_ROOT`。
+   - Store `tar.zst` in MySQL `preview_blobs`, deduplicated by SHA-256.
+   - Any API instance extracts members on demand from the DB without depending on local directories or `AGENTFLOW_PREVIEW_ROOT`.
 2. COS/S3 PreviewStore
-   - 后续生产可选。
-   - 支持分段上传、服务端加密和生命周期规则。
-   - 数据库存 metadata，不保存大对象正文。
+   - Optional for later production use.
+   - Supports multipart upload, server-side encryption, and lifecycle rules.
+   - DB stores metadata without large object bodies.
 
-相同内容可通过 SHA-256 去重，但删除需要引用计数或在 GC 中确认没有其他 ready preview 引用。
+Identical content can be deduplicated by SHA-256, but deletion requires reference counting or verifying during GC that no other `ready` preview references it.
 
-## 10. 成功收尾与 workspace cleanup hold
+## 10. Success Finalization and Workspace Cleanup Hold
 
-当前 `finish(succeeded)` 会立即调用 cleanup。需要在该位置引入 Preview Finalizer，避免归档和删除竞态。
+Currently `finish(succeeded)` calls cleanup immediately. Preview Finalizer must be introduced at that point to prevent a race between archiving and deletion.
 
-### 10.1 无 PreviewContract
+### 10.1 Without PreviewContract
 
-保持当前行为：`succeeded -> immediate cleanup`。
+Preserve current behavior: `succeeded -> immediate cleanup`.
 
-### 10.2 有 static PreviewContract
+### 10.2 With Static PreviewContract
 
 ```text
-Run 标记 succeeded
-  -> 创建 run_preview(status=pending)
-  -> 建立 preview cleanup hold
-  -> 异步/任务化归档
-  -> ready 或 failed
-  -> 释放 hold
-  -> 调用现有 cleanupRunWorkspace
+Run marked succeeded
+  -> Create run_preview(status=pending)
+  -> Establish preview cleanup hold
+  -> Async/task-based archiving
+  -> ready or failed
+  -> Release hold
+  -> Invoke existing cleanupRunWorkspace
 ```
 
-不要长期增加新的 Run 业务状态；Run 可以已经 `succeeded`，预览单独显示“生成中”。但 workspace 清理查询必须识别 hold。
+Do not introduce a new long-lived Run business status; the Run can already be `succeeded` while preview separately shows "Generating". However, workspace cleanup queries must respect the hold.
 
-建议增加通用字段 `runs.workspace_cleanup_not_before`，同时 `cleanupWorkspace` 在 claim 前检查：
+Recommend adding a general field `runs.workspace_cleanup_not_before`, and having `cleanupWorkspace` check before claiming:
 
-- 是否有 `pending/archiving` preview。
-- 是否超过 preview finalization 最大时限。
-- 是否已有清理任务在执行。
+- Whether there is a `pending/archiving` preview.
+- Whether the maximum preview finalization timeout has elapsed.
+- Whether a cleanup task is already running.
 
-默认 finalization 超时建议 15 分钟。超时后：
+Recommended default finalization timeout is 15 minutes. On timeout:
 
-- `Required=false`：preview 标记 failed，继续清理，Run 保持 succeeded。
-- `Required=true`：应通过显式构建/验证节点在 Run 成功前失败，不建议在已 succeeded 后反转状态。
+- `Required=false`: mark preview `failed`, proceed with cleanup, Run remains `succeeded`.
+- `Required=true`: should fail before Run succeeds via an explicit build/verification node; reversing status after `succeeded` is not recommended.
 
-为避免服务重启后泄漏，startup/sweep 必须恢复 pending preview、超时 hold，以及 ready/failed 后遗漏的 workspace cleanup。
+To prevent leaks after service restarts, startup/sweep must recover pending previews, expired holds, and missed workspace cleanups after `ready/failed`.
 
-## 11. 本地执行归档
+## 11. Local Execution Archiving
 
-控制面本地 sandbox：
+Control plane local sandbox:
 
-1. 从 `Manager.RunWorkspace(runID)` 定位 workspace。
-2. 在受限 walker 中读取 `SourcePath`。
-3. 校验文件数、类型和展开大小。
-4. 以确定顺序打包为 `tar.zst`，mtime/uid/gid 归一化，保证相同内容 hash 稳定。
-5. 流式写入 `PreviewStore`，不把整个 bundle 读入内存。
-6. 更新 preview metadata 为 ready。
-7. 清理 workspace/container。
+1. Locate workspace from `Manager.RunWorkspace(runID)`.
+2. Read `SourcePath` in a confined walker.
+3. Validate file count, file types, and expanded size.
+4. Package in deterministic order as `tar.zst` with normalized mtime/uid/gid so identical content produces a stable hash.
+5. Stream into `PreviewStore` without buffering the whole bundle in memory.
+6. Update preview metadata to `ready`.
+7. Clean up workspace/container.
 
-归档代码不能调用 shell `tar` 处理不可信路径，优先使用 Go `archive/tar` 和受控压缩库。
+Archiving code must never invoke shell `tar` on untrusted paths; prefer Go `archive/tar` and a controlled compression library.
 
-## 12. Runner 执行归档
+## 12. Runner Execution Archiving
 
-现有 Runner artifact 完成接口只支持 JSON 字符串和 1MB 单文件，不能复用。
+The existing Runner artifact completion endpoint supports only JSON strings and 1MB single files and cannot be reused.
 
-新增 Runner 内置 action：`archive_preview`。
+Add a built-in Runner action: `archive_preview`.
 
-任务携带：
+Task payload:
 
 ```go
 type RunnerPreviewArchiveSpec struct {
@@ -346,59 +346,59 @@ type RunnerPreviewArchiveSpec struct {
 }
 ```
 
-流程：
+Flow:
 
-1. Engine 在 run 成功后向原 Runner 创建 `archive_preview` task。
-2. Runner 在 `runs/<runId>` 下安全解析 SourcePath。
-3. Runner 流式生成归一化 `tar.zst`。
-4. Runner 使用一次性 upload token 上传到控制面专用端点。
-5. 控制面边接收边计算 hash、限制压缩大小并写 PreviewStore。
-6. 完成后 preview 进入 ready，Engine 再排队现有 `cleanup_run`。
-7. 失败可重试，任务 ID 必须确定性且幂等。
+1. After the run succeeds, Engine creates an `archive_preview` task for the original Runner.
+2. Runner safely resolves `SourcePath` under `runs/<runId>`.
+3. Runner streams a normalized `tar.zst`.
+4. Runner uploads to a dedicated control-plane endpoint using a one-time upload token.
+5. Control plane hashes while receiving, enforces compressed size limits, and writes to `PreviewStore`.
+6. On completion, preview becomes `ready`, and Engine queues the existing `cleanup_run`.
+7. Failures are retryable; task IDs must be deterministic and idempotent.
 
-建议端点：
+Suggested endpoints:
 
 ```text
 PUT  /runners/previews/:previewId/content
 POST /runners/previews/:previewId/complete
 ```
 
-要求：
+Requirements:
 
-- 使用 Runner session + preview upload token 双重约束。
-- token 绑定 previewId、runId、runnerId、最大字节和过期时间。
-- 不把大文件放进 runner_tasks JSON payload。
-- 上传中断不得留下可见的 ready 对象。
-- 先完成 PreviewStore 原子提交，再更新数据库。
+- Enforce both Runner session and preview upload token.
+- Token binds `previewId`, `runId`, `runnerId`, max bytes, and expiration time.
+- Do not put large files in `runner_tasks` JSON payloads.
+- Interrupted uploads must not leave a visible `ready` object.
+- Atomically commit `PreviewStore` before updating the database.
 
-Runner 离线时，preview 显示“等待执行机器上线”。超过 finalization timeout 后按非必需失败处理并释放 cleanup hold，不得为了预览无限保留 Runner workspace。
+When Runner is offline, preview shows "Waiting for Runner to come online". Once finalization timeout expires, handle as non-required failure and release the cleanup hold; never retain a Runner workspace indefinitely for preview.
 
-## 13. Preview Gateway 与安全边界
+## 13. Preview Gateway and Security Boundaries
 
-### 13.1 路径托管，不用独立 Origin
+### 13.1 Path-Based Hosting Without Separate Origin
 
-未配置 wildcard DNS 的部署不能使用 `https://<token>.preview.example.com/`。当前 MVP 使用同 Host 路径：
+Deployments without wildcard DNS cannot use `https://<token>.preview.example.com/`. Current MVP uses a same-host path:
 
 ```text
 https://orqestra.example.com/preview/<session-token>/
 ```
 
-不要再引入 `AGENTFLOW_PREVIEW_ENABLED`、`AGENTFLOW_PREVIEW_ROOT`、`AGENTFLOW_PREVIEW_BASE_DOMAIN`。预览默认开启；静态包进 MySQL；`AGENTFLOW_PREVIEW_PUBLIC_URL` 只覆盖对外 origin（例如反代后的 `https://orqestra.example.com`）。
+Do not reintroduce `AGENTFLOW_PREVIEW_ENABLED`, `AGENTFLOW_PREVIEW_ROOT`, or `AGENTFLOW_PREVIEW_BASE_DOMAIN`. Preview is enabled by default; static bundles go into MySQL; `AGENTFLOW_PREVIEW_PUBLIC_URL` overrides only the external origin (for example `https://orqestra.example.com` behind a reverse proxy).
 
-预览 HTML 仍是不可信内容。用短期 token、CSP `sandbox` + `connect-src`、以及运行时拦截 fetch/XHR 来约束它能访问的后端。主站 API 不在预览 token 路径下。
+Preview HTML remains untrusted content. Use short-lived tokens, CSP `sandbox` + `connect-src`, and runtime fetch/XHR interception to constrain which backends it can reach. Main-site APIs are not under the preview token path.
 
-### 13.2 访问会话
+### 13.2 Access Sessions
 
-Studio 调用 `POST /api/runs/:id/preview/session`。服务端验证用户对 Run 的读取权限后创建短期随机 session，返回完整 preview URL。
+Studio calls `POST /api/runs/:id/preview/session`. After verifying the user's read permission on the Run, the server creates a short-lived random session and returns the full preview URL.
 
-建议：
+Recommendations:
 
-- token 至少 128 bit 随机值，数据库只存 hash。
-- 默认 30 分钟过期，可在 iframe 活跃时续期。
-- token 绑定 previewId，不放用户信息。
-- 设置 `Referrer-Policy: same-origin`：带 token 的预览地址只会作为 Referer 发给本站，第三方和 `backendUrl` 收不到。网关据此把预览页发往根路径、而 history 垫片没有接住的整页导航（新标签页打开的链接、POST 表单、不支持 Navigation API 的浏览器里的 `location.href`）303 回 `/preview/<token>/` 下；页面自带的 `<meta name="referrer">` 一律改写为 `same-origin`。
-- 访问记录只记 token hash 前缀，不记完整 URL。
-- 会话可带 `backendUrl`；网关注入并拦截跨站/`/api` 请求转到该 origin。
+- Token has at least 128 bits of randomness; store only its hash in the database.
+- Default 30-minute expiration, renewable while iframe is active.
+- Token binds `previewId` and carries no user information.
+- Set `Referrer-Policy: same-origin`: the token-bearing preview URL is only sent as `Referer` to this site, never to third parties or `backendUrl`. Using this, the gateway 303-redirects full-page navigations sent from preview pages to root paths that the history shim did not intercept (links opened in new tabs, POST forms, `location.href` in browsers without Navigation API) back under `/preview/<token>/`; any `<meta name="referrer">` in the page itself is rewritten to `same-origin`.
+- Access logs record only the token hash prefix, never the full URL.
+- Sessions may carry `backendUrl`; gateway injects interception to redirect cross-origin/`/api` requests to that origin.
 
 ### 13.3 iframe
 
@@ -410,74 +410,74 @@ Studio 调用 `POST /api/runs/:id/preview/session`。服务端验证用户对 Ru
 ></iframe>
 ```
 
-路径托管下必须开 `allow-same-origin`，否则 Vite ESM 无法加载。不要添加 `allow-top-navigation`。剪贴板、摄像头、麦克风和定位默认不授权。
+`allow-same-origin` is required under path-based hosting, otherwise Vite ESM cannot load. Do not add `allow-top-navigation`. Clipboard, camera, microphone, and geolocation are denied by default.
 
-代价是预览与平台同源：预览脚本可以操作外层 Studio 页面（读写 DOM、借 `parent.fetch` 以当前登录用户身份调平台接口），CSP 的 `connect-src` 只约束预览文档自身。
+The trade-off is that preview shares the platform's origin: preview scripts could manipulate the outer Studio page (reading/writing DOM or calling platform endpoints via `parent.fetch` as the logged-in user), and CSP `connect-src` constrains only the preview document itself.
 
-### 13.4 静态响应
+### 13.4 Static Responses
 
-- 禁止目录列表。
-- 精确 MIME 类型，并设置 `X-Content-Type-Options: nosniff`。
-- HTML 只允许配置的 AgentFlow 主站 `frame-ancestors`。
-- 静态 hash 资源可 immutable cache，HTML 使用 no-cache。
-- `SPAFallback=true` 时，未命中文件且 Accept 包含 HTML 才回退 index。
-- 在 `</head>` 前注入 history 垫片：SPA 路由按 `/` 写入的地址会被收回 `/preview/<token>/` 下。网关扫描预览包，只有用到 `pushState`/`replaceState` 的包才在启动时把地址临时换成去掉前缀的路径，直到路由第一次写 history 或注册 `popstate` 监听（兜底为 load 后 10 秒）；前进后退时只在事件分发期间去掉前缀。没有路由的包地址始终带前缀。
-- 垫片把发往前缀外同源路径的整页跳转直接改到前缀下：左键点击链接（所有浏览器），以及 `location.href`/`replace`/`reload()` 和 GET 表单（Navigation API）。离开前先把当前历史记录恢复成带前缀的地址，后退时不会回到平台。
-- 拒绝编码穿越、双重编码、NUL 和软链接。
-- 不允许预览内容通过响应头设置 Cookie。
-- screenshot/preview fetch 不携带平台凭据。
+- Disable directory listings.
+- Accurate MIME types and `X-Content-Type-Options: nosniff`.
+- HTML allows `frame-ancestors` only for the configured AgentFlow main site.
+- Static hashed assets can use immutable cache; HTML uses `no-cache`.
+- When `SPAFallback=true`, fall back to index only on missing files when `Accept` includes HTML.
+- Inject a history shim before `</head>`: routes written at `/` by an SPA are kept under `/preview/<token>/`. The gateway scans the preview bundle and only for bundles using `pushState`/`replaceState` temporarily strips the prefix on startup until the router first writes history or registers a `popstate` listener (fallback 10s after load); during back/forward navigation, the prefix is stripped only during event dispatch. Bundles without routing always keep the prefix in the address bar.
+- The shim rewrites full-page navigations targeting same-origin paths outside the prefix back under the prefix: left-click links (all browsers), plus `location.href`/`replace`/`reload()` and GET forms (Navigation API). Before leaving, it restores the current history entry to the prefixed path so back navigation does not return to the platform.
+- Reject encoded traversal, double encoding, NUL bytes, and symlinks.
+- Disallow preview content from setting cookies via response headers.
+- Screenshot/preview fetches carry no platform credentials.
 
-路径托管下 `location.pathname` 只有一个值：应用要的是 `/about`，地址栏、刷新和 Referer 要的是 `/preview/<token>/about`。垫片只能在一段时间内二选一，已知限制：
+Under path-based hosting, `location.pathname` holds a single value: the app expects `/about`, while the address bar, refresh, and Referer expect `/preview/<token>/about`. The shim can only choose one during any window; known limitations:
 
-- 业务代码在启动后直接读 `location.pathname`，读到的是带前缀的路径。
-- 有路由的包在路由启动前，独立窗口地址栏显示去掉前缀的地址，这时用浏览器刷新或复制地址会落到平台；load 后 10 秒仍未启动的路由会读到带前缀的路径。
-- 启动期间在新标签页打开链接、提交 POST 表单，以及不支持 Navigation API 的浏览器里的脚本跳转，仍会落到平台。
+- Business code reading `location.pathname` directly after startup reads the prefixed path.
+- In bundles with routing, before the router initializes, the standalone window address bar shows the unprefixed path, so refreshing or copying the URL then lands on the platform; routers that have not started 10s after load will read the prefixed path.
+- Opening links in new tabs, submitting POST forms, and script redirects in browsers without Navigation API during startup will still land on the platform.
 
-独立 preview host 可以自然解决绝对 `/assets/*`、前端路由和 service worker base path 问题，比 path-based proxy 兼容性更高。
+A separate preview host naturally resolves absolute `/assets/*`, frontend routing, and service worker base paths with higher compatibility than a path-based proxy.
 
-## 14. Studio 交互
+## 14. Studio Interaction
 
-Run 详情 Tab：
+Run Details tabs:
 
 ```text
-[概览] [实时轨迹] [Worker日志] [工作区] [前端预览] [智能评测]
+[Overview] [Live Trace] [Worker Logs] [Workspace] [Frontend Preview] [Smart Eval]
 ```
 
-状态：
+States:
 
-- 未配置：不展示 Tab，或显示“该 LOOP 未声明前端预览”。
-- `pending/archiving`：显示生成进度和来源路径。
-- `ready`：显示 iframe、独立窗口、刷新和复制预览地址。
-- `failed`：显示脱敏错误，不影响普通交付物查看。
-- `expired`：显示 screenshot、过期时间和“重新构建”入口（后续能力）。
-- Runner 离线：显示不可用原因和最终超时时间。
+- Unconfigured: hide tab, or show "This LOOP does not declare a frontend preview".
+- `pending/archiving`: show generation progress and source path.
+- `ready`: show iframe, open in standalone window, refresh, and copy preview URL.
+- `failed`: show redacted error without affecting access to regular deliverables.
+- `expired`: show screenshot, expiration time, and "Rebuild" entry (future capability).
+- Runner offline: show unavailability reason and final timeout timestamp.
 
-工作区与预览必须明确区分：
+Workspace and Preview must be clearly distinguished:
 
-- “工作区”：运行过程、只读代码、跟随 workspace 生命周期。
-- “前端预览”：交付结果、独立资产、跟随 Preview TTL。
+- "Workspace": execution process, read-only code, follows workspace lifecycle.
+- "Frontend Preview": deliverable result, standalone asset, follows Preview TTL.
 
-前端不要根据 Run 状态猜测预览是否存在，统一读取 `GET /api/runs/:id/preview`。
+The frontend must not guess whether a preview exists from Run status; always read `GET /api/runs/:id/preview`.
 
 ## 15. Screenshot
 
-Screenshot 是预览的降级展示，不应依赖 workspace 长期存在。建议在 preview ready 后由独立 screenshot worker：
+Screenshots serve as a degraded display for previews and should not depend on long-term workspace retention. Once preview is `ready`, a separate screenshot worker should:
 
-1. 使用 Playwright 打开 Preview Gateway URL。
-2. 等待 network idle 或最多 15 秒。
-3. 使用固定 viewport（例如 1440×900）。
-4. 保存 PNG/WebP 到 PreviewStore。
-5. 写 `screenshot_key`。
+1. Open the Preview Gateway URL using Playwright.
+2. Wait for network idle or up to 15 seconds.
+3. Use a fixed viewport (e.g., 1440x900).
+4. Save PNG/WebP to `PreviewStore`.
+5. Write `screenshot_key`.
 
-截图失败不影响 preview ready。即使 bundle 过期，截图可以跟随 Run 更长时间保留。不要在 Agent 运行容器内安装浏览器来截图，这会增加 sandbox image 和 writable layer。
+Screenshot failure does not affect preview `ready` status. Screenshots can be retained longer alongside the Run even after the bundle expires. Do not install browsers inside the Agent execution container for screenshots, as that bloats sandbox images and writable layers.
 
-## 16. 服务型预览：Phase 2
+## 16. Service-Based Previews: Phase 2
 
-静态预览稳定后再支持 Next.js SSR、Nuxt SSR 和 Node 服务。
+Support Next.js SSR, Nuxt SSR, and Node services after static previews are stable.
 
-### 16.1 交付物
+### 16.1 Deliverables
 
-不要保留原 sandbox container。应生成并推送 OCI image：
+Do not retain the original sandbox container. Build and push an OCI image:
 
 ```text
 workspace
@@ -487,9 +487,9 @@ workspace
   -> delete workspace and build container
 ```
 
-必须配置专用 registry，不能仅保留 Runner 本地 image；否则 Runner 卸载、换机或磁盘清理后预览不可恢复。
+A dedicated registry must be configured rather than keeping only local images on Runners; otherwise previews become unrecoverable if a Runner is uninstalled, replaced, or pruned.
 
-可增加：
+Optional extension:
 
 ```go
 type ServicePreviewContract struct {
@@ -502,21 +502,21 @@ type ServicePreviewContract struct {
 }
 ```
 
-### 16.2 按需启动
+### 16.2 On-Demand Startup
 
-用户打开预览：
+When a user opens a preview:
 
-1. 创建 `PreviewRuntimeSession`。
-2. 选择原 Runner 或专用 preview runner。
-3. pull 固定 digest。
-4. 启动无凭据、只读 rootfs、资源受限的 container。
-5. 等待健康检查。
-6. Preview Gateway 代理 HTTP/WebSocket。
-7. 无访问 10 分钟后停止 container。
+1. Create `PreviewRuntimeSession`.
+2. Select the original Runner or a dedicated preview runner.
+3. Pull pinned digest.
+4. Start a credential-free, read-only-rootfs, resource-limited container.
+5. Wait for health check.
+6. Preview Gateway proxies HTTP/WebSocket.
+7. Stop container after 10 minutes of inactivity.
 
-### 16.3 Runner 隧道
+### 16.3 Runner Tunnel
 
-远程 Runner 的容器 IP 对浏览器不可达。应扩展现有 Runner WebSocket control channel，增加多路复用 preview tunnel：
+Container IPs on remote Runners are unreachable from browsers. Extend the existing Runner WebSocket control channel with a multiplexed preview tunnel:
 
 ```text
 Browser
@@ -526,43 +526,43 @@ Browser
  -> preview container:port
 ```
 
-协议需要 request/session ID、HTTP headers/body stream、WebSocket binary stream、背压、取消和限速。不要把完整 HTTP body 塞进单条 JSON control message。
+The protocol requires request/session IDs, HTTP headers/body streams, WebSocket binary streams, backpressure, cancellation, and rate limiting. Do not stuff entire HTTP bodies into single JSON control messages.
 
-本地控制面执行可以使用 `httputil.ReverseProxy`；两条路径应共享同一授权和 header 清洗策略。
+Local control-plane execution can use `httputil.ReverseProxy`; both paths should share the same authorization and header-sanitization policies.
 
-### 16.4 代理要求
+### 16.4 Proxy Requirements
 
-- 支持 WebSocket Upgrade。
-- 清洗 hop-by-hop headers、`Set-Cookie`、`Location` 和外部重定向。
-- 限制请求/响应 body、连接数、带宽和最长连接时间。
-- 默认禁用出站网络或使用预览专用 egress policy。
-- 不注入 Run 的 Git、CodeBuddy 或 MCP 凭据。
-- 容器使用独立网络、非 root、drop capabilities、no-new-privileges。
+- Support WebSocket Upgrade.
+- Strip hop-by-hop headers, `Set-Cookie`, `Location`, and external redirects.
+- Enforce request/response body limits, connection limits, bandwidth limits, and max connection duration.
+- Disable outbound network by default or apply a preview-specific egress policy.
+- Never inject Run Git, CodeBuddy, or MCP credentials.
+- Containers use isolated networks, non-root user, dropped capabilities, and `no-new-privileges`.
 
-## 17. Full-stack Preview Environment：Phase 3
+## 17. Full-Stack Preview Environment: Phase 3
 
-前端 + 后端 + MySQL/Redis 已经是临时部署，不是普通前端预览，必须显式 opt-in：
+Frontend + backend + MySQL/Redis is an ephemeral deployment rather than a standard frontend preview and must be explicit opt-in:
 
-- 独立 Preview Environment 定义。
-- 使用合成测试数据或声明式 seed，禁止复制生产数据库。
-- 默认 TTL 24 小时。
-- 项目级并发和总容量限制。
-- 到期强制销毁计算、volume、DB 和缓存。
-- 仅保留 screenshot、metadata、日志和构建摘要。
+- Dedicated Preview Environment definition.
+- Use synthetic test data or declarative seeds; copying production databases is prohibited.
+- Default TTL of 24 hours.
+- Project-level concurrency and total capacity limits.
+- Force-destroy compute, volumes, DBs, and caches upon expiration.
+- Retain only screenshots, metadata, logs, and build summaries.
 
-该阶段建议使用 Kubernetes/OpenSandbox，而不是继续扩展单机 Docker 特例。
+Recommend Kubernetes/OpenSandbox scheduling at this stage rather than extending single-host Docker special cases.
 
-## 18. API 建议
+## 18. Proposed API
 
 ```text
 GET    /api/runs/:id/preview
 POST   /api/runs/:id/preview/session
-POST   /api/runs/:id/preview/rebuild       # 后续
+POST   /api/runs/:id/preview/rebuild       # future
 DELETE /api/runs/:id/preview/session/:sid
-DELETE /api/runs/:id/preview               # 管理员/拥有者
+DELETE /api/runs/:id/preview               # admin/owner
 ```
 
-返回示例：
+Example response:
 
 ```json
 {
@@ -580,36 +580,36 @@ DELETE /api/runs/:id/preview               # 管理员/拥有者
 }
 ```
 
-Preview 内容不走 `/api`；由独立 preview host 根据 session token 解析。
+Preview content does not go through `/api`; it is resolved by the dedicated preview host via session token.
 
-## 19. GC、配额与幂等
+## 19. GC, Quotas, and Idempotency
 
-后台周期任务处理：
+Periodic background jobs handle:
 
-- `expires_at <= now` 的 ready/failed preview。
-- 数据库无引用的 PreviewStore 对象。
-- uploading 临时文件。
-- 已停止但未删除的 runtime container。
-- registry 中无引用的 preview image。
-- 超时的 workspace cleanup hold。
+- `ready`/`failed` previews with `expires_at <= now`.
+- `PreviewStore` objects unreferenced in the database.
+- Temporary uploading files.
+- Stopped but undeleted runtime containers.
+- Unreferenced preview images in the registry.
+- Expired workspace cleanup holds.
 
-删除顺序：`标记 deleting -> 停止 runtime -> 删除 blob/image/screenshot -> 标记 deleted`。每一步必须幂等，可在进程重启后继续。
+Deletion order: `mark deleting -> stop runtime -> delete blob/image/screenshot -> mark deleted`. Every step must be idempotent and resumable after process restarts.
 
-至少提供：
+Provide at minimum:
 
-- 单 preview 压缩/展开大小。
-- 单项目 preview 总字节。
-- 单用户并发归档数。
-- 单项目运行中 service preview 数。
-- Runner 上传速率。
-- Preview Gateway 并发连接和带宽。
-- 最大 TTL 与 Pin 权限。
+- Per-preview compressed/expanded size limits.
+- Per-project total preview bytes.
+- Per-user concurrent archives.
+- Per-project running service previews.
+- Runner upload rate limits.
+- Preview Gateway concurrent connections and bandwidth.
+- Maximum TTL and Pin permissions.
 
-超过配额时 preview 失败，但默认不回滚已成功的业务 Run。
+Exceeding quotas fails the preview, but does not roll back an already-succeeded business Run by default.
 
-## 20. 可观测性
+## 20. Observability
 
-Run timeline 事件：
+Run timeline events:
 
 ```text
 preview.archive.queued
@@ -623,60 +623,60 @@ preview.expired
 preview.deleted
 ```
 
-指标：
+Metrics:
 
-- preview 生成成功率和耗时 P50/P95。
-- bundle 压缩/展开大小。
-- 每项目存储用量。
-- session 启动耗时、活跃 session、闲置停止次数。
-- Gateway HTTP 5xx / WebSocket 断开。
-- preview hold 延迟 workspace 清理的时长。
+- Preview generation success rate and P50/P95 latency.
+- Bundle compressed/expanded sizes.
+- Per-project storage usage.
+- Session startup latency, active sessions, idle stops.
+- Gateway HTTP 5xx / WebSocket disconnects.
+- Duration workspace cleanup was delayed by preview holds.
 
-日志不得包含完整访问 token、敏感 header 或预览页面正文。
+Logs must never contain full access tokens, sensitive headers, or preview page bodies.
 
-## 21. 分阶段实施
+## 21. Phased Implementation
 
-### Phase 0：契约和存储基础
+### Phase 0: Contract and Storage Foundation
 
-- 增加 `PreviewContract`、`run_previews`、`preview_blobs`、Repo CRUD。
-- 实现 MySQL `PreviewStore`，不要本机目录开关。
-- 预览默认开启，不增加 `AGENTFLOW_PREVIEW_ENABLED`。
-- 无契约时不改当前 cleanup 行为。
+- Add `PreviewContract`, `run_previews`, `preview_blobs`, and Repo CRUD.
+- Implement MySQL `PreviewStore` with no local directory toggle.
+- Preview enabled by default; do not add `AGENTFLOW_PREVIEW_ENABLED`.
+- Do not change current cleanup behavior when no contract is present.
 
-### Phase 1：静态预览 MVP
+### Phase 1: Static Preview MVP
 
-- 仅支持 `kind=static`。
-- 实现本地 Preview Finalizer。
-- 实现 Runner `archive_preview` 和流式上传。
-- 增加 cleanup hold、超时和启动恢复。
-- 实现路径 `/preview/{token}/` 静态服务，不用独立 origin。
-- Studio 增加“前端预览”Tab。
-- 暂不截图、不支持运行时容器。
+- Support `kind=static` only.
+- Implement local Preview Finalizer.
+- Implement Runner `archive_preview` and streaming upload.
+- Add cleanup hold, timeout, and startup recovery.
+- Implement path-based `/preview/{token}/` static serving without a separate origin.
+- Add "Frontend Preview" tab in Studio.
+- No screenshots or runtime containers yet.
 
-### Phase 1.5：截图与 GC
+### Phase 1.5: Screenshots and GC
 
-- screenshot worker。
-- TTL 和配额 GC。
-- Run 概览显示截图。
-- 预览过期后仍展示 screenshot。
+- Screenshot worker.
+- TTL and quota GC.
+- Show screenshot in Run Overview.
+- Keep showing screenshot after preview expires.
 
-### Phase 2：服务型预览
+### Phase 2: Service-Based Previews
 
-- OCI registry 交付。
-- Preview runtime session。
-- HTTP/WebSocket proxy。
-- Runner multiplex tunnel。
-- idle stop 和资源限制。
+- OCI registry delivery.
+- Preview runtime session.
+- HTTP/WebSocket proxy.
+- Runner multiplex tunnel.
+- Idle stop and resource limits.
 
-### Phase 3：复杂环境
+### Phase 3: Complex Environments
 
-- 声明式依赖服务和 seed。
-- Kubernetes/OpenSandbox 调度。
-- volume/DB 生命周期和成本治理。
+- Declarative dependent services and seeds.
+- Kubernetes/OpenSandbox scheduling.
+- Volume/DB lifecycle and cost governance.
 
-## 22. 建议代码拆分
+## 22. Suggested Code Breakdown
 
-新增：
+New files:
 
 ```text
 internal/domain/preview.go
@@ -690,92 +690,91 @@ internal/httpapi/preview_gateway.go
 internal/runner/preview_archive.go
 ```
 
-修改：
+Modifications:
 
-- `internal/domain/workflow.go`：增加 `PreviewContract`。
-- `internal/domain/run.go`：可增加轻量 preview summary。
-- `migrations/schema.sql`、`internal/repo/models.go`、`internal/repo/automigrate.go`：表结构。
-- `internal/engine/engine.go`：成功收尾先创建 preview finalization，再按 hold 清理。
-- `internal/repo/runs.go`：cleanup eligibility/hold 查询。
-- `internal/engine/runner_dispatch.go`：创建 preview archive task。
-- `internal/domain/runner.go`：新增 action/spec，不复用文本 artifact map。
-- `internal/runner/daemon.go`：执行安全目录归档与流式上传。
-- `internal/httpapi/server.go`：管理 API、Runner upload、preview host 路由。
-- `web/app.js`、`web/platform.css`：预览 Tab 和状态 UI。
-- `docs/architecture.md`、`README.md`：生命周期和部署要求。
+- `internal/domain/workflow.go`: add `PreviewContract`.
+- `internal/domain/run.go`: optionally add lightweight preview summary.
+- `migrations/schema.sql`, `internal/repo/models.go`, `internal/repo/automigrate.go`: table schemas.
+- `internal/engine/engine.go`: on success finalization, create preview finalization first, then clean up respecting hold.
+- `internal/repo/runs.go`: cleanup eligibility/hold queries.
+- `internal/engine/runner_dispatch.go`: create preview archive task.
+- `internal/domain/runner.go`: add action/spec without reusing text artifact map.
+- `internal/runner/daemon.go`: perform safe directory archiving and streaming upload.
+- `internal/httpapi/server.go`: management APIs, Runner upload, preview host routing.
+- `web/app.js`, `web/platform.css`: Preview tab and status UI.
+- `docs/architecture.md`, `README.md`: lifecycle and deployment requirements.
 
-## 23. 测试矩阵
+## 23. Test Matrix
 
-### 23.1 归档安全
+### 23.1 Archive Security
 
-- 正常 Vite/React `dist/`。
-- SPA history fallback。
-- 空目录、缺 index、超大文件、超多文件。
-- symlink/hardlink/pipe/device。
-- `../`、绝对路径、URL 编码穿越、双重编码。
-- 打包过程中 workspace 被修改或删除。
-- 相同内容生成相同 hash。
-- 归档不包含 `.git`、目录外文件和凭据。
+- Normal Vite/React `dist/`.
+- SPA history fallback.
+- Empty directory, missing index, oversized file, excessive file count.
+- Symlink/hardlink/pipe/device.
+- `../`, absolute path, URL-encoded traversal, double encoding.
+- Workspace modified or deleted during archiving.
+- Identical content produces identical hash.
+- Archive excludes `.git`, out-of-directory files, and credentials.
 
-### 23.2 生命周期
+### 23.2 Lifecycle
 
-- 无 preview 的成功 Run 保持立即清理。
-- preview ready 后才清理 workspace。
-- preview failed/timeout 后释放 hold。
-- cancelled Run 不生成 preview 并立即清理。
-- failed Run 保持现有 retry workspace。
-- 服务重启恢复 pending archive 和 cleanup。
-- 重复 finalizer、Runner completion、GC 均幂等。
+- Successful Run without preview retains immediate cleanup.
+- Workspace cleaned up only after preview becomes `ready`.
+- Hold released after preview `failed`/timeout.
+- Cancelled Run generates no preview and cleans up immediately.
+- Failed Run retains existing retry workspace.
+- Service restart recovers pending archives and cleanup.
+- Duplicate finalizer, Runner completion, and GC are all idempotent.
 
 ### 23.3 Runner
 
-- archive task 只能访问 `runs/<runId>`。
-- Runner/Run/Preview/token 不匹配拒绝。
-- 上传中断与重试。
-- 超限时服务端中止读取。
-- Runner 离线后超时释放 workspace。
-- preview 成功后才下发 `cleanup_run`。
+- Archive task can access only `runs/<runId>`.
+- Reject mismatched Runner/Run/Preview/token.
+- Upload interruption and retry.
+- Server aborts read on exceeding size limit.
+- Release workspace after timeout when Runner is offline.
+- Dispatch `cleanup_run` only after preview succeeds.
 
-### 23.4 Gateway 安全
+### 23.4 Gateway Security
 
-- Preview 与主站 origin 不同。
-- 预览脚本无法调用 AgentFlow API。
-- session token 过期、撤销、猜测失败。
-- 无目录列表、无 symlink 逃逸。
-- MIME、nosniff、CSP、frame-ancestors、Referrer-Policy。
-- 主站 Cookie 不发送到 preview host。
-- 跨项目用户无法创建访问 session。
+- Preview has distinct origin from main site.
+- Preview scripts cannot call AgentFlow APIs.
+- Expired, revoked, and guessed session tokens fail.
+- No directory listings, no symlink escape.
+- MIME, nosniff, CSP, frame-ancestors, Referrer-Policy.
+- Main-site cookies not sent to preview host.
+- Cross-project users cannot create access sessions.
 
 ### 23.5 UI
 
-- building/ready/failed/expired 状态。
-- iframe 与独立窗口。
-- 工作区已清理但预览仍可用。
-- preview 过期但 screenshot 可见。
-- Run 切换时销毁旧 iframe/session。
+- building/ready/failed/expired states.
+- iframe and standalone window.
+- Preview remains available after workspace cleanup.
+- Screenshot remains visible after preview expires.
+- Destroy old iframe/session when switching Runs.
 
-## 24. 验收标准
+## 24. Acceptance Criteria
 
-静态 MVP 默认开启前必须满足：
+Must be satisfied before enabling static MVP by default:
 
-1. 成功前端 Run 的 workspace 和 Docker sandbox 仍按现有策略删除。
-2. `dist/` 在 workspace 删除后仍可预览。
-3. 本地与 Runner Run 都能生成相同类型的 preview。
-4. 预览页面与主站严格跨 origin，无法读取或使用主站身份。
-5. 绝对 `/assets/*`、SPA 路由和常见静态框架可正常工作。
-6. 归档失败不会无限阻塞 workspace 清理。
-7. 大文件、路径穿越、symlink 和压缩炸弹被拒绝。
-8. TTL 到期会回收 blob，数据库状态可审计。
-9. feature flag 关闭后完全恢复当前行为。
-10. 不把 preview 二进制写入 MySQL `run_artifacts.content`。
+1. Successful frontend Runs still delete their workspace and Docker sandbox per existing policy.
+2. `dist/` remains previewable after workspace deletion.
+3. Both local and Runner Runs generate the same type of preview.
+4. Preview pages are strictly cross-origin from the main site and cannot read or use main-site identity.
+5. Absolute `/assets/*`, SPA routing, and common static frameworks work properly.
+6. Archiving failures never block workspace cleanup indefinitely.
+7. Oversized files, path traversal, symlinks, and compression bombs are rejected.
+8. Blobs are reclaimed upon TTL expiration with auditable DB state.
+9. Disabling the feature flag completely restores current behavior.
+10. Preview binaries are never written into MySQL `run_artifacts.content`.
 
-## 25. 给实施 Agent 的执行顺序
+## 25. Execution Order for Implementation Agents
 
-1. 先实现 `PreviewContract`、`run_previews` 和 `PreviewStore`，不要先做 iframe。
-2. 为当前 `finish -> cleanup` 写失败测试：有 pending preview 时 workspace 不得被删除。
-3. 完成本地 static archive，并验证 ready 后触发现有 cleanup。
-4. 实现独立 preview origin 和安全测试，再接 Studio Tab。
-5. 实现 Runner 流式 archive/upload，禁止走现有 1MB artifact JSON。
-6. 增加 GC、配额和重启恢复。
-7. 静态链路稳定后再设计 service preview tunnel；不要在 MVP 中混入动态端口扫描和 Docker 运行时代理。
-
+1. Implement `PreviewContract`, `run_previews`, and `PreviewStore` first; do not build the iframe first.
+2. Write a failing test for current `finish -> cleanup`: workspace must not be deleted while a preview is pending.
+3. Complete local static archiving and verify `ready` triggers existing cleanup.
+4. Implement separate preview origin and security tests before wiring the Studio tab.
+5. Implement Runner streaming archive/upload; do not use existing 1MB artifact JSON.
+6. Add GC, quotas, and restart recovery.
+7. Design service preview tunnel only after static pipeline is stable; do not mix dynamic port scanning and Docker runtime proxying into MVP.

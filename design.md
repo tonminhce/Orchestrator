@@ -1,558 +1,558 @@
-# Orqestra 前端设计约定
+# Orqestra Frontend Design Conventions
 
-本文记录工作台、导航、设置和会话产物的共同设计规则，供后续前端迭代沿用。视觉结构参考 Grasp，交互图标采用 Harness UI，两者均为 MIT 许可。
+This document defines shared design rules for the workbench, navigation, settings, and session artifacts for ongoing frontend iterations. Visual structure follows Grasp, and interactive icons use Harness UI; both are MIT licensed.
 
-## 设计参考
+## Design References
 
-开头提到的两个上游在下表集中列出。本文没有约定的视觉或交互细节，先查这两个上游。
+The two upstream references mentioned above are listed below. For any visual or interaction details not specified here, check these two upstream sources first.
 
-| 参考 | 链接 | 用途 | 许可与来源 |
+| Reference | Link | Purpose | License & Source |
 |---|---|---|---|
-| Grasp | 见许可文件 | 视觉结构：工作台布局、侧栏、产物抽屉、模型品牌图标 | MIT，`chatbot/src/assets/provider-logos/LICENSE.grasp`、`chatbot/src/assets/provider-logos/SOURCE.md` |
-| Harness UI | 见许可文件 | 图标与动效，Status Badge、Selector、SlidingTabs、Switch 等组件设计语言，以及需求列表、运行记录、Bot 管理、知识中心、流程模板卡片的面板语言 | MIT，上游版本 `da2e476895331ef4afee30878af0fb3fb1c73131`，`chatbot/src/HARNESS-UI-LICENSE.txt`、`web/app/harness-ui-LICENSE.txt` |
+| Grasp | See license file | Visual structure: workbench layout, sidebar, artifact drawer, provider logos | MIT, `chatbot/src/assets/provider-logos/LICENSE.grasp`, `chatbot/src/assets/provider-logos/SOURCE.md` |
+| Harness UI | See license file | Icons and motion, component design language for Status Badge, Selector, SlidingTabs, Switch, etc., plus panel language for Requirements, Runs, Bot management, Knowledge Center, and LOOP templates | MIT, upstream commit `da2e476895331ef4afee30878af0fb3fb1c73131`, `chatbot/src/HARNESS-UI-LICENSE.txt`, `web/app/harness-ui-LICENSE.txt` |
 
-引入上游素材或代码时保留对应的 MIT 许可与来源说明。
+Preserve the corresponding MIT license and attribution notices whenever introducing upstream assets or code.
 
-## 范围与原则
+## Scope & Principles
 
-- 保留现有会话、项目、需求、工作流、执行机器、审批和产物功能，通过布局与交互优化入口。
-- 纯视觉调整限于 `chatbot/`、`web/` 和本文档，不修改权限规则、数据库或迁移；统计页配套的只读聚合扩展见「研发效能」。
-- 页面以内容为主：减少重复标题、提示语和装饰性入口；需要的功能收进明确的菜单。
-- 悬停只改变颜色、覆盖层或图标内部图形，按钮、图标外框和列表行的位置保持稳定。
-- 明暗主题使用同一套布局。所有动效遵循 `prefers-reduced-motion`，减少动态效果时直接呈现可操作的最终状态。
+- Preserve existing sessions, projects, requirements, workflows, runners, approvals, and artifacts, optimizing entry points through layout and interaction.
+- Pure visual adjustments are scoped to `chatbot/`, `web/`, and this document; do not modify permission rules, databases, or migrations. Read-only aggregation extensions for analytics are documented under "R&D Efficiency".
+- Content-first pages: reduce duplicate headings, helper banners, and decorative entry points; consolidate needed actions into explicit menus.
+- Hover states change only color, overlays, or internal icon shapes; button, icon frame, and list row positions remain stable.
+- Light and dark themes share the same layout. All motion respects `prefers-reduced-motion`, presenting the interactive final state directly when reduced motion is enabled.
 
-## 布局与配色
+## Layout & Color Palette
 
-| 元素 | 约定 |
+| Element | Convention |
 | --- | --- |
-| 全局图标栏 | 宽 56px，保留业务导航和底部设置入口，不放顶部装饰 Logo |
-| 二级侧栏 | 桌面默认宽 304px；工作台与设置保持一致，工作台保留拖动及宽度记忆 |
-| 侧栏卡片 | 上下留白 14px、圆角 16px、细边框；标题与列表共用完整卡片背景 |
-| 首页内容 | 输入区最大宽 768px，品牌组合与输入区对齐，短屏允许纵向滚动 |
-| 产物抽屉 | 默认宽 440px，分隔拖动条 4px；窄工作区使用覆盖面板 |
-| 模型菜单 | 宽 240px、圆角 12px、最大高 420px，与触发器间隔 6px |
+| Global icon rail | 56px wide, keeps business navigation and bottom settings entry; no decorative top logo |
+| Secondary sidebar | Default desktop width 304px; consistent between workbench and settings, with workbench retaining drag-resize and width persistence |
+| Sidebar cards | 14px vertical padding, 16px border radius, thin border; heading and list share the full card background |
+| Home content | Input area max width 768px, brand lockup aligned with input area, vertical scroll allowed on short viewports |
+| Artifact drawer | Default width 440px, 4px resize handle; overlay panel on narrow workspaces |
+| Model menu | 240px wide, 12px border radius, max height 420px, 6px gap from trigger |
 
-基础颜色由 Warm Paper（浅色）与 Lunar Obsidian（深色）CSS 变量管理，组件不依赖截图里的固定背景色；字体采用自托管 SIL OFL 字体族 `Inter Tight`（正文与标题 `--hui-display`/`--hui-sans`）、`Instrument Serif` 斜体（编辑体点睛词 `--hui-serif`）与 `Geist Mono`（代码与索引编号 `--hui-mono`）。
+Base colors are managed via Warm Paper (light) and Lunar Obsidian (dark) CSS variables; components must not depend on hardcoded screenshot background colors. Typography uses self-hosted SIL OFL font families: `Inter Tight` (body and headings `--hui-display`/`--hui-sans`), `Instrument Serif` italic (editorial accent words `--hui-serif`), and `Geist Mono` (code and index numbers `--hui-mono`).
 
-| 用途 | 浅色（Warm Paper） | 深色（Lunar Obsidian） |
+| Purpose | Light (Warm Paper) | Dark (Lunar Obsidian) |
 | --- | --- | --- |
-| 主表面 | `#fdfdfc` | `#11151b` |
-| 图标栏底色 | `#efefe9` | `#080a0d` |
-| 主文字 | `#141418` | `#f0f3fb` |
-| 次级文字 | `#504e5d` | `#93a0b7` |
-| 分隔线 | `rgba(20, 20, 24, .09)` | `rgba(235, 242, 255, .09)` |
-| 选中底色 | `#eceff9` | `#182238` |
+| Primary surface | `#fdfdfc` | `#11151b` |
+| Icon rail background | `#efefe9` | `#080a0d` |
+| Primary text | `#141418` | `#f0f3fb` |
+| Secondary text | `#504e5d` | `#93a0b7` |
+| Divider | `rgba(20, 20, 24, .09)` | `rgba(235, 242, 255, .09)` |
+| Selected background | `#eceff9` | `#182238` |
 
-悬停使用轻量中性灰，选中态保持稳定灰底。成功、失败、运行等业务颜色只表达真实状态，不用常驻彩色底替代普通导航选中态。
+Hover uses a light neutral gray, and selected states keep a stable gray background. Semantic colors (success, failure, running, etc.) express only real status—never use persistent colored backgrounds in place of ordinary navigation selection states.
 
-## 导航与设置
+## Navigation & Settings
 
-- 主导航保留全部业务入口，个人配置、配置与管理、执行机器统一归入设置。
-- 从工作区点击全局设置按钮，默认打开个人配置；处于设置或管理区域时再次点击该按钮返回工作台首页。
-- 侧栏折叠按钮只控制侧栏显示，不改变当前业务页面。折叠和展开都要有完整过渡。
-- 左侧图标栏固定为 56px 图标，不提供展开成文字行的开关。悬停仍用提示说明入口。
-- 流程设计页 LOOP 名称旁有一枚不占视觉重心的复制按钮（`#copyWorkflowName`，Harness `copy`，14px，默认弱化色）。它只把当前 LOOP 名称写入剪贴板；点击不打开切换菜单。没有打开流程时按钮隐藏。悬停提示只用 `data-tip` 一处，不再同时写浏览器 `title`。切换列表里每个 LOOP 名称右侧也有同样的复制按钮（`.fd-pop-copy`），只复制该行名称，不切换 LOOP、不关闭菜单；这一处只用 `title`。
-- 设置模式与工作台模式切换通过共享过渡控制器衔接；过渡副本不得接受点击、键盘焦点或提交操作。
-- 凭据定位等跳转应在目标页面挂载后聚焦；用户已切换到其他页面时取消旧的焦点请求。
-- 平台服务器缺少会话所选 CLI 时，在原提示内显示安装入口。检查和提交阶段各有状态提示，服务器受理后显示「准备 / 下载与安装 / 验证」和已用时。直接下载的安装脚本有可用的总大小时按实测字节显示进度，其余阶段用活动条。关闭页面后安装仍在服务器上继续，回来时恢复任务状态。失败时标明所在阶段并提供重试，安装成功后刷新执行器状态并提示可以重新发送。安装入口只提供平台允许的 CLI。
-- 个人配置里，Codex、Claude Code，以及带协议的 Agent CLI，可以获取、勾选、排序模型并修改显示名。目录为空时，官方端点使用该 CLI 自带的模型，填写 Base URL 后跟随该服务公布的模型。保存过的目录在官方服务和自定义地址上都生效。Cursor CLI 只使用官方模型。
-- 模型目录每行可展开「思考强度」，选择自动或自定义可选档位；自定义全部取消表示仅使用模型默认强度。获取模型时保留服务提供的档位，缺失时沿用已有 CLI 目录能力；用户自定义优先，Cursor 的档位与模型 ID 映射独立保留。相同 ID 补充的能力信息也需要保存。
-- 主题入口在左下角头像卡片（`#userProfilePopover`）的「外观」行：「浅色 / 深色 / 跟随系统」三段开关（`.upp-theme-seg`，`role="radiogroup"`），访客与登录卡片都显示，选项文案与 chatbot 设置一致，偏好写入共享键 `agentflow.theme.v3`。三段前分别是 Harness `sun`、`moon`、`monitor` 图标，悬停、聚焦或点击时播放一次动效；选中滑块由 SlidingTabs 驱动，卡片展开时立即对准当前选项。切换时页面颜色约 280ms 渐变，减少动态效果时直接切换。
-- 顶栏 `#themeToggle` 只在宽度 ≤1000px（图标栏隐藏）时显示，作为浅色、深色一键切换的兜底；宽屏下仅隐藏，DOM 节点保留给 AI 助手按钮定位。
+- Main navigation keeps all business entry points; Personal settings, Configuration & management, and Runners are grouped under Settings.
+- Clicking the global settings button from the workspace opens Personal settings by default; clicking it again while in settings or management returns to the workbench home.
+- The sidebar collapse button controls only sidebar visibility without changing the current business view. Both collapse and expand must have complete transitions.
+- The left icon rail is fixed at 56px icon-only width with no toggle to expand into text rows. Hover tooltips continue to label each entry.
+- Next to the LOOP name on the flow designer page sits an unobtrusive copy button (`#copyWorkflowName`, Harness `copy`, 14px, muted by default). It only copies the current LOOP name to the clipboard and does not open the switcher menu. It is hidden when no workflow is open. Its hover tooltip uses `data-tip` exclusively without a browser `title`. Each LOOP name in the switcher list also has the same copy button on the right (`.fd-pop-copy`), which copies only that row's name without switching LOOPs or closing the menu; that button uses `title` only.
+- Switching between settings mode and workbench mode is coordinated by a shared transition controller; transition clones must not accept clicks, keyboard focus, or submissions.
+- Jump targets such as credential anchoring should focus after the target view mounts; cancel stale focus requests if the user has already switched to another view.
+- When the platform server lacks the CLI selected by a session, show an install entry inline inside the notice. Check and submit phases each have status indicators, and once accepted by the server it displays "Preparing / Downloading & installing / Verifying" and elapsed time. When a direct-download install script reports total size, show byte-level progress; other stages use an activity bar. Installation continues on the server if the page is closed, restoring task status on return. Failures show the failing stage and offer a retry; on success, refresh executor status and prompt that the message can be resent. The install entry only offers CLIs permitted by the platform.
+- In Personal settings, Codex, Claude Code, and protocol-capable Agent CLIs allow fetching, toggling, reordering, and renaming models. When the catalog is empty, official endpoints use the CLI's built-in models, while setting a Base URL follows the models published by that service. Saved catalogs apply to both official endpoints and custom URLs. Cursor CLI uses official models only.
+- Each model catalog row can expand "Reasoning effort" to choose Auto or custom effort levels; unchecking all custom levels means using only the model's default effort. Fetching models preserves service-provided levels and falls back to existing CLI catalog capabilities when absent; user customizations take precedence, while Cursor's effort-to-model-ID mapping is preserved separately. Additional capability metadata for the same ID must also be saved.
+- The theme switcher lives in the "Appearance" row of the bottom-left avatar card (`#userProfilePopover`): a "Light / Dark / System" segmented switch (`.upp-theme-seg`, `role="radiogroup"`), shown on both guest and signed-in cards with copy matching chatbot settings, persisted to the shared key `agentflow.theme.v3`. The three segments are preceded by Harness `sun`, `moon`, and `monitor` icons that play a one-shot animation on hover, focus, or click; the active pill is driven by SlidingTabs and aligns immediately when the card opens. Switching transitions page colors over ~280ms, or switches immediately under reduced motion.
+- The topbar `#themeToggle` is shown only at width <=1000px (when the icon rail is hidden) as a one-click light/dark fallback; on wide screens it is hidden while keeping the DOM node for AI assistant button positioning.
 
-### 顶栏标题
+### Topbar Title
 
-页面名在可视区域只出现一次。视图自带页头（`.page-heading`、`.page-header` 或知识中心的 `.kb-head`）时，导航函数给 `body` 加 `view-has-heading`，`product-v4.css` 隐藏顶栏 `.page-context`；搜索、项目切换、窄屏主题切换和窄屏菜单按钮不受影响。没有页头的流程设计页仍由顶栏显示标题，AI 工作台的顶栏本身隐藏。`#pageTitle` 文本始终随视图更新，供 e2e 断言与辅助技术使用。新增视图如果自带 H1，应使用 `.page-heading`，不要在页面内另写同名标题。
+A page name appears at most once in the visible area. When a view has its own page header (`.page-heading`, `.page-header`, or `.kb-head` in Knowledge Center), the navigation function adds `view-has-heading` to `body`, and `product-v4.css` hides `.page-context` in the topbar; search, project switcher, narrow-screen theme toggle, and narrow-screen menu button remain unaffected. The flow designer page without its own header still shows its title in the topbar, while the AI workbench hides the topbar itself. `#pageTitle` text always updates with the view for E2E assertions and assistive technologies. Any new view with its own H1 should use `.page-heading` instead of writing a duplicate title inside the page.
 
-会话树的标题图标中心与竖线对齐。当前树轴为 17px，横向分支为 11px，列表文字统一左对齐。整行悬停底色覆盖标题、参与者和状态标记，不在行尾留出突兀缺口。
+Session tree icon centers align with vertical connector lines. Currently the tree axis is 17px and horizontal branches are 11px, with list text left-aligned uniformly. Full-row hover backgrounds span title, participants, and status indicators without abrupt gaps at row ends.
 
-会话操作通过右键菜单提供，保留键盘菜单键、Shift+F10 和触屏长按入口。置顶、重命名、归档、删除沿用原有权限。普通行不再增加常驻省略号按钮。
+Session actions are provided via context menu, retaining keyboard Menu key, Shift+F10, and touch long-press triggers. Pin, rename, archive, and delete preserve existing permissions. Ordinary rows no longer add persistent ellipsis buttons.
 
-## 图标与通用组件
+## Icons & Shared Components
 
-流程设计的发布按钮在发布期间和当前内容已发布时禁用；保存相同内容不新增修订，服务端重复发布保持版本不变。保存后的新修改可继续发布。流程切换遇到未保存修改时，按钮明确为「继续编辑 / 放弃修改并切换」。脚本编辑器的输入层、行号与高亮层共用字体、字距和 Tab 宽度，长行横向滚动，高亮随输入层同步滚动。
+The publish button in flow design is disabled while publishing and when current content is already published; saving identical content does not create a new revision, and duplicate server publishes keep the version unchanged. New edits after saving enable publishing again. Switching workflows with unsaved changes offers explicit "Continue editing / Discard changes & switch" buttons. The script editor's input layer, line numbers, and syntax-highlight layer share font, letter-spacing, and tab width; long lines scroll horizontally, and highlighting scrolls in sync with input.
 
-技能详情的文件树限高并独立滚动。
+The file tree in skill details has a capped height and scrolls independently.
 
-### Harness 图标
+### Harness Icons
 
-`HarnessIcon.jsx` 与原生页面的 `harness-motion.js` 使用同一来源的 SVG 定义。上游版本为 `da2e476895331ef4afee30878af0fb3fb1c73131`，MIT 许可随源码保留。
+`HarnessIcon.jsx` and `harness-motion.js` on native pages share the same SVG definitions. Upstream commit is `da2e476895331ef4afee30878af0fb3fb1c73131`, with MIT license preserved in source.
 
-原生页面的模板可以直接写空的 `<svg class="agent-icon harness-icon" data-icon="…">` 占位，由 `AgentFlowHarnessIcons.hydrate()` 填入图形；`#issuesView`、`#assetsView`、`#approvalsView` 内新插入的节点会自动填充，挂到 `<body>` 的浮层需在渲染后调用一次。
+Native page templates can write empty `<svg class="agent-icon harness-icon" data-icon="…">` placeholders populated by `AgentFlowHarnessIcons.hydrate()`; newly inserted nodes inside `#issuesView`, `#assetsView`, and `#approvalsView` are hydrated automatically, while popovers attached to `<body>` should invoke hydration after rendering.
 
-图标动效在路径、描边或内部图形上播放；不得通过整体上移、弹跳或缩放来模拟悬停反馈。载入、处理中等持续状态可使用对应循环图标，普通图标使用有限播放。
+Icon animations play on paths, strokes, or inner shapes; never simulate hover feedback by translating, bouncing, or scaling the entire icon. Ongoing states such as loading and processing may use corresponding looping icons, while ordinary icons use finite animations.
 
-### 模型与权限选择
+### Model & Permission Selection
 
-- 会话发送首条消息后，右上角执行机器只显示已绑定机器，不能再次选择。运行模式由 Agent 按任务自动切换，界面不提供模式切换入口；关闭文件侧栏不改变模式。工作区沙箱内的原生文件和命令默认执行，不展示审批卡；`git push`、`gh pr create` 等写入沙箱外系统的命令和平台写入按「请求批准 / 帮我批准 / 完全权限」处理。「帮我批准」下这类命令只由独立审查决定批准或拒绝，不显示卡片、不转人工确认，拒绝原因由 Agent 在回复里说明；「请求批准」下，外部命令和外部 MCP 写入会在当前回复末尾显示「批准外部写入」卡片。卡片展示警告图标、操作标题、命令或脱敏后的 MCP 参数，以及「拒绝」和「批准本次操作」按钮。只有本轮发言人能操作。回复结束后清除卡片。停止立即中断执行，不展示「正在停止」中间态；执行端退出后恢复发送，工作区快照在后台保存，下一轮可抢占存档。
+- After a session sends its first message, the top-right runner control shows only the bound machine and cannot be re-selected. Run mode is switched automatically by the agent based on the task, with no mode switch in the UI; closing the file sidebar does not change mode. Native files and commands inside the workspace sandbox execute by default without approval cards; commands writing to systems outside the sandbox (such as `git push` or `gh pr create`) and platform writes follow "Ask approval / Assisted / Full access". Under "Assisted", such commands are approved or rejected solely by independent review without showing cards or escalating to human confirmation, and rejection reasons are explained by the agent in its reply; under "Ask approval", external commands and external MCP writes display an "Approve external write" card at the end of the current reply. The card shows a warning icon, action title, command or redacted MCP arguments, and "Reject" and "Approve once" buttons. Only the current turn's speaker can act. Cards are cleared once the reply ends. Stop interrupts execution immediately without showing an intermediate "Stopping" state; sending resumes after the runner exits, workspace snapshots are saved in the background, and the next turn can preempt archiving.
 
-- 会话绑定工作区后，顶栏在执行机器旁显示实际沙箱的类型图标和 ID。容器表示 Docker，盾牌表示系统轻量隔离。沙箱切换后同步更新，作为静态状态展示（不可点击），悬停可查看完整的「类型-沙箱 ID」。
-- 模型触发器和选项显示品牌图标；未知品牌使用通用图标，不影响模型可选性。
-- 品牌图标保留原始颜色及明暗主题变体，悬停时只在图形内部播放短暂光效。
-- 模型列表保留服务端顺序、真实模型 ID、名称、系列及倍率信息，品牌推断只用于展示。
-- 对话输入区在当前浏览器记住最近选用的 CLI、每个 CLI 的模型和每个模型的思考强度。模型菜单只列出具体模型。新对话优先选用该 CLI 最近选择的可用模型，其次选择列表第一项。已有对话优先恢复当前账号在该会话选过的模型和思考强度，包括尚未发送的选择，其次使用会话记录。操作确认方式按账号、会话和绑定项目记忆，首次选择前使用「请求批准」。新对话草稿的审批选择随草稿保存到会话，首条消息成功发送后清除原草稿的设定。
-- Antigravity 使用账号登录的执行机器时，优先使用已保存的目录，目录为空时查询该机器的可用模型。同一模型的强度变体合并为一个模型，思考强度菜单只显示目录提供的档位，执行时使用对应的模型 ID。Gemini API Key 使用 Gemini 模型目录，自定义网关使用该服务的目录。CLI 选择显示 Antigravity 标识，Gemini 和 Claude 模型显示各自标识。
-- 发送消息时校验审批选择对应的账号与当前登录账号。切换账号后，从旧标签页发送会提示刷新。
-- Codex 和 Claude Code 各自按所选执行机器的认证方式加载模型和思考强度。账号登录使用这台机器保存的账号目录，目录为空时使用 CLI 自带列表。API Key 方式使用个人配置中的目录和服务地址。
-- 保存 CLI 凭据后自动更新对话输入区的模型和强度。Cursor 后台探测完成时更新账号模型目录。
-- 搜索支持名称、ID 和系列；选中态使用固定勾选位置，搜索为空时显示明确结果。
-- 浮层根据可用空间向上或向下展开，限制在可视视口内；手机键盘改变 `visualViewport` 时重新定位。
-- Escape 关闭并返回触发器，Tab 接回输入区的正常顺序；点击外部关闭时不抢焦点。
-- 权限选择保留原有确认模式和选值，视觉调整不改变执行权限或审批语义。
-- LOOP「AI 编排助手」的面板只保留固定标题栏（新对话、收起）和画布构建状态，对话本身是嵌入的 chatbot `sop-designer` 入口（`/chatbot/?surface=sop-designer`，`chatbot/src/SopDesigner.jsx`），消息、执行过程、CLI 与模型选择、发送和停止按钮都复用工作台组件。CLI 与模型选择复用 `/api/assistant/models`，在当前项目中读取个人模型目录及本人可用执行机器的账号模型，选择独立记忆（`agentflow.orchestratorModel`）；同 CLI 切模型保留会话，跨 CLI 开启新对话，画布保留。生成期间禁用选择器，审批固定为每次确认，只生成草稿。对话与画布只通过 `agentflow-sop-designer-*` 窗口消息交互：每轮开始前画布交出当前流程，生成中把草稿流交给画布逐个放节点，结束后画布按 LOOP id 决定原地修改还是另起一条（另起需用户确认）。窄屏下面板限制在画布宽度内。
+- Once a session binds a workspace, the topbar displays the actual sandbox type icon and ID beside the runner. A container icon represents Docker, and a shield represents lightweight system isolation. It updates synchronously when sandboxes switch, renders as a static non-clickable status indicator, and shows the full "type-sandbox ID" on hover.
+- Model triggers and options display brand icons; unknown brands use a generic icon without affecting model selectability.
+- Brand icons preserve original colors and light/dark variants, playing only a brief internal sheen on hover.
+- Model lists preserve server order, real model ID, name, family, and multiplier metadata; brand inference is for display only.
+- The chat composer remembers the most recently selected CLI, model per CLI, and reasoning effort per model in the current browser. The model menu lists only concrete models. New conversations prefer the most recently used available model for that CLI, falling back to the first item in the list. Existing conversations prefer restoring the current account's previously selected model and reasoning effort in that session (including unsent selections), falling back to session history. Confirmation mode is remembered per account, session, and bound project, defaulting to "Ask approval" before first selection. Approval choices on a new-conversation draft are saved with the draft to the session and cleared once the first message sends successfully.
+- When Antigravity uses an account-authenticated runner, it prefers the saved catalog and queries available models on that machine if the catalog is empty. Effort variants of the same model merge into one model entry, the reasoning effort menu displays only levels offered by the catalog, and execution uses the matching model ID. Gemini API Keys use the Gemini model catalog, and custom gateways use that service's catalog. The CLI selector shows the Antigravity logo, while Gemini and Claude models show their respective logos.
+- Sending a message validates that the approval selection matches the currently signed-in account. After switching accounts, sending from a stale tab prompts a refresh.
+- Codex and Claude Code each load models and reasoning efforts based on the selected runner's authentication method. Account sign-in uses the account catalog saved on that machine, falling back to the CLI's built-in list if empty. API Key mode uses the catalog and base URL from Personal settings.
+- Saving CLI credentials automatically updates models and efforts in the composer. Background Cursor probing updates the account model catalog upon completion.
+- Search matches name, ID, and family; selected state uses a fixed checkmark position, and empty search results show an explicit state.
+- Popovers expand upward or downward based on available space and stay clamped within the viewport; reposition when mobile keyboards resize `visualViewport`.
+- Escape closes and returns focus to the trigger, Tab continues normal order after the composer, and clicking outside closes without stealing focus.
+- Permission selection preserves existing confirmation modes and values; visual changes do not alter execution permissions or approval semantics.
+- The LOOP "AI Orchestrator" panel keeps only a fixed header (New chat, Collapse) and canvas build status; the chat itself embeds the `sop-designer` chatbot surface (`/chatbot/?surface=sop-designer`, `chatbot/src/SopDesigner.jsx`), reusing workbench components for messages, execution trace, CLI/model picker, send, and stop buttons. CLI/model selection reuses `/api/assistant/models`, reading personal model catalogs and account models on accessible runners in the current project with separate memory (`agentflow.orchestratorModel`); switching models within the same CLI keeps the session, switching CLIs starts a new conversation while preserving the canvas. Selectors are disabled during generation, approval is fixed to confirm every time, and only drafts are produced. Chat and canvas communicate solely via `agentflow-sop-designer-*` window messages: the canvas hands over the current workflow before each turn, streams draft nodes onto the canvas during generation, and updates in place or starts a new LOOP (with user confirmation) based on LOOP ID when done. On narrow screens the panel is constrained to the canvas width.
 
-模型品牌 SVG 来自 Grasp 的品牌资源集合。具体来源及许可见 `chatbot/src/assets/provider-logos/README.md`、`SOURCE.md` 和相邻许可文件。
+Model brand SVGs come from Grasp's brand asset collection. See `chatbot/src/assets/provider-logos/README.md`, `SOURCE.md`, and adjacent license files for attribution and licensing.
 
-### 标签页与悬停
+### Tabs & Hover
 
-原生页面和 React 标签页共享 `sliding-tabs.js` / `sliding-tabs.css`，滑动指示层跟随真实选中项。切换时保留业务内容、键盘顺序与选中语义。
+Native pages and React tabs share `sliding-tabs.js` / `sliding-tabs.css`, with the sliding indicator tracking the true active item. Switching preserves business content, keyboard order, and selection semantics.
 
-普通按钮使用短暂的颜色过渡；导航和会话行的灰色覆盖层从指针位置展开。悬停效果不改变控件的宽高、边距、布局位置或文本对齐。
+Standard buttons use brief color transitions; gray overlays on navigation and session rows expand from the pointer position. Hover effects must not alter control dimensions, margins, layout positions, or text alignment.
 
-## 设计规范
+## Design System
 
-`web/` 原生页面只有一套 Harness 规范（`chatbot/` 另有自己的样式，不在此列），唯一来源是 `web/app/harness-ui.css`。它在 `index.html` 中紧接 `product-v4.css` 加载，位于所有页面样式之前，页面文件可以在其后覆盖尺寸。该文件只定义外观（颜色、边框、圆角、阴影、字号、组件内间距、聚焦态），不定义 display、网格、分栏或位置；页面布局仍由原页面规则决定。
+Native pages in `web/` share one Harness design system (`chatbot/` has its own styles outside this scope), with `web/app/harness-ui.css` as the single source of truth. It loads immediately after `product-v4.css` in `index.html`, ahead of all page stylesheets so pages can override dimensions afterward. This file defines appearance only (colors, borders, radii, shadows, font sizes, internal spacing, focus states) and never defines display, grid, columns, or positioning; page layout remains governed by page-specific rules.
 
-### 令牌
+### Tokens
 
-全部 `--hui-*` 只在 `harness-ui.css` 的 `:root` 与 `html[data-theme="dark"]` 声明，挂到 `<body>` 的浮层直接继承。其他文件只能引用，不得重复声明（`harness_design_system_test.go` 守护）。页面私有令牌族（`--rl-*`、`--cr-*`、`--bot-*`、`--kb-*`、`--pw-*`、`--hu-*`、`--rv-*`、`--pa-*`）只作为别名引用 `--hui-*`，或保存动效时长、终端底色等页面独有值。
+All `--hui-*` tokens are declared exclusively in `:root` and `html[data-theme="dark"]` of `harness-ui.css`; popovers attached to `<body>` inherit them directly. Other files may only reference them and must not redeclare them (enforced by `harness_design_system_test.go`). Page-private token families (`--rl-*`, `--cr-*`, `--bot-*`, `--kb-*`, `--pw-*`, `--hu-*`, `--rv-*`, `--pa-*`) may only alias `--hui-*` or store page-unique values such as animation durations and terminal backgrounds.
 
-| 令牌 | 浅色（Warm Paper） | 深色（Lunar Obsidian） |
+| Token | Light (Warm Paper) | Dark (Lunar Obsidian) |
 | --- | --- | --- |
-| 强调色 / 悬停 / 淡底 | `#3458b9` / `#274494` / `#eceff9` | `#7da9ff` / `#95b7fb` / `#182238` |
-| 主文字 / 次级 / 弱化 / 更弱 | `#141418` / `#3c3a47` / `#504e5d` / `#6b6875` | `#f0f3fb` / `#c5d0e3` / `#93a0b7` / `#6b768c` |
-| 边框 / 细边框 / 强边框 | `rgba(20, 20, 24, .09)` / `rgba(20, 20, 24, .05)` / `rgba(20, 20, 24, .16)` | `rgba(235, 242, 255, .09)` / `rgba(235, 242, 255, .05)` / `rgba(235, 242, 255, .16)` |
-| 画布 / 浅底 / 表面 / 舞台 | `#f6f6f4` / `#f1f0ec` / `#fdfdfc` / `#efefe9` | `#0b0e11` / `#161b23` / `#11151b` / `#080a0d` |
-| 状态色 info / success / error / warn / neutral | `#29659e` `#1d8a5e` `#c73742` `#b87819` `#504e5d` | `#7da9ff` `#3fd19a` `#f87171` `#e7b76b` `#93a0b7` |
-| 排版 / 动效 / 纹理 | `--hui-display` / `--hui-serif` / `--hui-mono`、`--hui-dur-quick` / `--hui-dur-base` / `--hui-ease-out` / `--hui-ease-spring`、欢迎页 14px 点阵光环与微弱纸张噪点 | 同名（星云钴高亮与径向遮罩） |
-| 阴影 | `--hui-panel-shadow`（面板、卡片）与 `--hui-popover-shadow`（菜单、下拉、浮层）分开使用 | 同名 |
+| Accent / Hover / Soft | `#3458b9` / `#274494` / `#eceff9` | `#7da9ff` / `#95b7fb` / `#182238` |
+| Primary / Secondary / Muted / Subtle text | `#141418` / `#3c3a47` / `#504e5d` / `#6b6875` | `#f0f3fb` / `#c5d0e3` / `#93a0b7` / `#6b768c` |
+| Border / Soft / Strong | `rgba(20, 20, 24, .09)` / `rgba(20, 20, 24, .05)` / `rgba(20, 20, 24, .16)` | `rgba(235, 242, 255, .09)` / `rgba(235, 242, 255, .05)` / `rgba(235, 242, 255, .16)` |
+| Canvas / Alt / Surface / Stage | `#f6f6f4` / `#f1f0ec` / `#fdfdfc` / `#efefe9` | `#0b0e11` / `#161b23` / `#11151b` / `#080a0d` |
+| Status info / success / error / warn / neutral | `#29659e` `#1d8a5e` `#c73742` `#b87819` `#504e5d` | `#7da9ff` `#3fd19a` `#f87171` `#e7b76b` `#93a0b7` |
+| Typography / Motion / Texture | `--hui-display` / `--hui-serif` / `--hui-mono`, `--hui-dur-quick` / `--hui-dur-base` / `--hui-ease-out` / `--hui-ease-spring`, welcome 14px dot-grid halo & subtle paper noise | Same names (nebula cobalt highlight & radial mask) |
+| Shadows | `--hui-panel-shadow` (panels, cards) and `--hui-popover-shadow` (menus, selects, popovers) | Same names |
 
-设置区里尚未改写的旧页面（个人配置、项目配置、执行机器、角色定义、研发效能、业务领域、接入指南、平台管理、领域管理）在各自视图作用域内把旧基础令牌（`--text`、`--muted`、`--line`、`--panel`、`--blue`、`--v3-*` 等）映射到 `--hui-*`，只改颜色，不动尺寸。
+Unmigrated legacy pages in Settings (Personal settings, Project settings, Runners, Roles, R&D efficiency, Business domains, Access guide, Platform admin, Domain management) map legacy base tokens (`--text`, `--muted`, `--line`, `--panel`, `--blue`, `--v3-*`, etc.) to `--hui-*` within their view scope—changing colors only, without altering dimensions.
 
-### 组件外观
+### Component Appearance
 
-| 组件 | 规格 |
+| Component | Specification |
 | --- | --- |
-| 按钮 | 三级：实心强调色（`.button.primary` / `.button.dark`，文字 `--hui-on-accent`）、淡紫底紫字（`.hui-btn-soft`，行内主操作）、白底强边框（默认）。另有红字红描边 `.danger-outline` 与无边框图标按钮 `.hui-icon-btn`。圆角 7px，聚焦为 `--hui-focus-ring`，禁用 45% 透明；悬停只改颜色。高度沿用原元素，需求列表、资产、待我确认、MCP、Bot 页面级 32px、`.small` 28px |
-| Status Badge | `.hui-badge[data-tone]`，色调 neutral / info / success / error / warn / accent / muted；胶囊形，状态色 8% 底 + 23% 描边。默认 26px，`data-size="sm"` 为 24px、12px 字。前置 `.hui-lamp`（呼吸点，`.is-hollow` 为空心）或 `.hui-badge-glyph` 图标槽，文字放 `.hui-badge-label`。`issueStageTone`、`runStatusBadgeHTML`（含 SSE 打补丁）、`botBadge` / `botPatchDeliveryRow`、`kbBadge`、`credentialBadgeHTML` 都输出它，原有 `data-status` 保留 |
-| 面板 / 卡片 | 圆角 14px、`--hui-border` 细边框、`--hui-surface` 底、`--hui-panel-shadow`；不用彩色底边、彩色左边或渐变底 |
-| 页头 | H1 22px/600，说明 13px 次级色；无眉标 |
-| 输入 | 强边框、7–8px 圆角，聚焦为强调色边框 + 3px 淡紫外圈；开关开启为强调色 |
-| Selector / 菜单 | `.hui-select-*` 与 `.hui-menu*`：8px 圆角、细边框、`--hui-popover-shadow`，选项 36px，同一时刻只开一个浮层 |
-| 图表 | 单序列主色为 `--hui-accent`；多序列图保留区分色 |
+| Buttons | Three tiers: solid accent (`.button.primary` / `.button.dark`, text `--hui-on-accent`), soft lavender (`.hui-btn-soft`, inline primary actions), white with strong border (default). Plus red text/outline `.danger-outline` and borderless icon button `.hui-icon-btn`. 7px radius, `--hui-focus-ring` focus, 45% opacity disabled; hover changes color only. Heights follow existing elements; page-level 32px and `.small` 28px on Requirements, Assets, Needs review, MCP, and Bot pages |
+| Status Badge | `.hui-badge[data-tone]`, tones neutral / info / success / error / warn / accent / muted; pill shape, 8% status tint + 23% border. Default 26px; `data-size="sm"` is 24px with 12px text. Preceded by `.hui-lamp` (breathing dot, `.is-hollow` for hollow) or `.hui-badge-glyph` icon slot, text in `.hui-badge-label`. Output by `issueStageTone`, `runStatusBadgeHTML` (including SSE patching), `botBadge` / `botPatchDeliveryRow`, `kbBadge`, and `credentialBadgeHTML`; original `data-status` preserved |
+| Panels / Cards | 14px radius, `--hui-border` thin border, `--hui-surface` fill, `--hui-panel-shadow`; no colored bottom borders, colored left borders, or gradient fills |
+| Page Header | H1 22px/600, subtitle 13px secondary text; no eyebrow label |
+| Inputs | Strong border, 7-8px radius, focus shows accent border + 3px soft lavender ring; active switch uses accent color |
+| Selector / Menus | `.hui-select-*` and `.hui-menu*`: 8px radius, thin border, `--hui-popover-shadow`, 36px options, at most one popover open at a time |
+| Charts | Single-series primary color `--hui-accent`; multi-series charts retain distinct colors |
 
-### 启用视图与设置区容器
+### Opted-in Views & Settings Container
 
-按钮、页头、输入的映射只对登记视图生效：`#issuesView`、`#approvalsView`、`#assetsView`、`#mcpView`、`#botsView`、`#assistantView`、`#knowledgeView`、`#evolutionView` 以及设置区各视图（`#settingsView`、`#projectsView`、`#runnersView`、`#agentsView`、`#metricsView`、`#businessDomainsView`、`#guideView`、`#platformView`、`#businessDomainManagementView`），外加挂到 `<body>` 的 `#agentModal`、`#customMcpModal`、`.pw-root`、`#kbDrawer`。
+Button, page header, and input mappings apply only to registered views: `#issuesView`, `#approvalsView`, `#assetsView`, `#mcpView`, `#botsView`, `#assistantView`, `#knowledgeView`, `#evolutionView`, and all Settings views (`#settingsView`, `#projectsView`, `#runnersView`, `#agentsView`, `#metricsView`, `#businessDomainsView`, `#guideView`, `#platformView`, `#businessDomainManagementView`), plus `#agentModal`, `#customMcpModal`, `.pw-root`, and `#kbDrawer` mounted to `<body>`.
 
-设置区视图的外层内容统一居中、最大宽 1200px（`.page-view.active` 的直接子元素），页面不再各自限宽。流程设计（`#flowView`）、工作区页面、图标栏、侧栏与顶栏不受影响。
+Outer content in Settings views is uniformly centered with max width 1200px (direct children of `.page-view.active`), removing per-page width caps. Flow designer (`#flowView`), workspace views, icon rail, sidebar, and topbar are unaffected.
 
-### 表单控件、对话框与提示
+### Form Controls, Dialogs & Tooltips
 
-两套页面都不显示浏览器默认的下拉、勾选、日期、上传控件，也不弹浏览器对话框和 `title` 气泡。原生页面采用渐进增强：原生元素留在 DOM 中负责取值、表单提交和 `input` / `change` 事件，Harness 层只负责绘制和交互，业务代码照常读写 `value`、`checked`、`disabled`。控件样式集中在 `web/app/hui-controls.css`：它是 `index.html` 中第一个样式表，只引用 `--hui-*` 令牌（Tooltip 底色、遮罩和浮层层级也在 `harness-ui.css` 中声明），各页面样式表可以在自己的作用域里覆盖尺寸。
+Neither frontend displays browser-default select dropdowns, checkboxes, date pickers, file inputs, browser alert/confirm/prompt dialogs, or native `title` tooltips. Native pages use progressive enhancement: native elements stay in the DOM for values, form submission, and `input` / `change` events while the Harness layer handles rendering and interaction; business code continues reading and writing `value`, `checked`, and `disabled` normally. Control styles live in `web/app/hui-controls.css`, loaded first in `index.html` and referencing only `--hui-*` tokens (tooltip background, backdrop, and popover z-index are also declared in `harness-ui.css`), allowing page stylesheets to override sizes locally.
 
-元素或任一祖先带 `data-native` 时，以下增强和全局勾选样式全部跳过，保留浏览器控件。目前没有页面使用；只有确实需要浏览器原生行为（如系统级多选列表）时才加，并在这里记录原因。
+When an element or any ancestor has `data-native`, the enhancements below and global check styles are skipped to preserve native browser controls. No pages currently use it; add it only when true native behavior (such as a system multi-select listbox) is genuinely required, and document the reason here.
 
-| 控件 | 规格 |
+| Control | Specification |
 | --- | --- |
-| 下拉（Selector） | 单选 `select`（不含 `multiple`、`size>1`）。面板 8px 圆角、细边框、面板阴影，选项 36px、选中项淡紫底加勾，`optgroup` 显示为不可选的分组标题，`hidden` 选项不显示，超过 5 项出现搜索框。键盘：↓ / ↑ / Enter / 空格 / F4 打开，方向键、Home、End 移动，Enter 选中，Escape 关闭并回到触发器，Tab 关闭后继续正常顺序 |
-| 复选 / 单选 | 16px；复选框 4px 圆角，单选为圆形；选中为强调色底加白色勾（CSS mask），`indeterminate` 为横杠；禁用 45% 透明度；键盘聚焦显示强调色外圈 |
-| 开关 | `input[type="checkbox"][role="switch"]` 或 `.hui-switch`，统一 34×20、圆钮 14px，开启为强调色；仍是开关形态，不退化成复选框 |
-| 确认对话框 | `afConfirm` / `afPrompt` / `afAlert`（`web/app.js`）是唯一入口，返回 `Promise<boolean>` / `Promise<string \| null>` / `Promise<void>`，不再回落到浏览器对话框；页面缺少 `#confirmModal` 时按模板创建。卡片 14px 圆角，图标为 Harness 图标（警告 / 删除 / 信息 / 编辑 / 成功），危险操作用红色实心按钮。同时只开一个，后来的请求排队；Escape 或点遮罩取消，Enter 确认（多行输入需 Ctrl/⌘+Enter），Tab 留在对话框内，关闭后焦点回到打开前的元素；约 180ms 淡入上浮 |
-| 日期 | `input[type="date"]` 后插入带日历图标的触发器，浮层为周一起始的 6×7 月历，带上 / 下月、「清除」「今天」；遵守 `min` / `max`，`required` 时不能清除。键盘：方向键按天 / 周移动，PageUp / PageDown 换月（加 Shift 换年），Home / End 到周首尾，Escape 关闭。值始终写成 `YYYY-MM-DD` |
-| 上传 | 只增强可见的 `input[type="file"]`：虚线拖拽区、「选择文件」（或「选择文件夹」）按钮和文件列表（最多列 5 个）。拖放按 `accept` 和 `multiple` 校验，错误以 `role="alert"` 显示；文件夹只能点按钮选择。由自定义按钮打开的隐藏文件输入不改动，按钮使用 Harness 按钮规格 |
-| 提示（Tooltip） | 接管所有 `title`：悬停约 400ms、键盘聚焦立即显示，显示期间 `title` 暂存到 `data-hui-title` 并设 `aria-describedby`，离开、失焦、按下、滚动、Escape 或元素被移除时隐藏并恢复。单个 `role="tooltip"` 气泡，上方优先、空间不足时翻到下方，最大宽 280px。触屏不显示；`data-hui-tooltip="off"` 和 Monaco 编辑器内部跳过 |
+| Select (Selector) | Single-select `select` (excluding `multiple`, `size>1`). Panel 8px radius, thin border, panel shadow, 36px options, selected item gets soft lavender fill + checkmark, `optgroup` renders as non-selectable group header, `hidden` options are omitted, search box appears when >5 options. Keyboard: Down / Up / Enter / Space / F4 opens, arrow keys / Home / End navigate, Enter selects, Escape closes and returns to trigger, Tab closes and continues normal order |
+| Checkbox / Radio | 16px; checkbox 4px radius, radio circular; checked uses accent background + white checkmark (CSS mask), `indeterminate` uses dash; 45% opacity when disabled; keyboard focus shows accent ring |
+| Switch | `input[type="checkbox"][role="switch"]` or `.hui-switch`, uniform 34x20 with 14px thumb, accent color when on; retains switch appearance rather than degrading to a checkbox |
+| Confirm Dialogs | `afConfirm` / `afPrompt` / `afAlert` (`web/app.js`) are the sole entry points, returning `Promise<boolean>` / `Promise<string \| null>` / `Promise<void>` without falling back to browser dialogs; created from template if `#confirmModal` is absent. Card 14px radius, Harness icon (warning / delete / info / edit / success), solid red button for destructive actions. Only one open at a time, subsequent requests queue; Escape or backdrop click cancels, Enter confirms (Ctrl/Cmd+Enter for multiline), Tab stays trapped inside dialog, focus returns to opener on close; ~180ms fade-in float-up |
+| Date | Inserts a calendar-icon trigger after `input[type="date"]`; popover is a Monday-first 6x7 calendar with prev/next month, "Clear", and "Today"; respects `min` / `max`, cannot clear when `required`. Keyboard: arrows move by day/week, PageUp/PageDown change month (with Shift for year), Home/End jump to week start/end, Escape closes. Value always formatted as `YYYY-MM-DD` |
+| Upload | Enhances only visible `input[type="file"]`: dashed dropzone, "Choose file" (or "Choose folder") button, and file list (up to 5 shown). Drag-and-drop validates `accept` and `multiple`, displaying errors with `role="alert"`; folders can only be picked via button. Hidden file inputs opened by custom buttons are untouched; buttons follow Harness button specs |
+| Tooltip | Takes over all `title` attributes: ~400ms hover delay, immediate on keyboard focus; during display, moves `title` into `data-hui-title` and sets `aria-describedby`, restoring and hiding on leave, blur, mousedown, scroll, Escape, or element removal. Single `role="tooltip"` bubble, prefers above and flips below when tight, max width 280px. Disabled on touch; skipped for `data-hui-tooltip="off"` and inside Monaco editor |
 
-下拉有两种模式。默认的原地模式：`select` 本身就是触发器（样式由 `hui-controls.css` 统一为 Harness 外观），文档级的 mousedown / 触摸 / 键盘监听把浏览器弹出层换成 Harness 面板。面板只在打开期间存在，退出动画结束后从 `<body>` 移除，所以重绘视图不会留下实例，现有布局样式也不需要改。显式调用 `enhanceSelect(select)` 进入触发器模式：隐藏 `select`，在后面插入 `.hui-select-trigger` 按钮，同步 `disabled`、`hidden`、内联宽度和 `label` 名称；需求列表筛选、MCP 安装范围和资产页仍使用此模式。
+Selects have two modes. Default in-place mode: the `select` itself acts as the trigger (styled uniformly via `hui-controls.css`), while document-level mousedown / touch / keyboard listeners swap the browser popup for a Harness panel. The panel exists only while open and is removed from `<body>` after exit animation, so re-rendering views leaves no leaked instances and existing layout styles need no changes. Calling `enhanceSelect(select)` enters trigger mode: hides the `select` and inserts a `.hui-select-trigger` button after it, syncing `disabled`, `hidden`, inline width, and `label` name; Requirements filters, MCP install scope, and Assets still use this mode.
 
-浮层共用 `window.HuiPopover`（`hui-select.js`）：同一时刻只开一个（下拉、日期、需求页「更多」菜单互斥），单例的外部按下、窗口缩放和外部滚动监听负责关闭，定位时限制在视口内，层级高于 `.modal`。`window.HuiAuto` 用一个文档级 MutationObserver（按微任务合并）自动增强新插入的日期和上传输入，并在原生元素离开文档后销毁实例、移除浮层和监听。因此 `hui-select.js` 必须先于 `hui-date.js`、`hui-upload.js`、`hui-tooltip.js` 加载，四者都在 `app/issues.js` 之前，`app/start.js` 仍最后。
+Popovers share `window.HuiPopover` (`hui-select.js`): only one open at a time (selects, date pickers, and Requirements "More" menu are mutually exclusive), with singleton outside-mousedown, window resize, and external scroll listeners handling dismissal, clamped within viewport above `.modal`. `window.HuiAuto` uses one document-level MutationObserver (coalesced per microtask) to auto-enhance newly inserted date and upload inputs and destroy instances/popovers/listeners on removal. Therefore `hui-select.js` must load before `hui-date.js`, `hui-upload.js`, and `hui-tooltip.js`, all four before `app/issues.js`, with `app/start.js` still last.
 
-`chatbot/` 是 React 受控组件，不做 DOM 增强：下拉使用 `HarnessSelect.jsx`（与 Selector 同规格，`onChange` 收到 `{ target: { value } }`，可直接复用原 handler）；勾选样式和 Tooltip 直接引入同一份 `web/app/hui-controls.css` 与 `web/app/hui-tooltip.js`，令牌由 `chatbot/src/hui-tokens.css` 声明（工作台不加载 `harness-ui.css`，取值需与其保持一致），只依赖 CSS 和事件委托，不改 React 管理的状态。
+`chatbot/` uses controlled React components without DOM enhancement: selects use `HarnessSelect.jsx` (matching Selector specs, `onChange` receives `{ target: { value } }` so existing handlers work directly); checkboxes and tooltips directly include the same `web/app/hui-controls.css` and `web/app/hui-tooltip.js`, with tokens declared in `chatbot/src/hui-tokens.css` (the workbench does not load `harness-ui.css`, so values must stay in sync), relying solely on CSS and event delegation without altering React-managed state.
 
-减少动态效果时，以上控件的过渡和弹窗动画全部关闭，直接呈现最终状态。
+Under reduced motion, transitions and popup animations on all controls above are disabled to present the final state immediately.
 
-## 需求列表
+## Requirements List
 
-需求列表页（`#issuesView`：标题区、项目条、筛选栏、列表、看板、分页）按 Harness UI 的设计语言绘制，数据、列和筛选逻辑不变。令牌、按钮、Status Badge、Selector 与菜单见「设计规范」；页面独有样式在 `web/app/issues-list.css`，在 `index.html` 中最后加载，规则限定在 `#issuesView` 及其挂到 `<body>` 的两个浮层内。
+The Requirements list page (`#issuesView`: header, project bar, filter bar, list, board, pagination) follows Harness UI conventions while keeping data, columns, and filter logic unchanged. Tokens, buttons, Status Badges, Selectors, and menus follow "Design System"; page-specific styles live in `web/app/issues-list.css`, loaded last in `index.html` and scoped to `#issuesView` and its two popovers mounted to `<body>`.
 
-- 按钮分三级：整页只有「新建需求」使用实心强调色；行内主操作用淡紫底紫字；其余为白底强边框。「处理失败」用红字红描边，「⋯」是无边框图标按钮。页面级按钮 32px，行内 28px，悬停只改颜色。
-- 标题区右侧提供刷新、「更多」、「导入 TAPD」和「新建需求」。「更多」保留外部同步和触发配置，同步状态与触发配置数显示在菜单项右侧；同步失败时「更多」带红点。AI 定时任务独立放在全局图标栏，页面按当前项目展示，只管理提示词任务；触发配置只管理 LOOP 自动派发，每个项目一份，弹窗直接编辑已有配置，首次填写后保存；不提供新建按钮和任务名称。两者沿用原有 API 和数据。原按钮 id 全部保留。
-- 当前环节使用 Status Badge，颜色由环节类型和文字共同决定：运行中蓝色呼吸点、排队中蓝色时钟、待澄清与待确认琥珀色、失败红色、已合入与已完成绿色、已关闭与未开始灰色。映射在 `issueStageTone()`。
-- 四个筛选由 `hui-select.js` 以触发器模式增强为 Harness Selector：原生 `select` 仍在 DOM 中负责取值和 `change`，增强层通过 MutationObserver 和 `value` 写入同步选项与文字。选项超过 5 个时显示搜索框，选了非默认值时触发器显示淡紫底。
-- 「更多」菜单、筛选面板和行内「⋯」共用同一套面板规格：8px 圆角、细边框、面板阴影，选项 36px，同一时刻只开一个浮层。
-- 需求的菜单和详情显示「删除需求」。有已结束的任务或运行记录、或需求已完成时，入口显示「强制删除」，危险操作确认框说明会一并清理执行数据。批量删除包含这类需求时，确认框显示需要强制删除的条数。澄清或执行尚未结束时，入口置灰并显示后端返回的原因和处理入口。未知删除条件提示刷新，服务端按完整历史校验。
-- 优先级使用信号格图标，紧急使用闪电图标；责任人前显示首字头像，Agent 用机器人图标，未指定用人像占位。超长编号单行截断，列宽上限 120px，悬停显示完整编号。
-- 窗口 1200px 以下搜索框、筛选按钮和项目数据块同步收窄，1024px 下筛选栏保持一行；960px 以下标题区、项目条和筛选栏改为上下堆叠。
+- Buttons have three tiers: only "New Requirement" on the entire page uses solid accent; inline primary actions use soft lavender; everything else uses white with strong border. "Handle failure" uses red text/outline, and "..." is a borderless icon button. Page-level buttons are 32px, inline buttons 28px, and hover changes color only.
+- Header right side offers Refresh, "More", "Import TAPD", and "New Requirement". "More" retains external sync and trigger config, showing sync status and trigger count on the right side of menu items; a red dot appears on "More" when sync fails. AI Scheduled Tasks sits separately in the global icon rail, scoped by current project and managing prompt tasks only; Trigger Config manages automatic LOOP dispatch only (one per project, modal edits existing config directly and saves on first entry, with no New button or task name). Both preserve existing APIs, data, and button IDs.
+- Current stage uses Status Badge with color determined jointly by stage kind and label: running (blue breathing dot), queued (blue clock), pending clarification & needs review (amber), failed (red), merged & completed (green), closed & not started (gray). Mapped in `issueStageTone()`.
+- The four filters are enhanced by `hui-select.js` in trigger mode into Harness Selectors: native `select` elements remain in the DOM for values and `change` events while the enhancement syncs options and labels via MutationObserver and `value` writes. A search box appears when options exceed 5, and non-default selections tint the trigger soft lavender.
+- The "More" menu, filter panels, and inline "..." share the same popover spec: 8px radius, thin border, panel shadow, 36px options, at most one open at a time.
+- Requirement menus and details show "Delete requirement". When finished tasks/runs exist or the requirement is completed, the action reads "Force delete" and the destructive confirmation dialog explains that execution data will also be purged. Batch deletion including such items shows how many require force deletion. When clarification or execution is still running, the action is disabled with the backend-supplied reason and a link to handle it. Unknown deletion eligibility prompts a refresh; the server validates against full history.
+- Priority uses signal-bar icons and Urgent uses a lightning bolt; assignees show initial-letter avatars, agents show a robot icon, and unassigned shows a person placeholder. Overlong IDs truncate to a single line with max column width 120px and full ID on hover.
+- Below 1200px viewport width, search box, filter buttons, and project stats narrow together, keeping the filter bar on one row down to 1024px; below 960px, header, project bar, and filter bar stack vertically.
 
-需求列表页的选中态（筛选已生效、项目数据块、勾选行、当前页码、Selector 选中项）使用强调色淡底，是「悬停用中性灰、选中用稳定灰底」规范的例外：这里的选中表示筛选或批量选择已生效，需要和普通悬停明显区分。其他页面仍按中性灰规范。
+Selected states on the Requirements page (active filters, project stat blocks, checked rows, active page number, selected Selector item) use soft accent fill as an intentional exception to "neutral gray hover, stable gray selected": here selection indicates active filters or bulk selection that must stand out clearly from hover. Other pages continue using neutral gray.
 
-- AI 定时任务页通过「本项目任务 / 共享任务市场」SlidingTabs 切换，市场沿用 MCP 市场卡片与搜索，展示来源、版本、推荐调度及本项目订阅数量；允许继续添加不同参数或调度的订阅。独立任务可发布不可变共享版本。项目订阅显示来源与固定版本，在原任务弹窗填写业务参数，保留独立调度、模型与 Bot 通知。有新版的订阅入口使用淡紫强调色；版本选择、提示词与参数对比直接展开在同一个任务编辑器内，参数随目标版本更新，点击「保存并升级」生效。市场详情保持独立只读窗口。编辑保存成功自动关闭弹窗并刷新列表，失败保留输入；迟到的保存响应不得关闭新打开的编辑器。弹窗沿用 Harness 令牌与关闭交互，窄屏改为单列。
-- AI 定时任务页的最后一个标签是「执行记录」（`#aiScheduleExecPanel`，`web/app/schedule-executions.js`），按当前项目列出提示词任务和 LOOP 触发的每次执行，数据来自 `GET /api/schedule-job-executions/dashboard`：筛选、计数、分页和概览都在服务端完成，前端每次只取当前一页，数据量再大结果也不会因截断而失真。标签上的数字是该项目保留的记录总数，最近 7 天有失败时改为红色，没有记录时隐藏。面板由三块组成，块间距 16px：
-  - **执行概览卡**：标题「执行概览（最近 7 天）」，按任务筛选时标题带上任务名。4 张指标卡依次为执行次数（紫 `layers`）、成功率（绿 `check`）、平均耗时（蓝 `priority-bolt`）、Token 总消耗（紫 `layers`）。图标放在 36px 圆角方块里，底色是对应色 12%。成功率下方显示「成功 N 次 · 失败 N 次」，仅失败大于 0 时标红，不再单独占卡。执行次数和平均耗时下方写「较上周 ±N%」并带 `arrow-up` / `arrow-down`，变好绿色、变差红色，耗时下降算变好；上周没有数据时写「上周无数据」。Token 卡下方显示已上报执行数，仅统计最近 7 天本次 AI 调用的消耗（含重试、不含下游 LOOP），未上报不当作零消耗。「最近 7 天」指包含当前小时在内的最近 7×24 小时，「上周」指再往前 7×24 小时，按执行开始的小时归入。已结束的执行来自服务端按小时累计的统计（保留 30 天），不受每个任务只保留 200 条记录的影响；进行中的执行从记录里数。概览不画趋势图，概览只随任务筛选变化。
-  - **筛选栏**：依次为搜索框（匹配任务名、任务 ID、Trace ID、错误、AI 回复、派发需求）、时间（全部时间 / 今天 / 最近 7 天 / 最近 30 天）、任务、状态，每项左侧有 Harness 图标（`search` / `calendar` / `layers` / `filter`），最右是紫字「重置」（`refresh`，没有筛选时禁用）。改任何筛选都回到第 1 页并重新向服务端请求；搜索框在停止输入 250ms 后才请求。
-  - **执行记录卡**：标题「执行记录（共 N 条）」，下面是表格，列为展开箭头、状态、任务名称、触发时间、耗时（表头 `info` 提示口径）、Token、Trace ID、操作。Token 显示本次总量，未上报显示「未上报」、进行中显示「待统计」，展开详情提供模型与输入、输出、缓存读写明细。状态用 Status Badge（进行中蓝色呼吸点、成功绿色 `check`、失败红色 `alert`、待对齐基线琥珀色 `clock`）。任务名称格第一行是类型标签加任务名，第二行单行省略显示摘要：错误（红）、AI 回复，或 LOOP 的「候选 N · 启动 N · 需求名」。触发时间格式为 `YYYY/MM/DD HH:mm:ss`。Trace ID 列是带描边的小按钮，显示末 8 位加 `copy`，点击复制排障信息，失败行用红字红描边。操作列每行固定两个位置，右对齐，「⋯」在整列对齐：左边是主操作位（最小宽 88px），AI 执行显示「打开会话」（`preview-expand`，新标签页打开），LOOP 触发显示「查看运行」（打开第一个运行）；没有可打开的内容时这个位置不消失，改为灰字「无会话」/「准备中」/「未派发」，悬停说明原因。失败的执行只要已经创建了会话（例如运行中途服务重启），同样可以打开会话。执行记录比会话留得久，会话已被清理（超出保留会话数或保留期限，或被手动删除）时，这个位置显示灰字「会话已清理」，不再给出打不开的链接，AI 回复仍可在详情里查看；是否已清理以列表接口返回的 `sessionGone` 为准。右边是「⋯」菜单（复制排障信息、只看该任务、编辑任务，复用任务行菜单的组件和键盘行为）。点击箭头或行主体展开详情：触发方式、开始 / 结束时间、耗时、完整 Trace ID、LOOP 的候选 / 启动，以及完整错误或 AI 回复（最高 220px，超出滚动）和全部派发运行。表格底部是分页：左侧「每页 10 / 20 / 50 条」，右侧上一页、页码（首页、末页和当前页前后各一页，中间用「…」）、「共 N 页」、下一页，当前页紫底白字。翻页和改每页条数也向服务端请求；记录变少导致当前页超出末页时，改为显示末页。最底部脚注说明列表保留每个任务最近 200 次执行，概览按全部执行统计。
-  - 任务列表每行的「⋯」菜单里有「执行记录」，点击后切到这个标签，按该任务筛选并清空其他筛选。AI 任务行上不放「复制 Trace」，排障信息在执行记录里复制。复制内容是一段排障信息：首行「定时任务执行排障信息」，第二行 `Trace ID: <32 位 ID>`（与服务端调度日志里的 `trace=` 字段一致），之后是任务、类型、项目、触发方式、状态、开始时间、耗时、错误或 AI 回复摘要、派发运行、页面和复制时间，空字段省略；可直接贴给 AI 助手，助手用 `schedule_job_executions_list` 按 traceId 查询。
-  - 概览指标按实际内容区域自动换列，每卡最小宽 240px；副标题允许换行，极长 Token 数值不裁切。窄屏（≤860px）时表格隐藏触发时间、耗时、Token 和 Trace ID 四列，这些信息在展开详情里仍能看到。
-- AI 定时任务列表行常驻启停开关（`.hui-switch`，`role="switch"`，旁边文字为「已启用 / 已停用」）、「立即运行」和一枚「⋯」按钮（Harness `more-horizontal`，`aria-haspopup="menu"`）。开关调用 `POST /api/schedule-jobs/{id}/enabled`，只改启停，不动提示词、执行 Key 和会话；请求期间禁用，失败时回到原状态并提示；停用的任务名改为次要色。编辑弹窗不再显示「启用」，保存时沿用行上的状态，新任务默认启用；触发配置弹窗仍保留「启用」。另外只有订阅有新版时，行上才会多一枚淡紫「有新版 vN」。「⋯」菜单依次为编辑、执行记录、发布共享（订阅为「查看版本」）、分隔线、删除（红字）。菜单 `position: fixed`，在触发器下方 6px 右对齐，放不下时翻到上方；打开时聚焦第一项，方向键 / Home / End 移动，Esc 关闭并把焦点还给触发器，点击外部、Tab、滚动或缩放窗口时关闭；列表轮询重绘时保持菜单打开。点击行主体仍打开编辑。
-- 同一项目里任务名称相同的 AI 定时任务（2 个及以上）折叠成一组（`.schedule-job-group`），放在其中第一个任务原来的位置，默认收起。组头是一枚按钮（`data-schedule-group`、`aria-expanded`），带 Harness `chevron-right`（展开时旋转 90°）、任务名和「N 个」徽标，下面一行汇总调度（最多列 3 种）、「已启用 x/N」，有运行中、失败或待升级的订阅时追加数量（升级条件与任务行一致），最后一行是组内最近一次运行时间。组内有任务运行中时汇总行用运行色，全部停用时任务名改为次要色。点击组头展开或收起，展开后是原来的任务行（缩进对齐组头文字），开关、立即运行和「⋯」菜单不变；展开状态在轮询重绘和切换标签时保留，刷新页面后恢复为收起。单个任务不分组。组名可在窄屏换行，类型与数量徽标不收缩；键盘聚焦组头时显示内偏移的 `--hui-focus-ring` 轮廓，高对比度模式下仍可见。
-- AI 定时任务弹窗不让选执行身份：任务用保存人的 Key 执行（新建时就是创建人，其他成员编辑保存后改用他的 Key，不会借用别人的 Key），选的模型决定用哪个 CLI 的 Key。保存人没有个人 CodeBuddy Key 时改用平台共享 Key，模型只能选管理员允许的那几个（选 CLI 默认时用共享 Key 的默认模型）；两者都没有，或选了 Codex / Claude Code 但没配对应 Key，保存会被拒绝，并提示去个人配置填 Key 或联系管理员配置共享 Key。弹窗说明和模型提示写明这个规则。模型下方是「会话」（每次新开会话 / 始终在同一个会话里继续），固定会话已有会话时，提示文字后带「打开当前会话 ↗」。选「每次新开会话」时下面多一项「保留会话数」（最近 10 / 50 / 100 个、不限，默认 50），超过后每次执行结束时删除最早的会话，执行记录仍保留；删除会话后，它的消息引用的截图、上传文件和回复文件（存放在发送人的附件目录里）由后台清理：删除请求只记一个待清理标记，后台在删除后约 10 秒（之后每 30 分钟兜底一次）批量检查一遍引用再删，仍被其他会话（例如分支会话）、进行中的回复或空间消息引用的文件保留；这对所有会话的删除都生效，不只是定时任务；选「始终在同一个会话里继续」时这一项隐藏。列表行不写用谁的 Key，固定会话的任务带「同一会话」。
+- The AI Scheduled Tasks page switches via "Project Tasks / Shared Task Market" SlidingTabs; the market reuses MCP market cards and search, showing source, version, recommended schedule, and current project subscription count, allowing additional subscriptions with different arguments or schedules. Standalone tasks can publish immutable shared versions. Project subscriptions show source and pinned version, filling business parameters in the existing task modal while keeping independent schedule, model, and Bot notifications. Subscriptions with newer versions highlight their entry in soft lavender; version picker, prompt, and parameter diffs expand directly inside the same task editor, updating parameters for the target version and taking effect on "Save & upgrade". Market details remain a separate read-only modal. Successful saves close the modal and refresh the list while failures preserve inputs; late save responses must not close a newly opened editor. Modals follow Harness tokens and dismiss behavior, collapsing to one column on narrow screens.
+- The final tab of AI Scheduled Tasks is "Execution History" (`#aiScheduleExecPanel`, `web/app/schedule-executions.js`), listing each execution of prompt tasks and LOOP triggers for the current project via `GET /api/schedule-job-executions/dashboard`: filtering, counts, pagination, and overview are all computed server-side, fetching one page at a time so large datasets never distort results by truncation. The tab badge shows total retained records for the project, turning red if any failure occurred in the last 7 days and hiding when zero. The panel has three blocks separated by 16px:
+  - **Execution Overview Card**: titled "Execution Overview (Last 7 Days)", appending the task name when filtered by task. Four metric cards in order: Runs (purple `layers`), Success Rate (green `check`), Avg Duration (blue `priority-bolt`), Total Tokens (purple `layers`). Icons sit in 36px rounded squares with 12% matching tint. Success Rate shows "N succeeded · N failed" underneath, highlighted red only when failures > 0 instead of using a separate card. Runs and Avg Duration show "±N% vs last week" with `arrow-up` / `arrow-down`, green for improvement and red for regression (shorter duration counts as improvement); "No data last week" when absent. The Token card shows reported execution count underneath, summing only this AI call's consumption over the last 7 days (including retries, excluding downstream LOOPs) without treating unreported executions as zero. "Last 7 days" means the latest 7x24 hours including the current hour, and "last week" is the preceding 7x24 hours, bucketed by execution start hour. Finished executions come from hourly server-aggregated stats (retained 30 days) unaffected by the 200-record per-task retention limit; in-progress executions are counted from records. Overview draws no trend chart and responds only to the task filter.
+  - **Filter Bar**: search box (matches task name, task ID, Trace ID, error, AI reply, dispatched requirement), time range (All time / Today / Last 7 days / Last 30 days), task, and status, each with a left Harness icon (`search` / `calendar` / `layers` / `filter`), and a purple "Reset" button (`refresh`, disabled when no filters are active) on the far right. Changing any filter resets to page 1 and re-queries the server; search input debounces 250ms after typing stops.
+  - **Execution Records Card**: titled "Execution Records (N total)" above a table with columns: expand chevron, status, task name, triggered at, duration (header `info` tooltip explains definition), tokens, Trace ID, actions. Tokens show this run's total ("Unreported" if absent, "Pending" while running), with expanded details showing model and input, output, and cache read/write breakdown. Status uses Status Badge (running blue breathing dot, succeeded green `check`, failed red `alert`, awaiting baseline amber `clock`). Task name cell shows type tag + task name on line 1, and single-line ellipsis summary on line 2: error (red), AI reply, or LOOP "N candidates · N started · requirement title". Triggered time uses `YYYY/MM/DD HH:mm:ss`. Trace ID column is an outlined pill button showing the last 8 chars + `copy` to copy troubleshooting info (red text/outline on failed rows). Actions column fixes two slots per row, right-aligned with "..." aligned across rows: left primary action slot (min-width 88px) shows "Open session" (`preview-expand`, new tab) for AI runs or "View run" (opens first run) for LOOP triggers; when nothing can be opened, the slot stays reserved with gray text "No session" / "Preparing" / "Not dispatched" explaining why on hover. Failed executions that already created a session (e.g., server restart mid-run) can still open the session. Execution records outlive sessions; when a session has been purged (exceeded retention count/period or manually deleted), this slot shows gray "Session purged" instead of a broken link while the AI reply remains viewable in details (`sessionGone` from the list API is authoritative). Right slot is the "..." menu (Copy troubleshooting info, Filter to this task, Edit task, reusing task-row menu component and keyboard behavior). Clicking the chevron or row body expands details: trigger mode, start/end time, duration, full Trace ID, LOOP candidates/started, full error or AI reply (max height 220px, scrollable), and all dispatched runs. Footer pagination: left "10 / 20 / 50 per page", right Previous, page numbers (first, last, current ±1, "..." in between), "N pages", Next, active page purple fill with white text. Paging and page-size changes query the server; if shrinking records leaves the current page past the last page, jump to the last page. Footnote notes that the list retains the latest 200 executions per task while overview aggregates all executions.
+  - Each task row's "..." menu includes "Execution History", switching to this tab filtered to that task and clearing other filters. AI task rows omit "Copy Trace", as troubleshooting info is copied from Execution History. Copied text starts with "Scheduled Task Execution Troubleshooting Info", line 2 `Trace ID: <32-char ID>` (matching `trace=` in server scheduler logs), followed by task, type, project, trigger, status, start time, duration, error or AI reply summary, dispatched runs, page, and copy timestamp (empty fields omitted); it can be pasted directly to the AI assistant, which queries via `schedule_job_executions_list` by `traceId`.
+  - Overview metrics auto-wrap columns to fit content width (min card width 240px); subtitles allow wrapping and very long token numbers are never clipped. On narrow screens (<=860px), the table hides triggered at, duration, tokens, and Trace ID columns, which remain accessible in expanded row details.
+- AI Scheduled Task rows permanently show an enable/disable switch (`.hui-switch`, `role="switch"`, labeled "Enabled / Disabled"), "Run now", and a "..." button (Harness `more-horizontal`, `aria-haspopup="menu"`). The switch calls `POST /api/schedule-jobs/{id}/enabled`, toggling only enabled state without altering prompt, execution key, or session; disabled during the request and reverted with an error toast on failure; disabled task names use secondary text color. The edit modal no longer displays "Enabled", preserving the row's state on save (new tasks default to enabled), while the trigger config modal retains "Enabled". Only subscriptions with a newer version show a soft lavender "New vN" badge on the row. The "..." menu lists Edit, Execution History, Publish Shared (or "View Version" for subscriptions), divider, and Delete (red text). The menu uses `position: fixed`, right-aligned 6px below trigger (flipping above if space is insufficient); opening focuses the first item, arrow keys / Home / End navigate, Esc closes and returns focus to trigger, and outside clicks, Tab, scroll, or window resize dismiss it; polling redraws keep the menu open. Clicking the row body still opens Edit.
+- AI Scheduled Tasks in the same project sharing the same task name (2 or more) collapse into a group (`.schedule-job-group`) positioned at the first task's original slot, collapsed by default. The group header is a button (`data-schedule-group`, `aria-expanded`) with Harness `chevron-right` (rotates 90deg when expanded), task name, and "N items" badge; underneath is a summary line listing schedules (up to 3 distinct), "Enabled x/N", counts for running/failed/upgradable subscriptions if any (same upgrade condition as task rows), and last run time in the group. When any task in the group is running, the summary line uses running color; when all are disabled, the task name uses secondary color. Clicking the header expands or collapses the original task rows (indented to align with group header text), with switches, Run now, and "..." menus unchanged; expand state persists across polling redraws and tab switches and resets to collapsed on page reload. Single tasks do not group. Group names wrap on narrow screens while type and count badges do not shrink; keyboard focus on group headers shows an inset `--hui-focus-ring` outline visible in high-contrast mode.
+- The AI Scheduled Task modal does not let users choose an execution identity: tasks run with the key of the user who saved them (the creator initially, or the member who edits and saves it later—never borrowing someone else's key), and the selected model determines which CLI's key is used. If the saver has no personal CodeBuddy key, the platform shared key is used and only admin-permitted models may be selected (selecting CLI default uses the shared key's default model); if neither exists, or Codex / Claude Code is chosen without a corresponding key, saving is rejected with guidance to configure a key in Personal settings or ask an admin to configure the shared key. Modal copy and model hints explain this rule. Below Model is "Session" (Start a new session each time / Continue in the same session); when a fixed session already exists, the hint appends "Open current session ↗". Selecting "Start a new session each time" reveals "Retained sessions" (Latest 10 / 50 / 100 / Unlimited, default 50); once exceeded, the oldest session is deleted at the end of each run while execution records are kept. After deleting a session, screenshots, uploaded files, and reply files referenced by its messages (stored in the sender's attachments directory) are cleaned up in the background: deletion sets a pending-cleanup marker, and a background worker checks references in batches after ~10 seconds (with a 30-minute fallback sweep) before deleting, preserving files still referenced by other sessions (such as forked sessions), in-flight replies, or space messages; this applies to all session deletions, not just scheduled tasks. When "Continue in the same session" is selected, this field is hidden. List rows omit whose key is used; fixed-session tasks display "Same session".
 
-## 待我确认
+## Needs Review
 
-待我确认页（`#approvalsView`：页头、统计条、卡片、空状态）按需求列表的 Harness 先例绘制，操作语义、接口和按钮文案不变。令牌与共享组件见「设计规范」；页面样式集中在 `web/app/approvals-harness.css`，在 `index.html` 中最后加载，规则全部限定在 `#approvalsView` 内，只引用 `--hui-*` 令牌。
+The Needs review page (`#approvalsView`: header, stats bar, cards, empty state) follows the Requirements list Harness conventions while preserving action semantics, APIs, and button copy. Tokens and shared components follow "Design System"; page styles live in `web/app/approvals-harness.css`, loaded last in `index.html`, scoped entirely under `#approvalsView`, and referencing only `--hui-*` tokens.
 
-| 区域 | 约定 |
+| Area | Convention |
 | --- | --- |
-| 页头 | 无眉标；H1 28px/600 + 14px 说明。右侧「更新于 HH:MM」为无底色呼吸灯 + 12px 弱化文字，有待确认项时灯为 `--hui-success`；刷新为 32px 白底强边框按钮，前置 `refresh` 图标 |
-| 统计条 | 无边框弱化文字「N 条待确认」，数字为主文字色 500 |
-| 卡片 | 纵向：标题行 → 正文 → 按钮组。1px `--hui-border`、13px 圆角、`--hui-surface` 纯色底，无渐变与阴影，内边距 16px 18px |
-| 标题行 | 左侧标题 14px/500 + Status Badge，下方元信息 12.5px 弱化色，分隔符「·」，需求号为等宽字；右侧依次为「打开需求」（或「排查日志」/「查看对齐详情」）、有新版本且未暂停时「更新为最新 LOOP（vX #Y）」、「⋯」。次要按钮 28px、7px 圆角、强边框 |
-| ⋯ 菜单 | 无边框 28px 图标按钮（`more-horizontal`，`aria-haspopup="menu"`、`aria-expanded`），展开卡片内右对齐的操作浮层，规格同需求列表行内浮层；唯一菜单项「取消流程」为红色 danger 项，点击后先收起浮层再弹原有确认框。同一时刻只开一个，点击外部、Escape、滚动或列表重绘时关闭 |
-| 正文 | 判断依据为 `--hui-canvas` 底、`--hui-border-soft` 细边框、9px 圆角的块，小节标题 12px 弱化色；暂停面板去掉自带标题条与边框，标题与说明合成同款块。补充上下文输入框强边框、8px 圆角，聚焦为强调色边框 + 淡紫外圈 |
-| 按钮组 | 右对齐、可换行、宽度按文字；主操作（确认通过 / 重试本节点 / 直接继续）通过 CSS `order` 放在最右；「不重试」为红字红描边 |
-| 空状态 | 细边框 13px 圆角容器内居中：Cobalt 浅底 `check` 图标块 + 14px/500 标题 + 13px 弱化说明 |
-| 窄屏 | ≤960px 页头上下堆叠，次要操作换到标题与元信息下方，按钮组换行仍右对齐 |
+| Page Header | No eyebrow label; H1 28px/600 + 14px description. Right "Updated HH:MM" has unbacked breathing lamp + 12px muted text (`--hui-success` when items are pending); Refresh is a 32px white button with strong border and leading `refresh` icon |
+| Stats Bar | Borderless muted text "N awaiting review", count in primary text 500 |
+| Cards | Vertical: title row -> body -> button group. 1px `--hui-border`, 13px radius, solid `--hui-surface` fill, no gradients or shadows, padding 16px 18px |
+| Title Row | Left title 14px/500 + Status Badge, metadata 12.5px muted below separated by "·", monospace requirement ID; right actions in order: "Open requirement" (or "Inspect logs" / "View alignment details"), "Update to latest LOOP (vX #Y)" when a newer version exists and run is not paused, "...". Secondary buttons 28px, 7px radius, strong border |
+| ... Menu | Borderless 28px icon button (`more-horizontal`, `aria-haspopup="menu"`, `aria-expanded`), opens a right-aligned action popover inside the card matching the Requirements inline popover spec; sole item "Cancel run" is red danger item, dismissing popover before opening the existing confirm dialog. Only one open at a time; closes on outside click, Escape, scroll, or list redraw |
+| Body | Decision rationale uses a block with `--hui-canvas` fill, `--hui-border-soft` thin border, 9px radius, and 12px muted subheadings; paused panels drop their own header bar and border, merging title and description into the same block style. Additional context input uses strong border, 8px radius, focus accent border + soft lavender ring |
+| Button Group | Right-aligned, wrappable, content-width; primary action (Approve / Retry node / Continue directly) placed rightmost via CSS `order`; "Do not retry" uses red text/outline |
+| Empty State | Centered inside a thin-bordered 13px radius container: soft Cobalt `check` icon block + 14px/500 title + 13px muted subtitle |
+| Narrow Screens | <=960px header stacks vertically, secondary actions move below title/metadata, wrapped button group stays right-aligned |
 
-状态标签由 `approvalStatusBadgeHTML()` 生成，规格同需求列表 Status Badge：待确认（含对话轮次用尽）为琥珀 `pending-review`，与需求列表「待确认」一致；已暂停为中性灰 `pause`。
+Status badges are generated by `approvalStatusBadgeHTML()`, matching Requirements Status Badge specs: pending review (including exhausted chat turns) uses amber `pending-review`, consistent with Requirements "Needs review"; paused uses neutral gray `pause`.
 
-**实心主按钮破例**：每张卡片的主操作使用实心强调色（文字为 `--hui-on-accent` / `--hui-surface`，即浅色白字、深色深底字），不遵守「整页只有一个实心按钮」。每张卡片都是一次独立决策，主操作需要一眼识别；该破例经用户确认，只限本页卡片。
+**Solid primary button exception**: Each card's primary action uses solid accent fill (text `--hui-on-accent` / `--hui-surface`, i.e., white on light, dark on dark), exempt from the "one solid button per page" rule. Each card represents an independent decision whose primary action must be immediately scannable; approved for this page's cards only.
 
-决策面板（`humanDecisionPanelHTML`、`pausedRunPanelHTML`、`waitingActionButtons`、`refreshRunSOPButtonHTML`）同时用于需求抽屉和运行详情，输出不变；本页只重组卡片外壳（`approvalCardHTML()`），按钮位置靠 CSS 调整，其他页面的面板外观不受影响。
+Decision panels (`humanDecisionPanelHTML`, `pausedRunPanelHTML`, `waitingActionButtons`, `refreshRunSOPButtonHTML`) are shared with the requirement drawer and run details with unchanged output; this page only restructures the card shell (`approvalCardHTML()`) and positions buttons via CSS so panels on other pages remain unaffected.
 
-## 研发效能
+## R&D Efficiency
 
-统计页保持现有 Harness 筛选栏和白底分组卡片，页签为「总览 / 交付」。个人、项目、责任人、执行来源、需求来源与时间粒度共用一组查询条件。
+The analytics page preserves existing Harness filter bars and white grouped cards with "Overview / Delivery" tabs. Personal/Project scope, assignee, execution source, requirement source, and time granularity share one query filter set.
 
-- 「个人」默认当前账号，可筛选责任人；「项目」统计顶栏当前项目全部成员，切回个人时恢复已选责任人。个人执行、Token 与费用按执行责任人或关联需求责任人筛选；会话按本人创建或实际参与筛选。跨项目个人明细单独展示，不合并进当前项目 KPI。
-- 总览只保留四个模块：核心总览（顶部 3 张带 Harness 图标的指标微卡：已交付需求、LOOP 成功率、LOOP 人工介入率，下方全宽交付趋势图）、Vibe Coding（会话／产出）、LOOP（人工介入／执行效率）、用量与费用。中间两张卡片保持统一基线与等高图表区。费用在标题行内联展示 Token、人民币金额两个数字，右侧放「按成员 / 各模型」切换与放大按钮：「按成员」采用左侧每日合计单色柱图 + 右侧可滚动、超 5 人带搜索的成员排行联动（点击成员时左侧以团队总量浅灰底柱对比该成员每日用量，悬停全员柱图展示当日合计与 Top 3 成员），避免多成员堆叠柱图杂乱；「各模型」展示带浅底轨道的横向条形图。长日期／模型列表支持缩放查看，保留全部数据。切换视图或点击成员均保留图表实例并平滑更新，不额外增加统计页签或指标卡。交付页签状态列统一使用 Harness Status Badge（`.hui-badge`）。
-- Vibe Coding 面板通过「会话 / 产出」切换：会话展示会话数、协作会话、会话 Token 和编码工作区；产出展示编码需求、已提 PR 需求、已交付需求及流转图。编码需求按当前时间范围内创建的工作区关联需求去重，不使用全部新建需求数；同一需求重复打开工作区只计一次。PR 与交付是这一批需求的当前状态；已合入基线、部分仓库已合入、已重新打开的需求不冒充已交付。核心交付趋势按所有必要 PR 中最后一个合入默认分支的时间归属，两者分别表达交付事件与编码需求的流转。
-- LOOP 面板通过「人工介入 / 执行效率」切换。效率视图展示 LOOP 运行数、平均执行耗时、工具调用成功率，图表对照平均与 P95 耗时；成功／失败数和 P95 样本通过悬停展示。耗时只采有节点执行时间的终态顶层 LOOP，缺失记录显示「—」而非 0；子 LOOP 不增加运行和耗时分母，工具完成事件及人工决策归属顶层运行创建时段，包括由其他执行责任人完成的子流程。工具成功率仅使用工具完成事件，不使用模型自身成功状态推断。切换两个面板的视图保留图表实例，沿用个人／项目、责任人和时间筛选，不加常驻解释小字。
-- Token 拆分沿用执行用量口径（LOOP、编码工作区及外部执行），成员按执行责任人、缺失时按需求责任人归属；日分桶沿用现有 UTC 口径。`dashboard=1` 在同次只读聚合中附加按日期、责任人、实际模型归集的 `tokenUsage`，日／周／月选择时两种视图均按选中时段过滤。模型未上报或历史节点用量与执行总量冲突时保留「未识别模型」，拆分总量与执行总量一致；模型和成员是同一批 Token 的不同视角，不再叠加费用。不常驻解释脚注或口径提醒，图表用标题、图例、单位与悬停表达含义。详细交付保留在交付页，完整统计仍可导出。
-- 个人与项目切换保留当前视觉语言；协作会话是会话的子集，不叠加为费用。无运行时比例显示「—」，无记录的图表使用简短空态并收起多余高度；接口部分查询失败不伪装为全零数据。
-- `scope=dashboard` 是只读聚合，不返回 Run、MR 或成员明细索引。质量与人工决策按顶层平台内 LOOP 创建时间归属，运行分母排除工作区、子运行和历史自由协作；子 LOOP 决策归属顶层运行且保留实际节点。审批通过、人工放行、驳回、请求重试、拒绝续跑是人工决策，暂停与恢复不计入。节点筛选只影响人工趋势，分母仍为同一批 LOOP。
-- 原有 `scope=overview` 或完整查询通过 `dashboard=1` 附加聚合，保留明细和原有 UTC 时间分桶；每个桶包含 LOOP 成功、失败和发生人工决策的运行数，切换日／周／月时比例沿用同一 cohort，节点筛选不改变总览比例。所有数据共用同一请求中的个人／项目筛选。快速切换时丢弃旧请求，新的范围加载期间不显示旧范围指标。导出也校验范围，避免把旧责任人的数据写入新范围报告。
-- 交付仅在需求的所有必要 PR 均已合入默认分支时计数，按最后一个必要 PR 的合入时间归属；同一需求在聚合中只计一次，部分仓库合入、基线合入或重开不计为已交付，缺少必要合入时间时不猜测交付日期。Vibe Coding 交付必须有编码工作区证据；同时有 LOOP 的需求归 LOOP。
-- 图表复用本地 ECharts 与原有数字动效；新增人工介入面板沿用原面板样式，节点及计数方式切换保留图表实例并平滑更新。悬停不移动布局，动效遵循 `prefers-reduced-motion`。
-- 样式在 `web/app/observability-dashboard.css`，行为与纯图表配置在 `web/app/observability-dashboard.js`；只引用共享 Harness 令牌。聚合扩展归 `AnalyticsRepo`，不增加迁移、seed 或写入型统计查询。
+- "Personal" defaults to the current account and allows filtering by assignee; "Project" aggregates all members of the topbar's current project, restoring the selected assignee when switching back to Personal. Personal runs, tokens, and cost filter by execution assignee or linked requirement assignee; sessions filter by creator or actual participant. Cross-project personal details are displayed separately without merging into the current project's KPIs.
+- Overview keeps four modules: Core Overview (top 3 Harness-icon metric micro-cards: Delivered Requirements, LOOP Success Rate, LOOP Human Intervention Rate, above a full-width delivery trend chart), Vibe Coding (Sessions / Output), LOOP (Human Intervention / Execution Efficiency), and Usage & Cost. The middle two cards share a uniform baseline and equal-height chart areas. Cost displays total tokens and RMB amount inline in the header, with "By Member / By Model" toggle and expand button on the right: "By Member" pairs a monochrome daily total bar chart on the left with a scrollable member leaderboard on the right (searchable when >5 members; clicking a member overlays their daily usage against a light-gray team total bar, and hovering the all-member bar shows daily total + top 3 members) to avoid cluttered multi-member stacked bars; "By Model" displays horizontal bars with light-gray tracks. Long date/model lists support zooming while retaining all data. Switching views or clicking members preserves chart instances and updates smoothly without adding extra tabs or metric cards. The Delivery tab status column uniformly uses Harness Status Badge (`.hui-badge`).
+- Vibe Coding panel toggles "Sessions / Output": Sessions shows total sessions, collaborative sessions, session tokens, and coding workspaces; Output shows coding requirements, PR-opened requirements, delivered requirements, and a flow diagram. Coding requirements deduplicate requirements linked to workspaces created within the current time range rather than counting all newly created requirements; reopening a workspace for the same requirement counts once. PR and Delivery reflect current status of that cohort; baseline-merged, partially merged across repos, or reopened requirements never count as delivered. Core delivery trend attributes by the merge timestamp of the last required PR merged into the default branch, representing delivery events and coding requirement flow respectively.
+- LOOP panel toggles "Human Intervention / Execution Efficiency". Efficiency view shows LOOP runs, average execution duration, and tool call success rate, with a chart comparing average vs. P95 duration; success/failure counts and P95 sample sizes appear on hover. Duration includes only terminal top-level LOOPs with node execution times, displaying "—" instead of 0 when missing; child LOOPs do not inflate run or duration denominators, while tool completion events and human decisions are attributed to the top-level run's creation period (including sub-workflows completed by other execution assignees). Tool success rate uses tool completion events only and never infers from the model's own status. Switching views in both panels preserves chart instances and honors Personal/Project, assignee, and time filters without adding persistent explanatory footnotes.
+- Token breakdown follows execution usage definitions (LOOPs, coding workspaces, and external executions), attributed to execution assignee or requirement assignee when missing; daily bucketing follows existing UTC rules. `dashboard=1` attaches `tokenUsage` aggregated by date, assignee, and actual model in the same read-only query, with both views filtered by the selected period when switching Day/Week/Month. Unreported models or historical node usage conflicting with execution totals are kept under "Unidentified model" so breakdown totals match execution totals; models and members are two views of the same tokens and never double-count cost. Avoid persistent footnotes or methodology disclaimers; convey meaning via chart titles, legends, units, and hover tooltips. Detailed deliveries remain on the Delivery tab, and full stats remain exportable.
+- Personal/Project switching preserves current visual language; collaborative sessions are a subset of sessions and do not add extra cost. Ratios with zero runs show "—", empty charts show a concise empty state and collapse excess height, and partial API failures never masquerade as all-zero data.
+- `scope=dashboard` is a read-only aggregation and does not return Run, MR, or member detail indices. Quality and human decisions are attributed by top-level in-platform LOOP creation time, excluding workspaces, child runs, and legacy free collaboration from the run denominator; child LOOP decisions attribute to the top-level run while retaining actual node info. Approval, manual pass, rejection, retry request, and decline-to-continue count as human decisions; pause and resume are excluded. Node filters affect only the human-intervention trend while keeping the same LOOP cohort denominator.
+- Existing `scope=overview` or full queries attach aggregations via `dashboard=1`, preserving details and existing UTC time buckets; each bucket contains LOOP successes, failures, and runs with human decisions, keeping proportions on the same cohort when switching Day/Week/Month without node filters altering overview ratios. All data shares the Personal/Project filter in the same request. Rapid switching aborts stale requests and avoids showing old-scope metrics while the new scope loads. Exports also validate scope so stale assignee data cannot leak into a new scope's report.
+- Deliveries count only when all required PRs of a requirement have merged into the default branch, attributed by the merge timestamp of the last required PR; each requirement counts once in aggregations, partial repo merges / baseline merges / reopens do not count as delivered, and missing merge timestamps never guess a delivery date. Vibe Coding deliveries require coding workspace evidence; requirements that also have a LOOP are attributed to LOOP.
+- Charts reuse local ECharts and existing number animations; the new human-intervention panel follows existing panel styling, preserving chart instances and updating smoothly when toggling nodes or count modes. Hover does not shift layout, and motion respects `prefers-reduced-motion`.
+- Styles live in `web/app/observability-dashboard.css`, and behavior/pure chart options in `web/app/observability-dashboard.js`, referencing shared Harness tokens only. Aggregation extensions belong in `AnalyticsRepo` with no new migrations, seeds, or write queries.
 
-## 业务领域
+## Business Domains
 
-业务领域报表页（`#businessDomainsView`）以统计页为设计基准，接口、统计口径、排序与下钻不变。`#businessDomainsView` 加入 `web/app/issues-list.css` 的共享亮/暗 `--hui-*` 令牌选择器；样式在 `web/app/business-harness.css`，于 `observability-harness.css` 之后加载，规则全部限定在 `#businessDomainsView` 内。`web/business-domains.css` 保留给「领域管理」编辑页和项目配置的业务归属字段。
+The Business Domains report page (`#businessDomainsView`) follows the analytics page as its design baseline, keeping APIs, statistical definitions, sorting, and drill-down unchanged. `#businessDomainsView` joins the shared light/dark `--hui-*` token selectors in `web/app/issues-list.css`; styles live in `web/app/business-harness.css`, loaded after `observability-harness.css` and scoped entirely within `#businessDomainsView`. `web/business-domains.css` is kept for the "Domain Management" editor page and project settings business-ownership fields.
 
-| 区域 | 约定 |
+| Area | Convention |
 | --- | --- |
-| 页头 | 无眉标；「导出报告」「刷新」均为 32px 白底强边框按钮，前置 `download` / `refresh` 图标，不用实心主按钮。id 保持 `#businessExport`、`#businessRefresh`，报告未就绪时导出禁用 |
-| 筛选栏 | 12px 圆角白底面板；时间段为 SlidingTabs（轨道 34px）；业务范围为 Harness Selector（选了非默认值时淡紫底）；起止日期为 34px 输入框；「应用筛选」34px 细边框按钮 |
-| 指标区 | 一张分组指标卡：标题行为业务范围、日期区间与项目数；6 个交付指标（新增完成后合入耗时，标签 12px、数值 24px 等宽、竖分隔线、脚注 12px 弱化色）；资源概要作为卡底次级指标行。无样本时数值显示「—」，脚注写「待采集 · N 个样本」；表格中仍显示「待采集」 |
-| 数据提示 | 琥珀色提示条，前置 `warning` 图标，文案不变 |
-| 趋势图 | `obs-card2` 卡片 + `obsChartSlot`。交付为两色分组柱图（`--c1` / `--c2`，与图例一致），完成周期为折线 + 点，缺样本日期为 `null` 断开。无数据时图位收为约 110px 的虚线框空状态。ECharts 不可用时显示原自绘 SVG 并标「简版图表」 |
-| 表格 | Harness 面板头 + 计数徽标；表头 36px 弱化色、行高 52px、悬停中性灰；业务域行前有首字头像，名称按钮带 `chevron-right` 并保留 `data-business-scope` 下钻；排序为 Selector |
-| 折叠区 | 「运行与资源投入」「统计口径与数据覆盖」为 12px 圆角面板，`chevron-right` 展开时旋转 90°；展开后挂载并 resize 区内图表 |
-| 状态 | 加载为旋转指示 + 原文案，出错为红色提示面板（`role="alert"`），筛选栏始终在上方，位置不跳动 |
-| 窄屏 | ≤1100px 指标 3 列，≤850px 图表与折叠区单列，≤700px 指标 2 列、筛选控件换行铺满 |
+| Page Header | No eyebrow label; "Export Report" and "Refresh" are both 32px white buttons with strong borders and leading `download` / `refresh` icons, never solid primary buttons. Keep IDs `#businessExport`, `#businessRefresh`; export disabled until report is ready |
+| Filter Bar | 12px radius white panel; time range uses SlidingTabs (34px track); business scope uses Harness Selector (soft lavender fill when non-default); start/end dates use 34px inputs; "Apply Filters" 34px thin-bordered button |
+| Metrics Area | One grouped metric card: header shows business scope, date range, and project count; 6 delivery metrics (new post-completion merge duration, 12px label, 24px monospace value, vertical dividers, 12px muted footnote); resource summary as a secondary footer row. Missing samples show "—" with footnote "Pending collection · N samples"; tables still show "Pending collection" |
+| Data Notice | Amber notice banner with leading `warning` icon, unchanged copy |
+| Trend Charts | `obs-card2` cards + `obsChartSlot`. Deliveries use a two-color grouped bar chart (`--c1` / `--c2`, matching legend), cycle time uses line + dots (breaking at `null` for missing-sample dates). Empty data collapses the chart slot to a ~110px dashed empty box. When ECharts is unavailable, falls back to hand-drawn SVG labeled "Simplified chart" |
+| Table | Harness panel header + count badge; 36px muted table header, 52px row height, neutral gray hover; domain rows show initial-letter avatar, name button with `chevron-right` preserving `data-business-scope` drill-down; sort control uses Selector |
+| Collapsible Sections | "Runs & Resource Investment" and "Definitions & Data Coverage" are 12px radius panels whose `chevron-right` rotates 90deg on expand; mount and resize charts inside after expanding |
+| States | Loading shows spinner + original copy, error shows red alert panel (`role="alert"`), filter bar remains fixed at top without jumping |
+| Narrow Screens | <=1100px 3-column metrics, <=850px single-column charts & collapsibles, <=700px 2-column metrics and full-width wrapped filters |
 
-图表 option 由纯函数 `businessDeliveryOption`、`businessCycleOption`、`businessRunsOption` 生成，复用 `obsChartBase`、`obsCategoryAxis`、`obsValueAxis`、`obsTooltipRows`，提示框内容经 `obsEsc` 转义。图表实例与统计页共用 `obs-charts.js` 的全局注册表，因此 key 一律带 `biz-` 前缀；本页重渲染前与离开视图时由 `businessDisposeView()` 只释放本页图表与 Selector 浮层。
+Chart options are generated by pure functions `businessDeliveryOption`, `businessCycleOption`, and `businessRunsOption`, reusing `obsChartBase`, `obsCategoryAxis`, `obsValueAxis`, and `obsTooltipRows`, with tooltip content escaped via `obsEsc`. Chart instances share `obs-charts.js`'s global registry, so all keys carry the `biz-` prefix; `businessDisposeView()` disposes only this page's charts and Selector popovers before re-render and on view leave.
 
-导出报告：重新生成报告模板，`echarts.init(null, null, {renderer: 'svg', ssr: true, width, height})` 关闭动画后用 `renderToSVGString()` 把图表槽替换为静态 SVG，图表库不可用时使用自绘 SVG；内联 `business-domains.css`、`business-harness.css` 与当前主题下计算出的 `--hui-*`、`--c1`…`--c4` 值，外层包 `#businessDomainsView`，折叠区默认展开，不含 `<script>` 与外部资源，文件名仍为 `业务报告-YYYY-MM-DD.html`。
+Export report: regenerates the report template, renders charts to static SVG via `echarts.init(null, null, {renderer: 'svg', ssr: true, width, height})` with animations disabled and `renderToSVGString()` (falling back to hand-drawn SVG if ECharts is unavailable); inlines `business-domains.css`, `business-harness.css`, and computed `--hui-*` / `--c1`...`--c4` values for the current theme, wraps in `#businessDomainsView` with collapsible sections expanded by default, omits `<script>` tags and external assets, and saves as `business-report-YYYY-MM-DD.html`.
 
-## 首页品牌入场
+## Home Brand Entrance
 
-首页采用左 Logo、右标题和副标题的组合，背景透明。Logo 使用 SVG 路径绘制，不播放视频、不插入全屏遮罩，输入区始终可用。
+The home page uses a left-logo, right-title-and-subtitle lockup on a transparent background. The logo is drawn with SVG paths—no video playback, no fullscreen overlay, and the composer remains interactive throughout.
 
-顺序为：渐变圆弧画成圆环，圆环收拢成 Orqestra 标记，蓝紫光圈扫出标题，副标题“把想法，变成下一步。”连续显现，最后停止在正常主题下的静态字标。
+Sequence: gradient arcs draw a circle, the circle collapses into the Orqestra mark, a blue-purple light sweep reveals the title, the subtitle "Turn ideas into the next step." reveals continuously, and it settles on the static wordmark for the active theme.
 
-所有阶段共用 `--home-intro-tempo: .45`，包括尾环的延迟，避免只加快局部造成不同步。
+All stages share `--home-intro-tempo: .45`, including trailing-ring delays, to avoid partial speedups desynchronizing the sequence.
 
-| 阶段 | 当前时间 |
+| Stage | Current Timing |
 | --- | --- |
-| 圆环绘制 | 0–450ms |
-| 收拢成 Logo | 450–675ms |
-| 光圈扫过标题 | 约 576–1206ms，尾环随后淡出 |
-| 标题完整呈现 | 约 1170ms |
-| 副标题连续显现 | 约 1238–1580ms |
-| 光标与尾圈全部结束 | 约 1778ms |
+| Circle draw | 0-450ms |
+| Collapse to logo | 450-675ms |
+| Light sweep across title | ~576-1206ms, trailing ring fades out afterward |
+| Title fully revealed | ~1170ms |
+| Subtitle continuous reveal | ~1238-1580ms |
+| Light cursor & trailing ring finish | ~1778ms |
 
-Logo 默认 64px，小屏或短屏为 52px；标题为 36px，小屏为 30px。文字完整宽度从首帧预留，使用遮罩显现，不逐字改写 DOM，不产生宽度跳动。主题切换、输入和悬停不重播入场动画。
+Logo defaults to 64px (52px on small or short screens); title is 36px (30px on small screens). Full text width is reserved from frame 1 and revealed via mask without per-character DOM rewrites, preventing width jitter. Theme changes, typing, and hover do not replay the entrance animation.
 
-## 浮层、折叠与焦点
+## Popovers, Collapsibles & Focus
 
-| 场景 | 行为 |
+| Scenario | Behavior |
 | --- | --- |
-| 工作台侧栏、产物抽屉 | 约 220ms 的展开和收起，固定网格列，窄屏保持会话主体稳定 |
-| 原生设置侧栏 | 约 240ms 的双向宽度与裁切过渡 |
-| 模型菜单 | 约 160ms 的显隐过渡，关闭后延迟卸载 |
-| `@` 引用面板 | 约 260ms，从输入框上方由下向上展开，关闭时反向收起 |
-| 会话分组 | 约 220ms 的内容折叠，悬停不改变位置 |
-| 快速接入向导 | 弹窗约 300ms 淡入上浮、关闭反向后卸载；步骤约 320ms 按前进/后退方向滑入；仓库区约 300ms 高度折叠。中性按钮与链接用落点 ink，强调按钮只换底色与投影；提示图标与文字同行并对齐首行 |
+| Workbench sidebar, artifact drawer | ~220ms expand/collapse on fixed grid tracks; keeps session body stable on narrow screens |
+| Native settings sidebar | ~240ms bidirectional width and clip transition |
+| Model menu | ~160ms show/hide transition, delayed unmount after close |
+| `@` mention panel | ~260ms, expands upward from above the input and collapses in reverse |
+| Session groups | ~220ms content collapse; hover does not shift position |
+| Quick access wizard | Modal ~300ms fade-in float-up and reverse unmount; steps ~320ms directional slide in; repository section ~300ms height collapse. Neutral buttons/links use landing ink, accent buttons change background/shadow only; info icon aligns inline with first line of text |
 
-有退出动画的组件不能立即通过条件渲染移除。`usePanelPresence` 保留退出节点至动画结束，关闭时立即设置 `inert`、`aria-hidden` 并停用选择逻辑。快速反向操作取消旧计时器并从当前状态衔接。
+Components with exit animations must not be unmounted immediately via conditional rendering. `usePanelPresence` keeps exiting nodes until animations finish, immediately applying `inert` and `aria-hidden` and disabling selection logic on close. Rapid reverse actions cancel stale timers and continue seamlessly from current state.
 
-`@` 面板展开时保留编辑器焦点；关闭、选择、搜索分类和分页继续使用原有引用逻辑。搜索和切换分类不重播入场，关闭后迟到的请求不得改写退出中的内容。明确关闭或 Escape 返回编辑器，外部点击及打开其他弹窗时不延迟抢回焦点。
+The `@` panel preserves editor focus while open; closing, selecting, searching categories, and pagination preserve existing mention logic. Searching and switching categories do not replay entrance animations, and late responses after closing must not mutate exiting content. Explicit close or Escape returns focus to the editor; outside clicks or opening other modals do not steal focus back after a delay.
 
-## 会话、输入与产物
+## Sessions, Composer & Artifacts
 
-- 首页只保留品牌、输入区和可执行的起始操作，不显示重复面包屑、键盘说明或无意义的上下文提示。
-- 首页输入区上方的执行机器入口提供「Orqestra 云端」。个人对话可选择本人绑定的兼容机器。项目对话的可写成员可选择本人绑定的机器，也可选择其他成员共享给当前项目的机器。项目对话优先使用兼容的项目默认机器，其次使用兼容的个人默认机器，否则使用云端。项目 LOOP 回退到个人默认机器时，该机器须已共享给项目。菜单提供搜索、刷新和管理入口，选择应用于当前会话草稿。设置页的机器绑定人可多选共享项目，可写成员可将共享机器设为自己在该项目内的默认。会话开始后入口移到顶栏，已有工作区从运行记录的 `executionContext` 显示固定机器。在线状态取自机器接口。加载失败时保留当前项目已加载的选项并提供重试。
-- 上传与引用入口合并到 `+` 菜单，输入 `@` 可搜索角色、需求、LOOP、运行和仓库；会话主需求仍可关联、更换和解除。
-- 回复状态以真实 generation 为依据。“回复完成”不等同于项目或任务完成，未知状态不推断成等待审批。
-- 会话侧栏行尾的回复状态参照 Codex：回复进行中显示转圈（`arc-spinner`），回复失败或中断显示感叹号（`alert` / `warning`），在用户离开期间完成、尚未打开查看的回复显示 8px 蓝色圆点；打开该会话后圆点消失，已读的完成回复和手动停止的回复不加标记。已读记录由服务端按用户保存每个会话最后看过的回复（`assistant_session_reads`），列表接口据此返回 `unread`：打开会话、或会话打开期间回复完成时，前端调用 `POST /api/assistant/sessions/{id}/read` 记录（`session-unread.js`），换设备也一致。升级前就已结束的回复不算未读，同事发起、自己未参与的项目会话不显示圆点。
-- 回复进行中发送的消息进入排队托盘（参照 Codex）：托盘贴在输入框上方、左右内缩并压在输入框顶边下，不加标题行；每行是排队图标、单行截断的消息和「引导 / 编辑 / 删除」，「引导」打断当前回复立即发送这一条，没有回复在跑时显示为「发送」。停止后托盘顶部提示「已暂停自动发送」并提供继续发送。输入框占位文案不随生成状态变化。
-- 参与者按实际发过消息的用户统计，浮层在外部点击、焦点离开或 Escape 时关闭。
-- 未开始的首页不显示产物入口。有会话内容后显示图标入口；有新产物生成时自动展开产物抽屉，让用户不必先点开才能看到产物。没有产物、只恢复历史会话，或窄屏下抽屉会覆盖会话时保持原有收起状态，只显示未读提示，不抢走正在阅读的回复。
-- 产物保留搜索、预览、源码、复制、下载，以及 Markdown、Mermaid、HTML、SVG、图片、演示文稿和节点交接内容的查看能力。
-- 模型切换、项目绑定、需求引用、审批及真实发送沿用已有 API 和权限边界，不用视觉状态替代后端结果。
+- The home view retains only brand, composer, and actionable starters—no duplicate breadcrumbs, keyboard legends, or noisy context banners.
+- The runner selector above the home composer offers "Orqestra Cloud". Personal chats can pick compatible machines bound by the user. Project chats allow members with write access to pick machines bound by themselves or shared with the project by other members. Project chats prefer a compatible project-default machine, then a compatible personal-default machine, otherwise Cloud. When a project LOOP falls back to a personal-default machine, that machine must already be shared with the project. The menu provides search, refresh, and manage entries, applying selection to the current session draft. Machine owners in Settings can multi-select shared projects, and members with write access can set a shared machine as their own default within that project. After a session starts, the selector moves to the topbar, while existing workspaces display the fixed machine from the run's `executionContext`. Online status comes from the runner API. On load failure, keep already-loaded options for the current project and offer retry.
+- Upload and mention entries merge into the `+` menu; typing `@` searches roles, requirements, LOOPs, runs, and repositories, while a session's primary requirement can still be linked, changed, or unlinked.
+- Reply status is driven by actual generations. "Reply finished" does not equal project or task completion, and unknown states must not be inferred as waiting for approval.
+- Trailing reply status on session sidebar rows follows Codex: spinning (`arc-spinner`) while generating, exclamation mark (`alert` / `warning`) on failure or interruption, and an 8px blue dot when a reply finished while the user was away and has not been viewed yet; opening that session clears the dot, while already-read completions and manually stopped replies show no badge. Read state is stored per user per session on the server (`assistant_session_reads`), and the list API returns `unread` accordingly: when opening a session or when a reply completes while open, the frontend calls `POST /api/assistant/sessions/{id}/read` (`session-unread.js`) so state stays consistent across devices. Replies finished before upgrading do not count as unread, and project sessions started by teammates without the user's participation show no dot.
+- Messages sent while a reply is generating enter a queued tray (following Codex): the tray sits flush above the composer, inset horizontally and tucked under the composer top border without a header row; each row has a queue icon, single-line truncated message, and "Steer / Edit / Delete", where "Steer" interrupts the current reply and sends that message immediately (labeled "Send" when no reply is running). After stopping, the tray top prompts "Auto-send paused" with a resume action. Input placeholder text does not change with generation state.
+- Participants count users who actually sent messages; the popover closes on outside click, blur, or Escape.
+- An unstarted home view hides the artifact toggle. Once session content exists, the icon toggle appears; when new artifacts are generated, the artifact drawer expands automatically so users see them without clicking first. When there are no artifacts, when restoring history only, or on narrow screens where the drawer would cover the conversation, keep it collapsed and show only an unread indicator without stealing focus from the reply being read.
+- Artifacts preserve search, preview, source, copy, download, and viewing support for Markdown, Mermaid, HTML, SVG, images, presentations, and node handoff payloads.
+- Model switching, project binding, requirement mentions, approvals, and real sends reuse existing APIs and permission boundaries rather than substituting visual state for backend outcomes.
 
-服务端没有会话时，可使用保存在浏览器中的可编辑本地会话展示完整列表和交互。本地 ID 由 `useLocalConversations` 拦截，不能进入真实会话 API 或 URL；本地回复不冒充真实模型执行，新建对话继续走真实发送流程。本地内容不写入数据库，初始记录不伪造正在运行的回复。
+When the server has no sessions, editable local sessions stored in the browser may demonstrate full lists and interactions. Local IDs are intercepted by `useLocalConversations` and never enter real session APIs or URLs; local replies never impersonate real model runs, and new conversations still follow the real send flow. Local content is never written to the database, and initial records never fake an active generation.
 
-## 知识中心
+## Knowledge Center
 
-设置区的知识中心（`#knowledgeView`）采用与 Bot 管理、运行记录相同的 Harness 面板语言：页头、概览指标、下划线标签，标签内容放在面板里。令牌、按钮、徽标与输入框见「设计规范」；覆盖 sliding-tabs 的规则全部限定在 `#knowledgeView` 内。
+The Knowledge Center in Settings (`#knowledgeView`) adopts the same Harness panel language as Bot management and Runs: page header, overview metrics, underline tabs, and tab content inside panels. Tokens, buttons, badges, and inputs follow "Design System"; overrides to sliding-tabs are scoped strictly within `#knowledgeView`.
 
-| 区域 | 约定 |
+| Area | Convention |
 | --- | --- |
-| 版心 | 使用设置区外层容器（最大宽 1200px 居中）；页面底色 `--hui-canvas`，面板为 `--hui-surface` |
-| 页头 | `.kb-head`：H1「知识中心」22px/600 + 一句 13px 说明；右侧「打开控制台 ↗」为 34px 白底强边框按钮，未配置地址时隐藏。不放眉标和刷新按钮，进入页面与写操作成功后自动刷新 |
-| 概览指标 | 页头与标签之间 4 张指标卡（`#kbMetrics`）：圆角 14px、细边框、极浅阴影，标签 12px、数值 26px/600 等宽数字、脚注 12px 弱化色。依次为连接状态（圆点 + 已接入/未启用/未接入/连接异常/读取失败，节点 `#kbStatus`，完整说明在 `title`）、可用来源（脚注跟随平台默认/本项目自定义）、文档总数（本项目可用且 `status=ready` 来源的 `doc_count` 之和，千分位，脚注为占比最大的来源）、已开启角色 / 待审核（两个数字各是按钮，分别切到角色、审核标签；脚注为 `usage.activity` 记录的最近检索次数）。数据全部来自 `kbRefresh` 已有请求；知识库未启用、来源不可达或配置读取失败时依赖来源的数值显示「—」，计算有除零保护 |
-| 标签 | 连接、角色、审核、检索四个下划线标签，选中下划线 2px 强调色。角色显示已开启数，审核显示待处理数（运行候选 + 待审核），0 不显示；切换标签不重新请求数据 |
-| 面板 | `.kb-panel`：圆角 14px、细边框、`--hui-panel-shadow`；面板头最小高 52px、内边距 10px 18px，标题 14px/600，右侧为弱化说明或控件，底部分隔线 |
-| 列表行 | 最小行高 54px、内边距 12px 18px，行间 `--hui-border-soft`；可点击行悬停为中性浅灰，Enter / 空格触发。角色行首为 28px 灰色图标块 |
-| 连接 | `.kb-grid` 双栏（1fr : 1.1fr，间距 16px）：左「连接配置」面板（非管理员时面板头显示「仅平台管理员可修改」，底部操作区为检查结果 + 「检查连接」+「保存」）；右「本项目可用来源」面板，面板头为「跟随平台 / 自定义」分段，行内依次为等宽来源 id、占比细条（相对最大来源的篇数）、篇数、开关；非 ready 来源用状态徽标替代占比条 |
-| 审核 | 面板头左侧「待处理 / 已写回 / 已驳回」分段，右侧小号「新建」 |
-| 检索 | 面板头是 44px 检索框（聚焦强调色边框 + 淡紫外圈）与来源下拉；面板内为结果或「Agent 最近的检索」，命中行保留标题、小节、两行摘要和引用 |
-| 按钮 | 强调色实心 / 白底强边框 / quiet（红字，用于删除）三级。页面主体只有「保存」一个实心按钮，抽屉内主操作另计 |
-| 输入与开关 | 输入框 36px、强边框，聚焦强调色边框 + 淡紫外圈；开关 34×20，开启为强调色 |
+| Container | Uses Settings outer container (max width 1200px centered); page background `--hui-canvas`, panels `--hui-surface` |
+| Page Header | `.kb-head`: H1 "Knowledge Center" 22px/600 + one 13px description sentence; right "Open Console ↗" is a 34px white button with strong border (hidden if URL not configured). No eyebrow label or refresh button; auto-refreshes on page enter and successful writes |
+| Overview Metrics | Four metric cards (`#kbMetrics`) between header and tabs: 14px radius, thin border, subtle shadow, 12px label, 26px/600 tabular value, 12px muted footnote. In order: Connection status (dot + Connected / Disabled / Not connected / Connection error / Read failed, node `#kbStatus`, full details in `title`), Available sources (footnote follows platform default / project custom), Total documents (sum of `doc_count` across project-available `status=ready` sources, thousands-separated, footnote names largest source), Enabled roles / Pending review (each number is a button switching to Roles or Review tab; footnote shows recent retrieval count from `usage.activity`). All data comes from existing `kbRefresh` calls; source-dependent numbers show "—" when disabled, unreachable, or config fails to load, with divide-by-zero guards |
+| Tabs | Four underline tabs: Connection, Roles, Review, Search, with 2px accent underline on active tab. Roles shows enabled count, Review shows pending count (run candidates + pending review), hidden when 0; switching tabs does not re-fetch |
+| Panels | `.kb-panel`: 14px radius, thin border, `--hui-panel-shadow`; panel header min height 52px, padding 10px 18px, 14px/600 title, muted note or controls on right, bottom divider |
+| List Rows | Min height 54px, padding 12px 18px, `--hui-border-soft` between rows; clickable rows hover neutral light gray and activate on Enter / Space. Role rows lead with a 28px gray icon tile |
+| Connection | `.kb-grid` two columns (1fr : 1.1fr, 16px gap): left "Connection Config" panel (non-admins see "Only platform admins can edit" in header; footer has check result + "Test connection" + "Save"); right "Project Available Sources" panel with "Follow platform / Custom" segmented toggle in header, each row showing monospace source ID, proportion bar (relative to largest source doc count), doc count, and switch; non-ready sources replace the proportion bar with a status badge |
+| Review | Panel header left has "Pending / Written back / Rejected" segments, right small "New" button |
+| Search | Panel header has 44px search box (focus accent border + soft lavender ring) and source dropdown; panel body shows results or "Recent agent retrievals", matching rows keep title, section, two-line snippet, and citation |
+| Buttons | Three tiers: solid accent / white strong border / quiet (red text for delete). Main page has only one solid button ("Save"); drawer primary actions are counted separately |
+| Inputs & Switches | Inputs 36px, strong border, focus accent border + soft lavender ring; switches 34x20, accent when on |
 
-状态徽标由 `kbBadge(label, tone)` 生成，输出 `.hui-badge`（`data-size="sm"`），颜色只表达真实状态：
+Status badges are generated by `kbBadge(label, tone)`, outputting `.hui-badge` (`data-size="sm"`), with colors reflecting real state only:
 
-| 状态 | 色调 |
+| Status | Tone |
 | --- | --- |
-| 候选、已驳回 | 中性灰 |
-| 待审核、索引中、等待索引 | 琥珀 |
-| 已写回 | 绿 |
-| 来源异常、检索失败 | 红 |
+| Candidate, Rejected | Neutral gray |
+| Pending review, Indexing, Queued for indexing | Amber |
+| Written back | Green |
+| Source error, Search failed | Red |
 
-运行时注入详情、审核编辑、运行候选和引用原文共用宽 `min(520px, 94vw)` 的右侧抽屉：约 220ms 滑入滑出，关闭按钮、Escape、点击遮罩均可关闭，关闭后焦点回到触发行；收起时设置 `inert` 与 `aria-hidden`。抽屉标题 16px/600，字段标签为 12.5px 中灰，原文高亮行为淡琥珀底加左侧琥珀细线。
+Runtime injection details, review edits, run candidates, and source citations share a right drawer of width `min(520px, 94vw)`: slides in/out over ~220ms, closes via close button, Escape, or backdrop click, and returns focus to the triggering row; sets `inert` and `aria-hidden` when collapsed. Drawer title is 16px/600, field labels 12.5px medium gray, and highlighted source lines use soft amber fill with a thin left amber rule.
 
-权限与校验保持原语义：非管理员只读；自定义来源至少保留一个；写回前校验来源与 `.md` 路径并二次确认；未开启「审核后写回」时写回按钮禁用。角色开关请求期间禁用，失败回滚并提示。
+Permissions and validation keep existing semantics: read-only for non-admins; custom sources must retain at least one entry; write-back validates source and `.md` path with secondary confirmation; write-back button is disabled when "Write back after review" is off. Role switches disable during requests and roll back with an error on failure.
 
-响应式与动效：宽度 <1080px 时连接双栏上下堆叠、指标卡 2×2；<640px 时指标卡单列、输入行上下堆叠、隐藏来源占比条。减少动态效果时抽屉、开关和标签指示层直接呈现；悬停只改颜色，不改尺寸和位置。
+Responsiveness and motion: below 1080px, connection columns stack and metric cards become 2x2; below 640px, metric cards become 1-column, input rows stack, and source proportion bars hide. Under reduced motion, drawers, switches, and tab indicators update immediately; hover changes color only without altering size or position.
 
-## RSI工作台
+## RSI Workbench
 
-首版仅允许项目私有角色与规则生成、试用和发布；共享／平台资产显示只读原因。L3 按概览的 `autoEnabled` 启用，未启用时禁用按钮并按 L2 展示实际行为。带仓库及脚本等不支持的回放在候选生成前明确失败；页面保留真实错误，不显示为验证通过。
+The first release allows generating, piloting, and publishing only project-private roles and rules; shared/platform assets show read-only reasons. L3 activates per overview `autoEnabled`; when disabled, buttons are disabled and actual L2 behavior is shown. Unsupported replays (such as those involving repositories and scripts) fail explicitly before candidate generation; the page preserves real errors instead of showing verified pass.
 
-设置区的RSI工作台（`#evolutionView`，导航图标 Harness `sparkles`）以「发生了什么问题 → 改了哪个对象 → 改动是否有效」为主线，沿用知识中心的页头、下划线标签、面板与 Harness 设计令牌。首页按角色或规则聚合当前改进。打开任务后进入独立详情页，返回保留分类、搜索、筛选、排序与页码。
+The Settings RSI Workbench (`#evolutionView`, nav icon Harness `sparkles`) centers on "What went wrong -> Which asset changed -> Did the change work", reusing Knowledge Center's page header, underline tabs, panels, and Harness design tokens. Home aggregates active improvements by role or rule. Opening a task navigates to a dedicated detail view, and returning preserves category, search, filters, sort, and page number.
 
-| 区域 | 约定 |
+| Area | Convention |
 | --- | --- |
-| 页头 | `.kb-head` 只显示 H1「RSI工作台」。右侧进化设置、刷新与「发起诊断」保留各自用途，刷新不发起诊断。 |
-| 列表摘要 | `#evoMetrics` 展示已载入任务的待处理、进行中和已发布数量。单条任务的回放与试用结果放在详情内。当前生效版本以详情异步核对为准。 |
-| 首页 | 「改进任务 / 近期发布 / 回滚记录」分别显示当前改进和已载入的历史记录。可按状态、关联 SOP 筛选，搜索问题、SOP 或任务。列表突出简短问题、关联 SOP 或对象、改动摘要、阶段与更新时间。长文本可以在详情查看。 |
-| 空状态与检查 | 无记录时隐藏筛选，主区显示「查看运行」。检查次数只在状态行显示一次。区分没有运行、没有待处理问题和检查失败；切项目隔离旧结果。 |
-| 人工反馈 | 单条明确反馈即可形成待处理问题；提交后仅整理该角色的问题，返回问题与反馈分组入口，不自动生成修改稿或改写当前提案证据。无法关联已保存角色、关闭进化、旧版本或窗口外运行时，保留原反馈并明确解释原因。运行详情显示持续可见的提示和「查看问题」；后续反馈计入后续建议，避免被同一资产当前修改遮蔽 |
-| 问题与修改 | 同一角色或规则聚合当前问题、修改和后续建议；终态失败、门禁等重复信号不冒充独立问题数。当前修改只关联自身 finding / proposal 的问题；后续建议单列，不混入当前验证 |
-| 修改详情 | 题头显示问题、对象、版本与可用操作。六步进度横跨整页，并高亮当前阶段。左栏展示指令差异和回放案例，右栏展示回放效果和发布建议。四项回放指标使用有记录的成对样本。回放案例单行展示结论，点击查看原始记录和问题证据。试用详情从阶段条打开。 |
-| 发布建议 | 使用同一回放案例两侧已完成的智能评测，模型和规则须一致。分数与通过线来自已有评测记录，维度和权重按需展开。缺失评分时显示暂无并提供可用运行入口。评分辅助评审，发布动作沿用现有的回放、试用和版本核对规则。 |
-| 指令差异 | 默认显示一条新增和一条删除的预览，保留行号和简短修改理由。展开完整 Diff 后可切换并排模式和上下文。 |
-| 输入与结果图 | 样例弹窗显示原运行及回放结果和一句变化摘要。两侧输入一致时优先对比同一节点、同路径同名称、当前 attempt 的 JSON 产物，否则使用节点输出。日志行号仅在 evidence.line / text 与输入 lines 逐字匹配时用于摘要。完整输入、节点输出、产物、判定依据和运行链接收在「运行输入与原始记录」，默认折叠。长输入与输出单独滚动，窄屏上下排列。 |
-| 历史验证 | 保留诊断、留出、回归和钉选样例。案例列表展示结论，保留按结果筛选。点击任意单元格或用键盘打开样例弹窗，查看验证时的原运行与回放评分。阻塞样例不计入成对效果统计。 |
-| 进化设置 | 项目级 SOP 自动检测默认关闭，开启后选择检测模型。每次新运行结束后检查重复步骤、工具反复使用和调用失败。角色与规则、固定验证样本及其原有操作保留。 |
-| 固定验证样本 | 钉选运行可移除；运行详情仍提供「钉为回归样本」入口 |
-| 操作与高级明细 | 待确认时页头主操作为「小范围试用」，更多菜单保留「直接发布 / 不采用」；试用设置使用原生 dialog，确认前先关闭，再调用共享确认框。异步核对 currentVersion / liveHash / drifted 和并行修改冲突，基线不一致时禁用试用与发布。完整过程、版本和后续建议仍使用 `#kbDrawer.evo-owned.evo-wide`，不影响知识中心 |
-| 提案抽屉 | 顶部是流程步骤条 `.evo-steps`：发现问题 / 改写正文 / 回放验证 / 小范围试用 / 发布 / 发布后观察，每步一个 28px 圆点 + 名称 + 一行小注（如「2/2 条」「50% · 3/5」「v4」）。已完成为绿底对勾，进行中为强调色描边加脉冲点，等你决定为琥珀，未通过为红底「!」，已停止 / 跳过为灰，未开始为灰色序号且不可点。打开时圆点依次弹出、连线依次从左向右填充（每步错开 110ms）。步骤条是一组 tab，点哪一步下方只显示那一步的面板（切换时面板淡入上移 6px），默认选中当前最需要看的一步。步骤条下是一句「现在怎样 / 下一步做什么」的 `.evo-now` 提示条，按结论着色 |
-| 步骤面板 | 发现问题：为什么改（改进理由）。改写正文：`+n 行 −m 行` 统计 + 正文 diff。回放验证：一句说明「挑了 n 条历史运行换成新正文重跑」+ 非零结果计数徽标 + 每条回放一张卡片。小范围试用：试用对比表，或（待确认且回放通过时）试用设置与「按此设置开始试用」。发布：版本号、处理时间与备注。发布后观察：发布前后对比表 |
-| 回放卡片 | `.evo-replay`：序号 + 样本类型 + 结论徽标；中间一行「原运行」→「换成新正文重跑」→「回放」三段，两端是可点击打开运行的结果胶囊（一次成功绿、返工后成功琥珀、失败红），回放进行中时中间虚线持续流动；下面三行固定标签：发生了什么 / 怎么跑的 / 怎么看。「逐节点对比」按需读取 `/api/evolution/proposals/:id/replays/:rid/compare`，列出这条样本的需求和每个节点「原运行 → 回放」的结果，受新正文影响的节点左侧强调色竖条，有变化的节点琥珀底并附原 / 新判定理由，沿用原结果的节点降低不透明度；行依次淡入（每行错开 45ms） |
-| 正文 diff | LCS 行级 diff，新增行淡绿底、删除行淡红底加删除线，未改动的连续行折叠为「… n 行未改动」，保留改动前后各 2 行上下文。一段删除行紧跟一段新增行且相似度 ≥30% 时再按词（中文按字）做一次 diff：真正改动的片段加深底色（删除的另加删除线），这些行不再整行划线 |
-| 试用 / 观察面板 | 处理过程展示实际分流比例、状态和两组运行 / 一次成功数；判定说明按需展开，不与历史回放混算。处理过程保留 `.evo-arms` 完整成功、返工、失败与概率。试用设置为比例 10 / 25 / 50%、每组最少 5 / 10 / 20 次，复用 `.kb-field-pair` |
+| Page Header | `.kb-head` displays only H1 "RSI Workbench". Right-side evolution settings, refresh, and "Run Diagnosis" retain their roles; refresh does not trigger diagnosis |
+| List Summary | `#evoMetrics` displays pending, in-progress, and published counts for loaded tasks. Individual replay and canary results live inside details. Active live version is verified asynchronously in details |
+| Home | "Improvement Tasks / Recent Publishes / Rollback History" show active improvements and loaded history. Filterable by status and linked SOP, searchable by issue, SOP, or task. Rows highlight concise issue, linked SOP or asset, change summary, stage, and updated time. Full text is viewable in details |
+| Empty State & Checks | Hide filters when empty and show "View runs" in main area. Check count displays once in the status row. Distinguish no runs, no pending issues, and check failure; switching projects isolates stale results |
+| Human Feedback | A single explicit feedback entry can create a pending issue; submission organizes issues only for that role and returns to the issue/feedback group entry without auto-generating drafts or overwriting current proposal evidence. When unable to link to a saved role, evolution disabled, stale version, or out-of-window run, preserve original feedback and explain clearly. Run details show a persistent notice and "View issues"; subsequent feedback counts as follow-up suggestions so current edits on the same asset do not mask it |
+| Issues & Edits | Same role or rule aggregates current issues, edits, and follow-up suggestions; repeated signals such as terminal failures or gates do not inflate independent issue counts. Current edits link only to their own finding/proposal issues; follow-up suggestions list separately without mixing into current validation |
+| Edit Details | Header shows issue, asset, version, and available actions. A 6-step progress bar spans the page and highlights the current stage. Left column shows instruction diff and replay cases; right column shows replay effectiveness and publish recommendation. Four replay metrics use recorded paired samples. Replay cases show single-line conclusions, clickable to view raw records and issue evidence. Canary details open from the stage bar |
+| Publish Recommendation | Uses completed smart evaluations on both sides of the same replay case with matching model and rules. Scores and pass threshold come from existing eval records, with dimensions and weights expandable on demand. Missing scores show "N/A" and link to usable run entries. Scores assist review; publishing continues to follow existing replay, canary, and version verification rules |
+| Instruction Diff | Shows a preview of one addition and one deletion by default, preserving line numbers and brief rationale. Expanding the full Diff supports side-by-side mode and context toggling |
+| Input & Result Comparison | Case modal shows original run vs. replay outcome and a one-line change summary. When inputs match on both sides, prefers comparing the current attempt's JSON artifact at the same node, path, and name; otherwise uses node output. Log line numbers are used in summaries only when `evidence.line` / `text` matches input lines verbatim. Full inputs, node outputs, artifacts, rationale, and run links collapse under "Run Inputs & Raw Records" by default. Long inputs/outputs scroll independently and stack on narrow screens |
+| Historical Validation | Retains diagnostic, holdout, regression, and pinned samples. Case list shows verdicts and supports filtering by result. Click any cell or use keyboard to open the case modal and inspect original vs. replay scores during validation. Blocked samples are excluded from paired effectiveness stats |
+| Evolution Settings | Project-level SOP auto-detection is off by default; enabling selects a detection model. Checks each newly finished run for repeated steps, repeated tool usage, and call failures. Roles & rules, pinned validation samples, and their existing actions are preserved |
+| Pinned Validation Samples | Pinned runs can be unpinned; run details still offer "Pin as regression sample" |
+| Actions & Advanced Details | When awaiting confirmation, header primary action is "Start Canary", while More menu retains "Publish Directly / Reject"; canary settings use a native dialog that closes before opening the shared confirm dialog. Asynchronously verifies `currentVersion` / `liveHash` / `drifted` and concurrent edit conflicts, disabling canary and publish when baseline drifts. Full trace, versions, and follow-up suggestions continue using `#kbDrawer.evo-owned.evo-wide` without affecting Knowledge Center |
+| Proposal Drawer | Top workflow stepper `.evo-steps`: Issue Found / Rewrite Body / Replay Check / Canary / Publish / Post-Publish Watch, each with a 28px dot + label + one-line note (e.g., "2/2", "50% · 3/5", "v4"). Completed is green check, in-progress is accent outline with pulsing dot, awaiting decision is amber, failed is red "!", stopped/skipped is gray, unstarted is gray number and non-clickable. Opening pops dots and fills connectors left-to-right (110ms stagger per step). The stepper acts as tabs so clicking any step shows only its panel below (6px upward fade-in on switch), defaulting to the most urgent active step. Below the stepper sits an `.evo-now` status banner ("Current state / Next step") colored by verdict |
+| Step Panels | Issue Found: rationale for the change. Rewrite Body: `+n lines -m lines` stats + body diff. Replay Check: summary "Picked n historical runs and reran with new body" + non-zero result count badges + one card per replay. Canary: canary comparison table, or (when awaiting confirmation and replay passed) canary settings + "Start canary with these settings". Publish: version number, timestamp, and notes. Post-Publish Watch: before/after comparison table |
+| Replay Cards | `.evo-replay`: index + sample type + verdict badge; middle row "Original Run" -> "Rerun with new body" -> "Replay" with clickable run-result pills on both ends (first-pass green, rework green/amber, failed red) and flowing dashed connector while running; three fixed label rows below: What happened / How it ran / Verdict. "Per-node comparison" fetches `/api/evolution/proposals/:id/replays/:rid/compare` on demand, listing the sample's requirement and each node's "Original -> Replay" result; nodes affected by the new body have an accent left bar, changed nodes have amber fill with old/new rationale, and unchanged nodes dim opacity; rows fade in sequentially (45ms stagger) |
+| Body Diff | LCS line-level diff: added lines light green, deleted lines light red with strikethrough, unchanged runs collapsed as "... n unchanged lines" with 2 lines of context before and after. When a deleted block immediately precedes an added block with >=30% similarity, runs a word-level (character-level for CJK) diff inside: actually changed spans get darker fill (plus strikethrough on deletions) without striking through the entire line |
+| Canary / Watch Panels | Process shows actual traffic split, status, and both arms' runs / first-pass success counts; decision rationale expands on demand without mixing into historical replays. Process retains `.evo-arms` full success, rework, failure, and probabilities. Canary settings offer 10 / 25 / 50% split and minimum 5 / 10 / 20 runs per arm, reusing `.kb-field-pair` |
 
-减少动态效果（`prefers-reduced-motion`）时，步骤条、卡片和节点行直接呈现，脉冲、虚线流动、迷你流程条与横幅圆点闪烁全部停止。
+Under reduced motion (`prefers-reduced-motion`), stepper, cards, and node rows render immediately, stopping pulse, flowing dashes, mini progress bars, and blinking banner dots.
 
-状态徽标沿用 `kbBadge`：生成中、回放中、试用中、观察中、阻塞、继续观察为琥珀；待确认、已发布、试用通过、已全量、表现正常、修好为绿；未通过、试用未通过、退化、值得修复为红；已驳回、已回滚、已终止、观察结束、无变化、可能是噪声为中性灰。
+Status badges reuse `kbBadge`: Generating, Replaying, Canary, Observing, Blocked, Continue watching are amber; Awaiting review, Published, Canary passed, Rolled out, Healthy, Fixed are green; Failed, Canary failed, Regressed, Worth fixing are red; Rejected, Rolled back, Terminated, Observation ended, No change, Likely noise are neutral gray.
 
-问题判定（`internal/evolution/triage.go`）：每个资产当前版本的问题率用 Beta-Binomial 后验估计，先验为项目内全部角色与规则的平均问题率（强度 10 次运行），返工按半次问题计，运行按 7 天半衰期衰减，用旧版本正文的运行不计入。比平均差的概率 ≥90% 且每周多出 ≥1 次问题运行为「值得修复」，<60% 为「可能是噪声」，其余「继续观察」。重新诊断更新同一资产已有的待处理 / 已提案问题（保留首次出现时间与暂缓），本轮没有再出现的待处理问题自动归档为已解决。
+Issue triage (`internal/evolution/triage.go`): each asset's current version issue rate uses a Beta-Binomial posterior estimate whose prior is the project-wide mean issue rate across all roles and rules (strength 10 runs), counting rework as 0.5 issue and decaying runs with a 7-day half-life while excluding runs on older body versions. Probability >=90% of being worse than average with >=1 extra issue run per week is "Worth fixing", <60% is "Likely noise", and the rest "Continue watching". Re-diagnosing updates existing pending/proposed issues on the same asset (preserving first-seen timestamp and snooze), and pending issues that do not recur in the round automatically archive as resolved.
 
-发布、驳回、回滚、强制发布、开始试用、终止试用、全量发布都经 `afPrompt` 二次确认并可填备注。待确认详情以「小范围试用」为主操作，更多菜单提供「直接发布 / 不采用」；试用、发布只在回放判定通过且线上基线核对一致时可用。试用中显示「停止试用 / 发布」，试用通过后开放发布；发布后观察中为「版本 / 回滚到 v上一版」，退化时回滚按钮为主按钮。「强制发布」只对平台管理员、且只对带修改稿正文的未通过提案显示。回放运行在运行详情页头带「进化回放」标记，不显示反馈和钉选按钮；试用运行带「进化试用」标记，反馈和钉选照常显示。
+Publish, reject, rollback, force publish, start canary, stop canary, and full rollout all go through `afPrompt` secondary confirmation with optional notes. Pending-review details use "Start Canary" as primary action and "Publish Directly / Reject" in the More menu; canary and publish are enabled only when replay passed and the live baseline matches. During canary, shows "Stop Canary / Publish", opening Publish once canary passes; during post-publish observation, shows "Versions / Rollback to v<prev>", making rollback primary on regression. "Force Publish" is shown only to platform admins on failed proposals that carry a draft body. Replay runs carry an "Evolution Replay" tag in run details without feedback or pin buttons; canary runs carry an "Evolution Canary" tag and keep feedback and pin buttons active.
 
-## 执行机器
+## Execution Machines (Runners)
 
-- `接入新机器`下方设项目调度栏（`#runnerDispatchBar`），集中展示 `#runnerPoolStatus` 与「自动分配」开关（`#runnerAutoAssign`，使用 `aria-pressed` 表达状态）及调度范围说明，明确其同时涵盖`平台机器`和兼容的`可用机器`；再下方独立展示`平台机器`分区（`#platformRunnerSection` / `#platformRunnerHost`），以整行横条卡片展示「平台执行机器（云端）」，使用 Harness `server` 图标、在线状态、「平台自带」标签、运行负载、并发上限与「设为项目默认 / 清除项目默认」操作；平台管理员可编辑上限，其他成员看到只读上限。
-- `可用机器`（`#runnersList`）与 `#runnerCount` 仅列出并统计已绑定或共享的执行机器，底部操作栏对齐到卡片底部；CLI、检查更新、共享项目和移除操作属于可绑定机器。
-- 开启「自动分配」后，新建的顶层项目 LOOP 可分配至兼容的共享机器或平台执行机器，状态行显示在线可用机器数。项目默认选为平台时，平台横条展示「此项目默认」。两种设置下新对话默认使用云端，可在会话草稿选择本人绑定或共享到当前项目的兼容机器。
-- 卡片与平台横条显示「运行中 X · 已占 Y / Z」。上限为 0 时显示「运行中 X · 不限」。有固定排队或已配置云端池时显示对应数量。平台默认上限为 10 条，所有项目共用。失败、暂停或待确认的 SOP 空闲 1 小时后归档工作区并释放名额。
+- Below `Connect New Machine` sits the project dispatch bar (`#runnerDispatchBar`), showing `#runnerPoolStatus`, the "Auto-assign" toggle (`#runnerAutoAssign`, using `aria-pressed`), and dispatch scope notes clarifying that it covers both `Platform Machine` and compatible `Available Machines`. Below that sits the standalone `Platform Machine` section (`#platformRunnerSection` / `#platformRunnerHost`), displaying a full-width horizontal card for "Platform Runner (Cloud)" with Harness `server` icon, online status, "Built-in" badge, active load, concurrency limit, and "Set as project default / Clear project default" actions; platform admins can edit the limit while other members see a read-only limit.
+- `Available Machines` (`#runnersList`) and `#runnerCount` list and count only bound or shared execution machines, with bottom action bars aligned to card bottoms; CLI, check for updates, share with projects, and remove belong to bindable machines.
+- When "Auto-assign" is enabled, newly created top-level project LOOPs can be dispatched to compatible shared machines or the platform runner, and the status row shows the count of online available machines. When the project default is set to Platform, the platform bar shows "Project default". Under both settings, new chats default to Cloud while allowing compatible machines bound by the user or shared with the project to be picked in the session draft.
+- Cards and the platform bar show "Running X · Used Y / Z" (or "Running X · Unlimited" when limit is 0). Queued counts or configured cloud pools display their respective counts. Default platform limit is 10 shared across all projects. Workspaces of failed, paused, or awaiting-review SOPs are archived after 1 hour of idle time to release capacity.
 
-## 运行记录列表
+## Runs List
 
-列表页（`#runsView` 非详情态）采用一体化面板：标题行之下只有一个面板，依次是筛选头、列表和分页底栏。进入详情时标题行和面板一起隐藏，详情页布局不受列表样式影响。
+The list page (`#runsView` non-detail state) uses a unified panel: below the header sits a single panel containing filter header, list, and pagination footer. Entering details hides both header and panel so detail page layout is unaffected by list styles.
 
-| 区域 | 约定 |
+| Area | Convention |
 | --- | --- |
-| 标题行 | 「运行记录」22px/600、并发规则提示图标、实时状态（呼吸灯 + 12px 文字）；靠右是成功率与累计 Token 两个无边框细字指标（标签和说明 12px，数值 15px/600）和 32px 刷新图标按钮 |
-| 面板 | 圆角 14px、细边框、极浅阴影；筛选头内边距 10px 12px，底部一条分隔线 |
-| 筛选头 | 左侧滑动标签（轨道 34px、按钮 28px、13px 字，带数量）；右侧搜索框 220×34 和 LOOP 下拉 170×34（原地模式的 Harness Selector）。宽度 ≤1180px 时搜索和下拉换到第二行，搜索框拉伸 |
-| 列表行 | 不设列头；网格依次为图标 28px、标题区（自适应）、状态 104px、进度 148px、耗时 64px、操作 64px，列间距 12px，最小行高 54px，内边距 8px 14px |
-| 底栏 | 44px，左侧「共 N 条」，右侧沿用通用分页器 |
-| 窄屏 | ≤860px 时指标换到标题下一行，列表只保留图标、标题区和状态 |
+| Header Row | "Runs" 22px/600, concurrency rule info icon, live status (breathing dot + 12px text); right-aligned borderless light-weight Success Rate and Cumulative Tokens metrics (12px label/note, 15px/600 value) and 32px refresh icon button |
+| Panel | 14px radius, thin border, subtle shadow; filter header padding 10px 12px with bottom divider |
+| Filter Header | Left sliding tabs (34px track, 28px buttons, 13px text, with counts); right search box 220x34 and LOOP dropdown 170x34 (in-place Harness Selector). At <=1180px width, search and dropdown wrap to row 2 with search stretching |
+| List Rows | No column headers; grid columns: 28px icon, flexible title area, 104px status, 148px progress, 64px duration, 64px actions; 12px column gap, min row height 54px, padding 8px 14px |
+| Footer | 44px height, left "N total", right shared paginator |
+| Narrow Screens | <=860px metrics wrap below title, list keeps only icon, title area, and status |
 
-标签数量与筛选结果共用 `runMatchesFilter(r, key)`；数量的统计范围是项目范围 + LOOP 下拉 + 搜索词，不套用状态筛选本身。数量变化只改 `.sliding-tab-count` 文字和 `is-warn` / `is-danger` / `is-zero` 类，不重建按钮，滑动指示块因此保持对齐。成功率与累计 Token 只受项目范围影响。
+Tab counts and filtered results share `runMatchesFilter(r, key)`; counts cover project scope + LOOP dropdown + search term without applying the status filter itself. Count changes update only `.sliding-tab-count` text and `is-warn` / `is-danger` / `is-zero` classes without rebuilding buttons, keeping the sliding indicator aligned. Success rate and cumulative tokens depend only on project scope.
 
-状态徽标由 `runStatusBadgeHTML(r)` 生成，列表渲染和 SSE 打补丁都用它整体替换徽标，进度条颜色跟随同一色调。徽标为 `.hui-badge`（`data-size="sm"`，色调由 `runStatusTone` 映射），图形放在 `.hui-badge-glyph`，进行中为 `.hui-lamp`：
+Status badges are generated by `runStatusBadgeHTML(r)`; both list rendering and SSE patching replace the badge wholesale, and progress bar color follows the same tone. Badges are `.hui-badge` (`data-size="sm"`, tone mapped by `runStatusTone`) with glyph in `.hui-badge-glyph` (or `.hui-lamp` for running):
 
-| 状态 | 色调 | 图形 |
+| Status | Tone | Glyph |
 | --- | --- | --- |
-| 进行中 | 蓝 | 呼吸灯 |
-| 排队中 | 中性灰 | `clock` |
-| 待确认 | 橙 | `user-hold` |
-| 已暂停 | 橙 | `pause` |
-| 已完成 | 绿 | `check` |
-| 失败 | 红 | `alert` |
-| 已取消 | 中性灰 | `close` |
-| 自由协作 · 待指令 | 中性灰 | `chat` |
+| Running | Blue | Breathing lamp |
+| Queued | Neutral gray | `clock` |
+| Needs review | Amber | `user-hold` |
+| Paused | Amber | `pause` |
+| Completed | Green | `check` |
+| Failed | Red | `alert` |
+| Cancelled | Neutral gray | `close` |
+| Free collaboration · Awaiting instruction | Neutral gray | `chat` |
 
-行首图标块为中性灰：LOOP 运行用 `workflow`，自由协作（`collaborationMode==='group'`）用 `chat`；自由协作行的进度显示「—」，不显示耗时。查看（`eye`）和删除（`trash`）图标按钮在悬停或键盘聚焦到行时显示，删除悬停变红；不可删除的行不输出删除按钮也不留占位。整行点击或按 Enter 进入详情。列表周期刷新时保留行或按钮上的键盘焦点。
+Leading icon tiles are neutral gray: LOOP runs use `workflow`, free collaboration (`collaborationMode==='group'`) uses `chat`; free collaboration rows show "—" for progress and omit duration. View (`eye`) and Delete (`trash`) icon buttons appear on row hover or keyboard focus, with Delete turning red on hover; non-deletable rows render no delete button or spacer. Clicking the row or pressing Enter opens details. Periodic list refreshes preserve keyboard focus on rows or buttons.
 
-### 节点当前活动
+### Node Current Activity
 
-运行详情中，选中节点实际执行时，状态文字旁显示转圈，当前活动文字以约 2.4 秒一轮从左向右扫过高光。标签、模型信息与布局保持静止；实时日志只更新文本与状态类，避免重建元素打断动效。已完成、失败、取消、暂停、等待人工确认及子 LOOP 待确认时均为静态。明暗主题沿用 Harness 文字令牌，长活动文字省略；减少动态效果或强制颜色模式下关闭两种动画，保留可读文字与静态状态图形。
+In run details, while the selected node is actively executing, a spinner shows beside the status text and the current activity text sweeps a highlight from left to right on a ~2.4s cycle. Labels, model info, and layout remain stationary; live logs update text and status classes only so element rebuilds never interrupt the animation. Completed, failed, cancelled, paused, awaiting human confirmation, and child-LOOP awaiting confirmation states are all static. Light/dark themes follow Harness text tokens, long activity text truncates with ellipsis, and reduced motion or forced-colors mode disables both animations while keeping readable text and static status glyphs.
 
-## Bot 管理
+## Bot Management
 
-Bot 管理页（`#botsView`）按需求列表与运行记录列表的 Harness 先例绘制，接口、权限、三步引导和表单字段不变。令牌与共享组件见「设计规范」；动效只引用 `--bot-*` 时长与曲线令牌，曲线不在令牌以外重复声明。
+The Bot Management page (`#botsView`) follows the Harness conventions of Requirements and Runs lists while keeping APIs, permissions, three-step onboarding, and form fields unchanged. Tokens and shared components follow "Design System"; motion references only `--bot-*` duration and easing tokens without redeclaring curves outside tokens.
 
-| 区域 | 约定 |
+| Area | Convention |
 | --- | --- |
-| 页头 | `.page-heading`：H1 22px/600 + 一句说明，无眉标；右侧「添加 Bot」（`#botNew`）是整页唯一的实心强调色按钮，无创建权限、忙碌或加载中时禁用，列表为空或处于编辑/新建态时隐藏（编辑器自带主按钮，也避免丢弃未保存的修改） |
-| 面板 | 页头下只有一个面板：圆角 14px、细边框、极浅阴影；面板头内边距 10px 12px，底部分隔线 |
-| 面板头 · 列表/记录 | 左侧滑动标签「机器人 N / 记录」（轨道 34px、按钮 28px、13px，数量 0 不显示）；右侧 32px 刷新图标按钮 |
-| 面板头 · 编辑 | 面包屑 `nav[aria-label="位置"]`：「[robot] 机器人 › 名称 / 新建 Bot」，「机器人」返回列表且忙碌时禁用；右侧「删除 Bot」红字红描边，仅已保存且可管理时输出。内部仍为 `botUI.tab='edit'`，但不作为标签渲染 |
-| 列表行 | 行首 28px 灰色 `robot` 图标块；名称 500 + 模型副文字；接收会话前置「群聊 / 单聊」小标签。编辑、删除为 28px 图标按钮（带 `title` 与 `aria-label`），行悬停或键盘聚焦时显示，删除悬停变红；无权限不输出删除。≤680px 隐藏连接健康列，接收会话移到名称下 |
-| 编辑器 | 步骤条 22px 圆形序号：当前步强调色实心 + 淡紫光圈，已完成绿色描边 + 勾，未解锁 45% 透明不可点。输入框 36px、强边框、聚焦强调色边框 + 淡紫外圈；「启用此 Bot」「启用对话」为开关样式的原生 checkbox（`role="switch"`）。表单最大宽 820px，底部操作区上方细分隔线，第 3 步保留「完成，返回列表」 |
-| 记录 | 面板内子工具行：下划线分段「发送记录 / 对话记录」（`.bot-record-tabs` 仍注册 sliding-tabs，指示层为 2px 强调色下划线），右侧弱化「保留最近 100 条」。「重试」为淡紫底紫字行内按钮；对话消息为细边框卡片 |
-| 空列表 | 淡紫图标块、16px 标题、三步细边框卡片和「开始添加」，此时它是唯一实心按钮 |
+| Page Header | `.page-heading`: H1 22px/600 + one description line, no eyebrow label; right "Add Bot" (`#botNew`) is the sole solid accent button on the page, disabled when lacking create permission, busy, or loading, and hidden when the list is empty or in edit/create mode (the editor provides its own primary button and avoids discarding unsaved edits) |
+| Panel | Single panel under header: 14px radius, thin border, subtle shadow; panel header padding 10px 12px with bottom divider |
+| Panel Header · List / Records | Left sliding tabs "Bots N / Records" (34px track, 28px buttons, 13px, count hidden when 0); right 32px refresh icon button |
+| Panel Header · Edit | Breadcrumb `nav[aria-label="Location"]`: "[robot] Bots > Name / New Bot", where "Bots" returns to list (disabled when busy); right "Delete Bot" with red text/outline, rendered only when saved and manageable. Internally still `botUI.tab='edit'`, not rendered as a tab |
+| List Rows | Leading 28px gray `robot` icon tile; 500-weight name + model subtitle; receiving chat prefixed with "Group / DM" pill. Edit and Delete are 28px icon buttons (with `title` and `aria-label`) revealed on row hover or keyboard focus, Delete turning red on hover; Delete omitted without permission. At <=680px, hide connection health column and move receiving chat under name |
+| Editor | Stepper with 22px circular step numbers: active step solid accent + soft lavender halo, completed green border + checkmark, locked 45% opacity non-clickable. Inputs 36px, strong border, focus accent border + soft lavender ring; "Enable this Bot" and "Enable chat" are switch-styled native checkboxes (`role="switch"`). Form max width 820px, thin divider above footer actions, step 3 keeps "Done, return to list" |
+| Records | Sub-toolbar inside panel: underline segments "Delivery Records / Chat Records" (`.bot-record-tabs` still registers sliding-tabs with 2px accent underline indicator), muted "Retains latest 100" on right. "Retry" is a soft lavender inline button; chat messages are thin-bordered cards |
+| Empty List | Soft lavender icon tile, 16px title, three-step thin-bordered cards, and "Get started" as the sole solid button |
 
-状态徽标由 `botBadge()` 生成，输出 `.hui-badge`（`data-size="sm"`）。进行中状态（等待发送、发送中、连接中、处理中等）显示呼吸灯，其余状态用图形区分，映射在 `botBadgeIcon()`：
+Status badges are generated by `botBadge()`, outputting `.hui-badge` (`data-size="sm"`). In-progress states (waiting to send, sending, connecting, processing, etc.) show a breathing dot, while other states use glyphs mapped in `botBadgeIcon()`:
 
-| 状态 | 色调 | 图形 |
+| Status | Tone | Glyph |
 | --- | --- | --- |
-| 已启用、消息权限可用、已发送、已连接、已回复 | 绿 | `check` |
-| 已停用、未连接 | 中性灰 | `minus`（内联绘制，Harness 图标集无此图形） |
-| 待验证、已过期 | 中性灰 | `clock` |
-| 需要重新授权、等待授权 | 琥珀 | `user` |
-| 连接异常、发送失败、会话不可用、回复失败 | 红 | `alert` |
-| 已取消 | 中性灰 | `close` |
+| Enabled, Message permission ready, Sent, Connected, Replied | Green | `check` |
+| Disabled, Disconnected | Neutral gray | `minus` (drawn inline, absent from Harness icon set) |
+| Pending verification, Expired | Neutral gray | `clock` |
+| Re-auth required, Awaiting authorization | Amber | `user` |
+| Connection error, Send failed, Chat unavailable, Reply failed | Red | `alert` |
+| Cancelled | Neutral gray | `close` |
 
-发送状态轮询（`botPatchDeliveryRow`）保留原徽标节点，只替换 `data-tone` 和内部图形，颜色因此可以过渡。
+Delivery status polling (`botPatchDeliveryRow`) keeps the original badge node and updates only `data-tone` and inner glyph so colors transition smoothly.
 
-## AI 助手设置
+## AI Assistant Settings
 
-界面上称「AI 助手」，避免和「Bot 管理」里的企业微信机器人混淆。设置页、LOOP 建议卡片和子 Agent 面板都用这个名字。
+Labeled "AI Assistant" in the UI to avoid confusion with WeCom bots in "Bot Management". Settings, LOOP suggestion cards, and subagent panels all use this name.
 
-AI 助手页（`#assistantView`，路由 `#/assistant`）在设置导航「管理与记录」下紧跟 Bot 管理，图标为 Harness `sparkles`。页头只有 H1 和一句说明（先讲它是谁，再讲能设置什么）；内容和其他设置页一样铺满 1200px 居中容器，使用四块 14px 圆角面板：「消息发送」提供「生成中发送消息」下拉选项，默认「排队」，也可选「立即发送」，说明会打断当前回复、保留已输出内容并继续处理新消息；「主动派发」里是「主动派角色」「主动走 LOOP」两行（默认关闭，面板说明写明打开后更主动，以及角色直接派、LOOP 先确认），左侧标题 + 说明，右侧 `role="switch"` 开关；「对话工作区」提供「倾向的沙箱」下拉选项，默认「由 Agent 选择」，也可选 Docker 或 native 沙箱，说明写明会话固定了环境时不生效、任务需要时仍会换；「自定义规则」是一个可纵向拉伸的输入框，右下角显示「N / 4000」。底部「保存」是页面唯一的实心按钮，没有改动或保存中时禁用；未登录只显示提示。样式在 `web/app/assistant-settings.css`，规则限定在 `#assistantView` 内，只引用 `--hui-*` 令牌。
+The AI Assistant page (`#assistantView`, route `#/assistant`) sits right after Bot Management under "Management & Records" in Settings nav with Harness `sparkles` icon. Page header has only H1 and one descriptive sentence (first stating what it is, then what can be configured); content spans the 1200px centered container like other Settings pages using four 14px-radius panels: "Message Sending" offers a "Send message while generating" dropdown defaulting to "Queue" with "Send immediately" as an option (explaining that it interrupts the current reply, preserves generated output, and processes the new message); "Proactive Dispatch" has "Proactively dispatch roles" and "Proactively run LOOPs" rows (off by default; panel copy explains more proactive behavior, direct dispatch for roles, and confirmation first for LOOPs), left title + description and right `role="switch"` toggles; "Conversation Workspace" offers "Preferred sandbox" dropdown defaulting to "Chosen by agent" with Docker or native sandbox options (noting it does not override a session's pinned environment and still switches when required by a task); "Custom Rules" is a vertically resizable textarea with "N / 4000" counter at bottom right. Footer "Save" is the page's sole solid button, disabled when clean or saving; signed-out visitors see only a notice. Styles live in `web/app/assistant-settings.css`, scoped inside `#assistantView` and referencing `--hui-*` tokens only.
 
-发送方式按用户保存为 `steerOnSend`，倾向的沙箱按用户保存为 `workspaceDriver`，设置保存后通知已打开的工作台即时刷新。立即发送复用排队消息的「引导」操作；引导切换期间再次发送的消息先排队，引导请求失败也保留消息。手动「引导」仍可用于排队模式。
+Send behavior is saved per user as `steerOnSend`, and preferred sandbox as `workspaceDriver`; saving notifies open workbench tabs to refresh immediately. Send immediately reuses the queued message's "Steer" action; messages sent during a steer transition queue first, and failed steer requests preserve the message. Manual "Steer" remains available in Queue mode.
 
-没有 @ LOOP、也没有点名要走 LOOP 时，AI 助手自己决定交给 LOOP 的事是建议。每次批准由用户在卡片上确认；帮我批准由独立审查决定，未通过时同样变成建议卡片；完全权限下直接启动。角色始终直接派发，不弹卡片。`timing=start` 的建议 3 分钟无人处理就超时，服务端把事情交回 AI 助手自己做，不依赖浏览器还开着。决定通过 `POST /api/assistant/sessions/{id}/proposals` 提交。开关和自定义规则按用户存在 `assistant_preferences`，由 AutoMigrate 建表，接口是 `GET` / `PUT /api/assistant/preferences`。
+Without `@ LOOP` or naming a LOOP, choosing to hand work to a LOOP is a suggestion from the AI Assistant. Under Ask approval, the user confirms on a card; under Assisted, independent review decides, also producing a suggestion card if not approved; under Full access, it starts directly. Roles always dispatch directly without cards. `timing=start` suggestions time out after 3 minutes without action, returning the task to the AI Assistant server-side without requiring the browser to remain open. Decisions submit via `POST /api/assistant/sessions/{id}/proposals`. Toggles and custom rules are stored per user in `assistant_preferences` (created by AutoMigrate) via `GET` / `PUT /api/assistant/preferences`.
 
-## 角色定义弹窗
+## Role Definition Modal
 
-角色定义的新建与编辑共用 `#agentModal`（`web/index.html`，面板在 `web/app/flows.js`、`web/app/agents.js`），样式在 `web/product-v4.css` 的 `#agentModal` 段。
+Creating and editing roles share `#agentModal` (`web/index.html`, panels in `web/app/flows.js`, `web/app/agents.js`), with styles in the `#agentModal` section of `web/product-v4.css`.
 
-| 区域 | 约定 |
+| Area | Convention |
 | --- | --- |
-| 尺寸 | 编辑态随屏幕缩放：宽取视口 72%（不小于 880px、不大于 1320px），高取视口 84%（不小于 640px、不大于 1000px），且始终不超过视口的 94% / 92%；切换标签页时弹窗不变高也不移位；正文超出时在 `.as-main` 内滚动，任务页的 prompt 输入框撑满剩余高度；≤720px 全屏 |
-| 顶部 | 标题 + 一行弱化元信息「CLI · 模型（未选时标「默认」）· 版本 · 版本历史」，由 `renderAgentSummary()` 写入 `#agentRuntimeMeta`；不放状态胶囊 |
-| 标签 | 身份 / 任务 / 产物与门禁 / 技能与工具，计数为 0 时隐藏 |
-| 身份 | 名称与只读标识同一行（新建时标识在名称下方，可「修改」）；职责为单行输入、最多 160 字并显示计数；CLI、模型、思考强度归在「运行方式」下，三个触发器同为 36px、细边框、chevron。新建角色或切换 CLI 时选中首个具体模型，目录为空时提示选择或填写模型 ID。模型与思考强度菜单在滚动的正文里展开，打开时按触发器上下剩余空间选方向，最大高度不超过该空间；菜单打开时不显示触发器的提示气泡，标签未被截断时也不挂提示 |
-| 任务 | 只有一个角色 prompt 输入框；运行时变量按钮做成贴在输入框顶部的工具条，点击插入到光标处；框下一行弱化小字列出运行时自动附上的内容（角色名、产物数、门禁数、重试轮数），随其他标签页的修改实时更新 |
-| 开关 | 共享、自动重试、人工介入、平台 MCP、知识库都用 `.as-switch-row`：左侧标题 + 说明，右侧 `role="switch"` 开关；不用带边框的勾选卡片 |
-| 说明文字 | 各标签页不放开头说明句，说明写在字段或分区标题的弱化副文字里 |
+| Dimensions | Edit mode scales with viewport: width 72% of viewport (min 880px, max 1320px), height 84% of viewport (min 640px, max 1000px), never exceeding 94% / 92% of viewport; modal size and position stay fixed across tab switches; overflowing body scrolls inside `.as-main`, while the Task tab prompt textarea fills remaining height; fullscreen at <=720px |
+| Header | Title + one muted metadata line "CLI · Model ('Default' when unset) · Version · Version history" written by `renderAgentSummary()` into `#agentRuntimeMeta`; no status pills |
+| Tabs | Identity / Task / Artifacts & Gates / Skills & Tools; counts hidden when 0 |
+| Identity | Name and read-only ID on one line (on create, ID sits below Name and can be "Edited"); Responsibility is a single-line input up to 160 chars with counter; CLI, Model, and Reasoning effort group under "Runtime" with three matching 36px thin-bordered triggers with chevrons. Creating a role or switching CLI selects the first concrete model, or prompts to pick/enter a model ID when catalog is empty. Model and effort menus expand inside the scrolling body, choosing up/down direction based on remaining trigger space and capping max height to that space; trigger tooltips are suppressed while menus are open and on untruncated labels |
+| Task | Single role prompt textarea; runtime variable buttons form a toolbar attached to the top of the textarea and insert at cursor; one muted line below lists auto-attached runtime context (role name, artifact count, gate count, retry count), updating live as other tabs change |
+| Toggles | Shared, auto-retry, human intervention, platform MCP, and knowledge base all use `.as-switch-row`: left title + description, right `role="switch"` toggle; no bordered checkbox cards |
+| Helper Copy | Tabs omit intro sentences at the top; explanations live in muted subtitles under field or section headings |
 
-## 流程模板卡片
+## LOOP Template Cards
 
-流程模板页（`#sopsView`）的 `#sopCatalog` 里项目、共享、通用三类 LOOP 卡片按 Harness UI 绘制；顶部指标卡、工具栏、通用模板复制弹窗不在此范围。样式在 `web/app/sop-catalog.css`，紧跟 `assets-harness.css` 加载，规则限定在 `#sopsView` 与挂到 `<body>` 的 `.sop-action-popover` 内；`--hui-*` 令牌继承自 `harness-ui.css`。
+Project, shared, and generic LOOP cards inside `#sopCatalog` on the LOOP Templates page (`#sopsView`) follow Harness UI; top metric cards, toolbar, and generic-template copy modal are outside this scope. Styles live in `web/app/sop-catalog.css`, loaded right after `assets-harness.css` and scoped to `#sopsView` and `.sop-action-popover` mounted to `<body>`; `--hui-*` tokens inherit from `harness-ui.css`.
 
-| 区域 | 约定 |
+| Area | Convention |
 | --- | --- |
-| 卡片 | `--hui-surface` 底、细边框、圆角 14px、`--hui-ind-shadow`，最小高 286px；网格 `minmax(330px, 1fr)`，≤1050px 为 280px，≤720px 单列。不再用健康色描边或通用模板蓝色渐变 |
-| 头部 | 左侧健康 Status Badge + 12px 弱化说明（成功率或提示），右侧发布状态徽标；通用模板左侧为「通用」，右侧为版本 |
-| 主体 | 28px 灰色 `workflow` 图标块（通用为淡紫）+ 16px/600 单行标题；描述 13px 三行截断；KPI 区 `--hui-soft` 底，4 列等宽数字，失败数非零时为红色。通用模板的运行依赖用 success / warn 徽标 |
-| 底部 | 细分隔线下为元信息（负责人 · 版本 · 最近运行；共享卡前置「来自 项目」标签，通用卡前置「平台」）、唯一主操作（28px 淡紫底紫字）和「⋯」 |
+| Card | `--hui-surface` fill, thin border, 14px radius, `--hui-ind-shadow`, min height 286px; grid `minmax(330px, 1fr)`, 280px at <=1050px, single column at <=720px. No health-colored borders or generic-template blue gradients |
+| Header | Left health Status Badge + 12px muted summary (success rate or note), right publish status badge; generic templates show "Generic" on left and version on right |
+| Body | 28px gray `workflow` icon tile (soft lavender for generic) + 16px/600 single-line title; 13px description clamped to 3 lines; KPI area `--hui-soft` fill with 4 monospace columns (failures red when non-zero). Generic template runtime dependencies use success / warn badges |
+| Footer | Below thin divider: metadata (owner · version · last run; shared cards prefix "From <project>", generic cards prefix "Platform"), sole primary action (28px soft lavender), and "..." |
 
-每张卡只有一个主操作，其余进「⋯」菜单：
+Each card has only one primary action, with remaining actions inside the "..." menu:
 
-| 卡片 | 主操作 | 菜单 |
+| Card | Primary Action | Menu |
 | --- | --- | --- |
-| 项目 LOOP | 「打开」（`data-open-sop`，进入设计器） | 共享给其他项目 / 取消共享（`toggleShare`）、红字「删除」（`deleteWorkflow`） |
-| 共享 LOOP | 「复制到本项目」（`cloneWorkflow`） | 无，不渲染「⋯」 |
-| 通用模板 | 「复制到本项目」（`openGenericTemplateModal`）；已有副本时为「查看项目副本」 | 「直接运行」（`openRunModal`）；平台管理员另有「编辑模板」（`openGenericTemplateEditor`） |
+| Project LOOP | "Open" (`data-open-sop`, opens designer) | Share with other projects / Unshare (`toggleShare`), red "Delete" (`deleteWorkflow`) |
+| Shared LOOP | "Copy to this project" (`cloneWorkflow`) | None; "..." not rendered |
+| Generic Template | "Copy to this project" (`openGenericTemplateModal`); "View project copy" if already copied | "Run directly" (`openRunModal`); platform admins also get "Edit template" (`openGenericTemplateEditor`) |
 
-整卡（`tabindex=0`、`role=button`）点击或 Enter / 空格：项目与共享 LOOP 进入设计器，通用模板打开复制预检弹窗。「⋯」菜单是挂在 `<body>` 的单例浮层（`issue-action-popover sop-action-popover`），复用需求列表的浮层规格；打开时关闭需求页菜单，聚焦首项，方向键 / Home / End 移动，Escape 或 Tab 关闭并把焦点还给「⋯」，外部点击、滚动和窗口缩放关闭；触发器同步 `aria-expanded`。
+Clicking the card (`tabindex=0`, `role=button`) or pressing Enter / Space opens the designer for project/shared LOOPs, or the copy preflight modal for generic templates. The "..." menu is a singleton popover mounted to `<body>` (`issue-action-popover sop-action-popover`) reusing the Requirements popover spec; opening closes any Requirements menu, focuses the first item, arrow keys / Home / End navigate, Escape or Tab closes and returns focus to "...", and outside clicks, scroll, or window resize dismiss it; trigger syncs `aria-expanded`.
 
-健康徽标按 `metricHealth().label` 映射（`sopHealthTone()`）：
+Health badges map by `metricHealth().label` (`sopHealthTone()`):
 
-| 状态 | 色调 | 图形 |
+| Status | Tone | Glyph |
 | --- | --- | --- |
-| 运行中 | info | 呼吸点 |
-| 待审批 | warn | `user-hold` |
-| 已闭环 | success | `check` |
-| 有阻塞、未闭环 | error | `alert` |
-| 从未运行 | neutral | `circle` |
+| Running | info | Breathing dot |
+| Pending approval | warn | `user-hold` |
+| Closed-loop | success | `check` |
+| Blocked / Open | error | `alert` |
+| Never run | neutral | `circle` |
 
-发布状态：已发布 success `check`，草稿 neutral `edit`，已归档 neutral `circle`，通用 accent `layers`。
+Publish status: Published success `check`, Draft neutral `edit`, Archived neutral `circle`, Generic accent `layers`.
 
-动效由 `sopCatalogMotion` 控制：
+Motion is controlled by `sopCatalogMotion`:
 
-- 入场：新出现的卡片上浮 22px、缩放 .97、模糊 3px 后复原，.55s 弹性曲线，按顺序每张错峰 30ms，延迟上限 300ms。
-- 重排：切换范围、健康筛选、排序时，仍在列表中的卡片用 FLIP 从旧位置平滑移到新位置（.58s `--hui-ease-flow`）；被移除的卡片以绝对定位的退出节点淡出约 .18s 后移除，退出节点设 `inert` 与 `aria-hidden`。
-- 刷新不重播：显示上下文 = 视图激活次数 + 项目 + 范围 + 健康筛选 + 排序。上下文不变时 `refreshWorkflowMetrics` 等内容刷新只替换内容；入场途中的刷新用负延迟接续，不从头播放。从其他页面切回 `#sopsView` 时重置并重播一次。刷新时保留卡片或按钮上的键盘焦点，已打开的菜单重新挂到新的「⋯」上。
-- 悬停只加深阴影（紫调 `0 12px 28px -16px`）并换强边框，显式覆盖 product-v3 / v4 / sops.css 的 `translateY`；键盘焦点为强调色边框 + 3px 淡紫外圈。主操作与「⋯」带 `data-hover-ink-control`，由 `hover-ink.js` 驱动落点 ink。
-- 减少动态效果时控制器跳过入场、FLIP 与退出节点，CSS 同时关闭卡片内动画、过渡和呼吸点。
+- Entrance: newly appearing cards float up 22px, scale from .97, and unblur from 3px over a .55s spring curve, staggered 30ms per card up to 300ms max delay.
+- Reorder: when switching scope, health filter, or sort, remaining cards smoothly FLIP from old to new positions (.58s `--hui-ease-flow`); removed cards convert to absolutely positioned exiting nodes, fade out over ~.18s, and unmount with `inert` and `aria-hidden`.
+- No replay on refresh: display context = view activation count + project + scope + health filter + sort. Content refreshes like `refreshWorkflowMetrics` replace content only when context is unchanged; refreshes mid-entrance continue with negative delay instead of restarting. Returning to `#sopsView` from another page resets and replays once. Refresh preserves keyboard focus on cards or buttons and re-anchors open menus to the new "...".
+- Hover deepens shadow only (purple tint `0 12px 28px -16px`) with strong border, explicitly overriding `translateY` from product-v3 / v4 / sops.css; keyboard focus shows accent border + 3px soft lavender ring. Primary actions and "..." carry `data-hover-ink-control` driven by `hover-ink.js`.
+- Under reduced motion, the controller skips entrance, FLIP, and exiting nodes while CSS disables card animations, transitions, and breathing dots.
 
-## 实现位置
+## Implementation Locations
 
-| 位置 | 职责 |
+| Location | Responsibility |
 | --- | --- |
-| `web/app.js`、`web/app/navigation.css` | 原生外壳、统一设置入口、导航宽度和折叠 |
-| `web/app/sidebar-mode-motion.js` | 工作台与设置模式切换的过渡 |
-| `chatbot/src/navigation*.css`、`SidebarPreview.jsx` | 会话侧栏、分组、树线及抽屉过渡 |
-| `HomeLogo.jsx`、`HomeWelcome.jsx`、`home-*.css` | 透明品牌标记、标题扫光与副标题 |
-| `HarnessIcon.jsx`、`harness-icons.css` | React 图标定义和内部动效 |
-| `ModelPicker.jsx`、`ModelProviderIcon.jsx` | 模型菜单、品牌标识和内部光效 |
-| `MentionPicker.jsx`、`mention-context.css` | `@` 引用搜索、选择和展开收起 |
-| `ArtifactPanel.jsx`、`useArtifactPanelLayout.js`、`artifact-*.css` | 产物列表、预览和响应式抽屉 |
-| `usePanelPresence.js` | 双向动效的挂载、退出和快速反向控制 |
-| `useLocalConversations.js`、`session-status.js`、`session-unread.js` | 本地会话隔离、真实回复状态与未读标记展示 |
-| `web/app/hover-ink.*`、`web/app/sliding-tabs.*` | 两套页面共用的悬停和标签页行为 |
-| `web/app/harness-ui.css` | 唯一设计规范：`--hui-*` 令牌、按钮、Status Badge、面板、输入、Selector 与菜单、设置区旧令牌映射和 1200px 外层容器 |
-| `web/app/issues-list.css` | 需求列表页独有的操作列、看板与响应式样式 |
-| `web/app/approvals.js`、`web/app/approvals-harness.css` | 待我确认页的卡片外壳（`approvalCardHTML`）、状态标签、⋯ 菜单交互与 Harness 样式 |
-| `web/app/hui-select.js` | Harness Selector（原地与触发器两种模式），以及共用的 `HuiPopover`（浮层互斥与定位）和 `HuiAuto`（自动增强与移除清理） |
-| `web/app/business-domains.js`、`web/app/business-harness.css` | 业务领域报表页的模板（`businessReportHTML`）、图表 option（`businessDeliveryOption` 等）、`biz-` 图表挂载与释放、静态 SVG 导出与 Harness 样式 |
-| `web/knowledge.js`、`web/knowledge.css` | 知识中心的概览指标（`kbMetricsHTML`）、四个标签的面板与行模板（`kbPanel`、`kbRow`、`kbBadge`）、通用右侧抽屉 |
-| `web/evolution.js`、`web/evolution.css`、`web/app/evolution-{review,story,home}.*`、`web/app/evolution-simple.js`、`internal/httpapi/evolution*.go` | RSI工作台按对象聚合列表；详情同页呈现问题 / 指令节选、同输入结果图、整份历史验证。可选 review 元数据从改进器生成并核对原文片段，旧提案回退到真实 diff；小型 JSON 产物受身份、大小、超时和旧响应保护。完整原文与证据按需展开；版本核对后开放试用与发布，版本、回滚和后续队列沿用真实接口。 |
-| `web/app/runs.js`、`web/product-v4.css`（运行记录列表区段） | 运行记录列表的面板、标签计数、状态徽标和行模板 |
-| `web/app.js`（视图切换）、`web/product-v4.css`（`.page-context`） | 按视图是否自带页头切换 `body.view-has-heading`，隐藏重复的顶栏标题 |
-| `web/app/assistant-settings.js`、`web/app/assistant-settings.css` | AI 助手设置页的开关、自定义规则与保存 |
-| `web/app/bots.js`、`web/bots.css` | Bot 管理页的面板头（标签 / 面包屑）、列表行、状态徽标、引导编辑器与记录 |
-| `web/app/hui-controls.css` | Selector 面板，复选 / 单选 / 开关，确认对话框，日期浮层，上传区和 Tooltip 样式 |
-| `web/app/hui-date.js`、`hui-upload.js`、`hui-tooltip.js` | 日期浮层、上传拖拽区、`title` 接管的 Tooltip |
-| `web/app.js`（`afOpenDialog`、`afConfirm`、`afPrompt`、`afAlert`） | 确认对话框的排队、焦点管理和模板 |
-| `chatbot/src/HarnessSelect.jsx`、`harness-select-model.js`、`harness-controls.css` | 工作台的 React 下拉组件、可测试的选项 / 键盘 / 定位逻辑及样式 |
-| `web/app/sops.js`、`web/app/sop-catalog.css` | 流程模板卡片模板（`projectSOPCard`、`sharedSOPCard`、`genericSOPCard`）、徽标映射、「⋯」菜单浮层、`sopCatalogMotion` 入场 / FLIP / 退出动效 |
+| `web/app.js`, `web/app/navigation.css` | Native shell, unified settings entry, nav width and collapse |
+| `web/app/sidebar-mode-motion.js` | Transition between workbench and settings modes |
+| `chatbot/src/navigation*.css`, `SidebarPreview.jsx` | Session sidebar, groups, tree lines, and drawer transitions |
+| `HomeLogo.jsx`, `HomeWelcome.jsx`, `home-*.css` | Transparent brand mark, title light sweep, and subtitle |
+| `HarnessIcon.jsx`, `harness-icons.css` | React icon definitions and internal motion |
+| `ModelPicker.jsx`, `ModelProviderIcon.jsx` | Model menu, brand icons, and internal sheen |
+| `MentionPicker.jsx`, `mention-context.css` | `@` mention search, selection, and expand/collapse |
+| `ArtifactPanel.jsx`, `useArtifactPanelLayout.js`, `artifact-*.css` | Artifact list, preview, and responsive drawer |
+| `usePanelPresence.js` | Mount, exit, and rapid-reverse handling for bidirectional motion |
+| `useLocalConversations.js`, `session-status.js`, `session-unread.js` | Local session isolation, true reply status, and unread badge display |
+| `web/app/hover-ink.*`, `web/app/sliding-tabs.*` | Shared hover and tab behavior across both frontends |
+| `web/app/harness-ui.css` | Sole design system: `--hui-*` tokens, buttons, Status Badge, panels, inputs, Selector & menus, Settings legacy token mapping, and 1200px container |
+| `web/app/issues-list.css` | Action columns, board, and responsive styles unique to Requirements list |
+| `web/app/approvals.js`, `web/app/approvals-harness.css` | Needs review card shell (`approvalCardHTML`), status badges, ... menu interactions, and Harness styles |
+| `web/app/hui-select.js` | Harness Selector (in-place and trigger modes), shared `HuiPopover` (mutex & positioning), and `HuiAuto` (auto-enhance & removal cleanup) |
+| `web/app/business-domains.js`, `web/app/business-harness.css` | Business Domains report template (`businessReportHTML`), chart options (`businessDeliveryOption`, etc.), `biz-` chart lifecycle, static SVG export, and Harness styles |
+| `web/knowledge.js`, `web/knowledge.css` | Knowledge Center overview metrics (`kbMetricsHTML`), four-tab panels and row templates (`kbPanel`, `kbRow`, `kbBadge`), shared right drawer |
+| `web/evolution.js`, `web/evolution.css`, `web/app/evolution-{review,story,home}.*`, `web/app/evolution-simple.js`, `internal/httpapi/evolution*.go` | RSI Workbench asset-grouped list; single-page details showing issue / instruction excerpt, matched-input result comparison, and full historical validation. Optional review metadata generated by improver and verified against source snippets, falling back to real diff for older proposals; small JSON artifacts guarded by identity, size, timeout, and stale-response checks. Full text and evidence expand on demand; canary and publish unlock after version check, reusing real APIs for versions, rollbacks, and follow-up queue |
+| `web/app/runs.js`, `web/product-v4.css` (runs list section) | Runs list panel, tab counts, status badges, and row template |
+| `web/app.js` (view switching), `web/product-v4.css` (`.page-context`) | Toggles `body.view-has-heading` based on whether view provides its own header to hide duplicate topbar titles |
+| `web/app/assistant-settings.js`, `web/app/assistant-settings.css` | AI Assistant settings toggles, custom rules, and save |
+| `web/app/bots.js`, `web/bots.css` | Bot Management panel header (tabs / breadcrumb), list rows, status badges, onboarding editor, and records |
+| `web/app/hui-controls.css` | Selector panels, checkbox / radio / switch, confirm dialogs, date popover, upload dropzone, and Tooltip styles |
+| `web/app/hui-date.js`, `hui-upload.js`, `hui-tooltip.js` | Date popover, upload dropzone, `title`-takeover Tooltip |
+| `web/app.js` (`afOpenDialog`, `afConfirm`, `afPrompt`, `afAlert`) | Confirm dialog queueing, focus management, and template |
+| `chatbot/src/HarnessSelect.jsx`, `harness-select-model.js`, `harness-controls.css` | Workbench React select component, testable option/keyboard/positioning logic, and styles |
+| `web/app/sops.js`, `web/app/sop-catalog.css` | LOOP template card templates (`projectSOPCard`, `sharedSOPCard`, `genericSOPCard`), badge mapping, "..." menu popover, `sopCatalogMotion` entrance / FLIP / exit motion |
 
-## 验证与交付
+## Verification & Delivery
 
-修改后执行与改动对应的检查：
+Run the checks corresponding to your changes after editing:
 
 ```bash
 npm --prefix chatbot test
 npm --prefix chatbot run build
 GOCACHE=/tmp/agentflow-gocache go test ./web -run 'TestAppBundleFilesAreEmbeddedAndListed|TestAppJSParses' -count=1
-# 表单控件、对话框、Tooltip（node 假 DOM：web/hui_*_test.js + web/hui_fake_dom.js）
+# Form controls, dialogs, tooltips (node fake DOM: web/hui_*_test.js + web/hui_fake_dom.js)
 GOCACHE=/tmp/agentflow-gocache go test ./web -run 'Hui|NoNativeDialogs' -count=1
 ```
 
-服务端嵌入前端资源，发布时先构建 `chatbot/`，再编译服务端；完整构建入口为 `make build`。只更新源码而未重新构建嵌入资源，不会更新已运行页面。
+The server embeds frontend assets, so build `chatbot/` before compiling the server at release time; the full build entry point is `make build`. Updating source files without rebuilding embedded assets will not update the running pages.
 
-浏览器验收覆盖桌面与窄屏、明暗主题、减少动态效果、快速展开收起、键盘和外部点击、软键盘下的浮层定位，以及动画期间的布局稳定性。涉及发送和平台写操作的验收使用拦截或隔离环境，检查真实请求参数与权限，避免通过伪造状态掩盖功能问题。
+Browser acceptance covers desktop and narrow viewports, light and dark themes, reduced motion, rapid expand/collapse, keyboard and outside clicks, popover positioning under soft keyboards, and layout stability during animations. Acceptance tests involving sends and platform writes must use intercepted or isolated environments to inspect real request parameters and permissions rather than masking functional issues with faked state.
 
-提交源码、资源来源和许可证；`web/native-chat/` 构建输出、`node_modules/`、`state/`、运行日志、凭据以及参考视频不纳入提交。
+Commit source code, asset attributions, and licenses; exclude `web/native-chat/` build outputs, `node_modules/`, `state/`, run logs, credentials, and reference videos.

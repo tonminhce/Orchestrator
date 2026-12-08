@@ -1,83 +1,82 @@
-# Runner 本机登录与自动续期
+# Runner Local Login and Automatic Renewal
 
-对话工作区与 LOOP 的 native、Docker 沙箱共用同一套登录准备逻辑。
-API Key 模式沿用个人设置，不经过本机 OAuth 刷新管理器。
+Conversation workspaces and both native and Docker LOOP sandboxes share the same login preparation logic.
+API Key mode uses Personal settings directly and does not go through the local OAuth refresh manager.
 
 ## Codex / Claude Code
 
-Runner 保管宿主机原凭证。任务只能得到当前 access token 与本次任务的刷新能力，
-不会得到上游 refresh token。任务在自己的 HOME 里换号、伪造身份字段或替换 refresh token，
-cleanup 都不会把这些文件写回宿主机。
+The Runner safeguards the original host credentials. A task only receives the current access token and refresh capability for that task,
+and never receives the upstream refresh token. Even if a task switches accounts, forges identity fields, or replaces the refresh token inside its own HOME,
+cleanup never writes those files back to the host.
 
-- **Codex**：私有 `auth.json` 中的 refresh token 是随机任务句柄，
-  `CODEX_REFRESH_TOKEN_URL_OVERRIDE` 指向 Runner 的临时入口。官方 CLI 自己判断何时需要刷新，
-  Runner 用宿主原凭证向 OAuth 服务申请，保存成功后返回 access token 和下一个临时句柄。
-  同一旧句柄的重试复用原响应，不会再次刷新上游。
-- **Claude Code**：通过 stream-json 的 `oauth_token_refresh` 控制通道回调 Runner，
-  stdin 返回 access token。任务 credential 文件不含 refresh token；临近过期的宿主凭证在启动前续期。
-  单次 LOOP 收到最终结果后关闭输入；对话保留原有可继续发送消息的输入通道。
+- **Codex**: The refresh token in the private `auth.json` is a random per-task handle, and
+  `CODEX_REFRESH_TOKEN_URL_OVERRIDE` points to the Runner's temporary endpoint. The official CLI decides when a refresh is needed;
+  the Runner requests a refresh from the OAuth service using the host's original credentials, saves the result, and returns the access token and next temporary handle.
+  Retries with the same old handle reuse the original response instead of refreshing upstream again.
+- **Claude Code**: Calls back to the Runner over the `oauth_token_refresh` control channel in `stream-json`,
+  returning the access token via stdin. The task credential file contains no refresh token; host credentials nearing expiration are renewed before startup.
+  A single LOOP closes stdin after receiving the final result; conversations keep the input channel open so further messages can be sent.
 
-普通 Docker LOOP 使用 `AGENTFLOW_DOCKER_NETWORK` 指定的网络。对话工作区和包含 Codex 账号登录节点的
-Docker LOOP 使用中继网络配置连接执行机器上的回调。LOOP 的准备脚本、终端和执行节点共享同一个容器。
+Regular Docker LOOPs use the network specified by `AGENTFLOW_DOCKER_NETWORK`. Conversation workspaces and Docker LOOPs containing nodes with Codex account login
+use the relay network configuration to reach the callback on the execution machine. Preparation scripts, terminals, and execution nodes in a LOOP share the same container.
 
-Claude Code 的回调在 **2.1.326** 的官方客户端中实测可用，但属于受入口限制的内部协议，
-并不是公开稳定的 SDK 类型契约。当前绑定 `local-agent` 入口，内置安装版本为 2.1.326。
-已知较旧版本或初始化失败会提示更新，不会退回向沙箱发送真实 refresh token。
-未使用真实 Claude 订阅验收；测试使用官方二进制、虚构凭证与本机模拟认证/模型服务。
+The Claude Code callback has been verified on the official **2.1.326** client, but it is an entry-point-restricted internal protocol
+rather than a public, stable SDK type contract. It is currently bound to the `local-agent` entry point, with version 2.1.326 bundled.
+Known older versions or initialization failures prompt for an update rather than falling back to sending the real refresh token into the sandbox.
+Acceptance was not run against a live Claude subscription; tests used the official binary, synthetic credentials, and local mock auth/model services.
 
-## 并发、持久化与账户切换
+## Concurrency, Persistence, and Account Switching
 
-同一凭证来源使用进程内锁与跨进程文件锁。两个 LOOP 同时刷新时，第一个完成上游交换，
-后续请求复用宿主已经更新的凭证。已接入同一管理器的宿主进程也遵守这把锁。
+Each credential source uses both an in-process lock and a cross-process file lock. When two LOOPs refresh concurrently, the first completes the upstream exchange,
+and subsequent requests reuse the updated credentials already saved on the host. Host processes wired into the same manager also obey this lock.
 
-刷新前记录交换状态，收到响应后先将完整新凭证保存到私有 journal，再原子替换宿主文件并同步磁盘。
-最终只保留不含 token 的 hash receipt，供另一 Runner 进程识别该更新；正常完成后删除 journal。
-进程重启时先恢复已收到的新凭证，避免重复使用已经轮换的旧 refresh token。
-任务取消不取消已经开始的交换，最多等待独立的 30 秒期限来保存结果。
+Before refreshing, the exchange state is recorded; upon receiving a response, the complete new credentials are first written to a private journal, then atomically swapped into the host file and synced to disk.
+Afterward, only a token-free hash receipt is kept so another Runner process can recognize the update; the journal is deleted after normal completion.
+On process restart, any newly received credentials are recovered first to avoid reusing an already-rotated old refresh token.
+Task cancellation does not abort an exchange already in flight, waiting up to an independent 30-second deadline to persist the result.
 
-若请求已发出，但响应丢失或不可解析，旧 access token 和宿主文件保留；
-同一份 refresh token 不会被自动重复兑换。此时需宿主登录源被重新登录或其他官方进程更新后才能继续续期。
-客户端无法恢复从未收到的新 token。明确的 HTTP 4xx 拒绝（408 除外）允许以后重试。
+If a request was sent but the response is lost or unparseable, the old access token and host file are preserved;
+the same refresh token will not be automatically redeemed again. Renewal can resume only after the host login source is re-authenticated or updated by another official process.
+The client cannot recover a new token it never received. Explicit HTTP 4xx rejections (except 408) allow later retries.
 
-宿主退出登录不会被 journal 复活；宿主切换账号时，已有任务不会接入新账号。
-凭证来源为符号链接时，同时核对原路径；链接被删除或改指向后，停止使用旧目标，刷新中也不会向旧目标写回。
-Codex 的用户身份与工作区共同作锚点；Claude 使用可信宿主 `.claude.json` 的账号/组织资料。
-缺少账号资料时，只接受管理器自己有 receipt 的更新，其他变化需要重启任务。
+Signing out on the host will not be resurrected by the journal; if the host switches accounts, existing tasks will not attach to the new account.
+When the credential source is a symlink, the original path is also verified; if the link is deleted or repointed, the old target is no longer used and in-flight refreshes will not write back to it.
+Codex anchors on both user identity and workspace; Claude uses account/organization profile metadata from the trusted host `.claude.json`.
+When account profile metadata is missing, only updates with a manager receipt are accepted; other changes require restarting the task.
 
-默认私有状态目录为系统用户缓存目录下 `Orqestra/runner-auth`；可以用
-`AGENTFLOW_RUNNER_AUTH_DIR` 指定持久目录，必须放在任务工作区之外。目录权限 `0700`，文件 `0600`。
-native 托管任务遮蔽原凭证与刷新目录；Docker 只得到工作区中的私有副本。
-任务结束会关闭刷新入口并移除临时凭证，不把刷新控制消息写入任务日志。
+The default private state directory is `Orqestra/runner-auth` under the system user cache directory; you can specify a persistent directory with
+`AGENTFLOW_RUNNER_AUTH_DIR`, which must sit outside task workspaces. Directory permissions are `0700` and files are `0600`.
+Native managed tasks mask original credentials and refresh directories; Docker tasks only receive a private copy in the workspace.
+When a task finishes, the refresh endpoint is closed and temporary credentials are removed, without writing refresh control messages to task logs.
 
-**独立启动、没有接入管理器的宿主机官方 CLI 不受这把锁约束。**
-Runner 会尽量识别并保留宿主更新，文件内容复核不能等价于所有应用共同参与的事务。
+**Standalone official CLIs launched independently on the host without the manager are not bound by this lock.**
+The Runner does its best to detect and preserve host updates, but file-content re-checking is not equivalent to a shared transaction across all applications.
 
 ## Antigravity
 
-保持官方 CLI 在沙箱私有文件中自行刷新。当前 Google 登录实测允许并发重用同一 refresh token，
-正常刷新会改变 access token，refresh token 不变。
+The official CLI is left to refresh on its own inside the sandbox's private files. Current Google logins have been verified to allow concurrent reuse of the same refresh token;
+a normal refresh updates the access token while keeping the refresh token unchanged.
 
-cleanup 要求 refresh token 与宿主原件一致，并通过 Google OIDC userinfo 核验新 access token
-属于原账号。access token 未变化时跳过写回。写回前检查 expiry 是尚未到期的时间戳，
-显式提供的 token type 必须为 Bearer。保留宿主原有的账户资料及 refresh token。
-宿主已变化、核验失败或只替换 refresh token 时继续保留宿主记录。
-这没有实现 access-only 的长任务热更新，也没有把未来可能出现的 Google refresh-token 轮换当作已验证行为。
+Cleanup requires the refresh token to match the host original and verifies via Google OIDC `userinfo` that the new access token
+belongs to the original account. Write-back is skipped if the access token did not change. Before writing back, `expiry` is checked to be an unexpired timestamp,
+and any explicitly provided `token_type` must be `Bearer`. The host's existing account metadata and refresh token are preserved.
+If the host changed, verification fails, or only the refresh token was replaced, the host record is kept as-is.
+This does not implement access-only hot updates for long-running tasks, nor does it treat potential future Google refresh-token rotation as verified behavior.
 
-## 验证方式
+## Verification
 
-普通测试不读取本机真实登录。可显式启用以下测试：
+Standard tests do not read local real logins. You can explicitly enable the following tests:
 
 ```sh
-# 官方 Codex / Claude Code：仅本机虚构认证服务，macOS sandbox-exec 禁止外网与真实凭证访问
+# Official Codex / Claude Code: local mock auth service only; macOS sandbox-exec blocks external network and real credential access
 ORQESTRA_PROBE_CODEX_BIN=/absolute/path/to/codex \
 ORQESTRA_PROBE_CLAUDE_BIN=/absolute/path/to/claude \
 go test ./internal/runtime -run 'TestManagedLoginOfficial' -race -count=1
 
-# 实际 native + Docker，对话和 LOOP；使用 Python CLI 夹具与虚构 token
-# 需要预先提供 python:3.13-alpine，macOS 的工作区放在 Docker 已共享的用户缓存目录
+# Real native + Docker, conversation and LOOP; uses Python CLI fixtures and synthetic tokens
+# Requires python:3.13-alpine pre-pulled; on macOS, place the workspace under a Docker-shared user cache directory
 ORQESTRA_PROBE_AUTH_SANDBOXES=1 \
 go test ./internal/runtime -run TestManagedLoginRuntimePaths -race -count=1
 ```
 
-Antigravity 的真实 Google 刷新实验单独 opt-in，命令及边界见
-[验证记录](proposals/runner-login-writeback-verification.md)。不与虚构认证代理共用进程。
+Real Google refresh experiments for Antigravity are opt-in separately; see the [verification record](proposals/runner-login-writeback-verification.md) for commands and boundaries. It does not share a process with the mock auth proxy.

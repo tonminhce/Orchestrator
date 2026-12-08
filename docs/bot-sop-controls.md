@@ -1,18 +1,18 @@
-# Main Bot 流程交接与交付验收
+# Main Bot Workflow Handoff and Delivery Acceptance
 
-> 历史设计记录：旧角色群协作、群清单、自动跟进及切回 LOOP 写入口已移除，不再按本文启动或操作。当前实现与环境选择见 [对话工作区](conversation-workspaces.md)。
+> Historical design note: Legacy role-group collaboration, group checklists, automatic follow-up, and write entry points for switching back to LOOP have been removed and are no longer started or operated as described here. See [Conversation Workspaces](conversation-workspaces.md) for the current implementation and environment selection.
 
-自由协作的 `waiting` 表示等待后续指令，不代表存在人工审批门禁。节点执行结束、验证结果和用户验收是三个独立事实。
+In free-form collaboration, `waiting` indicates waiting for subsequent instructions and does not represent a human approval gate. Node execution completion, verification results, and user acceptance are three separate facts.
 
-- `runs_control_get` 返回当前模式、等待原因、可用动作、原 LOOP 可继续的节点和验收凭据。
-- `runs_group_sop` 接受 `{nodeId}`，归档最新群聊交接，从指定的原 LOOP 节点继续；已有文件不会回退。
-- `runs_group_complete` 接受 `{reason}`，依据用户明确验收接受协作交付，不重跑 LOOP。保留实际节点执行、测试未运行/失败及群成员执行历史，并在同一事务完成 run、task、issue 与操作任务。
-- `runs_group_sop_status` 查询后台操作；`runs_group_sop_retry` 重试已失败的操作。
+- `runs_control_get` returns the current mode, waiting reason, available actions, resumable nodes of the original LOOP, and acceptance evidence.
+- `runs_group_sop` accepts `{nodeId}`, archives the latest group chat handoff, and resumes from the specified original LOOP node; existing files are not rolled back.
+- `runs_group_complete` accepts `{reason}` and accepts collaborative delivery based on explicit user acceptance without re-running the LOOP. It preserves actual node executions, unrun/failed tests, and group member execution history, and completes the run, task, requirement, and operation job within the same transaction.
+- `runs_group_sop_status` queries background operations; `runs_group_sop_retry` retries failed operations.
 
-操作返回 job 仅表示受理。Bot 应提交简短回复后结束本轮，后台在回复和工作区保存结束后执行。不要在同一轮等待该 job 完成。当前用户消息、发起人和 generation 由会话网关绑定，模型不能通过参数伪造。取消、替换或未完成的回复不能推进流程；显式重试绑定新的用户消息。无人值守定时任务不能调用这三个控制写工具。
+Returning a job from an operation only means the request was accepted. The Bot should submit a brief reply and finish the current turn; background execution runs after the reply and workspace save complete. Do not wait for that job to finish within the same turn. The current user message, initiator, and generation are bound by the session gateway and cannot be forged via parameters by the model. Cancelled, replaced, or incomplete replies cannot advance the workflow; an explicit retry binds to a new user message. Unattended scheduled tasks cannot invoke these three write control tools.
 
-验收凭据保存在 run 的 `workflowSnapshot.groupCompletion`，包含发起人、依据、来源会话/generation/消息序号和时间；需求操作历史也记录发起人及依据。验收不会将未运行的测试改成通过，也不表示已合并 MR。
+Acceptance evidence is stored in the run's `workflowSnapshot.groupCompletion`, including the initiator, justification, source session/generation/message sequence, and timestamp; the requirement operation history also records the initiator and justification. Acceptance does not mark unrun tests as passed, nor does it mean an MR has been merged.
 
-部署前可手动执行 `migrations/017_bot_sop_controls.sql`，为原交接任务表添加操作类型和消息来源字段。脚本不创建任务、不改历史数据；已由 AutoMigrate 补齐列的环境不必重复执行。
+Before deployment, you may manually run `migrations/017_bot_sop_controls.sql` to add operation type and message source columns to the original handoff job table. The script does not create jobs or modify historical data; environments where AutoMigrate has already added these columns do not need to run it again.
 
-回归测试默认使用内存测试库；设置 `AGENTFLOW_BOT_SOP_TEST_MYSQL_DSN` 可在专用本地 Docker MySQL 上验证完整工具调用、事务闭环、重复请求、取消后的显式重试和交接时序。该测试只接受 `127.0.0.1` 和 `agentflow_handoff_jobs_test_` 前缀的临时数据库，不需要生产凭据或模型调用。
+Regression tests use an in-memory test database by default; setting `AGENTFLOW_BOT_SOP_TEST_MYSQL_DSN` verifies full tool invocation, transaction closure, duplicate requests, explicit retries after cancellation, and handoff timing against a dedicated local Docker MySQL instance. This test only accepts `127.0.0.1` and temporary databases prefixed with `agentflow_handoff_jobs_test_`, and requires no production credentials or model calls.

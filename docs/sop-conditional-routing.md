@@ -2,7 +2,7 @@
 
 Conditional routing lets an Agent or script select which downstream branches
 run. In the SOP designer, select a node or one of its outgoing connections and
-configure the conditions in **分支与汇合**. Existing unconditional edges keep
+configure the conditions in **Branching and joining**. Existing unconditional edges keep
 their normal behavior.
 
 Each conditional edge uses one of these forms:

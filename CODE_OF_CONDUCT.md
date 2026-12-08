@@ -1,7 +1,7 @@
 # Code of Conduct
 
-参与者应保持专业、尊重和建设性的沟通，不因身份、背景、经验或观点对他人进行骚扰或歧视。
+Participants should communicate professionally, respectfully, and constructively, without harassment or discrimination based on identity, background, experience, or viewpoints.
 
-不被接受的行为包括人身攻击、威胁、持续骚扰、公开他人隐私信息，以及在项目空间发布凭据或内部数据。
+Unacceptable behavior includes personal attacks, threats, sustained harassment, publishing others' private information, and posting credentials or internal data in project spaces.
 
-维护者可以删除不当内容、限制参与权限，并对安全问题采用私密处理。参与即表示同意遵守本准则。
+Maintainers may remove inappropriate content, restrict participation, and handle security issues privately. Participation constitutes agreement to follow this Code of Conduct.
