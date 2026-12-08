@@ -1,11 +1,11 @@
 /* Grasp-inspired home composition. Harness icon motion lives in harness-icons.css. */
 .home-shell {
-  --home-canvas: #fff;
-  --home-sidebar: #fff;
-  --home-ink: #18181b;
-  --home-secondary: #71717a;
-  --home-border: #e5e5e8;
-  --home-blue: #5273dc;
+  --home-canvas: #f8fafc;
+  --home-sidebar: #ffffff;
+  --home-ink: #0f172a;
+  --home-secondary: #475569;
+  --home-border: #e2e8f0;
+  --home-blue: #2563eb;
   --home-ease: cubic-bezier(0.22, 1, 0.36, 1);
   grid-template-rows: 58px minmax(0, 1fr);
   color: var(--home-ink);
@@ -125,6 +125,9 @@
   overflow-x: hidden;
   padding: clamp(32px, 10vh, 112px) 28px 32px;
   scrollbar-width: thin;
+  background:
+    radial-gradient(ellipse 68% 42% at 50% 16%, color-mix(in srgb, var(--home-blue) 7%, transparent), transparent 72%),
+    radial-gradient(ellipse 50% 34% at 62% 24%, rgba(13, 148, 136, .045), transparent 74%);
 }
 .home-shell .welcome {
   width: 100%;
@@ -186,19 +189,19 @@
 }
 .home-shell .composer {
   border: 1px solid var(--home-border);
-  border-radius: 17px;
+  border-radius: 16px;
   box-shadow:
-    0 4px 6px #17284003,
-    0 10px 35px #17284005;
+    0 4px 10px rgba(15, 23, 42, .035),
+    0 14px 38px -8px rgba(15, 23, 42, .06);
   transition:
     border-color 200ms ease,
     box-shadow 200ms ease;
 }
 .home-shell .composer:focus-within {
-  border-color: color-mix(in srgb, var(--home-blue) 55%, var(--home-border));
+  border-color: color-mix(in srgb, var(--home-blue) 60%, var(--home-border));
   box-shadow:
-    0 0 0 3px color-mix(in srgb, var(--home-blue) 8%, transparent),
-    0 10px 35px #17284008;
+    0 0 0 3px color-mix(in srgb, var(--home-blue) 12%, transparent),
+    0 16px 40px -10px color-mix(in srgb, var(--home-blue) 16%, transparent);
 }
 .home-shell .composer-context {
   height: 40px;
@@ -221,16 +224,18 @@
   padding: 0 12px 12px;
 }
 .home-shell .send-button {
-  width: 33px;
-  height: 33px;
+  width: 34px;
+  height: 34px;
   border-radius: 10px;
-  background: var(--home-ink);
-  color: var(--surface);
-  transition: background 180ms ease;
+  background: var(--home-blue);
+  color: var(--hui-on-accent, #ffffff);
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--home-blue) 26%, transparent);
+  transition: background 180ms ease, box-shadow 180ms ease, transform 180ms ease;
 }
 .home-shell .send-button:disabled {
   background: color-mix(in srgb, var(--home-ink) 14%, var(--surface));
   color: var(--surface);
+  box-shadow: none;
 }
 .home-shell .composer-hint {
   display: flex;
@@ -263,7 +268,7 @@
   gap: 12px;
 }
 .home-starter {
-  --starter-color: #5577d5;
+  --starter-color: #2563eb;
   display: flex;
   flex-direction: column;
   position: relative;
@@ -271,7 +276,7 @@
   padding: 16px;
   overflow: hidden;
   border: 1px solid var(--home-border);
-  border-radius: 12px;
+  border-radius: 14px;
   background: var(--surface);
   text-align: left;
   transition:
@@ -280,10 +285,10 @@
     transform 220ms ease;
 }
 .home-starter-violet {
-  --starter-color: #8a6aca;
+  --starter-color: #0284c7;
 }
 .home-starter-green {
-  --starter-color: #3a8c7d;
+  --starter-color: #0d9488;
 }
 .home-starter:hover,
 .home-starter:focus-visible {
@@ -361,22 +366,25 @@
   line-height: 1.7;
 }
 [data-theme="dark"] .home-shell {
-  --home-canvas: #141417;
-  --home-sidebar: #141417;
-  --home-ink: #ededf0;
-  --home-secondary: #a1a1aa;
-  --home-border: #26262b;
-  --home-blue: #8ca6f2;
-  --surface: #141417;
+  --home-canvas: #0b0f17;
+  --home-sidebar: #0f1522;
+  --home-ink: #f1f5f9;
+  --home-secondary: #94a3b8;
+  --home-border: #1e293b;
+  --home-blue: #60a5fa;
+  --surface: #0f1522;
+}
+[data-theme="dark"] .home-shell .composer {
+  background: #111827;
 }
 [data-theme="dark"] .home-shell .home-starter-blue {
-  --starter-color: #8ca6f2;
+  --starter-color: #60a5fa;
 }
 [data-theme="dark"] .home-shell .home-starter-violet {
-  --starter-color: #b29ade;
+  --starter-color: #38bdf8;
 }
 [data-theme="dark"] .home-shell .home-starter-green {
-  --starter-color: #7fbdaf;
+  --starter-color: #2dd4bf;
 }
 [data-theme="dark"] .home-shell .home-starter:is(:hover, :focus-visible) {
   box-shadow: 0 12px 26px -10px

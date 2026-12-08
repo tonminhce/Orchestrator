@@ -5,7 +5,9 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Orqestra · Sign in</title>
   <script src="/boot-theme.js?v=20261031boot1"></script>
-  <link rel="icon" href="/favicon.ico">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2">
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon.png?v=2">
+  <link rel="icon" href="/favicon.ico?v=2" sizes="any">
   <link rel="stylesheet" href="/styles.css">
   <link rel="stylesheet" href="/app/sliding-tabs.css">
   <link rel="stylesheet" href="/preferences.css">
@@ -16,24 +18,73 @@
 </head>
 <body class="login-page">
   <main class="login-card">
-    <img src="/images/orqestra-logo.png" alt="" width="56" height="56">
-    <h1>Orqestra</h1>
-    <p id="loginSubtitle">登录你的交付工作台</p>
-    <p id="setupNotice" class="login-setup" hidden>这是首次启动。创建的第一个账号将成为平台管理员。</p>
-    <form id="loginForm">
-      <label>用户名<input name="login" autocomplete="username" required maxlength="64" autofocus></label>
-      <label>密码<input name="password" type="password" autocomplete="current-password" required minlength="6" maxlength="72"></label>
-      <label id="confirmField" hidden>确认密码<input name="confirm" type="password" autocomplete="new-password" maxlength="72"></label>
-      <p id="passwordRule" class="login-rule" hidden>密码至少 6 个字符</p>
-      <p id="loginError" role="alert"></p>
-      <button id="loginSubmit" class="button primary" type="submit">登录</button>
-    </form>
-    <p class="login-help" id="loginSwitch" hidden><span id="switchText">还没有账号？</span> <button type="button" id="switchMode" class="login-link">注册</button></p>
-    <p class="login-help" id="loginContact" hidden>请联系部署管理员创建账号。</p>
-    <div class="login-preferences">
-      <button id="loginTheme" type="button">Toggle theme</button>
-      <a href="https://github.com/tonminhce/Orchestrator">GitHub ↗</a>
-    </div>
+    <aside class="login-brand-panel" aria-hidden="true">
+      <div class="login-brand-top">
+        <span class="login-brand-mark">
+          <svg viewBox="0 0 64 64" width="32" height="32" fill="none">
+            <defs>
+              <linearGradient id="oqLoginGrad" x1="10" y1="10" x2="54" y2="54" gradientUnits="userSpaceOnUse">
+                <stop offset="0" stop-color="#60a5fa"/>
+                <stop offset="0.52" stop-color="#38bdf8"/>
+                <stop offset="1" stop-color="#2dd4bf"/>
+              </linearGradient>
+              <linearGradient id="oqLoginNode" x1="44" y1="16" x2="56" y2="28" gradientUnits="userSpaceOnUse">
+                <stop offset="0" stop-color="#38bdf8"/>
+                <stop offset="1" stop-color="#2dd4bf"/>
+              </linearGradient>
+            </defs>
+            <g stroke="url(#oqLoginGrad)" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M52.08 38.14 A21 21 0 1 1 40.21 12.67" stroke-width="6.4"/>
+              <path d="M22.82 29.54 A9.5 9.5 0 1 1 27.99 40.61" stroke-width="5.2"/>
+            </g>
+            <circle cx="51.03" cy="23.12" r="4.6" fill="url(#oqLoginNode)"/>
+          </svg>
+        </span>
+        <span class="login-brand-pill">AI Delivery Studio</span>
+      </div>
+      <div class="login-brand-copy">
+        <h2>Orchestrate multi-agent workflows with clarity.</h2>
+        <p>Turn product intent into reviewed, reproducible software runs from one engineering workspace.</p>
+        <ul class="login-highlights">
+          <li>
+            <span class="login-hi-dot" aria-hidden="true"></span>
+            <span>Structured LOOP templates &amp; role routing</span>
+          </li>
+          <li>
+            <span class="login-hi-dot" aria-hidden="true"></span>
+            <span>Isolated sandboxes with approval checkpoints</span>
+          </li>
+          <li>
+            <span class="login-hi-dot" aria-hidden="true"></span>
+            <span>Live artifacts, previews &amp; telemetry traces</span>
+          </li>
+        </ul>
+      </div>
+      <div class="login-brand-foot">Orqestra Workbench · Open Delivery Platform</div>
+    </aside>
+    <section class="login-form-panel">
+      <div class="login-mobile-brand">
+        <img src="/images/orqestra-logo.png" alt="" width="40" height="40">
+        <span>AI Delivery Studio</span>
+      </div>
+      <h1>Orqestra</h1>
+      <p id="loginSubtitle">Sign in to your delivery workspace</p>
+      <p id="setupNotice" class="login-setup" hidden>First launch detected. The first account you create becomes the platform administrator.</p>
+      <form id="loginForm">
+        <label>Username<input name="login" autocomplete="username" required maxlength="64" autofocus></label>
+        <label>Password<input name="password" type="password" autocomplete="current-password" required minlength="6" maxlength="72"></label>
+        <label id="confirmField" hidden>Confirm password<input name="confirm" type="password" autocomplete="new-password" maxlength="72"></label>
+        <p id="passwordRule" class="login-rule" hidden>Password must be at least 6 characters</p>
+        <p id="loginError" role="alert"></p>
+        <button id="loginSubmit" class="button primary" type="submit">Sign in</button>
+      </form>
+      <p class="login-help" id="loginSwitch" hidden><span id="switchText">No account yet?</span> <button type="button" id="switchMode" class="login-link">Sign up</button></p>
+      <p class="login-help" id="loginContact" hidden>Contact your workspace administrator to create an account.</p>
+      <div class="login-preferences">
+        <button id="loginTheme" type="button">Toggle theme</button>
+        <a href="https://github.com/tonminhce/Orchestrator" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+      </div>
+    </section>
   </main>
   <script src="/app/sliding-tabs.js?v=20261121lang1"></script>
 </body>
