@@ -1441,6 +1441,7 @@ function bind(){
   if($('#sopCreateForm')){$('#sopCreateForm').onsubmit=createSOPFromWizard;$('#sopPrev').onclick=()=>setSOPWizardStep(state.sopWizardStep-1);$('#sopNext').onclick=()=>setSOPWizardStep(state.sopWizardStep+1);$$('[data-wizard-steps="sop"] [data-step-target]').forEach(b=>b.onclick=()=>setSOPWizardStep(Number(b.dataset.stepTarget)));$$('.sop-create-close').forEach(b=>b.onclick=()=>$('#sopCreateModal').classList.remove('open'))}
   $('#newSOP')&&($('#newSOP').onclick=openSOPWizard);
   $('#newSOPFromFlow')&&($('#newSOPFromFlow').onclick=openSOPWizard);
+  ['#sopHealthFilter','#sopSort'].forEach(sel=>{const el=$(sel);if(el)window.enhanceSelect?.(el)});
   $('#sopHealthFilter').onchange=renderSOPCatalog;$('#sopSort').onchange=renderSOPCatalog;
   if($('#manageRepositories'))$('#manageRepositories').onclick=openRepositoryModal;
   $$('.repository-close').forEach(b=>b.onclick=()=>$('#repositoryModal').classList.remove('open'));

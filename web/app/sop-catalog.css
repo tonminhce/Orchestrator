@@ -6,13 +6,13 @@
  */
 #sopsView {
   --sop-ease-spring: cubic-bezier(.22, 1.25, .36, 1);
-  --sop-hover-shadow: 0 14px 32px -14px rgba(37, 99, 235, .24);
+  --sop-hover-shadow: 0 12px 28px -14px rgba(52, 88, 185, .24);
   /* The shared token block also sets type and colour; the heading, metrics and toolbar keep theirs. */
   font-family: inherit;
   color: inherit;
 }
 html[data-theme="dark"] #sopsView {
-  --sop-hover-shadow: 0 16px 34px -14px rgba(2, 6, 23, .85);
+  --sop-hover-shadow: 0 16px 34px -14px rgba(0, 0, 0, .82);
 }
 
 /* ---------- Grid ---------- */

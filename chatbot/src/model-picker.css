@@ -8,7 +8,7 @@
 }
 
 .chat-shell .model-picker.grasp-model-picker {
-  --model-trigger-hover: rgb(24 24 27 / .035);
+  --model-trigger-hover: rgb(20 20 24 / .045);
   display: inline-flex;
   align-items: center;
   justify-content: flex-start;
@@ -22,7 +22,7 @@
   border: 0;
   border-radius: 7px;
   background: transparent;
-  color: var(--navigation-secondary, #52525b);
+  color: var(--hui-secondary, #3c3a47);
   font-size: 12px;
   line-height: 18px;
   text-align: left;
@@ -37,7 +37,7 @@
 }
 
 [data-theme="dark"] .chat-shell .model-picker.grasp-model-picker {
-  --model-trigger-hover: rgb(237 237 240 / .055);
+  --model-trigger-hover: rgb(240 243 251 / .06);
 }
 
 .chat-shell .model-picker.grasp-model-picker .model-picker-label {

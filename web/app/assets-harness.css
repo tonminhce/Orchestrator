@@ -27,7 +27,7 @@
 }
 #assetsView .asset-heading > div:first-child { min-width: 0; max-width: none; }
 #assetsView .asset-heading .eyebrow { display: none; }
-#assetsView .asset-heading h1 { margin: 0; }
+#assetsView .asset-heading h1 { margin: 0; font-family: var(--hui-display); letter-spacing: -.025em; }
 #assetsView .asset-heading h1 + p { margin: 6px 0 0; }
 #assetsView .asset-heading .heading-actions { flex: none; display: flex; gap: 8px; width: auto; }
 

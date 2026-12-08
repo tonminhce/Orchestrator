@@ -24,7 +24,7 @@
 }
 #approvalsView .approvals-heading > div:first-child { min-width: 0; max-width: none; }
 #approvalsView .approvals-heading .eyebrow { display: none; }
-#approvalsView .approvals-heading h1 { margin: 0; color: var(--hui-text); font: 600 28px/1.2 var(--hui-sans); letter-spacing: -.02em; }
+#approvalsView .approvals-heading h1 { margin: 0; color: var(--hui-text); font: 600 28px/1.15 var(--hui-display); letter-spacing: -.025em; }
 #approvalsView .approvals-heading h1 + p { max-width: none; margin: 6px 0 0; color: var(--hui-muted); font-size: 14px; line-height: 1.5; }
 #approvalsView .approvals-heading .heading-actions { flex: none; display: flex; align-items: center; gap: 12px; flex-wrap: nowrap; }
 #approvalsView #approvalLiveState {

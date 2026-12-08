@@ -3,12 +3,12 @@
  * The full MIT permission notice is retained in HARNESS-UI-LICENSE.txt.
  */
 .chat-shell .artifact-panel {
-  --artifact-ink: 24 24 27;
-  --artifact-row-hover: rgb(var(--artifact-ink) / 0.025);
-  --artifact-row-active: rgb(var(--artifact-ink) / 0.05);
+  --artifact-ink: 20 20 24;
+  --artifact-row-hover: rgb(var(--artifact-ink) / 0.03);
+  --artifact-row-active: rgb(var(--artifact-ink) / 0.055);
 }
 [data-theme="dark"] .chat-shell .artifact-panel {
-  --artifact-ink: 237 237 240;
+  --artifact-ink: 240 243 251;
 }
 .chat-shell .artifact-panel .artifact-panel-header {
   display: flex;

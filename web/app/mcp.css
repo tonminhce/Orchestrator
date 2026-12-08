@@ -16,7 +16,7 @@
 :is(#mcpView, #aiSchedulesView) .mcp-page-heading { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin: 0 0 22px; }
 :is(#mcpView, #aiSchedulesView) .mcp-page-heading > div:first-child { min-width: 0; }
 :is(#mcpView, #aiSchedulesView) .mcp-page-heading .eyebrow { display: none; }
-:is(#mcpView, #aiSchedulesView) .mcp-page-heading h1 { margin: 0; }
+:is(#mcpView, #aiSchedulesView) .mcp-page-heading h1 { margin: 0; font-family: var(--hui-display); letter-spacing: -.025em; }
 :is(#mcpView, #aiSchedulesView) .mcp-page-heading h1 + p { margin: 6px 0 0; }
 :is(#mcpView, #aiSchedulesView) .mcp-page-heading .heading-actions { flex: none; display: flex; align-items: center; gap: 8px; flex-wrap: nowrap; }
 
