@@ -1742,16 +1742,16 @@ export default function App() {
             <svg viewBox="0 0 64 64" width="22" height="22" fill="none" focusable="false">
               <defs>
                 <linearGradient id="oqSidebarBrandGrad" x1="10" y1="10" x2="54" y2="54" gradientUnits="userSpaceOnUse">
-                  <stop offset="0" stopColor="var(--hui-accent, #2563eb)" />
-                  <stop offset="0.52" stopColor="var(--hui-info, #0ea5e9)" />
-                  <stop offset="1" stopColor="var(--hui-success, #0d9488)" />
+                  <stop offset="0" stopColor="var(--hui-accent, #3458b9)" />
+                  <stop offset="0.52" stopColor="var(--hui-info, #526ce8)" />
+                  <stop offset="1" stopColor="#604fb9" />
                 </linearGradient>
               </defs>
               <g stroke="url(#oqSidebarBrandGrad)" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M52.08 38.14 A21 21 0 1 1 40.21 12.67" strokeWidth="6.4" />
                 <path d="M22.82 29.54 A9.5 9.5 0 1 1 27.99 40.61" strokeWidth="5.2" />
               </g>
-              <circle cx="51.03" cy="23.12" r="4.6" fill="var(--hui-success, #0d9488)" />
+              <circle cx="51.03" cy="23.12" r="4.6" fill="var(--hui-accent, #3458b9)" />
             </svg>
           </span>
           <strong>Orqestra</strong>
@@ -3157,11 +3157,19 @@ export default function App() {
                   data-starter={starter.id}
                   key={starter.id || starter.title}
                   style={{ "--card-index": index }}
+                  onMouseMove={(e) => {
+                    const rect = e.currentTarget.getBoundingClientRect();
+                    e.currentTarget.style.setProperty("--mx", `${e.clientX - rect.left}px`);
+                    e.currentTarget.style.setProperty("--my", `${e.clientY - rect.top}px`);
+                  }}
                   onClick={() => handleStarter(starter)}
                 >
                   <span className="home-starter-top">
                     <span className="home-starter-icon">
-                      <HarnessIcon name={starter.icon} size={21} />
+                      <HarnessIcon name={starter.icon} size={20} />
+                    </span>
+                    <span className="home-starter-index" aria-hidden="true">
+                      {String(index + 1).padStart(2, "0")}
                     </span>
                     <HarnessIcon
                       name="chevron-right"

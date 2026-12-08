@@ -35,12 +35,24 @@ body .platform-rail .rail-btn:is(:hover, :active) {
 .platform-sidebar .nav-group-chevron.agent-icon { transform: none; }
 .platform-sidebar .nav-group-toggle[aria-expanded="false"] .nav-group-chevron.agent-icon { transform: rotate(-90deg); }
 .platform-sidebar .nav-group-chevron.agent-icon { transition: none; }
-body .page-view.active:not(#collaborationView) { animation: harness-page-in 300ms var(--harness-flow) backwards; }
+body .page-view.active:not(#collaborationView) { animation: orqPageFadeUp 280ms var(--harness-flow) backwards; }
 body :is(.user-profile-popover.open, .command-palette:not([hidden]) .command-dialog,
   .modal.open .modal-card) { animation: harness-surface-in 220ms var(--harness-flow) backwards; }
 @keyframes harness-page-in {
   from { opacity: 0; }
   to { opacity: 1; }
+}
+@keyframes orqPageFadeUp {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes orqMaskReveal {
+  from { clip-path: inset(0 0 100% 0); opacity: 0; transform: translateY(10px); }
+  to { clip-path: inset(0); opacity: 1; transform: none; }
+}
+@keyframes orqBlurFocus {
+  from { opacity: 0; transform: translateX(-6px); filter: blur(4px); }
+  to { opacity: 1; transform: none; filter: none; }
 }
 @keyframes harness-surface-in {
   from { opacity: 0; }

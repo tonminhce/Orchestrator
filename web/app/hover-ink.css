@@ -25,30 +25,30 @@
 /* A negative layer in an isolated button stays behind bare text as well as SVGs.
    The cover is a pseudo-element so React owns the complete button child tree. */
 :is(.platform-sidebar button.nav, .chat-shell button.new-chat-button, .chat-shell button.session-link, .chat-shell button.session-project-heading, .chat-shell :is(button, a)[data-hover-ink-control], .settings-navigation-toggle, .credential-ink) {
-  --hover-ink-color: rgb(15 23 42 / .045);
+  --hover-ink-color: rgb(20 20 24 / .04);
   position: relative;
   overflow: clip;
   isolation: isolate;
 }
 
 .chat-shell button.new-chat-button {
-  --hover-ink-color: rgb(37 99 235 / .055);
+  --hover-ink-color: rgb(52 88 185 / .055);
 }
 
 :is(.chat-shell :is(button, a)[data-hover-ink-control], .settings-navigation-toggle, .credential-ink) {
-  --hover-ink-color: #eef2f8;
+  --hover-ink-color: #efefe9;
 }
 
 [data-theme="dark"] :is(.platform-sidebar button.nav, .chat-shell button.session-link, .chat-shell button.session-project-heading, .chat-shell :is(button, a)[data-hover-ink-control], .settings-navigation-toggle, .credential-ink) {
-  --hover-ink-color: rgb(241 245 249 / .05);
+  --hover-ink-color: rgb(240 243 251 / .045);
 }
 
 [data-theme="dark"] .chat-shell button.new-chat-button {
-  --hover-ink-color: rgb(96 165 250 / .08);
+  --hover-ink-color: rgb(125 169 255 / .08);
 }
 
 [data-theme="dark"] :is(.chat-shell :is(button, a)[data-hover-ink-control], .settings-navigation-toggle, .credential-ink) {
-  --hover-ink-color: #1e293b;
+  --hover-ink-color: #181e27;
 }
 
 :is(.platform-sidebar button.nav, .chat-shell button.new-chat-button, .chat-shell button.session-link, .chat-shell button.session-project-heading, .chat-shell :is(button, a)[data-hover-ink-control], .settings-navigation-toggle, .credential-ink)::after {
@@ -105,11 +105,11 @@ html[data-theme] .platform-sidebar button.nav:not(.active):hover,
 }
 
 .chat-shell .session-row.active {
-  background: #e0ebff;
+  background: #eceff9;
 }
 
 [data-theme="dark"] .chat-shell .session-row.active {
-  background: #172554;
+  background: #182238;
 }
 
 @media (prefers-reduced-motion: reduce) {

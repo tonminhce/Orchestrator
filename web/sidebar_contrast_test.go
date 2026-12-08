@@ -38,13 +38,13 @@ func TestPlatformSidebarTextContrast(t *testing.T) {
 		property string
 		want     string
 	}{
-		{".platform-sidebar", "--muted", "#334155"},
-		{".platform-sidebar", "--muted-2", "#475569"},
-		{".platform-sidebar", "--blue-soft", "#e0ebff"},
-		{".platform-sidebar", "--text", "#0f172a"},
-		{`html[data-theme="dark"] .platform-sidebar`, "--muted", "#cbd5e1"},
-		{`html[data-theme="dark"] .platform-sidebar`, "--muted-2", "#94a3b8"},
-		{`html[data-theme="dark"] .platform-sidebar`, "--blue-soft", "#172554"},
+		{".platform-sidebar", "--muted", "#3c3a47"},
+		{".platform-sidebar", "--muted-2", "#625a70"},
+		{".platform-sidebar", "--blue-soft", "#eceff9"},
+		{".platform-sidebar", "--text", "#141418"},
+		{`html[data-theme="dark"] .platform-sidebar`, "--muted", "#c5d0e3"},
+		{`html[data-theme="dark"] .platform-sidebar`, "--muted-2", "#8e9cb4"},
+		{`html[data-theme="dark"] .platform-sidebar`, "--blue-soft", "#182238"},
 		{".management-navigation > p", "color", "var(--muted-2)"},
 		{".platform-sidebar .nav", "color", "var(--muted)"},
 		{"html[data-theme] .platform-sidebar .nav.active", "background", "var(--blue-soft)"},
@@ -71,10 +71,10 @@ func TestChatbotSidebarTextContrast(t *testing.T) {
 		property string
 		want     string
 	}{
-		{".chat-shell .conversation-sidebar", "--muted", "#334155"},
-		{".chat-shell .conversation-sidebar", "--navigation-secondary", "#475569"},
-		{`[data-theme="dark"] .chat-shell .conversation-sidebar`, "--muted", "#cbd5e1"},
-		{`[data-theme="dark"] .chat-shell .conversation-sidebar`, "--navigation-secondary", "#94a3b8"},
+		{".chat-shell .conversation-sidebar", "--muted", "#3c3a47"},
+		{".chat-shell .conversation-sidebar", "--navigation-secondary", "#625a70"},
+		{`[data-theme="dark"] .chat-shell .conversation-sidebar`, "--muted", "#c5d0e3"},
+		{`[data-theme="dark"] .chat-shell .conversation-sidebar`, "--navigation-secondary", "#8e9cb4"},
 		{".chat-shell .section-label", "color", "var(--muted)"},
 		{".chat-shell .sidebar-section-heading", "color", "var(--muted)"},
 		{".chat-shell .session-row.active .session-link", "font-weight", "600"},
@@ -91,7 +91,7 @@ func TestChatbotSidebarTextContrast(t *testing.T) {
 		t.Fatal(err)
 	}
 	body := sidebarCSSBlock(t, string(ink), ".chat-shell .session-row.active")
-	if got := sidebarCSSValue(body, "background"); got != "#e0ebff" {
-		t.Errorf(".chat-shell .session-row.active { background } = %q, want %q", got, "#e0ebff")
+	if got := sidebarCSSValue(body, "background"); got != "#eceff9" {
+		t.Errorf(".chat-shell .session-row.active { background } = %q, want %q", got, "#eceff9")
 	}
 }

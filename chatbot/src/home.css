@@ -1,12 +1,12 @@
 /* Grasp-inspired home composition. Harness icon motion lives in harness-icons.css. */
 .home-shell {
-  --home-canvas: #f8fafc;
-  --home-sidebar: #ffffff;
-  --home-ink: #0f172a;
-  --home-secondary: #475569;
-  --home-border: #e2e8f0;
-  --home-blue: #2563eb;
-  --home-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --home-canvas: #f6f6f4;
+  --home-sidebar: #fdfdfc;
+  --home-ink: #141418;
+  --home-secondary: #504e5d;
+  --home-border: #e4e4df;
+  --home-blue: #3458b9;
+  --home-ease: cubic-bezier(0.16, 1, 0.3, 1);
   grid-template-rows: 58px minmax(0, 1fr);
   color: var(--home-ink);
   background: var(--home-canvas);
@@ -119,6 +119,7 @@
   background: transparent;
 }
 .home-shell .empty-conversation {
+  position: relative;
   container: home-main / inline-size;
   justify-content: flex-start;
   overflow-y: auto;
@@ -126,8 +127,21 @@
   padding: clamp(32px, 10vh, 112px) 28px 32px;
   scrollbar-width: thin;
   background:
-    radial-gradient(ellipse 68% 42% at 50% 16%, color-mix(in srgb, var(--home-blue) 7%, transparent), transparent 72%),
-    radial-gradient(ellipse 50% 34% at 62% 24%, rgba(13, 148, 136, .045), transparent 74%);
+    radial-gradient(ellipse 68% 42% at 50% 16%, color-mix(in srgb, var(--home-blue) 6%, transparent), transparent 72%),
+    radial-gradient(ellipse 50% 34% at 64% 24%, color-mix(in srgb, #604fb9 4.5%, transparent), transparent 74%);
+}
+.home-shell .empty-conversation::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: .026;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='140' height='140'><filter id='g'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/></filter><rect width='100%25' height='100%25' filter='url(%23g)'/></svg>");
+  mix-blend-mode: multiply;
+}
+[data-theme="dark"] .home-shell .empty-conversation::before {
+  opacity: .035;
+  mix-blend-mode: screen;
 }
 .home-shell .welcome {
   width: 100%;
@@ -189,19 +203,18 @@
 }
 .home-shell .composer {
   border: 1px solid var(--home-border);
-  border-radius: 16px;
-  box-shadow:
-    0 4px 10px rgba(15, 23, 42, .035),
-    0 14px 38px -8px rgba(15, 23, 42, .06);
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: var(--hui-panel-shadow, 0 1px 1px rgba(20, 20, 30, .05), 0 4px 12px rgba(20, 20, 30, .05));
   transition:
-    border-color 200ms ease,
-    box-shadow 200ms ease;
+    border-color 200ms var(--home-ease),
+    box-shadow 200ms var(--home-ease);
 }
 .home-shell .composer:focus-within {
-  border-color: color-mix(in srgb, var(--home-blue) 60%, var(--home-border));
+  border-color: color-mix(in srgb, var(--home-blue) 56%, var(--home-border));
   box-shadow:
-    0 0 0 3px color-mix(in srgb, var(--home-blue) 12%, transparent),
-    0 16px 40px -10px color-mix(in srgb, var(--home-blue) 16%, transparent);
+    0 0 0 3px color-mix(in srgb, var(--home-blue) 10%, transparent),
+    0 14px 32px -10px rgba(20, 20, 30, .09);
 }
 .home-shell .composer-context {
   height: 40px;
@@ -224,13 +237,17 @@
   padding: 0 12px 12px;
 }
 .home-shell .send-button {
-  width: 34px;
-  height: 34px;
-  border-radius: 10px;
+  width: 32px;
+  height: 32px;
+  border-radius: 7px;
+  background: var(--home-ink);
+  color: var(--surface);
+  box-shadow: 0 1px 2px rgba(20, 20, 30, .12);
+  transition: background 180ms var(--home-ease), box-shadow 180ms var(--home-ease), transform 180ms var(--home-ease);
+}
+.home-shell .send-button:hover:not(:disabled) {
   background: var(--home-blue);
-  color: var(--hui-on-accent, #ffffff);
-  box-shadow: 0 2px 8px color-mix(in srgb, var(--home-blue) 26%, transparent);
-  transition: background 180ms ease, box-shadow 180ms ease, transform 180ms ease;
+  color: var(--hui-on-accent, #fdfdfc);
 }
 .home-shell .send-button:disabled {
   background: color-mix(in srgb, var(--home-ink) 14%, var(--surface));
@@ -268,7 +285,7 @@
   gap: 12px;
 }
 .home-starter {
-  --starter-color: #2563eb;
+  --starter-color: #3458b9;
   display: flex;
   flex-direction: column;
   position: relative;
@@ -276,53 +293,94 @@
   padding: 16px;
   overflow: hidden;
   border: 1px solid var(--home-border);
-  border-radius: 14px;
+  border-radius: 10px;
   background: var(--surface);
   text-align: left;
+  animation: home-starter-enter 420ms var(--home-ease) backwards;
+  animation-delay: calc(240ms + var(--card-index, 0) * 65ms);
   transition:
-    border-color 220ms ease,
-    box-shadow 220ms ease,
-    transform 220ms ease;
+    border-color 240ms var(--home-ease),
+    box-shadow 240ms var(--home-ease),
+    background-color 240ms var(--home-ease);
+}
+.home-starter::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(240px circle at var(--mx, 50%) var(--my, 50%), color-mix(in srgb, var(--starter-color) 8%, transparent), transparent 72%);
+  transition: opacity 240ms ease;
+}
+.home-starter::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background: var(--starter-color);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 360ms cubic-bezier(.22, .72, .22, 1);
+}
+@keyframes home-starter-enter {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
 }
 .home-starter-violet {
-  --starter-color: #0284c7;
+  --starter-color: #604fb9;
 }
 .home-starter-green {
-  --starter-color: #0d9488;
+  --starter-color: #2e7d5b;
 }
 .home-starter:hover,
 .home-starter:focus-visible {
   border-color: color-mix(
     in srgb,
-    var(--starter-color) 40%,
+    var(--starter-color) 36%,
     var(--home-border)
   );
-  box-shadow: 0 12px 26px -10px
-    color-mix(in srgb, var(--starter-color) 35%, transparent);
-  transform: translateY(-2px);
+  box-shadow: 0 10px 24px -12px rgba(20, 20, 30, .14);
+}
+.home-starter:is(:hover, :focus-visible)::before {
+  opacity: 1;
+}
+.home-starter:is(:hover, :focus-visible)::after {
+  transform: scaleX(1);
 }
 .home-starter-top {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-start;
+  gap: 10px;
   width: 100%;
   margin-bottom: 14px;
 }
 .home-starter-icon {
   display: grid;
   place-items: center;
-  width: 34px;
-  height: 34px;
-  border: 1px solid color-mix(in srgb, var(--starter-color) 8%, var(--surface));
-  border-radius: 10px;
+  width: 32px;
+  height: 32px;
+  border: 1px solid color-mix(in srgb, var(--starter-color) 12%, var(--home-border));
+  border-radius: 7px;
   background: color-mix(in srgb, var(--starter-color) 7%, var(--surface));
   color: var(--starter-color);
   transition: background-color 220ms ease;
+}
+.home-starter-index {
+  font-family: var(--hui-mono, ui-monospace, Menlo, monospace);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: .04em;
+  color: var(--hui-tertiary, #6e6c79);
+  font-variant-numeric: tabular-nums;
 }
 .home-starter:is(:hover, :focus-visible) .home-starter-icon {
   background: color-mix(in srgb, var(--starter-color) 13%, var(--surface));
 }
 .home-starter-arrow {
+  margin-left: auto;
   color: var(--muted);
   transition:
     color 180ms ease,
@@ -366,33 +424,37 @@
   line-height: 1.7;
 }
 [data-theme="dark"] .home-shell {
-  --home-canvas: #0b0f17;
-  --home-sidebar: #0f1522;
-  --home-ink: #f1f5f9;
-  --home-secondary: #94a3b8;
-  --home-border: #1e293b;
-  --home-blue: #60a5fa;
-  --surface: #0f1522;
+  --home-canvas: #0b0e11;
+  --home-sidebar: #11151b;
+  --home-ink: #f0f3fb;
+  --home-secondary: #aebbd2;
+  --home-border: #202733;
+  --home-blue: #7da9ff;
+  --surface: #11151b;
 }
 [data-theme="dark"] .home-shell .composer {
-  background: #111827;
+  background: #11151b;
 }
 [data-theme="dark"] .home-shell .home-starter-blue {
-  --starter-color: #60a5fa;
+  --starter-color: #7da9ff;
 }
 [data-theme="dark"] .home-shell .home-starter-violet {
-  --starter-color: #38bdf8;
+  --starter-color: #b39af2;
 }
 [data-theme="dark"] .home-shell .home-starter-green {
-  --starter-color: #2dd4bf;
+  --starter-color: #4ade9a;
 }
 [data-theme="dark"] .home-shell .home-starter:is(:hover, :focus-visible) {
-  box-shadow: 0 12px 26px -10px
-    color-mix(in srgb, var(--starter-color) 22%, transparent);
+  box-shadow: 0 14px 28px -12px rgba(0, 0, 0, .68);
 }
 @media (prefers-reduced-motion: reduce) {
+  .home-starter,
+  .home-starter::before,
+  .home-starter::after,
   .home-starter:is(:hover, :focus-visible),
   .home-starter:is(:hover, :focus-visible) .home-starter-arrow {
+    animation: none !important;
+    transition: none !important;
     transform: none;
   }
 }

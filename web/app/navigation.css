@@ -1,32 +1,32 @@
 /* The settings navigation uses the same floating card as the workbench. */
 .platform-sidebar {
-  --text: #0f172a;
-  --muted: #334155;
-  --muted-2: #475569;
-  --hover: #f1f5f9;
-  --blue: #2563eb;
-  --blue-soft: #e0ebff;
-  --line: #e2e8f0;
+  --text: #141418;
+  --muted: #3c3a47;
+  --muted-2: #625a70;
+  --hover: #f3f3ef;
+  --blue: #3458b9;
+  --blue-soft: #eceff9;
+  --line: #e4e4df;
   height: calc(100vh - 28px) !important;
   height: calc(100dvh - 28px) !important;
   margin: 14px 0;
   padding: 0 14px;
-  border: 1px solid #cbd5e199;
-  border-radius: 16px;
-  background: #ffffff !important;
-  box-shadow: 0 3px 12px rgba(15, 23, 42, .04);
+  border: 1px solid #e4e4df;
+  border-radius: 14px;
+  background: #fdfdfc !important;
+  box-shadow: 0 1px 1px rgba(20, 20, 30, .04), 0 4px 12px rgba(20, 20, 30, .04);
 }
 
 html[data-theme="dark"] .platform-sidebar {
-  --text: #f1f5f9;
-  --muted: #cbd5e1;
-  --muted-2: #94a3b8;
-  --hover: #161f30;
-  --blue: #60a5fa;
-  --blue-soft: #172554;
-  --line: #1e293b;
-  background: #0f1522 !important;
-  border-color: #1e293b;
+  --text: #f0f3fb;
+  --muted: #c5d0e3;
+  --muted-2: #8e9cb4;
+  --hover: #181e27;
+  --blue: #7da9ff;
+  --blue-soft: #182238;
+  --line: #202733;
+  background: #11151b !important;
+  border-color: #202733;
 }
 
 body.management-mode .app-shell::before {

@@ -2,42 +2,42 @@
 .chat-shell {
   --sidebar-width: 304px;
   --navigation-header-height: 78px;
-  --navigation-rail: #f1f5f9;
-  --navigation-border: #cbd5e199;
-  --navigation-secondary: #475569;
-  --surface: #ffffff;
-  --subtle: #f1f5f9;
-  --hover: #eaf0f8;
-  --selected: #e0ebff;
-  --text: #0f172a;
-  --muted: #64748b;
-  --line: #e2e8f0;
+  --navigation-rail: #efefe9;
+  --navigation-border: #e4e4df;
+  --navigation-secondary: #625a70;
+  --surface: #fdfdfc;
+  --subtle: #efefe9;
+  --hover: #f3f3ef;
+  --selected: #eceff9;
+  --text: #141418;
+  --muted: #504e5d;
+  --line: #e4e4df;
   grid-template-rows: var(--navigation-header-height) minmax(0, 1fr);
   background: var(--surface);
 }
 
 [data-theme="dark"] .chat-shell {
-  --navigation-rail: #070a10;
-  --navigation-border: #1e293b;
-  --navigation-secondary: #94a3b8;
-  --surface: #0f1522;
-  --subtle: #161e2e;
-  --hover: #161f30;
-  --selected: #172554;
-  --text: #f1f5f9;
-  --muted: #94a3b8;
-  --line: #1e293b;
+  --navigation-rail: #080a0d;
+  --navigation-border: #202733;
+  --navigation-secondary: #8e9cb4;
+  --surface: #11151b;
+  --subtle: #181e27;
+  --hover: #181e27;
+  --selected: #182238;
+  --text: #f0f3fb;
+  --muted: #aebbd2;
+  --line: #202733;
 }
 
 /* Sidebar text matches the host settings sidebar; --muted is also used by the conversation body, so scope it here. */
 .chat-shell .conversation-sidebar {
-  --muted: #334155;
-  --navigation-secondary: #475569;
+  --muted: #3c3a47;
+  --navigation-secondary: #625a70;
 }
 
 [data-theme="dark"] .chat-shell .conversation-sidebar {
-  --muted: #cbd5e1;
-  --navigation-secondary: #94a3b8;
+  --muted: #c5d0e3;
+  --navigation-secondary: #8e9cb4;
 }
 
 /* The gray group and white card share their top and bottom edges. */

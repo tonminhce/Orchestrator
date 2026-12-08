@@ -1,16 +1,17 @@
-/* Orqestra Resonance Orbit intro: synchronizes draw tempo with the wordmark sweep. */
+/* Orqestra Resonance Orbit intro: radial dot-matrix halo, stroke draw, and celestial indigo shimmer. */
 .home-logo {
-  --home-logo-blue: #2563eb;
-  --home-logo-cyan: #0ea5e9;
-  --home-logo-teal: #0d9488;
+  --home-logo-blue: #3458b9;
+  --home-logo-cyan: #526ce8;
+  --home-logo-teal: #604fb9;
   --home-logo-violet: var(--home-logo-teal);
-  --home-logo-highlight: #bae6fd;
-  --home-logo-head-core: #ffffff;
-  --home-logo-ripple-opacity: .26;
+  --home-logo-highlight: #dbe6ff;
+  --home-logo-head-core: #fdfdfc;
+  --home-logo-ripple-opacity: .24;
+  position: relative;
   display: block;
   flex: none;
-  width: 64px;
-  height: 64px;
+  width: 62px;
+  height: 62px;
   margin: 0;
   padding: 0;
   border: 0;
@@ -19,15 +20,32 @@
   box-shadow: none;
   pointer-events: none;
 }
+.home-logo::before {
+  content: "";
+  position: absolute;
+  inset: -26px;
+  background-image: radial-gradient(color-mix(in srgb, var(--home-logo-blue) 42%, transparent) 1px, transparent 1.2px);
+  background-size: 12px 12px;
+  -webkit-mask-image: radial-gradient(ellipse, #000 18%, transparent 72%);
+  mask-image: radial-gradient(ellipse, #000 18%, transparent 72%);
+  opacity: .55;
+  pointer-events: none;
+}
 [data-theme="dark"] .home-logo {
-  --home-logo-blue: #60a5fa;
-  --home-logo-cyan: #38bdf8;
-  --home-logo-teal: #2dd4bf;
+  --home-logo-blue: #7da9ff;
+  --home-logo-cyan: #95b7fb;
+  --home-logo-teal: #b39af2;
   --home-logo-violet: var(--home-logo-teal);
-  --home-logo-highlight: #e0f2fe;
+  --home-logo-highlight: #f0f3fb;
+  --home-logo-head-core: #0b0e11;
   --home-logo-ripple-opacity: .3;
 }
+[data-theme="dark"] .home-logo::before {
+  opacity: .42;
+}
 .home-logo > .home-logo-glyph {
+  position: relative;
+  z-index: 1;
   display: block;
   width: 100%;
   height: 100%;
@@ -37,29 +55,32 @@
 .home-logo-aura {
   stroke-dasharray: 1;
   stroke-dashoffset: 0;
-  animation: home-logo-outer-draw calc(1180ms * var(--home-intro-tempo, .45)) cubic-bezier(.22, 1, .36, 1) both;
+  animation: home-logo-outer-draw calc(1180ms * var(--home-intro-tempo, .45)) cubic-bezier(.16, 1, .3, 1) both;
 }
 .home-logo-aura {
-  opacity: .12;
+  opacity: .11;
   animation:
-    home-logo-outer-draw calc(1180ms * var(--home-intro-tempo, .45)) cubic-bezier(.22, 1, .36, 1) both,
+    home-logo-outer-draw calc(1180ms * var(--home-intro-tempo, .45)) cubic-bezier(.16, 1, .3, 1) both,
     home-logo-aura-settle calc(1700ms * var(--home-intro-tempo, .45)) ease both;
 }
 .home-logo-inner {
   stroke-dasharray: 1;
   stroke-dashoffset: 0;
-  animation: home-logo-inner-draw calc(900ms * var(--home-intro-tempo, .45)) calc(340ms * var(--home-intro-tempo, .45)) cubic-bezier(.22, 1, .36, 1) both;
+  animation: home-logo-inner-draw calc(900ms * var(--home-intro-tempo, .45)) calc(340ms * var(--home-intro-tempo, .45)) cubic-bezier(.16, 1, .3, 1) both;
 }
 .home-logo-node {
   transform-box: fill-box;
   transform-origin: center;
-  animation: home-logo-node-pop calc(620ms * var(--home-intro-tempo, .45)) calc(860ms * var(--home-intro-tempo, .45)) cubic-bezier(.34, 1.45, .64, 1) both;
+  animation: home-logo-node-pop calc(620ms * var(--home-intro-tempo, .45)) calc(820ms * var(--home-intro-tempo, .45)) cubic-bezier(.34, 1.5, .64, 1) both;
 }
 .home-logo-tracer {
   opacity: 0;
   stroke-dasharray: .085 2;
   stroke-dashoffset: -.915;
   animation: home-logo-trace calc(1050ms * var(--home-intro-tempo, .45)) linear both;
+}
+.home-welcome-lockup:hover .home-logo-tracer {
+  animation: home-logo-trace-hover 1.1s cubic-bezier(.65, 0, .35, 1) infinite;
 }
 .home-logo-head {
   opacity: 0;
@@ -92,14 +113,20 @@
 }
 @keyframes home-logo-aura-settle {
   0% { opacity: .08; }
-  45% { opacity: .34; }
-  65% { opacity: .44; }
-  100% { opacity: .12; }
+  45% { opacity: .32; }
+  65% { opacity: .4; }
+  100% { opacity: .11; }
 }
 @keyframes home-logo-trace {
   0% { stroke-dashoffset: 1; opacity: 0; }
   7% { opacity: .95; }
   88% { opacity: .9; }
+  100% { stroke-dashoffset: -.915; opacity: 0; }
+}
+@keyframes home-logo-trace-hover {
+  0% { stroke-dashoffset: 1; opacity: 0; }
+  12% { opacity: .85; }
+  86% { opacity: .75; }
   100% { stroke-dashoffset: -.915; opacity: 0; }
 }
 @keyframes home-logo-head {
@@ -113,7 +140,7 @@
   18% { opacity: var(--home-logo-ripple-opacity); }
   100% { opacity: 0; transform: scale(1.75); }
 }
-@media (max-width: 560px), (max-height: 760px) {
+@media (max-width: 680px), (max-height: 760px) {
   .home-logo { width: 52px; height: 52px; }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -123,5 +150,6 @@
   .home-logo .home-logo-aura,
   .home-logo .home-logo-tracer,
   .home-logo .home-logo-head,
-  .home-logo .home-logo-ring { animation: none; }
+  .home-logo .home-logo-ring,
+  .home-welcome-lockup:hover .home-logo-tracer { animation: none !important; }
 }

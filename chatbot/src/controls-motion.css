@@ -1,9 +1,9 @@
 /* Shared control feedback; glyph keyframes stay in harness-icons.css. */
 .chat-shell {
-  --control-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --control-ease: cubic-bezier(0.16, 1, 0.3, 1);
   --control-ring: color-mix(
     in srgb,
-    var(--home-blue, #5273dc) 68%,
+    var(--hui-accent, #3458b9) 68%,
     transparent
   );
 }

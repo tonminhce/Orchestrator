@@ -30,28 +30,29 @@
 
 .chat-shell.home-shell .home-welcome-lockup {
   --home-intro-tempo: .45;
-  --home-logo-cyan: #0ea5e9;
-  --home-logo-blue: #2563eb;
-  --home-logo-violet: #0d9488;
-  --home-logo-highlight: #bae6fd;
+  --home-logo-blue: #3458b9;
+  --home-logo-cyan: #526ce8;
+  --home-logo-violet: #604fb9;
+  --home-logo-teal: #604fb9;
+  --home-logo-highlight: #dbe6ff;
   --wordmark-orbit-size: 48px;
   --wordmark-orbit-start-x: -34px;
   --wordmark-orbit-start-y: 28px;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 14px;
+  gap: 20px;
   min-width: 0;
   max-width: 100%;
-  /* Balance the small sidebearing remaining in the SVG's visible strokes. */
   padding-inline-end: 3px;
 }
 
 [data-theme="dark"] .chat-shell.home-shell .home-welcome-lockup {
-  --home-logo-cyan: #38bdf8;
-  --home-logo-blue: #60a5fa;
-  --home-logo-violet: #2dd4bf;
-  --home-logo-highlight: #e0f2fe;
+  --home-logo-blue: #7da9ff;
+  --home-logo-cyan: #95b7fb;
+  --home-logo-violet: #b39af2;
+  --home-logo-teal: #b39af2;
+  --home-logo-highlight: #f0f3fb;
 }
 
 .chat-shell.home-shell .home-welcome-lockup > .home-logo {
@@ -62,21 +63,78 @@
 .chat-shell.home-shell .home-welcome-copy {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 6px;
+  align-items: flex-start;
+  gap: 7px;
   min-width: 0;
-  text-align: center;
+  text-align: left;
+}
+
+.home-welcome-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  font-family: var(--hui-mono, ui-monospace, Menlo, monospace);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+  color: var(--hui-tertiary, #6e6c79);
+  animation: home-welcome-eyebrow-in 480ms cubic-bezier(.16, 1, .3, 1) 80ms both;
+}
+
+.home-welcome-eyebrow > span:first-child {
+  color: var(--hui-secondary, #3c3a47);
+  font-weight: 600;
+}
+
+.home-welcome-eyebrow > i {
+  display: block;
+  width: 1px;
+  height: 11px;
+  background: var(--hui-border-strong, #d1d1ca);
 }
 
 .chat-shell.home-shell .home-welcome .home-welcome-title {
   position: relative;
   margin: 0;
   color: var(--text);
-  font-size: 38px;
-  font-weight: 650;
-  line-height: 1.18;
-  letter-spacing: -0.03em;
+  font-family: var(--hui-display, "Inter Tight", sans-serif);
+  font-size: clamp(28px, 3.1vw, 40px);
+  font-weight: 550;
+  line-height: 1.14;
+  letter-spacing: -0.025em;
+  white-space: normal;
+  text-wrap: balance;
+}
+
+.home-editorial-word {
+  display: inline-block;
+  font-family: var(--hui-serif, "Instrument Serif", Georgia, serif);
+  font-style: italic;
+  font-weight: 400;
+  font-size: 1.24em;
+  line-height: .88;
+  letter-spacing: -0.015em;
+  padding-right: .04em;
   white-space: nowrap;
+  color: var(--hui-accent, #3458b9);
+  animation: home-editorial-rise 580ms cubic-bezier(.16, 1, .3, 1) 240ms both;
+}
+
+.home-welcome-title-light .home-editorial-word {
+  color: inherit;
+  animation: none;
+}
+
+@keyframes home-welcome-eyebrow-in {
+  from { opacity: 0; transform: translateX(-6px); filter: blur(4px); }
+  to { opacity: 1; transform: none; filter: none; }
+}
+
+@keyframes home-editorial-rise {
+  from { opacity: 0; transform: translateY(8px); filter: blur(3px); }
+  to { opacity: 1; transform: none; filter: none; }
 }
 
 .home-welcome-title-ink {
@@ -235,29 +293,37 @@
   100% { opacity: 0; }
 }
 
-@media (max-width: 560px) {
+@media (max-width: 680px) {
   .chat-shell.home-shell .empty-conversation {
-    padding-top: 30px;
-    padding-bottom: 36px;
+    padding-top: 28px;
+    padding-bottom: 34px;
   }
 
   .chat-shell.home-shell .welcome.home-welcome {
     min-height: 86px;
+    margin-bottom: 22px;
   }
 
   .chat-shell.home-shell .home-welcome-lockup {
     --wordmark-orbit-size: 40px;
     --wordmark-orbit-start-x: -28px;
     --wordmark-orbit-start-y: 24px;
+    flex-direction: column;
     gap: 12px;
   }
 
+  .chat-shell.home-shell .home-welcome-copy {
+    align-items: center;
+    text-align: center;
+  }
+
   .chat-shell.home-shell .home-welcome .home-welcome-title {
-    font-size: 30px;
+    font-size: clamp(25px, 6.8vw, 31px);
   }
 
   .chat-shell.home-shell .home-welcome-subtitle {
     font-size: 14px;
+    white-space: normal;
   }
 }
 
@@ -265,6 +331,8 @@
   .home-welcome .home-welcome-title,
   .home-welcome .home-welcome-title-ink,
   .home-welcome .home-welcome-title-light,
+  .home-welcome .home-welcome-eyebrow,
+  .home-welcome .home-editorial-word,
   .home-welcome .home-welcome-orbit,
   .home-welcome .home-welcome-orbit-satellite,
   .home-welcome .home-welcome-subtitle-text,
