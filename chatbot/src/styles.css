@@ -273,10 +273,10 @@ small {
 }
 /* Waiting for the speaker to approve an external write: amber, and still. */
 .conversation-status[data-conversation-status="waiting_approval"] {
-  color: #d97706;
+  color: #b07219;
 }
 [data-theme="dark"] .conversation-status[data-conversation-status="waiting_approval"] {
-  color: #fbbf24;
+  color: #f0c066;
 }
 .conversation-status[data-conversation-status="running"] .conversation-status-dot {
   opacity: 1;
@@ -319,13 +319,13 @@ small {
   font-size: 11px;
   line-height: 16px;
   white-space: nowrap;
-  color: #d97706;
+  color: #b07219;
   background: var(--subtle);
   border: 1px solid var(--line);
   border-radius: 999px;
 }
 [data-theme="dark"] .conversation-status-chip {
-  color: #fbbf24;
+  color: #f0c066;
 }
 /* The ellipsis returns once the spans are swapped back for plain text. */
 .conversation-title > button.title-typing {
@@ -3535,13 +3535,13 @@ button.knowledge-cite-sup:hover {
   font-size: 11px;
   line-height: 16px;
   white-space: nowrap;
-  color: #d97706;
+  color: #b07219;
   background: var(--subtle);
   border: 1px solid var(--line);
   border-radius: 999px;
 }
 [data-theme="dark"] .execution-step-badge {
-  color: #fbbf24;
+  color: #f0c066;
 }
 .execution-waiting {
   display: flex;
@@ -3552,10 +3552,10 @@ button.knowledge-cite-sup:hover {
 }
 .execution-waiting > svg {
   flex: none;
-  color: #d97706;
+  color: #b07219;
 }
 [data-theme="dark"] .execution-waiting > svg {
-  color: #fbbf24;
+  color: #f0c066;
 }
 .execution-thought {
   margin-top: 5px;

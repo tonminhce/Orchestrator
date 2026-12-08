@@ -62,7 +62,7 @@ func TestAssetsStylesheetFollowsHarnessTokens(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{":root {\n", `html[data-theme="dark"] {`, "--hui-stage: #eef2f8;", "--hui-stage: #131b2b;"} {
+	for _, want := range []string{":root {\n", `html[data-theme="dark"] {`, "--hui-stage: #eaeae5;", "--hui-stage: #0e1217;"} {
 		if !strings.Contains(string(tokenCSS), want) {
 			t.Fatalf("harness-ui.css token block is missing %q", want)
 		}

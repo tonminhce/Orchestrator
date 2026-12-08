@@ -45,8 +45,8 @@ var siteIndex = template.Must(template.New("preview sites").Funcs(template.FuncM
         <div class="site-picker-brand">
           <svg class="site-picker-logo" viewBox="0 0 64 64" width="20" height="20" aria-hidden="true">
             <defs>
-              <linearGradient id="oqPreviewBrandGrad" x1="10" y1="10" x2="54" y2="54" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#2563eb"/><stop offset=".52" stop-color="#0ea5e9"/><stop offset="1" stop-color="#0d9488"/></linearGradient>
-              <linearGradient id="oqPreviewNodeGrad" x1="44" y1="16" x2="56" y2="28" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#0ea5e9"/><stop offset="1" stop-color="#0d9488"/></linearGradient>
+              <linearGradient id="oqPreviewBrandGrad" x1="10" y1="10" x2="54" y2="54" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#3458b9"/><stop offset=".52" stop-color="#526ce8"/><stop offset="1" stop-color="#604fb9"/></linearGradient>
+              <linearGradient id="oqPreviewNodeGrad" x1="44" y1="16" x2="56" y2="28" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#526ce8"/><stop offset="1" stop-color="#7da9ff"/></linearGradient>
             </defs>
             <g fill="none" stroke="url(#oqPreviewBrandGrad)" stroke-linecap="round" stroke-linejoin="round"><path d="M52.08 38.14 A21 21 0 1 1 40.21 12.67" stroke-width="6.4"/><path d="M22.82 29.54 A9.5 9.5 0 1 1 27.99 40.61" stroke-width="5.2"/></g>
             <circle cx="51.03" cy="23.12" r="4.6" fill="url(#oqPreviewNodeGrad)"/>

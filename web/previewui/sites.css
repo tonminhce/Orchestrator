@@ -2,45 +2,45 @@
  * Mirrors Orqestra Harness UI tokens (--hui-*) with light/dark fallbacks. */
 :root {
   color-scheme: light dark;
-  --site-canvas: #f8fafc;
-  --site-surface: #ffffff;
-  --site-soft: #f1f5f9;
-  --site-hover: #f1f5f9;
-  --site-border: #e2e8f0;
-  --site-border-soft: #f1f5f9;
-  --site-border-strong: #cbd5e1;
-  --site-text: #0f172a;
-  --site-secondary: #334155;
-  --site-tertiary: #64748b;
-  --site-accent: #2563eb;
-  --site-accent-hover: #1d4ed8;
-  --site-accent-soft: #e8f0fe;
-  --site-focus: color-mix(in srgb, #2563eb 55%, transparent);
-  --site-shadow: 0 1px 2px rgba(15, 23, 42, .05), 0 3px 10px rgba(15, 23, 42, .03);
-  --site-hover-shadow: 0 12px 28px -16px rgba(37, 99, 235, .28);
-  --site-sans: Inter, "PingFang SC", "Noto Sans CJK SC", "Microsoft YaHei", ui-sans-serif, system-ui, sans-serif;
-  --site-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --site-canvas: #f6f6f4;
+  --site-surface: #fdfdfc;
+  --site-soft: #efefe9;
+  --site-hover: #efefe9;
+  --site-border: #e4e4df;
+  --site-border-soft: #ededeb;
+  --site-border-strong: #d1d1ca;
+  --site-text: #141418;
+  --site-secondary: #3c3a47;
+  --site-tertiary: #6e6c79;
+  --site-accent: #3458b9;
+  --site-accent-hover: #29479b;
+  --site-accent-soft: #eceff9;
+  --site-focus: color-mix(in srgb, #3458b9 55%, transparent);
+  --site-shadow: 0 1px 1px rgba(20, 20, 30, .05), 0 4px 12px rgba(20, 20, 30, .05);
+  --site-hover-shadow: 0 12px 28px -14px rgba(52, 88, 185, .24);
+  --site-sans: "Inter Tight", Inter, "PingFang SC", "Noto Sans CJK SC", "Microsoft YaHei", ui-sans-serif, system-ui, sans-serif;
+  --site-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --site-ease: cubic-bezier(.16, 1, .3, 1);
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-preview-theme="light"]) {
-    --site-canvas: #0b0f17;
-    --site-surface: #0f1522;
-    --site-soft: #161e2e;
-    --site-hover: #161e2e;
-    --site-border: #1e293b;
-    --site-border-soft: #162032;
-    --site-border-strong: #334155;
-    --site-text: #f1f5f9;
-    --site-secondary: #cbd5e1;
-    --site-tertiary: #94a3b8;
-    --site-accent: #60a5fa;
-    --site-accent-hover: #93c5fd;
-    --site-accent-soft: #172554;
-    --site-focus: color-mix(in srgb, #60a5fa 55%, transparent);
-    --site-shadow: 0 2px 6px rgba(2, 6, 23, .36);
-    --site-hover-shadow: 0 14px 30px -16px rgba(2, 6, 23, .82);
+    --site-canvas: #0b0e11;
+    --site-surface: #11151b;
+    --site-soft: #181e27;
+    --site-hover: #181e27;
+    --site-border: #202733;
+    --site-border-soft: #171d26;
+    --site-border-strong: #313b4c;
+    --site-text: #f0f3fb;
+    --site-secondary: #c5d0e3;
+    --site-tertiary: #8e9cb4;
+    --site-accent: #7da9ff;
+    --site-accent-hover: #95b7fb;
+    --site-accent-soft: #182238;
+    --site-focus: color-mix(in srgb, #7da9ff 55%, transparent);
+    --site-shadow: 0 2px 8px rgba(0, 0, 0, .42);
+    --site-hover-shadow: 0 14px 30px -14px rgba(0, 0, 0, .82);
   }
 }
 
@@ -50,22 +50,22 @@
 
 :root[data-preview-theme="dark"] {
   color-scheme: dark;
-  --site-canvas: #0b0f17;
-  --site-surface: #0f1522;
-  --site-soft: #161e2e;
-  --site-hover: #161e2e;
-  --site-border: #1e293b;
-  --site-border-soft: #162032;
-  --site-border-strong: #334155;
-  --site-text: #f1f5f9;
-  --site-secondary: #cbd5e1;
-  --site-tertiary: #94a3b8;
-  --site-accent: #60a5fa;
-  --site-accent-hover: #93c5fd;
-  --site-accent-soft: #172554;
-  --site-focus: color-mix(in srgb, #60a5fa 55%, transparent);
-  --site-shadow: 0 2px 6px rgba(2, 6, 23, .36);
-  --site-hover-shadow: 0 14px 30px -16px rgba(2, 6, 23, .82);
+  --site-canvas: #0b0e11;
+  --site-surface: #11151b;
+  --site-soft: #181e27;
+  --site-hover: #181e27;
+  --site-border: #202733;
+  --site-border-soft: #171d26;
+  --site-border-strong: #313b4c;
+  --site-text: #f0f3fb;
+  --site-secondary: #c5d0e3;
+  --site-tertiary: #8e9cb4;
+  --site-accent: #7da9ff;
+  --site-accent-hover: #95b7fb;
+  --site-accent-soft: #182238;
+  --site-focus: color-mix(in srgb, #7da9ff 55%, transparent);
+  --site-shadow: 0 2px 8px rgba(0, 0, 0, .42);
+  --site-hover-shadow: 0 14px 30px -14px rgba(0, 0, 0, .82);
 }
 
 html, body {

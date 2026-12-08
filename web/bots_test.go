@@ -167,8 +167,8 @@ assert.doesNotMatch(css,/\.page-header|\.bot-edit-head/,'Bot page uses the share
 assert.doesNotMatch(css,/--hui-[a-z-]+:/,'Bot page reads the shared tokens instead of declaring them');
 const sharedCSS=fs.readFileSync('app/harness-ui.css','utf8');
 assert.match(sharedCSS,/\.hui-lamp::after \{[^}]*animation: huiBreath /,'live badges breathe through the shared lamp');
-for(const token of ['--hui-accent: #2563eb','--hui-text: #0f172a','--hui-border: #e2e8f0','--hui-success: #0d9488','--hui-error: #dc2626'])assert.ok(sharedCSS.includes(token),token);
-assert.match(sharedCSS,/html\[data-theme="dark"\] \{[^}]*--hui-accent: #60a5fa[^}]*--hui-surface: #0f1522/,'dark tokens');
+for(const token of ['--hui-accent: #3458b9','--hui-text: #141418','--hui-border: #e4e4df','--hui-success: #2e7d5b','--hui-error: #c1495a'])assert.ok(sharedCSS.includes(token),token);
+assert.match(sharedCSS,/html\[data-theme="dark"\] \{[^}]*--hui-accent: #7da9ff[^}]*--hui-surface: #11151b/,'dark tokens');
 assert.match(css,/#botsContent \.bot-record-tabs\.sliding-tabs\[data-sliding-tabs\]>\[data-sliding-indicator\]\{[^}]*height:2px!important[^}]*background:var\(--hui-accent\)/,'records use an underline');
 assert.match(css,/\.bot-list-table tbody tr:hover \.bot-row-actions,\.bot-list-table tbody tr:focus-within \.bot-row-actions\{opacity:1\}/);
 assert.doesNotMatch(css,/\.bot-check input\[type="checkbox"\]\{appearance:none/,'bot switches use the global Harness switch');

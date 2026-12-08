@@ -1,64 +1,123 @@
 /* --hui-* tokens for the workbench. web/ declares them in web/app/harness-ui.css,
  * which the workbench does not load; web/app/hui-controls.css and
  * harness-controls.css only reference them. Keep the values in sync. */
+@font-face {
+  font-family: "Instrument Serif";
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url(/fonts/instrument-serif-400-italic-ext.woff2) format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Instrument Serif";
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url(/fonts/instrument-serif-400-italic.woff2) format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Instrument Serif";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(/fonts/instrument-serif-400-normal.woff2) format("woff2");
+}
+@font-face {
+  font-family: "Inter Tight";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url(/fonts/inter-tight-latin-ext.woff2) format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Inter Tight";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url(/fonts/inter-tight-latin.woff2) format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Geist Mono";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url(/fonts/geist-mono-latin.woff2) format("woff2");
+}
+
 :root {
-  --hui-accent: #2563eb;
-  --hui-accent-hover: #1d4ed8;
-  --hui-accent-soft: #e8f0fe;
-  --hui-text: #0f172a;
-  --hui-muted: #475569;
-  --hui-secondary: #334155;
-  --hui-tertiary: #64748b;
-  --hui-border: #e2e8f0;
-  --hui-border-soft: #f1f5f9;
-  --hui-border-strong: #cbd5e1;
-  --hui-canvas: #f8fafc;
-  --hui-soft: #f1f5f9;
-  --hui-surface: #ffffff;
-  --hui-stage: #eef2f8;
-  --hui-on-accent: #ffffff;
-  --hui-panel-shadow: 0 10px 30px rgba(15, 23, 42, .09), 0 2px 8px rgba(15, 23, 42, .03);
-  --hui-popover-shadow: 0 10px 30px rgba(15, 23, 42, .09), 0 2px 8px rgba(15, 23, 42, .03);
-  --hui-ind-shadow: 0 1px 3px rgba(15, 23, 42, .05), 0 2px 5px rgba(15, 23, 42, .025);
-  --hui-info: #0284c7;
-  --hui-success: #0d9488;
-  --hui-error: #dc2626;
-  --hui-warn: #d97706;
-  --hui-neutral: #64748b;
-  --hui-tip: #0f172a;
-  --hui-tip-text: #ffffff;
-  --hui-scrim: rgba(15, 23, 42, .38);
+  --hui-accent: #3458b9;
+  --hui-accent-hover: #29479b;
+  --hui-accent-soft: #eceff9;
+  --hui-editorial-grad: linear-gradient(100deg, #3458b9 0%, #3e56bb 58%, #604fb9 100%);
+  --hui-text: #141418;
+  --hui-muted: #504e5d;
+  --hui-secondary: #3c3a47;
+  --hui-tertiary: #6e6c79;
+  --hui-border: #e4e4df;
+  --hui-border-soft: #ededeb;
+  --hui-border-strong: #d1d1ca;
+  --hui-canvas: #f6f6f4;
+  --hui-soft: #efefe9;
+  --hui-surface: #fdfdfc;
+  --hui-stage: #eaeae5;
+  --hui-on-accent: #fdfdfc;
+  --hui-panel-shadow: 0 1px 1px rgba(20, 20, 30, .05), 0 4px 12px rgba(20, 20, 30, .05);
+  --hui-popover-shadow: 0 1px 1px rgba(20, 20, 30, .04), 0 12px 28px rgba(20, 20, 30, .08);
+  --hui-ind-shadow: 0 1px 2px rgba(20, 20, 30, .06), 0 2px 5px rgba(20, 20, 30, .03);
+  --hui-info: #3e68c8;
+  --hui-success: #2e7d5b;
+  --hui-error: #c1495a;
+  --hui-warn: #b07219;
+  --hui-neutral: #625a70;
+  --hui-tip: #141418;
+  --hui-tip-text: #fdfdfc;
+  --hui-scrim: rgba(11, 14, 17, .42);
   --hui-ease-flow: cubic-bezier(.16, 1, .3, 1);
-  --hui-sans: Inter, "PingFang SC", "Noto Sans CJK SC", "Microsoft YaHei", ui-sans-serif, sans-serif;
-  --hui-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --hui-ease-io: cubic-bezier(.65, 0, .35, 1);
+  --hui-ease-spring: cubic-bezier(.34, 1.5, .64, 1);
+  --hui-dur-fast: 160ms;
+  --hui-dur-base: 260ms;
+  --hui-dur-slow: 540ms;
+  --hui-radius-sm: 6px;
+  --hui-radius-md: 10px;
+  --hui-radius-lg: 12px;
+  --hui-display: "Inter Tight", Inter, "PingFang SC", "Noto Sans CJK SC", ui-sans-serif, sans-serif;
+  --hui-serif: "Instrument Serif", Georgia, "Times New Roman", serif;
+  --hui-sans: "Inter Tight", Inter, "PingFang SC", "Noto Sans CJK SC", "Microsoft YaHei", ui-sans-serif, sans-serif;
+  --hui-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --hui-z-popover: 9999;
   --hui-z-tooltip: 10050;
 }
 html[data-theme="dark"] {
-  --hui-accent: #60a5fa;
-  --hui-accent-hover: #93c5fd;
-  --hui-accent-soft: #172554;
-  --hui-text: #f1f5f9;
-  --hui-muted: #94a3b8;
-  --hui-secondary: #cbd5e1;
-  --hui-tertiary: #64748b;
-  --hui-border: #1e293b;
-  --hui-border-soft: #162032;
-  --hui-border-strong: #334155;
-  --hui-canvas: #0b0f17;
-  --hui-soft: #161e2e;
-  --hui-surface: #0f1522;
-  --hui-stage: #131b2b;
-  --hui-on-accent: #090d16;
-  --hui-panel-shadow: 0 18px 46px rgba(2, 6, 23, .5), 0 3px 12px rgba(2, 6, 23, .22);
-  --hui-popover-shadow: 0 18px 46px rgba(2, 6, 23, .5), 0 3px 12px rgba(2, 6, 23, .22);
-  --hui-ind-shadow: 0 1px 3px rgba(2, 6, 23, .45);
-  --hui-info: #38bdf8;
-  --hui-success: #2dd4bf;
-  --hui-error: #f87171;
-  --hui-warn: #fbbf24;
-  --hui-neutral: #94a3b8;
-  --hui-tip: #f1f5f9;
-  --hui-tip-text: #0f1522;
-  --hui-scrim: rgba(2, 6, 23, .6);
+  --hui-accent: #7da9ff;
+  --hui-accent-hover: #95b7fb;
+  --hui-accent-soft: #182238;
+  --hui-editorial-grad: linear-gradient(100deg, #7da9ff 0%, #95b7fb 58%, #b39af2 100%);
+  --hui-text: #f0f3fb;
+  --hui-muted: #aebbd2;
+  --hui-secondary: #c5d0e3;
+  --hui-tertiary: #7e8ba3;
+  --hui-border: #202733;
+  --hui-border-soft: #171d26;
+  --hui-border-strong: #313b4c;
+  --hui-canvas: #0b0e11;
+  --hui-soft: #181e27;
+  --hui-surface: #11151b;
+  --hui-stage: #0e1217;
+  --hui-on-accent: #0b0e11;
+  --hui-panel-shadow: 0 2px 8px rgba(0, 0, 0, .42);
+  --hui-popover-shadow: 0 18px 46px rgba(0, 0, 0, .56), 0 3px 12px rgba(0, 0, 0, .28);
+  --hui-ind-shadow: 0 1px 3px rgba(0, 0, 0, .5);
+  --hui-info: #7da9ff;
+  --hui-success: #4ade9a;
+  --hui-error: #ee7d8d;
+  --hui-warn: #f0c066;
+  --hui-neutral: #8e9cb4;
+  --hui-tip: #f0f3fb;
+  --hui-tip-text: #0b0e11;
+  --hui-scrim: rgba(0, 0, 0, .65);
 }
