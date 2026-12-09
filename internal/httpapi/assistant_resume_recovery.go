@@ -19,7 +19,7 @@ const (
 	assistantHistoryCompactRunes           = 16000
 	assistantHistoryCompactMessageMaxRunes = 3000
 
-	assistantContextCompactStatus = "对话上下文接近上限，已自动压缩早期历史并重建会话继续回答。"
+	assistantContextCompactStatus = "Conversation context approached its limit; earlier history was automatically compacted and the session was rebuilt to continue."
 )
 
 type assistantHistoryBudget struct {
@@ -75,7 +75,7 @@ func fitAssistantHistoryForPrompt(messages []assistantMessage, maxRunes, maxMess
 	for i := len(cleaned) - 2; i >= 0; i-- {
 		msg := cleaned[i]
 		if maxMessageRunes > 0 && utf8.RuneCountInString(msg.Content) > maxMessageRunes {
-			msg.Content = truncateRunes(msg.Content, maxMessageRunes) + "\n…（历史消息过长，已截断）"
+			msg.Content = truncateRunes(msg.Content, maxMessageRunes) + "\n...(earlier message too long, truncated)"
 		}
 		cost := utf8.RuneCountInString(msg.Content) + 64
 		if used+cost > maxRunes {
@@ -91,14 +91,11 @@ func fitAssistantHistoryForPrompt(messages []assistantMessage, maxRunes, maxMess
 	return keptRev, omitted
 }
 
-func formatAssistantHistoryForPrompt(messages []assistantMessage, maxRunes, maxMessageRunes int, lang ...locale.Language) string {
+func formatAssistantHistoryForPrompt(messages []assistantMessage, maxRunes, maxMessageRunes int, _ ...locale.Language) string {
 	kept, omitted := fitAssistantHistoryForPrompt(messages, maxRunes, maxMessageRunes)
 	history, _ := json.Marshal(kept)
 	if omitted > 0 {
-		if len(lang) > 0 && lang[0] == locale.English {
-			return fmt.Sprintf("Earlier messages omitted to fit context: %d. Continue from the recent messages and current workspace.\n", omitted) + string(history)
-		}
-		return fmt.Sprintf("（为避免超出模型上下文上限，已省略更早的 %d 条历史消息；以下为最近对话，请基于最新内容和工作区实际状态继续。）\n", omitted) + string(history)
+		return fmt.Sprintf("Earlier messages omitted to fit context: %d. Continue from the recent messages and current workspace.\n", omitted) + string(history)
 	}
 	return string(history)
 }
@@ -140,15 +137,15 @@ func (h *assistantHandlers) freshPhasePromptWithCompactLevel(req assistantReques
 	maxRunes, maxMsgRunes := assistantHistoryBudgetForLevel(compactLevel)
 	prompt := h.turnPromptWithBudget(req, sourceRoot, false, maxRunes, maxMsgRunes)
 	if compactLevel > 0 {
-		prompt += req.language.Text("\n（原原生会话因上下文过长已自动压缩并重建，请基于保留的近期对话与当前状态继续完成用户请求。）", "\nThe original session exceeded its context window and was condensed. Continue from the retained history and current state.")
+		prompt += "\nThe original session exceeded its context window and was condensed. Continue from the retained history and current state."
 	}
 	if switches > 0 {
 		// The fresh session has no record of the switch it continues from.
-		prompt += req.language.Text("\n本轮之前的阶段已执行过操作。先核对工作区实际文件与状态，避免重复执行。", "\nEarlier phases may have taken actions. Check the current workspace and state before repeating them. ")
+		prompt += "\nEarlier phases may have taken actions. Check the current workspace and state before repeating them. "
 		if req.workspaceMode {
-			prompt += req.language.Text("本轮已经进入工作区模式，你现在就在工作区里：直接用原生文件与命令工具继续，不要再调用 workbench_workspace_open 或 workbench_platform_mode，除非任务确实需要换运行环境或回到平台管理。", "You are now in the workspace. Continue using native file and command tools. Use workbench_platform_mode only when you need to change the environment or manage the platform.")
+			prompt += "You are now in the workspace. Continue using native file and command tools. Use workbench_platform_mode only when you need to change the environment or manage the platform."
 		} else {
-			prompt += req.language.Text("本轮已经切回平台模式：直接用平台工具继续，不要为重做上一阶段的操作再切换模式。", "The turn has returned to platform mode. Continue with platform tools without repeating actions from previous phases.")
+			prompt += "The turn has returned to platform mode. Continue with platform tools without repeating actions from previous phases."
 		}
 	}
 	return prompt
@@ -208,9 +205,9 @@ func assistantResumeRecoverable(ctx context.Context, err error) bool {
 	return failure.Code == "MISSING_RESULT" || failure.Code == "CLI_EXIT_NONZERO"
 }
 
-const assistantWorkspaceFallbackStatus = "工作区启动失败，已回到平台模式，继续本轮对话。"
+const assistantWorkspaceFallbackStatus = "Workspace failed to start; returned to platform mode and continuing this conversation."
 
-const assistantWorkspaceFallbackPrompt = "工作区启动失败。本轮请用平台工具继续处理用户请求，如实说明仍需工作区的步骤。后续轮次有需要时可重新打开工作区。"
+const assistantWorkspaceFallbackPrompt = "Workspace failed to start. Use platform tools to continue handling the user request in this turn, and honestly explain any steps that still require a workspace. You can reopen the workspace in a later turn if needed."
 
 // Recovery requires a workspace-specific failure and confirmation that the
 // CLI did not run. A lost runner response cannot provide that confirmation.

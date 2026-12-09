@@ -9,8 +9,8 @@ import (
 	"agentflow/internal/domain"
 )
 
-// TODO(knowledge-legacy-compat): 覆盖历史平台级知识库与沉淀审核队列兼容路由；
-// 待旧路由整体下线后随 internal/httpapi/knowledge_legacy.go 一并移除。
+// TODO(knowledge-legacy-compat): Covers legacy platform-wide knowledge base and distillation review queue compatibility routes;
+// remove together with internal/httpapi/knowledge_legacy.go once the old routes are retired.
 func TestLegacyKnowledgeCompatRoutes(t *testing.T) {
 	st, handler, _, _ := newKnowledgeTestServer(t)
 	if err := st.PutUser(domain.User{LoginName: "alice", ChineseName: "Alice"}); err != nil {
@@ -18,7 +18,7 @@ func TestLegacyKnowledgeCompatRoutes(t *testing.T) {
 	}
 	alice, _ := st.UserByLoginName("alice")
 
-	// Unconfigured settings & sources (503 with 知识库 reason).
+	// Unconfigured settings & sources (503 with knowledge base reason).
 	rec := doJSONAsUser(t, handler, alice, http.MethodGet, "/api/knowledge/settings", "")
 	if rec.Code != http.StatusOK {
 		t.Fatalf("GET /api/knowledge/settings = %d %s", rec.Code, rec.Body.String())
@@ -35,7 +35,7 @@ func TestLegacyKnowledgeCompatRoutes(t *testing.T) {
 	}
 
 	rec = doJSONAsUser(t, handler, alice, http.MethodGet, "/api/knowledge/sources", "")
-	if rec.Code != http.StatusServiceUnavailable || !strings.Contains(rec.Body.String(), "知识库") {
+	if rec.Code != http.StatusServiceUnavailable || !strings.Contains(rec.Body.String(), "knowledge base") {
 		t.Fatalf("GET /api/knowledge/sources = %d %s", rec.Code, rec.Body.String())
 	}
 

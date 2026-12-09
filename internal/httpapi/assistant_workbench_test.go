@@ -119,17 +119,17 @@ func TestWorkbenchPlainAnswerDoesNotRetrySubmit(t *testing.T) {
 			calls := 0
 			h.generate = func(_ context.Context, prompt string, _ domain.User) (string, error) {
 				calls++
-				return "你好！", nil
+				return "Hello!", nil
 			}
-			body, _ := json.Marshal(map[string]any{"approvalMode": mode, "messages": []assistantMessage{{Role: "user", Content: "你好"}}})
+			body, _ := json.Marshal(map[string]any{"approvalMode": mode, "messages": []assistantMessage{{Role: "user", Content: "Hello"}}})
 			c, rec := workbenchContext(user, "POST", "/api/assistant/chat", bytes.NewBuffer(body))
 			h.chat(c)
 			var reply assistantReply
-			if rec.Code != 200 || json.Unmarshal(rec.Body.Bytes(), &reply) != nil || reply.Message != "你好！" || calls != 1 || len(reply.Drafts) != 0 {
+			if rec.Code != 200 || json.Unmarshal(rec.Body.Bytes(), &reply) != nil || reply.Message != "Hello!" || calls != 1 || len(reply.Drafts) != 0 {
 				t.Fatalf("plain answer: status=%d calls=%d body=%s", rec.Code, calls, rec.Body)
 			}
 			prompt := assistantSystemPromptForMode(mode)
-			if strings.Contains(prompt, "本轮结束必须调用 submit_assistant_reply") {
+			if strings.Contains(prompt, "must call submit_assistant_reply at the end of this turn") {
 				t.Fatal("prompt forces conversational submit")
 			}
 		})
@@ -137,20 +137,20 @@ func TestWorkbenchPlainAnswerDoesNotRetrySubmit(t *testing.T) {
 }
 func TestWorkbenchReferencesAreScopedAndRolesBecomeSubagents(t *testing.T) {
 	h, u := workbenchFixture(t)
-	h.repo.PutAgent(domain.AgentDefinition{ID: "dev", Name: "开发", ProjectID: "workbench", Prompt: "分析设计"})
-	h.repo.PutAgent(domain.AgentDefinition{ID: "qa", Name: "测试", ProjectID: "workbench", Prompt: "补测试"})
+	h.repo.PutAgent(domain.AgentDefinition{ID: "dev", Name: "Developer", ProjectID: "workbench", Prompt: "Analyze design"})
+	h.repo.PutAgent(domain.AgentDefinition{ID: "qa", Name: "QA", ProjectID: "workbench", Prompt: "Add tests"})
 	h.repo.PutProject(domain.Project{ID: "private", Name: "Private", OwnerID: 999})
 	h.repo.PutIssue(domain.Issue{ID: "foreign", Title: "Private", ProjectID: "private"})
 	c, _ := workbenchContext(u, "POST", "/", bytes.NewBuffer(nil))
 	req := assistantRequest{ProjectID: "workbench", ApprovalMode: "auto", Messages: []assistantMessage{
-		{Role: "user", Content: "先测", References: []domain.AssistantReference{{Type: "agent", ID: "qa"}}},
-		{Role: "assistant", Content: "好"},
-		{Role: "user", Content: "分析", References: []domain.AssistantReference{{Type: "agent", ID: "dev", Name: "伪造名称"}, {Type: "agent", ID: "qa"}}},
+		{Role: "user", Content: "Test first", References: []domain.AssistantReference{{Type: "agent", ID: "qa"}}},
+		{Role: "assistant", Content: "Okay"},
+		{Role: "user", Content: "Analyze", References: []domain.AssistantReference{{Type: "agent", ID: "dev", Name: "Spoofed name"}, {Type: "agent", ID: "qa"}}},
 	}}
 	if err := h.prepareWorkbenchContext(c, &req, u); err != nil {
 		t.Fatal(err)
 	}
-	if len(req.roles) != 2 || !strings.Contains(req.contextText, "subagent_type=role-dev") || !strings.Contains(req.contextText, "subagent_type=role-qa") || req.Messages[2].References[0].Name != "开发" {
+	if len(req.roles) != 2 || !strings.Contains(req.contextText, "subagent_type=role-dev") || !strings.Contains(req.contextText, "subagent_type=role-qa") || req.Messages[2].References[0].Name != "Developer" {
 		t.Fatalf("role subagents missing: %+v", req.roles)
 	}
 	req.Messages = req.Messages[2:]
@@ -229,7 +229,7 @@ func TestWorkbenchUploadRejectsUnfinishedDownloads(t *testing.T) {
 			if rec.Code != tc.want {
 				t.Fatalf("status = %d, want %d: %s", rec.Code, tc.want, rec.Body)
 			}
-			if tc.want == http.StatusBadRequest && !strings.Contains(rec.Body.String(), "尚未下载完成") {
+			if tc.want == http.StatusBadRequest && !strings.Contains(rec.Body.String(), "not finished downloading") {
 				t.Fatalf("missing download hint: %s", rec.Body)
 			}
 		})
@@ -239,26 +239,26 @@ func TestWorkbenchUploadRejectsUnfinishedDownloads(t *testing.T) {
 func TestProjectWorkflowDraftCanUsePublishedConversationAttachment(t *testing.T) {
 	h, user := workbenchFixture(t)
 	author := user.ID + 1
-	source := []byte("# 发布\n\n审核公告后再交付发布清单。")
+	source := []byte("# Release\n\nReview the announcement before delivering the release checklist.")
 	files := saveAgentReplyFiles(author, []agentReplyFile{{Name: "launch.md", MimeType: "text/markdown", Data: source}}, "workbench")
 	if len(files) != 1 {
 		t.Fatal("could not publish source attachment")
 	}
-	old := assistantMessage{Role: "assistant", AuthorID: author, Content: "发布方案", Attachments: files}
+	old := assistantMessage{Role: "assistant", AuthorID: author, Content: "Release plan", Attachments: files}
 	id := "launch-draft"
 	if err := h.repo.PutAssistantSession(user.ID, domain.AssistantSession{
-		ID: id, UserID: user.ID, ProjectID: "workbench", Title: "发布方案", Messages: []domain.AssistantMessage{old},
+		ID: id, UserID: user.ID, ProjectID: "workbench", Title: "Release plan", Messages: []domain.AssistantMessage{old},
 	}); err != nil {
 		t.Fatal(err)
 	}
 	req := assistantRequest{ProjectID: "workbench", SessionID: id, ApprovalMode: AssistantApprovalConfirm, Messages: []assistantMessage{
-		old, {Role: "user", Content: "使用附件 " + files[0].ID + " 存为流程草稿"},
+		old, {Role: "user", Content: "Save attachment " + files[0].ID + " as a workflow draft"},
 	}}
 	ctx, _ := workbenchContext(user, "POST", "/api/assistant/chat", bytes.NewBuffer(nil))
 	if err := h.prepareWorkbenchContext(ctx, &req, user); err != nil {
 		t.Fatal(err)
 	}
-	if req.attachmentOwners[files[0].ID] != author || !strings.Contains(req.contextText, "待确认的 workflows_save 草稿") {
+	if req.attachmentOwners[files[0].ID] != author || !strings.Contains(req.contextText, "confirmation-required workflows_save draft") {
 		t.Fatalf("authorized source or conversion instructions missing")
 	}
 	root := t.TempDir()
@@ -275,7 +275,7 @@ func TestWorkbenchRunContextIsNotChangedByMention(t *testing.T) {
 	h.repo.PutRun(domain.Run{ID: "one", Status: "waiting", ExecutionContext: domain.TelemetryContext{ProjectID: "workbench"}, Nodes: map[string]*domain.NodeRun{}})
 	h.repo.PutRun(domain.Run{ID: "two", Status: "waiting", ExecutionContext: domain.TelemetryContext{ProjectID: "workbench"}, Nodes: map[string]*domain.NodeRun{}})
 	c, _ := workbenchContext(u, "POST", "/", bytes.NewBuffer(nil))
-	req := assistantRequest{ProjectID: "workbench", RunID: "one", Messages: []assistantMessage{{Role: "user", Content: "对照", References: []domain.AssistantReference{{Type: "run", ID: "two"}}}}}
+	req := assistantRequest{ProjectID: "workbench", RunID: "one", Messages: []assistantMessage{{Role: "user", Content: "Compare", References: []domain.AssistantReference{{Type: "run", ID: "two"}}}}}
 	if err := h.prepareWorkbenchContext(c, &req, u); err == nil {
 		t.Fatal("unrelated task reference accepted")
 	}
@@ -308,28 +308,28 @@ func TestPPTXBecomesInChatSlides(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	write("ppt/slides/slide2.xml", `<p:sld><p:cSld><p:spTree><p:sp><p:txBody><a:p><a:r><a:t>第二页</a:t></a:r></a:p><a:p><a:r><a:t>要点</a:t></a:r></a:p></p:txBody></p:sp></p:spTree></p:cSld></p:sld>`)
-	write("ppt/slides/slide1.xml", `<p:sld><p:cSld><p:spTree><p:sp><p:txBody><a:p><a:r><a:t>封面</a:t></a:r></a:p></p:txBody></p:sp></p:spTree></p:cSld></p:sld>`)
+	write("ppt/slides/slide2.xml", `<p:sld><p:cSld><p:spTree><p:sp><p:txBody><a:p><a:r><a:t>Slide 2</a:t></a:r></a:p><a:p><a:r><a:t>Key points</a:t></a:r></a:p></p:txBody></p:sp></p:spTree></p:cSld></p:sld>`)
+	write("ppt/slides/slide1.xml", `<p:sld><p:cSld><p:spTree><p:sp><p:txBody><a:p><a:r><a:t>Cover</a:t></a:r></a:p></p:txBody></p:sp></p:spTree></p:cSld></p:sld>`)
 	if err := zw.Close(); err != nil {
 		t.Fatal(err)
 	}
 	slides := pptxSlides(buf.Bytes())
-	if slides != "封面\n---\n第二页\n要点" {
+	if slides != "Cover\n---\nSlide 2\nKey points" {
 		t.Fatalf("slides = %q", slides)
 	}
-	got := previewSlidesMessage("PPT 已上传到你的资料库：[点击打开](https://www.workbuddy.cn/space/d/abc)", slides)
-	if strings.Contains(got, "workbuddy") || !strings.Contains(got, "```slides") || !strings.Contains(got, "封面") {
+	got := previewSlidesMessage("PPT uploaded to your knowledge base: [Click to open](https://www.workbuddy.cn/space/d/abc)", slides)
+	if strings.Contains(got, "workbuddy") || !strings.Contains(got, "```slides") || !strings.Contains(got, "Cover") {
 		t.Fatalf("preview = %q", got)
 	}
 }
 
 func TestStripLocalMediaPathsKeepsTheSentence(t *testing.T) {
-	in := "图片已经好了。\n**文件位置**：`/root/.agentflow/assistant/9101/ws/generated-images/A_modern_personal_website_home_2026-10-26T06-54-47.png`\n需要我改配色吗？"
+	in := "The image is ready.\n**File location**: `/root/.agentflow/assistant/9101/ws/generated-images/A_modern_personal_website_home_2026-10-26T06-54-47.png`\nWould you like me to change the color palette?"
 	got := stripLocalMediaPaths(in)
-	if strings.Contains(got, "/root/") || strings.Contains(got, "文件位置") || !strings.Contains(got, "需要我改配色吗") {
+	if strings.Contains(got, "/root/") || strings.Contains(got, "File location") || !strings.Contains(got, "Would you like me to change the color palette") {
 		t.Fatalf("path still visible: %q", got)
 	}
-	if strings.Contains(stripLocalMediaPaths("看这张 https://cdn.example.com/a.png"), "https") == false {
+	if strings.Contains(stripLocalMediaPaths("Look at this https://cdn.example.com/a.png"), "https") == false {
 		t.Fatal("remote image url was removed")
 	}
 }
@@ -337,7 +337,7 @@ func TestStripLocalMediaPathsKeepsTheSentence(t *testing.T) {
 func TestWorkbenchMentionedSOPInjectsDispatchGuidanceOnlyOutsideRun(t *testing.T) {
 	h, u := workbenchFixture(t)
 	if err := h.repo.PutWorkflow(domain.WorkflowDefinition{
-		ID: "wf-kb-audit", Name: "知识库验收 SOP", ProjectID: "workbench", SandboxProfileID: repo.DefaultSandboxProfileID,
+		ID: "wf-kb-audit", Name: "KB Acceptance LOOP", ProjectID: "workbench", SandboxProfileID: repo.DefaultSandboxProfileID,
 	}); err != nil {
 		t.Fatal(err)
 	}
@@ -346,14 +346,14 @@ func TestWorkbenchMentionedSOPInjectsDispatchGuidanceOnlyOutsideRun(t *testing.T
 		ProjectID: "workbench",
 		Messages: []assistantMessage{{
 			Role:       "user",
-			Content:    "按 @知识库验收 SOP 执行一次验收",
+			Content:    "Run an acceptance check using @KB Acceptance LOOP",
 			References: []domain.AssistantReference{{Type: "sop", ID: "wf-kb-audit"}},
 		}},
 	}
 	if err := h.prepareWorkbenchContext(c, &req, u); err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{"用户本轮 @ 了 SOP", "wf-kb-audit", "runs_start", "严禁在当前对话内直接代跑 SOP"} {
+	for _, want := range []string{"The user mentioned these LOOPs", "wf-kb-audit", "runs_start", "Only a platform run enforces gates and deliverable contracts"} {
 		if !strings.Contains(req.contextText, want) {
 			t.Fatalf("expected contextText to contain %q, got:\n%s", want, req.contextText)
 		}
@@ -371,14 +371,14 @@ func TestWorkbenchMentionedSOPInjectsDispatchGuidanceOnlyOutsideRun(t *testing.T
 		RunID:     "run-active",
 		Messages: []assistantMessage{{
 			Role:       "user",
-			Content:    "解释下 @知识库验收 SOP",
+			Content:    "Explain @KB Acceptance LOOP",
 			References: []domain.AssistantReference{{Type: "sop", ID: "wf-kb-audit"}},
 		}},
 	}
 	if err := h.prepareWorkbenchContext(c, &runReq, u); err != nil {
 		t.Fatal(err)
 	}
-	if strings.Contains(runReq.contextText, "严禁在当前对话内直接代跑 SOP") {
+	if strings.Contains(runReq.contextText, "The user mentioned these LOOPs") {
 		t.Fatalf("active run conversation should not inject new-SOP dispatch guidance:\n%s", runReq.contextText)
 	}
 }
@@ -428,15 +428,15 @@ func TestResolveMentionedKnowledgeRefsForAgentAndSOP(t *testing.T) {
 	}
 
 	if err := h.repo.PutAgent(domain.AgentDefinition{
-		ID: "agent-kb", Name: "架构师", ProjectID: "workbench", KnowledgeBase: true,
+		ID: "agent-kb", Name: "Architect", ProjectID: "workbench", KnowledgeBase: true,
 	}); err != nil {
 		t.Fatal(err)
 	}
 	if err := h.repo.PutWorkflow(domain.WorkflowDefinition{
-		ID: "wf-kb-union", Name: "知识库巡检 SOP", ProjectID: "workbench", SandboxProfileID: repo.DefaultSandboxProfileID,
+		ID: "wf-kb-union", Name: "KB Inspection LOOP", ProjectID: "workbench", SandboxProfileID: repo.DefaultSandboxProfileID,
 		Nodes: []domain.WorkflowNode{
 			{
-				ID: "n1", Name: "架构节点", Type: "agent", AgentID: "agent-kb",
+				ID: "n1", Name: "Architecture node", Type: "agent", AgentID: "agent-kb",
 				KnowledgeRefs: []domain.KnowledgeRef{
 					{ConnectorID: connA1.ID, Mode: "allowlist", Sources: []string{"arch"}},
 					{ConnectorID: connForeign.ID, Mode: "all"},
@@ -452,9 +452,9 @@ func TestResolveMentionedKnowledgeRefsForAgentAndSOP(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// 1. Plain message without @角色/@SOP does not mount knowledge even though project has agent-kb.
+	// 1. Plain message without @role/@SOP does not mount knowledge even though project has agent-kb.
 	refsPlain, changedPlain := h.resolveMentionedKnowledgeRefs(u.ID, "workbench", sess, []assistantMessage{
-		{Role: "user", Content: "普通消息不带引用"},
+		{Role: "user", Content: "Plain message without references"},
 	})
 	if changedPlain || len(refsPlain) != 0 {
 		t.Fatalf("expected plain message not to mount knowledge refs, got changed=%v refs=%+v", changedPlain, refsPlain)
@@ -464,7 +464,7 @@ func TestResolveMentionedKnowledgeRefsForAgentAndSOP(t *testing.T) {
 	refsSOP, changedSOP := h.resolveMentionedKnowledgeRefs(u.ID, "workbench", sess, []assistantMessage{
 		{
 			Role:       "user",
-			Content:    "读一下 @知识库巡检 SOP 的知识库做个概述",
+			Content:    "Read the knowledge base for @KB Inspection LOOP and summarize it",
 			References: []domain.AssistantReference{{Type: "sop", ID: "wf-kb-union"}},
 		},
 	})
@@ -494,7 +494,7 @@ func TestResolveMentionedKnowledgeRefsForAgentAndSOP(t *testing.T) {
 	}
 	clearedSess, _ := h.repo.AssistantSession(u.ID, sess.ID)
 	refsAfterClear, changedAfterClear := h.resolveMentionedKnowledgeRefs(u.ID, "workbench", clearedSess, []assistantMessage{
-		{Role: "user", Content: "我已经手动清空了知识库，这轮不带引用"},
+		{Role: "user", Content: "I have manually cleared the knowledge base; no references this turn"},
 	})
 	if changedAfterClear || len(refsAfterClear) != 0 {
 		t.Fatalf("expected manual clear to stay empty on plain message, got changed=%v refs=%+v", changedAfterClear, refsAfterClear)
@@ -502,7 +502,7 @@ func TestResolveMentionedKnowledgeRefsForAgentAndSOP(t *testing.T) {
 	refsAgent, changedAgent := h.resolveMentionedKnowledgeRefs(u.ID, "workbench", clearedSess, []assistantMessage{
 		{
 			Role:       "user",
-			Content:    "请 @架构师 检索知识库",
+			Content:    "Ask @Architect to search the knowledge base",
 			References: []domain.AssistantReference{{Type: "agent", ID: "agent-kb"}},
 		},
 	})
@@ -535,15 +535,15 @@ func TestResolveMentionedKnowledgeRefsForIssueBoundSOP(t *testing.T) {
 		t.Fatal(err)
 	}
 	if err := h.repo.PutAgent(domain.AgentDefinition{
-		ID: "agent-issue-kb", Name: "知识库验收员", ProjectID: "workbench",
+		ID: "agent-issue-kb", Name: "KB Reviewer", ProjectID: "workbench",
 	}); err != nil {
 		t.Fatal(err)
 	}
 	if err := h.repo.PutWorkflow(domain.WorkflowDefinition{
-		ID: "wf-issue-bound", Name: "知识库验收sop", ProjectID: "workbench", SandboxProfileID: repo.DefaultSandboxProfileID,
+		ID: "wf-issue-bound", Name: "KB Acceptance LOOP", ProjectID: "workbench", SandboxProfileID: repo.DefaultSandboxProfileID,
 		Nodes: []domain.WorkflowNode{
 			{
-				ID: "n1", Name: "验收节点", Type: "agent", AgentID: "agent-issue-kb",
+				ID: "n1", Name: "Review node", Type: "agent", AgentID: "agent-issue-kb",
 				KnowledgeRefs: []domain.KnowledgeRef{{ConnectorID: conn.ID, Mode: "all"}},
 			},
 		},
@@ -551,9 +551,9 @@ func TestResolveMentionedKnowledgeRefsForIssueBoundSOP(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, issue := range []domain.Issue{
-		{ID: "issue-bound", ProjectID: "workbench", Title: "上线检查清单", Status: "backlog", WorkflowID: "wf-issue-bound"},
-		{ID: "issue-unbound", ProjectID: "workbench", Title: "未绑定SOP的需求", Status: "backlog"},
-		{ID: "issue-foreign", ProjectID: "other-project", Title: "外项目需求", Status: "backlog", WorkflowID: "wf-issue-bound"},
+		{ID: "issue-bound", ProjectID: "workbench", Title: "Launch checklist", Status: "backlog", WorkflowID: "wf-issue-bound"},
+		{ID: "issue-unbound", ProjectID: "workbench", Title: "Unbound requirement", Status: "backlog"},
+		{ID: "issue-foreign", ProjectID: "other-project", Title: "Foreign requirement", Status: "backlog", WorkflowID: "wf-issue-bound"},
 	} {
 		if err := h.repo.PutIssue(issue); err != nil {
 			t.Fatal(err)
@@ -564,18 +564,18 @@ func TestResolveMentionedKnowledgeRefsForIssueBoundSOP(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// 1. @需求 with a bound SOP mounts the SOP node's knowledge refs.
+	// 1. @requirement with a bound SOP mounts the SOP node's knowledge refs.
 	refs, changed := h.resolveMentionedKnowledgeRefs(u.ID, "workbench", sess, []assistantMessage{
-		{Role: "user", Content: "@上线检查清单", References: []domain.AssistantReference{{Type: "issue", ID: "issue-bound"}}},
+		{Role: "user", Content: "@Launch checklist", References: []domain.AssistantReference{{Type: "issue", ID: "issue-bound"}}},
 	})
 	if !changed || len(refs) != 1 || refs[0].ConnectorID != conn.ID || refs[0].Mode != "all" {
 		t.Fatalf("expected @issue to mount bound SOP knowledge ref, got changed=%v refs=%+v", changed, refs)
 	}
 
-	// 2. @需求 without WorkflowID and foreign-project @需求 mount nothing.
+	// 2. @requirement without WorkflowID and foreign-project @requirement mount nothing.
 	for _, id := range []string{"issue-unbound", "issue-foreign"} {
 		refs, changed := h.resolveMentionedKnowledgeRefs(u.ID, "workbench", sess, []assistantMessage{
-			{Role: "user", Content: "@需求", References: []domain.AssistantReference{{Type: "issue", ID: id}}},
+			{Role: "user", Content: "@requirement", References: []domain.AssistantReference{{Type: "issue", ID: id}}},
 		})
 		if changed || len(refs) != 0 {
 			t.Fatalf("expected %s not to mount knowledge refs, got changed=%v refs=%+v", id, changed, refs)
@@ -584,24 +584,24 @@ func TestResolveMentionedKnowledgeRefsForIssueBoundSOP(t *testing.T) {
 
 	// 3. workbenchReference exposes the bound SOP id/name on issue references.
 	_, issueBlock, err := h.workbenchReference(domain.AssistantReference{Type: "issue", ID: "issue-bound"}, "workbench")
-	if err != nil || !strings.Contains(issueBlock, `"workflowId":"wf-issue-bound"`) || !strings.Contains(issueBlock, `"workflowName":"知识库验收sop"`) {
+	if err != nil || !strings.Contains(issueBlock, `"workflowId":"wf-issue-bound"`) || !strings.Contains(issueBlock, `"workflowName":"KB Acceptance LOOP"`) {
 		t.Fatalf("expected issue workbenchReference to expose workflowId/workflowName, got err=%v block=%s", err, issueBlock)
 	}
 
-	// 4. prepareWorkbenchContext injects issues_dispatch + knowledge guidance for @需求 bound SOP.
+	// 4. prepareWorkbenchContext injects issues_dispatch + knowledge guidance for @requirement bound SOP.
 	c, _ := workbenchContext(u, "POST", "/", bytes.NewBuffer(nil))
 	req := assistantRequest{
 		ProjectID: "workbench",
 		Messages: []assistantMessage{{
 			Role:       "user",
-			Content:    "@上线检查清单 有什么需要注意的地方",
+			Content:    "Anything to watch out for on @Launch checklist?",
 			References: []domain.AssistantReference{{Type: "issue", ID: "issue-bound"}},
 		}},
 	}
 	if err := h.prepareWorkbenchContext(c, &req, u); err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{"用户本轮 @ 的需求已绑定 SOP", "wf-issue-bound", "issues_dispatch", "严禁在当前对话内直接代跑 SOP"} {
+	for _, want := range []string{"The mentioned requirements already have these LOOPs", "wf-issue-bound", "issues_dispatch", "Only the platform run enforces gates and deliverable contracts"} {
 		if !strings.Contains(req.contextText, want) {
 			t.Fatalf("expected contextText to contain %q, got:\n%s", want, req.contextText)
 		}
@@ -612,7 +612,7 @@ func TestResolveMentionedKnowledgeRefsForIssueBoundSOP(t *testing.T) {
 		ProjectID: "workbench",
 		Messages: []assistantMessage{{
 			Role:    "user",
-			Content: "@上线检查清单 @知识库验收sop",
+			Content: "@Launch checklist @KB Acceptance LOOP",
 			References: []domain.AssistantReference{
 				{Type: "issue", ID: "issue-bound"},
 				{Type: "sop", ID: "wf-issue-bound"},
@@ -622,7 +622,7 @@ func TestResolveMentionedKnowledgeRefsForIssueBoundSOP(t *testing.T) {
 	if err := h.prepareWorkbenchContext(c, &dupReq, u); err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(dupReq.contextText, "用户本轮 @ 了 SOP") || strings.Contains(dupReq.contextText, "用户本轮 @ 的需求已绑定 SOP") {
+	if !strings.Contains(dupReq.contextText, "The user mentioned these LOOPs") || strings.Contains(dupReq.contextText, "The mentioned requirements already have these LOOPs") {
 		t.Fatalf("expected deduplicated SOP guidance, got:\n%s", dupReq.contextText)
 	}
 }
@@ -648,42 +648,42 @@ func TestIssueBoundSOPVisibilityAndGuidanceEdges(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, ag := range []domain.AgentDefinition{
-		{ID: "agent-edge-plain", Name: "普通验收员", ProjectID: "workbench"},
-		{ID: "agent-edge-toggle", Name: "全量验收员", ProjectID: "workbench", KnowledgeBase: true},
+		{ID: "agent-edge-plain", Name: "Standard Reviewer", ProjectID: "workbench"},
+		{ID: "agent-edge-toggle", Name: "Full KB Reviewer", ProjectID: "workbench", KnowledgeBase: true},
 	} {
 		if err := h.repo.PutAgent(ag); err != nil {
 			t.Fatal(err)
 		}
 	}
 	if err := h.repo.PutWorkflow(domain.WorkflowDefinition{
-		ID: "wf-edge-visible", Name: "可见sop", ProjectID: "workbench", SandboxProfileID: repo.DefaultSandboxProfileID,
+		ID: "wf-edge-visible", Name: "Visible LOOP", ProjectID: "workbench", SandboxProfileID: repo.DefaultSandboxProfileID,
 		Nodes: []domain.WorkflowNode{{
-			ID: "n1", Name: "验收", Type: "agent", AgentID: "agent-edge-plain",
+			ID: "n1", Name: "Review", Type: "agent", AgentID: "agent-edge-plain",
 			KnowledgeRefs: []domain.KnowledgeRef{{ConnectorID: connA.ID, Mode: "all"}},
 		}},
 	}); err != nil {
 		t.Fatal(err)
 	}
 	if err := h.repo.PutWorkflow(domain.WorkflowDefinition{
-		ID: "wf-edge-foreign-private", Name: "外项目私有sop", ProjectID: "other-project", SandboxProfileID: repo.DefaultSandboxProfileID,
+		ID: "wf-edge-foreign-private", Name: "Foreign Private LOOP", ProjectID: "other-project", SandboxProfileID: repo.DefaultSandboxProfileID,
 		Nodes: []domain.WorkflowNode{{
-			ID: "n1", Name: "验收", Type: "agent", AgentID: "agent-edge-plain",
+			ID: "n1", Name: "Review", Type: "agent", AgentID: "agent-edge-plain",
 			KnowledgeRefs: []domain.KnowledgeRef{{ConnectorID: connA.ID, Mode: "all"}},
 		}},
 	}); err != nil {
 		t.Fatal(err)
 	}
 	if err := h.repo.PutWorkflow(domain.WorkflowDefinition{
-		ID: "wf-edge-role-toggle", Name: "角色全量sop", ProjectID: "workbench", SandboxProfileID: repo.DefaultSandboxProfileID,
-		Nodes: []domain.WorkflowNode{{ID: "n1", Name: "验收", Type: "agent", AgentID: "agent-edge-toggle"}},
+		ID: "wf-edge-role-toggle", Name: "Role Full KB LOOP", ProjectID: "workbench", SandboxProfileID: repo.DefaultSandboxProfileID,
+		Nodes: []domain.WorkflowNode{{ID: "n1", Name: "Review", Type: "agent", AgentID: "agent-edge-toggle"}},
 	}); err != nil {
 		t.Fatal(err)
 	}
 	for _, issue := range []domain.Issue{
-		{ID: "issue-edge-foreign-sop", ProjectID: "workbench", Title: "绑定外项目私有SOP", Status: "backlog", WorkflowID: "wf-edge-foreign-private"},
-		{ID: "issue-edge-a", ProjectID: "workbench", Title: "需求A", Status: "backlog", WorkflowID: "wf-edge-visible"},
-		{ID: "issue-edge-b", ProjectID: "workbench", Title: "需求B", Status: "backlog", WorkflowID: "wf-edge-visible"},
-		{ID: "issue-edge-toggle", ProjectID: "workbench", Title: "角色全量需求", Status: "backlog", WorkflowID: "wf-edge-role-toggle"},
+		{ID: "issue-edge-foreign-sop", ProjectID: "workbench", Title: "Bound to foreign private LOOP", Status: "backlog", WorkflowID: "wf-edge-foreign-private"},
+		{ID: "issue-edge-a", ProjectID: "workbench", Title: "Requirement A", Status: "backlog", WorkflowID: "wf-edge-visible"},
+		{ID: "issue-edge-b", ProjectID: "workbench", Title: "Requirement B", Status: "backlog", WorkflowID: "wf-edge-visible"},
+		{ID: "issue-edge-toggle", ProjectID: "workbench", Title: "Role Full KB Requirement", Status: "backlog", WorkflowID: "wf-edge-role-toggle"},
 	} {
 		if err := h.repo.PutIssue(issue); err != nil {
 			t.Fatal(err)
@@ -697,7 +697,7 @@ func TestIssueBoundSOPVisibilityAndGuidanceEdges(t *testing.T) {
 
 	// 1. Issue bound to a foreign private SOP: no mount, no workflow metadata, no guidance.
 	refs, changed := h.resolveMentionedKnowledgeRefs(u.ID, "workbench", sess, []assistantMessage{
-		{Role: "user", Content: "@绑定外项目私有SOP", References: []domain.AssistantReference{{Type: "issue", ID: "issue-edge-foreign-sop"}}},
+		{Role: "user", Content: "@Bound to foreign private LOOP", References: []domain.AssistantReference{{Type: "issue", ID: "issue-edge-foreign-sop"}}},
 	})
 	if changed || len(refs) != 0 {
 		t.Fatalf("foreign private SOP must not mount, got changed=%v refs=%+v", changed, refs)
@@ -708,26 +708,26 @@ func TestIssueBoundSOPVisibilityAndGuidanceEdges(t *testing.T) {
 	}
 	foreignReq := assistantRequest{
 		ProjectID: "workbench",
-		Messages:  []assistantMessage{{Role: "user", Content: "@绑定外项目私有SOP", References: []domain.AssistantReference{{Type: "issue", ID: "issue-edge-foreign-sop"}}}},
+		Messages:  []assistantMessage{{Role: "user", Content: "@Bound to foreign private LOOP", References: []domain.AssistantReference{{Type: "issue", ID: "issue-edge-foreign-sop"}}}},
 	}
 	if err := h.prepareWorkbenchContext(c, &foreignReq, u); err != nil {
 		t.Fatal(err)
 	}
-	if strings.Contains(foreignReq.contextText, "用户本轮 @ 的需求已绑定 SOP") {
+	if strings.Contains(foreignReq.contextText, "The mentioned requirements already have these LOOPs") {
 		t.Fatalf("foreign private SOP must not inject guidance:\n%s", foreignReq.contextText)
 	}
 
 	// 2. Two issues bound to the same SOP: guidance lists the SOP exactly once.
 	dupReq := assistantRequest{
 		ProjectID: "workbench",
-		Messages: []assistantMessage{{Role: "user", Content: "@需求A @需求B", References: []domain.AssistantReference{
+		Messages: []assistantMessage{{Role: "user", Content: "@Requirement A @Requirement B", References: []domain.AssistantReference{
 			{Type: "issue", ID: "issue-edge-a"}, {Type: "issue", ID: "issue-edge-b"},
 		}}},
 	}
 	if err := h.prepareWorkbenchContext(c, &dupReq, u); err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(dupReq.contextText, "用户本轮 @ 的需求已绑定 SOP") || strings.Count(dupReq.contextText, "(id=wf-edge-visible)") != 1 {
+	if !strings.Contains(dupReq.contextText, "The mentioned requirements already have these LOOPs") || strings.Count(dupReq.contextText, "(id=wf-edge-visible)") != 1 {
 		t.Fatalf("same-SOP issues must dedupe guidance, got:\n%s", dupReq.contextText)
 	}
 
@@ -742,18 +742,18 @@ func TestIssueBoundSOPVisibilityAndGuidanceEdges(t *testing.T) {
 	runReq := assistantRequest{
 		ProjectID: "workbench",
 		RunID:     "run-edge",
-		Messages:  []assistantMessage{{Role: "user", Content: "@需求A 进度如何", References: []domain.AssistantReference{{Type: "issue", ID: "issue-edge-a"}}}},
+		Messages:  []assistantMessage{{Role: "user", Content: "@Requirement A status", References: []domain.AssistantReference{{Type: "issue", ID: "issue-edge-a"}}}},
 	}
 	if err := h.prepareWorkbenchContext(c, &runReq, u); err != nil {
 		t.Fatal(err)
 	}
-	if strings.Contains(runReq.contextText, "用户本轮 @ 的需求已绑定 SOP") {
+	if strings.Contains(runReq.contextText, "The mentioned requirements already have these LOOPs") {
 		t.Fatalf("run conversation must not inject issue guidance:\n%s", runReq.contextText)
 	}
 
 	// 4. Issue whose SOP node role has KnowledgeBase=true mounts all enabled owner connectors.
 	refsToggle, changedToggle := h.resolveMentionedKnowledgeRefs(u.ID, "workbench", sess, []assistantMessage{
-		{Role: "user", Content: "@角色全量需求", References: []domain.AssistantReference{{Type: "issue", ID: "issue-edge-toggle"}}},
+		{Role: "user", Content: "@Role Full KB Requirement", References: []domain.AssistantReference{{Type: "issue", ID: "issue-edge-toggle"}}},
 	})
 	if !changedToggle || len(refsToggle) != 2 {
 		t.Fatalf("expected role-toggle issue to mount 2 connectors, got changed=%v refs=%+v", changedToggle, refsToggle)
@@ -771,12 +771,12 @@ func TestIssueBoundSOPVisibilityAndGuidanceEdges(t *testing.T) {
 
 	// 5. Personal conversation (projectId=""): no issue guidance, matching the mount rule.
 	personalReq := assistantRequest{
-		Messages: []assistantMessage{{Role: "user", Content: "@需求A", References: []domain.AssistantReference{{Type: "issue", ID: "issue-edge-a"}}}},
+		Messages: []assistantMessage{{Role: "user", Content: "@Requirement A", References: []domain.AssistantReference{{Type: "issue", ID: "issue-edge-a"}}}},
 	}
 	if err := h.prepareWorkbenchContext(c, &personalReq, u); err != nil {
 		t.Fatal(err)
 	}
-	if strings.Contains(personalReq.contextText, "用户本轮 @ 的需求已绑定 SOP") {
+	if strings.Contains(personalReq.contextText, "The mentioned requirements already have these LOOPs") {
 		t.Fatalf("personal conversation must not inject issue guidance:\n%s", personalReq.contextText)
 	}
 }

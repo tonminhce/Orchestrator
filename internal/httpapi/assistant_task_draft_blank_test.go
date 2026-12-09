@@ -13,10 +13,10 @@ func TestValidateAssistantTaskDraftBlankFields(t *testing.T) {
 		body    string
 		wantErr string
 	}{
-		{name: "blank prompt", body: `{"name":"巡检","prompt":"  \n\t","intervalSec":60,"projectId":"p1"}`, wantErr: "invalid assistant task"},
-		{name: "blank cron uses interval", body: `{"name":"巡检","prompt":"检查","cron":"   ","intervalSec":60,"projectId":"p1"}`},
-		{name: "blank cron with short interval", body: `{"name":"巡检","prompt":"检查","cron":"   ","intervalSec":30,"projectId":"p1"}`, wantErr: "invalid assistant task"},
-		{name: "valid cron ignores interval", body: `{"name":"日报","prompt":"汇总","cron":" 0 9 * * * ","intervalSec":0,"projectId":"p1"}`},
+		{name: "blank prompt", body: `{"name":"Patrol","prompt":"  \n\t","intervalSec":60,"projectId":"p1"}`, wantErr: "invalid assistant task"},
+		{name: "blank cron uses interval", body: `{"name":"Patrol","prompt":"Check","cron":"   ","intervalSec":60,"projectId":"p1"}`},
+		{name: "blank cron with short interval", body: `{"name":"Patrol","prompt":"Check","cron":"   ","intervalSec":30,"projectId":"p1"}`, wantErr: "invalid assistant task"},
+		{name: "valid cron ignores interval", body: `{"name":"Daily report","prompt":"Summarize","cron":" 0 9 * * * ","intervalSec":0,"projectId":"p1"}`},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

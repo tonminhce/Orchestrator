@@ -12,16 +12,16 @@ func TestValidateAssistantTaskDraft(t *testing.T) {
 		projectID string
 		wantErr   string
 	}{
-		{name: "valid cron", body: `{"name":"日报","prompt":"汇总","cron":"0 9 * * *","projectId":"p1"}`, projectID: "p1"},
-		{name: "valid interval", body: `{"name":"巡检","prompt":"检查","intervalSec":60,"projectId":" p1 "}`, projectID: "p1"},
-		{name: "empty scope accepts any project", body: `{"name":"巡检","prompt":"检查","intervalSec":120,"projectId":"p2"}`},
+		{name: "valid cron", body: `{"name":"Daily report","prompt":"Summarize","cron":"0 9 * * *","projectId":"p1"}`, projectID: "p1"},
+		{name: "valid interval", body: `{"name":"Inspection","prompt":"Check","intervalSec":60,"projectId":" p1 "}`, projectID: "p1"},
+		{name: "empty scope accepts any project", body: `{"name":"Inspection","prompt":"Check","intervalSec":120,"projectId":"p2"}`},
 		{name: "invalid json", body: `{`, projectID: "p1", wantErr: "invalid assistant task"},
-		{name: "missing name", body: `{"name":" ","prompt":"检查","intervalSec":60,"projectId":"p1"}`, projectID: "p1", wantErr: "invalid assistant task"},
-		{name: "missing prompt", body: `{"name":"巡检","intervalSec":60,"projectId":"p1"}`, projectID: "p1", wantErr: "invalid assistant task"},
-		{name: "invalid cron", body: `{"name":"巡检","prompt":"检查","cron":"not a cron","intervalSec":600,"projectId":"p1"}`, projectID: "p1", wantErr: "invalid assistant task"},
-		{name: "interval too short", body: `{"name":"巡检","prompt":"检查","intervalSec":59,"projectId":"p1"}`, projectID: "p1", wantErr: "invalid assistant task"},
-		{name: "missing project", body: `{"name":"巡检","prompt":"检查","intervalSec":60,"projectId":"  "}`, projectID: "p1", wantErr: "invalid assistant task"},
-		{name: "other project", body: `{"name":"巡检","prompt":"检查","intervalSec":60,"projectId":"p2"}`, projectID: "p1", wantErr: "invalid draft scope"},
+		{name: "missing name", body: `{"name":" ","prompt":"Check","intervalSec":60,"projectId":"p1"}`, projectID: "p1", wantErr: "invalid assistant task"},
+		{name: "missing prompt", body: `{"name":"Inspection","intervalSec":60,"projectId":"p1"}`, projectID: "p1", wantErr: "invalid assistant task"},
+		{name: "invalid cron", body: `{"name":"Inspection","prompt":"Check","cron":"not a cron","intervalSec":600,"projectId":"p1"}`, projectID: "p1", wantErr: "invalid assistant task"},
+		{name: "interval too short", body: `{"name":"Inspection","prompt":"Check","intervalSec":59,"projectId":"p1"}`, projectID: "p1", wantErr: "invalid assistant task"},
+		{name: "missing project", body: `{"name":"Inspection","prompt":"Check","intervalSec":60,"projectId":"  "}`, projectID: "p1", wantErr: "invalid assistant task"},
+		{name: "other project", body: `{"name":"Inspection","prompt":"Check","intervalSec":60,"projectId":"p2"}`, projectID: "p1", wantErr: "invalid draft scope"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -40,14 +40,14 @@ func TestValidateAssistantTaskDraft(t *testing.T) {
 }
 
 func TestValidateAssistantDraftDelegatesTaskDraft(t *testing.T) {
-	ok := assistantDraft{Tool: " assistant_tasks_save ", Body: json.RawMessage(`{"name":"巡检","prompt":"检查","intervalSec":60,"projectId":"p1"}`)}
+	ok := assistantDraft{Tool: " assistant_tasks_save ", Body: json.RawMessage(`{"name":"Inspection","prompt":"Check","intervalSec":60,"projectId":"p1"}`)}
 	if err := validateAssistantDraft(&ok, "p1"); err != nil {
 		t.Fatalf("validateAssistantDraft(task) error = %v", err)
 	}
 	if ok.Tool != "assistant_tasks_save" {
 		t.Fatalf("tool not trimmed: %q", ok.Tool)
 	}
-	bad := assistantDraft{Tool: "assistant_tasks_save", Body: json.RawMessage(`{"name":"巡检","prompt":"检查","intervalSec":60,"projectId":"p2"}`)}
+	bad := assistantDraft{Tool: "assistant_tasks_save", Body: json.RawMessage(`{"name":"Inspection","prompt":"Check","intervalSec":60,"projectId":"p2"}`)}
 	if err := validateAssistantDraft(&bad, "p1"); err == nil || err.Error() != "invalid draft scope" {
 		t.Fatalf("validateAssistantDraft(other project) error = %v, want invalid draft scope", err)
 	}

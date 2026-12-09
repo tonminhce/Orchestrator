@@ -220,11 +220,11 @@ func (h *assistantHandlers) models(c *gin.Context) {
 	if designer {
 		current, ok := h.requestUser(c.Request, true)
 		if !ok {
-			c.JSON(401, gin.H{"error": "请先登录后使用编排助手"})
+			c.JSON(401, gin.H{"error": "Sign in first to use the LOOP designer assistant"})
 			return
 		}
 		if projectID == "" || !h.workbenchProjectAllowed(c, projectID, current.ID) {
-			c.JSON(403, gin.H{"error": "请选择可访问的项目后使用编排助手"})
+			c.JSON(403, gin.H{"error": "Select an accessible project first to use the LOOP designer assistant"})
 			return
 		}
 	}
@@ -234,7 +234,7 @@ func (h *assistantHandlers) models(c *gin.Context) {
 			engine = assistantEngineClaude
 		}
 		if !slices.Contains(assistantCLIEngines(), engine) {
-			c.JSON(400, gin.H{"error": "不支持的执行器"})
+			c.JSON(400, gin.H{"error": "Unsupported executor"})
 			return
 		}
 		c.Header("Cache-Control", "private, no-store")
@@ -464,7 +464,7 @@ func assistantFixedCatalog() assistantModelCatalog {
 	}
 	defaultName := defaultID
 	if defaultID == assistantDefaultModel {
-		defaultName = "CLI 默认模型"
+		defaultName = "CLI default model"
 	}
 	models := []assistantModel{assistantListedModel(defaultID, defaultName, "")}
 	seen := map[string]bool{defaultID: true}

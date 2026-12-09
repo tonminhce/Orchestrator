@@ -107,7 +107,7 @@ func TestPlatformGitSSHHostTrustAPI(t *testing.T) {
 		t.Fatal(err)
 	}
 	rawHosts := []string{"missing-port.example.org", "bad/endpoint\r"}
-	const legacyRevision = "旧登记修订号"
+	const legacyRevision = "\u65e7\u767b\u8bb0\u4fee\u8ba2\u53f7"
 	for _, raw := range rawHosts {
 		if err := admin.s.DB.Create(&repo.PlatformGitSSHHost{Host: raw, PublicKeys: input.PublicKeys, Revision: legacyRevision}).Error; err != nil {
 			t.Fatal(err)
@@ -235,7 +235,7 @@ func TestPlatformGitSSHHostProbeWithRunner(t *testing.T) {
 	registerTestConn(hub, stale)
 	t.Cleanup(stale.close)
 	if resp := cvBRequest(t, admin, http.MethodPost, "/preview", input, true); resp.Code != http.StatusConflict || len(stale.send) != 0 ||
-		!strings.Contains(resp.Body.String(), "绑定已变更") {
+		!strings.Contains(resp.Body.String(), "Runner binding changed") {
 		t.Fatalf("probe after Runner ownership changed: HTTP %d %s", resp.Code, resp.Body)
 	}
 	old := testRunnerConn(runnerID)

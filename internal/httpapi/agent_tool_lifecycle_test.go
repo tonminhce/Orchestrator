@@ -91,15 +91,15 @@ func TestAssistantAndScheduledTaskKeepToolsPastFiveMinutes(t *testing.T) {
 				if err != nil {
 					t.Fatalf("long-running generation could not call a tool: %v", err)
 				}
-				return "检查完成", nil
+				return "Check complete", nil
 			}
 			if scheduled {
-				task := assistantTask{Name: "代码扫描", Prompt: "检查代码", ProjectID: "workbench"}
+				task := assistantTask{Name: "Code scan", Prompt: "Check the code", ProjectID: "workbench"}
 				if err := h.executeAssistantTask(context.Background(), actor, &task); err != nil || task.LastStatus != "ok" {
 					t.Fatalf("scheduled generation: status=%s error=%v", task.LastStatus, err)
 				}
 			} else {
-				c, w := workbenchContext(actor, "POST", "/api/assistant/chat", bytes.NewBufferString(`{"sessionId":"long-turn","projectId":"workbench","messages":[{"role":"user","content":"检查代码"}]}`))
+				c, w := workbenchContext(actor, "POST", "/api/assistant/chat", bytes.NewBufferString(`{"sessionId":"long-turn","projectId":"workbench","messages":[{"role":"user","content":"Check the code"}]}`))
 				h.chat(c)
 				if w.Code != 200 {
 					t.Fatalf("ordinary generation: status=%d body=%s", w.Code, w.Body.String())
@@ -178,7 +178,7 @@ func TestAgentToolSessionFinalSurvivesCancellationAndClose(t *testing.T) {
 	}
 	defer session.Close()
 	defer files.Cleanup()
-	reply := assistantReply{Message: "完成", Drafts: []assistantDraft{}}
+	reply := assistantReply{Message: "Done", Drafts: []assistantDraft{}}
 	if err := session.commitFinal(AgentTerminalResult{Kind: AgentTerminalAssistant, Assistant: &reply}); err != nil {
 		t.Fatal(err)
 	}
@@ -187,7 +187,7 @@ func TestAgentToolSessionFinalSurvivesCancellationAndClose(t *testing.T) {
 		t.Fatal("successful terminal submission was lost during cleanup")
 	}
 	result, ok := session.takeFinal()
-	if !ok || result.Assistant == nil || result.Assistant.Message != "完成" {
+	if !ok || result.Assistant == nil || result.Assistant.Message != "Done" {
 		t.Fatalf("cleanup lost the committed result: %+v", result)
 	}
 }

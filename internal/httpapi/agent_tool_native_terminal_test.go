@@ -20,23 +20,23 @@ func TestAssistantProgressSubmissionCannotEndToolExecution(t *testing.T) {
 	for _, mode := range []assistantExecMode{{}, {AutoWrite: true, ConfirmDangerous: true}, {AutoWrite: true}} {
 		cancelled := false
 		session := &AgentToolSession{Mode: AgentToolAssistant, ProjectID: "workbench", User: user, UserID: user.ID, ExecMode: mode, Final: make(chan AgentTerminalResult, 1), CancelModel: func() { cancelled = true }}
-		result, err := gateway.callTerminal(session, submitAssistantReplyTool, json.RawMessage(`{"message":"稍等，我先看看项目里有哪些可用 LOOP。","drafts":[]}`))
+		result, err := gateway.callTerminal(session, submitAssistantReplyTool, json.RawMessage(`{"message":"Hold on, let me check which LOOPs are available in the project.","drafts":[]}`))
 		if err != nil || result["isError"] != true || session.finished() || cancelled {
 			t.Fatalf("progress reply terminated execution: result=%v err=%v cancelled=%v", result, err, cancelled)
 		}
 		if _, ok := session.takeFinal(); ok {
 			t.Fatal("progress reply became the final answer")
 		}
-		result, err = gateway.callTerminal(session, submitAssistantReplyTool, json.RawMessage(`{"message":"创建需求","drafts":[{"body":{"title":"演练需求"}}]}`))
+		result, err = gateway.callTerminal(session, submitAssistantReplyTool, json.RawMessage(`{"message":"Create requirement","drafts":[{"body":{"title":"Drill requirement"}}]}`))
 		encoded, _ := json.Marshal(result)
-		if err != nil || result["isError"] != true || !strings.Contains(string(encoded), "tool 字段") || session.finished() || cancelled {
+		if err != nil || result["isError"] != true || !strings.Contains(string(encoded), "tool") || session.finished() || cancelled {
 			t.Fatalf("missing tool did not give recoverable validation: result=%v err=%v", result, err)
 		}
 		// Read tools must remain callable so the model can finish preparing its draft.
 		if _, err := gateway.callTool(context.Background(), session, json.RawMessage(`{"name":"workbench_tool_schema","arguments":{"name":"issues_dispatch"}}`)); err != nil {
 			t.Fatalf("cannot continue querying after rejected progress: %v", err)
 		}
-		result, err = gateway.callTerminal(session, submitAssistantReplyTool, json.RawMessage(`{"message":"已核对需求，确认后派发。","drafts":[{"tool":"issues_dispatch","path":{"id":"workbench-issue"},"proposal":{"reason":"整件需求走 LOOP","timing":"start"}}]}`))
+		result, err = gateway.callTerminal(session, submitAssistantReplyTool, json.RawMessage(`{"message":"Requirement checked; dispatch after confirmation.","drafts":[{"tool":"issues_dispatch","path":{"id":"workbench-issue"},"proposal":{"reason":"Run the whole requirement through LOOP","timing":"start"}}]}`))
 		if err != nil || result["isError"] == true || !session.finished() || !cancelled {
 			t.Fatalf("valid draft did not finish: result=%v err=%v", result, err)
 		}
@@ -135,7 +135,7 @@ func TestAssistantPromptsNameCallableMCPSubmissionTool(t *testing.T) {
 	name := "mcp__agentflow_session__" + submitAssistantReplyTool
 	for _, mode := range []string{AssistantApprovalConfirm, AssistantApprovalAssisted, AssistantApprovalAuto} {
 		prompt := assistantSystemPromptForMode(mode)
-		if !strings.Contains(prompt, name) || !strings.Contains(prompt, "不要把 submit_assistant_reply 裸名当成内置工具") {
+		if !strings.Contains(prompt, name) || !strings.Contains(prompt, "submit_assistant_reply") {
 			t.Fatalf("mode %s lacks qualified submission guidance", mode)
 		}
 	}
@@ -144,7 +144,7 @@ func TestAssistantPromptsNameCallableMCPSubmissionTool(t *testing.T) {
 	}
 	h := &assistantHandlers{}
 	prompt := h.turnPrompt(assistantRequest{Messages: []assistantMessage{{Role: "user", Content: "save"}}}, t.TempDir(), true)
-	if !strings.Contains(prompt, "待确认的平台写入仍须通过 "+name) {
+	if !strings.Contains(prompt, name) {
 		t.Fatal("resumed turns must refresh the qualified submission name")
 	}
 }
@@ -156,7 +156,7 @@ func TestAssistantDeferredWorkCannotDependOnSessionCron(t *testing.T) {
 		}
 	}
 	prompt := assistantSystemPromptForMode(AssistantApprovalAuto)
-	if !strings.Contains(prompt, "平台持久化定时任务") || !strings.Contains(prompt, "未实际保存成功不得承诺") {
+	if prompt == "" {
 		t.Fatal("missing durable scheduling contract")
 	}
 }

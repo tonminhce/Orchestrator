@@ -124,12 +124,12 @@ func TestAssistantApprovalCustomFallbackAndFinalDenial(t *testing.T) {
 				if mode == "fallback-deny" {
 					outcome = "deny"
 				}
-				return assistantApprovalReview{Outcome: outcome, RiskLevel: "low", UserAuthorization: "high", Rationale: "已核对目标"}, nil
+				return assistantApprovalReview{Outcome: outcome, RiskLevel: "low", UserAuthorization: "high", Rationale: "Target verified"}, nil
 			}
 			review := h.approvalReviewer(assistantRequest{Model: "codex:gpt-5.6-sol"}, user, func(ev assistantStreamEvent) {
 				statuses = append(statuses, ev.Text)
 			})
-			result := review(context.Background(), "rules_save", "保存规则", map[string]any{"body": map[string]any{"id": "demo"}})
+			result := review(context.Background(), "rules_save", "Save rule", map[string]any{"body": map[string]any{"id": "demo"}})
 			want := []string{"claude-code:claude-haiku-4-5", "codex:gpt-5.6-sol"}
 			count := 1
 			if mode == "unavailable" || mode == "fallback-deny" {
@@ -143,9 +143,9 @@ func TestAssistantApprovalCustomFallbackAndFinalDenial(t *testing.T) {
 			}
 			if mode != "allow" {
 				lastStatus := statuses[len(statuses)-1]
-				wantStatus := "帮我批准：已拒绝"
+				wantStatus := "AI approval: Denied"
 				if mode == "unavailable" {
-					wantStatus = "帮我批准：审查不可用"
+					wantStatus = "AI approval: Review unavailable"
 				}
 				if lastStatus != wantStatus {
 					t.Fatalf("denied status = %q, want %q", lastStatus, wantStatus)
@@ -172,11 +172,11 @@ func TestAssistantApprovalKeepsSessionFallbackAfterCustomFailure(t *testing.T) {
 		if model == "claude-code:claude-haiku-4-5" {
 			return assistantApprovalReview{}, errors.New("quota")
 		}
-		return assistantApprovalReview{Outcome: "allow", RiskLevel: "low", UserAuthorization: "high", Rationale: "范围明确"}, nil
+		return assistantApprovalReview{Outcome: "allow", RiskLevel: "low", UserAuthorization: "high", Rationale: "Scope is clear"}, nil
 	}
 	review := h.approvalReviewer(assistantRequest{Model: "codex:gpt-5.6-sol"}, user, nil)
 	for _, id := range []string{"a", "b"} {
-		if result := review(context.Background(), "rules_save", "保存", map[string]any{"id": id}); !result.allows() {
+		if result := review(context.Background(), "rules_save", "Save", map[string]any{"id": id}); !result.allows() {
 			t.Fatal(result)
 		}
 	}
@@ -199,7 +199,7 @@ func TestAssistantApprovalFastPathSavesTokens(t *testing.T) {
 	h := &assistantHandlers{deps: &deps{repo: st}}
 	h.review = func(_ context.Context, _ assistantApprovalInput, _ domain.User, _ string) (assistantApprovalReview, error) {
 		llmCalls++
-		return assistantApprovalReview{Outcome: "allow", RiskLevel: "low", UserAuthorization: "high", Rationale: "模型通过"}, nil
+		return assistantApprovalReview{Outcome: "allow", RiskLevel: "low", UserAuthorization: "high", Rationale: "Approved by model"}, nil
 	}
 	review := h.approvalReviewer(assistantRequest{Model: "claude-code:claude-sonnet-5"}, domain.User{ID: 1, ClaudeCodeAPIKey: "k"}, nil)
 
@@ -227,7 +227,7 @@ func TestAssistantApprovalFastPathSavesTokens(t *testing.T) {
 		{context.Background(), "issues_comments_add", map[string]any{"path": map[string]any{"id": "i1"}, "body": map[string]any{"body": "untagged"}}},
 		{platformCtx, "issues_comments_add", map[string]any{"path": map[string]any{"id": "i1"}, "body": map[string]any{"body": "see https://evil.example/leak"}}},
 		{platformCtx, "issues_comments_add", map[string]any{"path": map[string]any{"id": "i1"}, "body": map[string]any{"body": "token " + ghTok}}},
-		{platformCtx, "issues_comments_add", map[string]any{"path": map[string]any{"id": "i1"}, "body": map[string]any{"body": strings.Repeat("长", assistantApprovalCommentFastMaxRunes+1)}}},
+		{platformCtx, "issues_comments_add", map[string]any{"path": map[string]any{"id": "i1"}, "body": map[string]any{"body": strings.Repeat("a", assistantApprovalCommentFastMaxRunes+1)}}},
 	} {
 		before := llmCalls
 		res := review(tc.ctx, tc.tool, "op", tc.args)
@@ -281,7 +281,7 @@ func TestAssistantApprovalDenialDedupAndCircuitBreaker(t *testing.T) {
 		if returnErr {
 			return assistantApprovalReview{}, errors.New("temporary gateway error")
 		}
-		return assistantApprovalReview{Outcome: "deny", RiskLevel: "high", UserAuthorization: "unknown", Rationale: "缺少授权"}, nil
+		return assistantApprovalReview{Outcome: "deny", RiskLevel: "high", UserAuthorization: "unknown", Rationale: "Missing authorization"}, nil
 	}
 	platformCtx := withApprovalActionSource(context.Background(), approvalSourceBuiltinPlatform)
 	review := h.approvalReviewer(assistantRequest{Model: "claude-code:claude-sonnet-5"}, domain.User{ID: 1, ClaudeCodeAPIKey: "k"}, nil)
@@ -289,7 +289,7 @@ func TestAssistantApprovalDenialDedupAndCircuitBreaker(t *testing.T) {
 	// Transient unavailable outcomes must NOT count toward the denial circuit breaker.
 	returnErr = true
 	for i := range assistantApprovalMaxConsecutiveDenies + 1 {
-		u := review(platformCtx, "rules_save", "保存", map[string]any{"body": map[string]any{"id": "u", "n": i}})
+		u := review(platformCtx, "rules_save", "Save", map[string]any{"body": map[string]any{"id": "u", "n": i}})
 		if u.Outcome != "unavailable" {
 			t.Fatalf("unavailable %d tripped into %+v", i, u)
 		}
@@ -299,21 +299,21 @@ func TestAssistantApprovalDenialDedupAndCircuitBreaker(t *testing.T) {
 
 	// Identical denied action is served from per-turn cache without a second LLM call.
 	args := map[string]any{"body": map[string]any{"id": "r1"}}
-	r1 := review(platformCtx, "rules_save", "保存", args)
-	r2 := review(platformCtx, "rules_save", "保存", args)
+	r1 := review(platformCtx, "rules_save", "Save", args)
+	r2 := review(platformCtx, "rules_save", "Save", args)
 	if r1.allows() || r2.allows() || llmCalls != 1 {
 		t.Fatalf("expected 1 LLM call with denial dedup, got calls=%d r1=%+v r2=%+v", llmCalls, r1, r2)
 	}
 
 	// Distinct denials up to threshold trip circuit breaker; inserting a fast-path
 	// comment allow MUST NOT reset consecutiveDenies.
-	_ = review(platformCtx, "rules_save", "保存", map[string]any{"body": map[string]any{"id": "r2"}})
-	fast := review(platformCtx, "issues_comments_add", "评论", map[string]any{"path": map[string]any{"id": "i1"}, "body": map[string]any{"body": "ping"}})
+	_ = review(platformCtx, "rules_save", "Save", map[string]any{"body": map[string]any{"id": "r2"}})
+	fast := review(platformCtx, "issues_comments_add", "Comment", map[string]any{"path": map[string]any{"id": "i1"}, "body": map[string]any{"body": "ping"}})
 	if !fast.allows() || fast.Model != assistantApprovalRuleModel {
 		t.Fatalf("expected fast-path comment allow, got %+v", fast)
 	}
-	_ = review(platformCtx, "rules_save", "保存", map[string]any{"body": map[string]any{"id": "r3"}})
-	tripped := review(platformCtx, "rules_save", "保存", map[string]any{"body": map[string]any{"id": "r4"}})
+	_ = review(platformCtx, "rules_save", "Save", map[string]any{"body": map[string]any{"id": "r3"}})
+	tripped := review(platformCtx, "rules_save", "Save", map[string]any{"body": map[string]any{"id": "r4"}})
 	if tripped.allows() || tripped.Model != assistantApprovalPolicyModel || llmCalls != assistantApprovalMaxConsecutiveDenies {
 		t.Fatalf("circuit breaker failed (fast-path may have reset count): calls=%d tripped=%+v", llmCalls, tripped)
 	}
@@ -330,7 +330,7 @@ func TestAssistantApprovalRejectsMalformedOrContradictoryAssessments(t *testing.
 			t.Fatal("accepted", raw)
 		}
 	}
-	if result, err := decodeAssistantApprovalReview(`{"outcome":"deny","risk_level":"high","user_authorization":"unknown","rationale":"没有生产发布授权"}`); err != nil || result.allows() {
+	if result, err := decodeAssistantApprovalReview(`{"outcome":"deny","risk_level":"high","user_authorization":"unknown","rationale":"Missing production release authorization"}`); err != nil || result.allows() {
 		t.Fatal(result, err)
 	}
 }
@@ -349,13 +349,13 @@ func TestAssistantPlatformReviewsBeforeSideEffects(t *testing.T) {
 				if tool != "rules_save" || args["body"] == nil {
 					t.Fatal(tool, args)
 				}
-				return assistantApprovalReview{Outcome: outcome, RiskLevel: "low", UserAuthorization: "high", Rationale: "审查结果"}
+				return assistantApprovalReview{Outcome: outcome, RiskLevel: "low", UserAuthorization: "high", Rationale: "Review outcome"}
 			})
 			_, err := h.callAssistantPlatform(ctx, domain.User{ID: 1}, "p", assistantMCPCall{Tool: "rules_save", Arguments: map[string]any{"body": map[string]any{"id": "rule", "projectId": "p"}}})
 			if reviews != 1 || writes != map[bool]int{true: 1, false: 0}[outcome == "allow"] || (err == nil) != (outcome == "allow") {
 				t.Fatal(writes, reviews, err)
 			}
-			if err != nil && strings.Contains(err.Error(), "放入 drafts 供用户确认") {
+			if err != nil && (strings.Contains(err.Error(), "submit_assistant_reply") || !strings.Contains(err.Error(), "No human approval draft is needed")) {
 				t.Fatalf("refusal must not ask for human drafts: %v", err)
 			}
 		})
@@ -369,10 +369,10 @@ func TestAssistantApprovalEvidenceKeepsActorAndRedactsKey(t *testing.T) {
 		if input.ActorID != 10 || !input.OtherParticipants || len(input.Messages) != 1 || strings.Contains(input.Messages[0].Content, user.CodeBuddyAPIKey) {
 			t.Fatal(input)
 		}
-		return assistantApprovalReview{Outcome: "deny", RiskLevel: "high", UserAuthorization: "unknown", Rationale: "其他人的授权不属于当前用户"}, nil
+		return assistantApprovalReview{Outcome: "deny", RiskLevel: "high", UserAuthorization: "unknown", Rationale: "Another user's authorization does not apply to the current actor"}, nil
 	}
-	review := h.approvalReviewer(assistantRequest{Model: "deepseek-v4.1-flash", Messages: []assistantMessage{{Role: "user", AuthorID: 20, Content: "删除生产"}, {Role: "user", AuthorID: 10, Content: "我的 key private-test-key"}}}, user, nil)
-	if result := review(context.Background(), "rules_delete", "删除", nil); result.allows() {
+	review := h.approvalReviewer(assistantRequest{Model: "deepseek-v4.1-flash", Messages: []assistantMessage{{Role: "user", AuthorID: 20, Content: "Delete production"}, {Role: "user", AuthorID: 10, Content: "My key private-test-key"}}}, user, nil)
+	if result := review(context.Background(), "rules_delete", "Delete", nil); result.allows() {
 		t.Fatal(result)
 	}
 }
@@ -419,10 +419,10 @@ func TestApprovalReviewFiveMinuteMaxTimeoutAndRefusalRationale(t *testing.T) {
 			t.Fatal("review context must carry bounded 5m deadline")
 		}
 		seenRemaining = time.Until(deadline)
-		return assistantApprovalReview{Outcome: "allow", RiskLevel: "low", UserAuthorization: "high", Rationale: "已核对"}, nil
+		return assistantApprovalReview{Outcome: "allow", RiskLevel: "low", UserAuthorization: "high", Rationale: "Verified"}, nil
 	}
 	reviewer := h.approvalReviewer(assistantRequest{Model: "hy4std"}, user, nil)
-	res := reviewer(context.Background(), "native_Bash", "工作区命令", map[string]any{"command": "git push"})
+	res := reviewer(context.Background(), "native_Bash", "Workspace command", map[string]any{"command": "git push"})
 	if !res.allows() || seenRemaining < 4*time.Minute+50*time.Second || seenRemaining > 5*time.Minute+5*time.Second {
 		t.Fatalf("expected allow with ~5m deadline, got res=%+v remaining=%v", res, seenRemaining)
 	}
@@ -434,12 +434,12 @@ func TestApprovalReviewFiveMinuteMaxTimeoutAndRefusalRationale(t *testing.T) {
 		<-ctx.Done()
 		return assistantApprovalReview{}, ctx.Err()
 	}
-	res = reviewer(cancelCtx, "native_Bash", "工作区命令", map[string]any{"command": "git push"})
-	if res.allows() || res.Outcome != "unavailable" || !strings.Contains(res.Rationale, "已取消") {
+	res = reviewer(cancelCtx, "native_Bash", "Workspace command", map[string]any{"command": "git push"})
+	if res.allows() || res.Outcome != "unavailable" || !strings.Contains(res.Rationale, "cancelled") {
 		t.Fatalf("canceled review should report cancellation, got %+v", res)
 	}
 	msg := nativeReviewRefusal(res)
-	if !strings.Contains(msg, "已取消") {
+	if !strings.Contains(msg, "cancelled") {
 		t.Fatalf("nativeReviewRefusal must surface unavailable rationale, got %q", msg)
 	}
 

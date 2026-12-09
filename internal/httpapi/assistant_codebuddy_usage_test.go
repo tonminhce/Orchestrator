@@ -15,7 +15,7 @@ func codeBuddyUsageInvocation(t *testing.T, root, session string, resume bool, f
 	t.Helper()
 	var got []domain.TokenUsage
 	_, _, _ = runAssistantCLI(context.Background(), assistantCLIRequest{
-		Prompt: "检查", SessionRoot: root, SessionID: session, Resume: resume, RemoteBinary: true,
+		Prompt: "Check", SessionRoot: root, SessionID: session, Resume: resume, RemoteBinary: true,
 		Execute: func(_ context.Context, _ string, _ runtime.CommandSpec, _ runtime.RunCredentials, sink runtime.EventSink) (string, error) {
 			for _, line := range strings.Split(frames, "\n") {
 				sink(domain.TelemetryEvent{Name: "process.stdout", Message: line})

@@ -37,7 +37,7 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-// deps 聚合所有领域 handler 共享的基础依赖与跨领域行为。
+// deps aggregates shared base dependencies and cross-domain helpers for all domain handlers.
 type deps struct {
 	repo          *repo.Store
 	engine        *engine.Engine
@@ -51,7 +51,7 @@ type deps struct {
 	passwordAttempts *passwordLimiter
 }
 
-// configureSync 是跨领域共享的依赖配置行为（mcp/issues/sync 都调用）。
+// configureSync is a cross-domain dependency configuration helper (called by mcp/issues/sync).
 func (d deps) configureSync(cfg domain.SyncConfig) {
 	if d.sync == nil {
 		return
@@ -59,7 +59,7 @@ func (d deps) configureSync(cfg domain.SyncConfig) {
 	d.sync.ConfigureWithStore(cfg, d.repo)
 }
 
-// getAuthClient 挂 deps（token 鉴权与 auth 流程共用）。
+// getAuthClient lives on deps (shared by token authentication and auth flows).
 func (d deps) getAuthClient() *auth.Client {
 	if d.authClient == nil {
 		d.authClient = auth.NewClientFromEnv()
@@ -67,9 +67,9 @@ func (d deps) getAuthClient() *auth.Client {
 	return d.authClient
 }
 
-// Server 组合各领域 handler，仅保留服务级端点与入口装配。
-// 领域 handler 一律以指针持有：deps 是共享指针，schedule 服务装配后
-// 对所有领域可见；需要跨领域协作的领域（issues → tasks/stream）显式注入。
+// Server composes domain handlers and keeps only service-level endpoints and entry wiring.
+// Domain handlers are held by pointer: deps is a shared pointer, so once schedule is wired it
+// becomes visible to all domains; cross-domain collaborations (issues -> tasks/stream) are injected explicitly.
 type Server struct {
 	*deps
 	auth            *authHandlers // auth.go
@@ -87,14 +87,14 @@ type Server struct {
 	mcp             *mcpHandlers      // mcp.go
 	market          *marketHandlers   // mcp_market.go
 	skillhub        *skillhubHandlers // skillhub_market.go
-	issues          *issuesHandlers   // issues.go（依赖 tasks/stream）
+	issues          *issuesHandlers   // issues.go (depends on tasks/stream)
 	tasks           *tasksHandlers    // tasks.go
 	runs            *runsHandlers     // runs.go
 	previews        *previewsHandlers // run_preview.go
 	browser         *browserHandlers  // browser.go
 	stream          *streamHandlers   // stream.go
 	runners         *runnersHandlers  // runners.go
-	schedule        *scheduleHandlers // schedule.go（align.go 并入）
+	schedule        *scheduleHandlers // schedule.go (merged align.go)
 	tokens          *tokenHandlers    // auth_tokens.go
 	syncAPI         *syncHandlers     // tracker.go
 	notifications   *notificationHandlers
@@ -212,7 +212,7 @@ func newWithNotifications(s *repo.Store, e *engine.Engine, syncSvc *tracker.Serv
 	sched := schedule.New(s, syncSvc, api.schedule.dispatchScheduled)
 	sched.SetBaselineGuard(api.schedule.guardScheduledBaseline)
 	sched.SetRunDispatcher(api.schedule.dispatchScheduledRun)
-	// deps 由所有领域共享，schedule 服务就绪后回填一次即全局可见。
+	// deps is shared across all domains, so backfilling schedule once makes it globally visible.
 	d.schedule = sched
 	api.runners.startRunnerSweeper()
 	runAfterGate(bg.gate(), api.evolution.startReplayMonitor)
@@ -222,17 +222,17 @@ func newWithNotifications(s *repo.Store, e *engine.Engine, syncSvc *tracker.Serv
 	runAfterGate(bg.gate(), stream.recoverClarifyJobs)
 	g := gin.New()
 	g.HandleMethodNotAllowed = true
-	// master(net/http) 对带尾斜杠的 /api 子树路径按各自 handler 语义返回
-	// 405/404；gin 默认会 301 重定向到无斜杠路径，行为不同，关闭之。
+	// Standard net/http handlers return 405/404 for /api subtree paths with trailing slashes
+	// based on each handler's semantics; gin redirects with 301 by default, so disable it.
 	g.RedirectTrailingSlash = false
 	g.Use(api.previews.previewHost())
 	g.Use(api.browser.devServerHost())
-	// gin 只有在显式注册 NoMethod 后才会对"路径匹配但方法不符"返回 405，
-	// 否则落入 404；这里同时把 405 响应统一成 JSON 形态。
+	// gin only returns 405 for matched paths with an unsupported method when NoMethod is registered
+	// (otherwise it falls through to 404); normalize 405 responses to JSON here.
 	g.NoMethod(func(c *gin.Context) {
-		// gin 的 :id 通配路由会把 "/api/repositories/"（尾斜杠）匹配成
-		// "方法不符"；master(net/http) 对这类请求按子树 handler 的空 id
-		// 语义返回 404/405，这里先走兼容层再落 405。
+		// gin's :id wildcard matches trailing-slash paths like "/api/repositories/" as
+		// method-not-allowed; net/http subtree handlers return 404/405 for an empty id, so
+		// run the compatibility layer first before falling back to 405.
 		if masterTrailingSlashCompat(c, api) {
 			return
 		}
@@ -312,8 +312,8 @@ func newWithNotifications(s *repo.Store, e *engine.Engine, syncSvc *tracker.Serv
 	g.POST("/api/platform/git-http-hosts", api.httpHostTrust.save)
 	g.DELETE("/api/platform/git-http-hosts/:host", api.httpHostTrust.remove)
 	g.GET("/api/git-http-hosts", api.httpHostTrust.choices)
-	// master(net/http) 的 /api/users/ 子树只接受 PUT /api/users/<id>/credentials
-	// 一种形态，其余任何方法/子路径都走 method(w) → 405 JSON。
+	// The legacy net/http /api/users/ subtree only accepts PUT /api/users/<id>/credentials;
+	// all other methods or subpaths return 405 JSON.
 	g.Any("/api/users/:id/credentials", func(c *gin.Context) {
 		if c.Request.Method != http.MethodPut {
 			c.JSON(http.StatusMethodNotAllowed, map[string]string{"error": "method not allowed"})
@@ -321,7 +321,7 @@ func newWithNotifications(s *repo.Store, e *engine.Engine, syncSvc *tracker.Serv
 		}
 		api.users.user(c)
 	})
-	// 工蜂 Git Token 校验：只允许当前登录用户校验自己的令牌。
+	// Gongfeng Git token verification: only the currently signed-in user may verify their own token.
 	g.GET("/api/users/:id/git-token/verify", api.users.verifyGitToken)
 	g.POST("/api/users/:id/git-token/verify", api.users.verifyGitToken)
 	g.GET("/api/users/:id/git-ssh-keys", api.users.gitSSHKeys)
@@ -449,9 +449,9 @@ func newWithNotifications(s *repo.Store, e *engine.Engine, syncSvc *tracker.Serv
 	g.PUT("/api/issues", api.issues.issues)
 	g.POST("/api/issues", api.issues.issues)
 	g.POST("/api/issues/import-tapd", api.issues.importTAPD)
-	// master(net/http) 的 /api/issues/<id> 子树对任意方法先做存在性检查
-	//（404 JSON），再按 (子路径, method) 分派，不匹配的组合兜底 404 text。
-	// gin 用 Any 注册 + handler 内方法分派复刻该语义。
+	// The legacy net/http /api/issues/<id> subtree checks existence first for any method
+	// (404 JSON), then dispatches by (subpath, method), falling back to 404 text.
+	// gin replicates this using Any registration + in-handler method dispatch.
 	g.Any("/api/issues/:id", api.issues.issue)
 	g.GET("/api/issues/:id/images/:imageId", api.issues.issue)
 	g.Any("/api/issues/:id/comments", api.issues.issue)
@@ -572,7 +572,7 @@ func newWithNotifications(s *repo.Store, e *engine.Engine, syncSvc *tracker.Serv
 	g.GET("/api/observability/spec", api.observabilitySpec)
 	g.POST("/api/otel/*path", api.otel)
 
-	// --- asset evolution（进化中心）---
+	// --- asset evolution ---
 	registerEvolutionRoutes(g, api.evolution)
 
 	// --- knowledge connectors (per-user read-only sources) ---
@@ -596,8 +596,9 @@ func newWithNotifications(s *repo.Store, e *engine.Engine, syncSvc *tracker.Serv
 	g.GET("/api/knowledge/oauth/:type/callback", api.know.oauthCallback)
 
 	// --- legacy platform knowledge compatibility ---
-	// TODO(knowledge-legacy-compat): 保留旧版平台级知识库与沉淀审核队列路由以兼容历史
-	// 调用方与上游 E2E 用例；待外部调用方及 E2E 全部迁移至个人知识连接器后移除。
+	// TODO(knowledge-legacy-compat): keep legacy platform knowledge base and submission review
+	// routes for historical callers and upstream E2E tests; remove once all callers and E2E
+	// suites migrate to personal knowledge connectors.
 	g.GET("/api/knowledge/settings", api.know.legacySettings)
 	g.PUT("/api/knowledge/settings", api.know.legacySettings)
 	g.POST("/api/knowledge/check", api.know.legacyCheck)
@@ -682,8 +683,8 @@ func newWithNotifications(s *repo.Store, e *engine.Engine, syncSvc *tracker.Serv
 	g.GET("/api/schedule-jobs/cron-preview", api.schedule.previewScheduleCron)
 	g.PUT("/api/schedule-jobs", api.schedule.scheduleJobs)
 	g.POST("/api/schedule-jobs", api.schedule.scheduleJobs)
-	// master 子树语义：非 DELETE（或 DELETE 之外的方法）落到 handler 末尾
-	// http.NotFound（404 text），由 handler 内方法分派实现。
+	// Legacy subtree semantics: non-DELETE methods (or methods other than DELETE) fall through
+	// to http.NotFound (404 text) via method dispatch inside the handler.
 	g.Any("/api/schedule-jobs/:id", api.schedule.scheduleJob)
 	g.POST("/api/schedule-jobs/:id/run", api.schedule.scheduleJobRun)
 	g.POST("/api/schedule-jobs/:id/enabled", api.schedule.scheduleJobEnabled)
@@ -773,17 +774,16 @@ func newWithNotifications(s *repo.Store, e *engine.Engine, syncSvc *tracker.Serv
 	}
 	static, _ := fs.Sub(webassets.Files, ".")
 	g.NoRoute(func(c *gin.Context) {
-		// master(net/http ServeMux 前缀挂载) 时代每个实体同时注册了
-		// "/api/<entity>" 与 "/api/<entity>/" 两个模式，子树 handler 对
-		// 空/多段 id 的返回不一致（405 JSON / 404 text / 401 JSON）。gin
-		// 的精确路由会把这类请求全部交给 NoRoute，这里按 master 的
-		// handler 语义复刻，保证行为等价。
+		// Under net/http ServeMux prefix mounting, each entity registered both "/api/<entity>"
+		// and "/api/<entity>/", with varying subtree behavior for empty or multi-segment IDs
+		// (405 JSON / 404 text / 401 JSON). gin routes all of these to NoRoute; replicate the
+		// legacy subtree semantics here for equivalence.
 		if masterTrailingSlashCompat(c, api) {
 			return
 		}
-		// gin 预置 NoRoute 状态码为 404；studioFileServer 的 index 分支只写
-		// body 不显式 WriteHeader，会继承该 404。先显式置 200，静态文件
-		// 缺失时 FileServer 仍会以显式 WriteHeader(404) 覆盖。
+		// gin presets the NoRoute status to 404; studioFileServer's index branch writes the body
+		// without calling WriteHeader explicitly, so it would inherit 404. Set 200 explicitly
+		// first; FileServer still overrides with WriteHeader(404) when static files are missing.
 		c.Status(http.StatusOK)
 		studioFileServer(static).ServeHTTP(c.Writer, c.Request)
 	})
@@ -803,7 +803,7 @@ func schedulerEnabled() bool {
 }
 
 // serveBindCLIScript serves the machine-facing bind-cli installer so onboarding
-// is a single copy-pasted curl command (个人 → 执行器 页面).
+// is a single copy-pasted curl command (Personal settings -> Runners).
 func serveBindCLIScript(c *gin.Context) {
 	script := deployassets.BindCLIScript()
 	if len(script) == 0 {
@@ -1025,7 +1025,7 @@ func catalogAgents(agents []domain.AgentDefinition, languages ...locale.Language
 	return out
 }
 
-// logging 记录每个 HTTP 请求（method/path/status/bytes/耗时），用于排查上传等问题。
+// logging records each HTTP request (method/path/status/bytes/duration) to help troubleshoot uploads and other issues.
 func logging() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		start := time.Now()
@@ -1036,7 +1036,7 @@ func logging() gin.HandlerFunc {
 	}
 }
 
-// basicAuth 挂 runner 外网访问的 Basic 鉴权。
+// basicAuth attaches Basic authentication for external runner access.
 func basicAuth(user, pass string) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		// The runner machine plane has its own bind/session authentication and

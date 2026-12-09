@@ -48,7 +48,7 @@ func TestPushTargetSelectionTrialSwitchAndConfirm(t *testing.T) {
 		json.Unmarshal(body, &out)
 		return out
 	}
-	rec := cvBDirectHandlerRequest(t, f, http.MethodPost, "/api/notification-bots", map[string]any{"projectId": "platform", "name": "钉钉通知", "channel": "dingtalk", "botId": "ding-app", "secret": "good", "enabled": true, "tenantKey": "ding-corp"}, nh.bots, nil, true)
+	rec := cvBDirectHandlerRequest(t, f, http.MethodPost, "/api/notification-bots", map[string]any{"projectId": "platform", "name": "DingTalk Notify", "channel": "dingtalk", "botId": "ding-app", "secret": "good", "enabled": true, "tenantKey": "ding-corp"}, nh.bots, nil, true)
 	created := decode(rec.Code, rec.Body.Bytes())
 	if rec.Code != 200 {
 		t.Fatalf("create = %v", created)
@@ -63,7 +63,7 @@ func TestPushTargetSelectionTrialSwitchAndConfirm(t *testing.T) {
 	put := func(body map[string]any) map[string]any {
 		t.Helper()
 		current, _ := f.s.NotificationBot(id)
-		req := map[string]any{"projectId": "platform", "name": "钉钉通知", "channel": "dingtalk", "botId": "ding-app", "enabled": true, "configVersion": current.ConfigVersion}
+		req := map[string]any{"projectId": "platform", "name": "DingTalk Notify", "channel": "dingtalk", "botId": "ding-app", "enabled": true, "configVersion": current.ConfigVersion}
 		for k, v := range body {
 			req[k] = v
 		}
@@ -77,7 +77,7 @@ func TestPushTargetSelectionTrialSwitchAndConfirm(t *testing.T) {
 	if out := put(map[string]any{"targetId": "stranger"}); out["code"] != "push_target_unverified" {
 		t.Fatalf("unbound target = %v", out)
 	}
-	push.results = []botinteraction.SendResult{{Outcome: botinteraction.Unknown, SafeDetail: "钉钉返回服务端错误，送达结果未知"}}
+	push.results = []botinteraction.SendResult{{Outcome: botinteraction.Unknown, SafeDetail: "DingTalk returned a server error; delivery outcome is unknown"}}
 	if out := put(map[string]any{"targetId": "staff-1"}); out["_code"].(float64) != 502 || out["code"] != "push_trial_failed" || out["outcome"] != "unknown" {
 		t.Fatalf("unknown trial = %v", out)
 	}
@@ -93,7 +93,7 @@ func TestPushTargetSelectionTrialSwitchAndConfirm(t *testing.T) {
 	}
 	// Saving the same verified target again sends no new trial.
 	trials := len(push.targets)
-	if out := put(map[string]any{"targetId": "staff-1", "name": "钉钉通知"}); out["_code"].(float64) != 200 || len(push.targets) != trials {
+	if out := put(map[string]any{"targetId": "staff-1", "name": "DingTalk Notify"}); out["_code"].(float64) != 200 || len(push.targets) != trials {
 		t.Fatalf("resave = %v trials %d", out, len(push.targets)-trials)
 	}
 	// Switching with queued notifications needs an explicit choice.
@@ -141,7 +141,7 @@ func TestPushResendEndpointRequiresVerifiedOriginalSender(t *testing.T) {
 	push := &stubPushChannel{stubChannel: stubChannel{botinteraction.ChannelDingTalk}}
 	nh.service.Interactions.RegisterChannel(push)
 	bh := &botInteractionHandlers{deps: nh.deps, notifications: nh}
-	rec := cvBDirectHandlerRequest(t, f, http.MethodPost, "/api/notification-bots", map[string]any{"projectId": "platform", "name": "钉钉", "channel": "dingtalk", "botId": "ding-app", "secret": "good", "enabled": true, "interactionEnabled": true, "tenantKey": "ding-corp"}, nh.bots, nil, true)
+	rec := cvBDirectHandlerRequest(t, f, http.MethodPost, "/api/notification-bots", map[string]any{"projectId": "platform", "name": "DingTalk", "channel": "dingtalk", "botId": "ding-app", "secret": "good", "enabled": true, "interactionEnabled": true, "tenantKey": "ding-corp"}, nh.bots, nil, true)
 	if rec.Code != 200 {
 		t.Fatal(rec.Body.String())
 	}
@@ -152,12 +152,12 @@ func TestPushResendEndpointRequiresVerifiedOriginalSender(t *testing.T) {
 	}
 	bot, _ := f.s.NotificationBot(created.ID)
 	bindBotTestUser(t, f.s, bot, "staff-1", f.user.ID)
-	item := domain.BotInteraction{ID: "expired-1", BotID: bot.ID, ProjectID: "platform", SenderID: "staff-1", Content: "进度", Reply: "答复", Status: domain.BotReplyFailed, TerminalReason: "route_expired", DeliveryGeneration: 1, SendKey: "old", CreatedAt: time.Now().UTC()}
+	item := domain.BotInteraction{ID: "expired-1", BotID: bot.ID, ProjectID: "platform", SenderID: "staff-1", Content: "Progress", Reply: "Reply", Status: domain.BotReplyFailed, TerminalReason: "route_expired", DeliveryGeneration: 1, SendKey: "old", CreatedAt: time.Now().UTC()}
 	if err := f.s.DB.Create(&item).Error; err != nil {
 		t.Fatal(err)
 	}
 	act := func(path string) (int, map[string]any) {
-		raw, _ := json.Marshal(map[string]any{"actionKey": "key-" + path, "reason": "过期"})
+		raw, _ := json.Marshal(map[string]any{"actionKey": "key-" + path, "reason": "expired"})
 		req := httptest.NewRequest(http.MethodPost, "/api/bot-interactions/expired-1/"+path, bytes.NewReader(raw))
 		req.Header.Set("Content-Type", "application/json")
 		req.Header.Set("Origin", "http://"+req.Host)
@@ -216,29 +216,29 @@ func TestFeishuCardClickApprovesWaitingNode(t *testing.T) {
 	}
 	bot, _ = s.NotificationBot(bot.ID)
 	bindBotTestUser(t, s, bot, "ou-member", 43)
-	run := domain.Run{ID: "feishu-card-run", Status: "waiting", WorkflowID: "wf", ExecutionContext: domain.TelemetryContext{ProjectID: "p"}, WorkflowSnapshot: domain.WorkflowDefinition{ID: "wf", ProjectID: "p", Nodes: []domain.WorkflowNode{{ID: "gate", Type: "human", Name: "人工确认"}}}, Nodes: map[string]*domain.NodeRun{"gate": {NodeID: "gate", Status: "waiting_approval", Attempt: 1}}}
+	run := domain.Run{ID: "feishu-card-run", Status: "waiting", WorkflowID: "wf", ExecutionContext: domain.TelemetryContext{ProjectID: "p"}, WorkflowSnapshot: domain.WorkflowDefinition{ID: "wf", ProjectID: "p", Nodes: []domain.WorkflowNode{{ID: "gate", Type: "human", Name: "Human confirmation"}}}, Nodes: map[string]*domain.NodeRun{"gate": {NodeID: "gate", Status: "waiting_approval", Attempt: 1}}}
 	if err := s.PutRun(run); err != nil {
 		t.Fatal(err)
 	}
-	delivery := domain.NotificationDelivery{ID: "d-feishu", BotID: bot.ID, ProjectID: "p", RunID: run.ID, NodeID: "gate", SourceName: "人工确认", EventType: "waiting", Attempt: 1, TargetID: "ou-member", TargetType: "single", Status: "sent", CreatedAt: time.Now().UTC()}
+	delivery := domain.NotificationDelivery{ID: "d-feishu", BotID: bot.ID, ProjectID: "p", RunID: run.ID, NodeID: "gate", SourceName: "Human confirmation", EventType: "waiting", Attempt: 1, TargetID: "ou-member", TargetType: "single", Status: "sent", CreatedAt: time.Now().UTC()}
 	if err := s.CreateNotificationDelivery(delivery); err != nil {
 		t.Fatal(err)
 	}
-	card := h.notifications.service.Interactions.PushCardFor(delivery, "需求：登录优化\nLOOP：交付", "https://platform.example/#/runs/"+run.ID)
-	if card == nil || card.Title != "登录优化" || len(card.Actions) == 0 || card.Actions[0].Key != "approve" {
+	card := h.notifications.service.Interactions.PushCardFor(delivery, "Requirement: Login optimization\nLOOP: Delivery", "https://platform.example/#/runs/"+run.ID)
+	if card == nil || card.Title != "Login optimization" || len(card.Actions) == 0 || card.Actions[0].Key != "approve" {
 		t.Fatalf("card = %+v", card)
 	}
 	item := domain.BotInteraction{DeliveryID: delivery.ID, Action: "approve", SenderID: "ou-member"}
 	conv := domain.BotConversation{ChatID: "ou-member", ChatType: "single"}
 	reply, err := h.handleBotCardAction(context.Background(), bot, item, conv)
-	if err != nil || !strings.Contains(reply, "操作已完成") {
+	if err != nil || !strings.Contains(reply, "Action completed") {
 		t.Fatal(reply, err)
 	}
 	updated, _ := s.RunState(run.ID)
 	if updated.Nodes["gate"].Status != "succeeded" {
 		t.Fatalf("node = %s", updated.Nodes["gate"].Status)
 	}
-	if reply, _ := h.handleBotCardAction(context.Background(), bot, item, conv); !strings.Contains(reply, "过期") {
+	if reply, _ := h.handleBotCardAction(context.Background(), bot, item, conv); !strings.Contains(reply, "expired") {
 		t.Fatalf("second click = %q", reply)
 	}
 	if h.notifications.service.Interactions.PushCardFor(delivery, "", "") != nil {

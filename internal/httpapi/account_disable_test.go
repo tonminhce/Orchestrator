@@ -15,9 +15,9 @@ import (
 	"agentflow/internal/repo"
 )
 
-// Issue #11: a platform administrator can 停用 an account. Its sessions and
+// Issue #11: a platform administrator can disable an account. Its sessions and
 // API tokens stop working at once, password sign-in is refused with a clear
-// reason, no data is removed, and 启用 restores access.
+// reason, no data is removed, and re-enabling restores access.
 func TestPlatformAdminsDisableAndEnableAccounts(t *testing.T) {
 	s, client, owner, member := platformSettingsFixture(t)
 	const origin = "http://localhost"
@@ -60,7 +60,7 @@ func TestPlatformAdminsDisableAndEnableAccounts(t *testing.T) {
 	if w := client.call(owner, "PUT", "/api/platform/accounts/nope/disabled", origin, `{"disabled":true}`); w.Code != 400 {
 		t.Fatalf("invalid id: %d %s", w.Code, w.Body.String())
 	}
-	if w := client.call(owner, "PUT", "/api/platform/accounts/"+itoa(ownerUser.ID)+"/disabled", origin, `{"disabled":true}`); w.Code != 400 || !strings.Contains(w.Body.String(), "自己") {
+	if w := client.call(owner, "PUT", "/api/platform/accounts/"+itoa(ownerUser.ID)+"/disabled", origin, `{"disabled":true}`); w.Code != 400 || !strings.Contains(w.Body.String(), "own account") {
 		t.Fatalf("self disable: %d %s", w.Code, w.Body.String())
 	}
 
@@ -87,7 +87,7 @@ func TestPlatformAdminsDisableAndEnableAccounts(t *testing.T) {
 	signIn := func(password string) *httptest.ResponseRecorder {
 		return client.call(nil, "POST", "/api/auth/password", origin, `{"login":"member","password":"`+password+`"}`)
 	}
-	if w := signIn("member-password"); w.Code != 403 || !strings.Contains(w.Body.String(), "账号已停用") || !strings.Contains(w.Body.String(), "account_disabled") || len(w.Result().Cookies()) != 0 {
+	if w := signIn("member-password"); w.Code != 403 || !strings.Contains(strings.ToLower(w.Body.String()), "disabled") || !strings.Contains(w.Body.String(), "account_disabled") || len(w.Result().Cookies()) != 0 {
 		t.Fatalf("disabled sign-in: %d %s", w.Code, w.Body.String())
 	}
 	if w := signIn("wrong-password"); w.Code != 401 {
@@ -103,7 +103,7 @@ func TestPlatformAdminsDisableAndEnableAccounts(t *testing.T) {
 		t.Fatal("disabling must keep the password and tokens")
 	}
 
-	// 启用 restores sign-in with the same password, and the token.
+	// Re-enabling restores sign-in with the same password, and the token.
 	if w := client.call(owner, "PUT", path, origin, `{"disabled":false}`); w.Code != 200 || strings.Contains(w.Body.String(), `"disabled":true`) {
 		t.Fatalf("enable: %d %s", w.Code, w.Body.String())
 	}
@@ -142,7 +142,7 @@ func TestDisabledAdminCannotAdminister(t *testing.T) {
 	}
 }
 
-// The last administrator who can still sign in cannot be 停用, including by
+// The last administrator who can still sign in cannot be disabled, including by
 // an allowlisted administrator who has no account row of their own. That is
 // the only way the actor is not themselves the last active admin.
 func TestCannotDisableTheLastActiveAdmin(t *testing.T) {
@@ -157,7 +157,7 @@ func TestCannotDisableTheLastActiveAdmin(t *testing.T) {
 	ghost := &http.Cookie{Name: authCookieName, Value: token}
 	const origin = "http://localhost"
 	w := client.call(ghost, "PUT", "/api/platform/accounts/"+itoa(ownerUser.ID)+"/disabled", origin, `{"disabled":true}`)
-	if w.Code != 400 || !strings.Contains(w.Body.String(), "最后一个") {
+	if w.Code != 400 || !strings.Contains(w.Body.String(), "last active platform administrator") {
 		t.Fatalf("last admin: %d %s", w.Code, w.Body.String())
 	}
 	if u, _ := s.UserByLoginName("owner"); u.Disabled() {

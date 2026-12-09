@@ -92,7 +92,7 @@ func TestSOPAssertionsGenerateSaveAndAutoReleaseGuard(t *testing.T) {
 	// 2. Generate assertion from one natural-language sentence + instant historical backtest.
 	w = doJSON(http.MethodPost, "/api/evolution/sops/"+env.wf.ID+"/assertions/generate", map[string]any{
 		"projectId": projectID,
-		"prompt":    "必须生成 triage.json 且包含 ticketId、route，route 只能是 logistics / refund / human",
+		"prompt":    "Must produce triage.json containing ticketId and route; route must be one of logistics / refund / human",
 	})
 	if w.Code != http.StatusOK {
 		t.Fatalf("generate assertions: %d %s", w.Code, w.Body.String())
@@ -254,7 +254,7 @@ func TestEvolutionReviewFixesBudgetPreservationAuthAndSharedRoleConflict(t *test
 	openPropA := domain.EvoProposal{
 		ID: "evp-owned-by-a", ProjectID: projectID, FindingID: sharedFinding.ID,
 		AssetKind: domain.EvoAssetAgent, AssetID: env.agent.ID, AssetName: env.agent.Name,
-		WorkflowID: env.wf.ID, Title: "SOP A 正在优化", BaseContent: env.agent.Prompt,
+		WorkflowID: env.wf.ID, Title: "SOP A optimizing", BaseContent: env.agent.Prompt,
 		BaseHash: domain.ContentHash(env.agent.Prompt), Status: domain.EvoProposalCanary,
 		Canary: &domain.EvoCanary{Percent: 50, MinRuns: 5, Status: domain.EvoCanaryRunning, StartedAt: now},
 		CreatedAt: now, UpdatedAt: now,
@@ -309,7 +309,7 @@ func TestP2CUnsatisfiableAssertionNoInfiniteLoopAndSharedRoleAttribution(t *test
 	}](t, env.router, env.user, http.MethodPut, "/api/evolution/sops/"+env.wf.ID+"/assertions", map[string]any{
 		"projectId": projectID,
 		"assertions": []domain.EvoSOPAssertion{
-			{Kind: domain.EvoAssertArtifactExists, Enabled: true, Path: "summary.md", Name: "必须产出 summary.md"},
+			{Kind: domain.EvoAssertArtifactExists, Enabled: true, Path: "summary.md", Name: "Must produce summary.md"},
 		},
 	}, http.StatusOK)
 	if putResp.AssertionCount != 1 || len(putResp.Warnings) == 0 || len(putResp.Backtests) != 1 || putResp.Backtests[0].PassedRuns != 0 || putResp.Backtests[0].TestedRuns != 3 {

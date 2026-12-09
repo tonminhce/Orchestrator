@@ -238,7 +238,7 @@ func TestConversationContinuesWhenProjectCredentialsChange(t *testing.T) {
 				result.Done = true
 				result.Sequence = 1
 				if !rejectedResume {
-					result.Events = []domain.TelemetryEvent{{Name: "process.stdout", Message: `{"type":"result","result":"你好。"}`}}
+					result.Events = []domain.TelemetryEvent{{Name: "process.stdout", Message: `{"type":"result","result":"Hello."}`}}
 				}
 			}
 		}
@@ -250,7 +250,7 @@ func TestConversationContinuesWhenProjectCredentialsChange(t *testing.T) {
 		old, _ := h.repo.AssistantSession(user.ID, session.ID)
 		messages := old.Messages
 		if len(messages) == 0 || messages[len(messages)-1].Role != "user" {
-			messages = append(messages, assistantMessage{Role: "user", Content: "你好"})
+			messages = append(messages, assistantMessage{Role: "user", Content: "Hello"})
 		}
 		body, err := json.Marshal(assistantRequest{
 			ProjectID: session.ProjectID, SessionID: session.ID,
@@ -265,7 +265,7 @@ func TestConversationContinuesWhenProjectCredentialsChange(t *testing.T) {
 			t.Fatalf("start: %d %s", rec.Code, rec.Body.String())
 		}
 		g := waitGeneration(t, h, user.ID, session.ID, func(g domain.AssistantGeneration) bool { return g.Status != "running" }, 10*time.Second)
-		if g.Status != "completed" || !strings.Contains(string(g.Reply), "你好。") {
+		if g.Status != "completed" || !strings.Contains(string(g.Reply), "Hello.") {
 			t.Fatalf("credential change prevented a reply: %s (%s)", g.Status, g.Error)
 		}
 		var command runtime.ConversationCommand
@@ -291,27 +291,27 @@ func TestConversationContinuesWhenProjectCredentialsChange(t *testing.T) {
 		saved, _ := h.repo.AssistantSession(user.ID, session.ID)
 		public, _ := json.Marshal(saved)
 		if len(saved.Messages) != len(messages)+1 || bytes.Contains(public, []byte("projectCredentialObservations")) ||
-			bytes.Contains(public, []byte("本轮不可用")) || bytes.Contains(public, []byte("fixture-")) {
+			bytes.Contains(public, []byte("unavailable in this turn")) || bytes.Contains(public, []byte("fixture-")) {
 			t.Fatal("credential context or values leaked into the transcript or public session")
 		}
 		return prompt
 	}
 	quietTurn := func(t *testing.T, wantEnv map[string]string) {
 		t.Helper()
-		if prompt := turn(t, wantEnv); strings.Contains(prompt, "项目凭据") {
+		if prompt := turn(t, wantEnv); strings.Contains(strings.ToLower(prompt), "project credential") {
 			t.Error("unchanged credentials were announced again")
 		}
 	}
 	editLastTurn := func(t *testing.T) {
 		t.Helper()
 		old, _ := h.repo.AssistantSession(user.ID, session.ID)
-		if err := h.repo.ReplaceAssistantTurn(old, len(old.Messages)-2, assistantMessage{Role: "user", Content: "你好，编辑后重发"}); err != nil {
+		if err := h.repo.ReplaceAssistantTurn(old, len(old.Messages)-2, assistantMessage{Role: "user", Content: "Hello, resent after edit"}); err != nil {
 			t.Fatal(err)
 		}
 	}
 	initialEnv := map[string]string{"ROTATED_TOKEN": "fixture-original", "DELETED_TOKEN": "fixture-deleted", "DISABLED_TOKEN": "fixture-disabled"}
-	const initialVars = "DELETED_TOKEN、DISABLED_TOKEN、ROTATED_TOKEN"
-	turn(t, initialEnv, initialVars, "有已绑定的项目凭据本轮不可用", "继续处理用户请求")
+	const initialVars = "DELETED_TOKEN, DISABLED_TOKEN, ROTATED_TOKEN"
+	turn(t, initialEnv, initialVars, "Some bound project credentials are unavailable in this turn", "Continue handling the user's request")
 	quietTurn(t, initialEnv)
 	t.Run("fresh CLI after editing a turn", func(t *testing.T) {
 		editLastTurn(t)
@@ -332,15 +332,15 @@ func TestConversationContinuesWhenProjectCredentialsChange(t *testing.T) {
 		t.Fatal(err)
 	}
 	rotatedEnv := map[string]string{"ROTATED_TOKEN": "fixture-replacement"}
-	turn(t, rotatedEnv, "ROTATED_TOKEN 的配置已更新", "DELETED_TOKEN、DISABLED_TOKEN 本轮已不可用")
+	turn(t, rotatedEnv, "Configuration for project credential environment variable(s) ROTATED_TOKEN has been updated", "DELETED_TOKEN, DISABLED_TOKEN are unavailable in this turn")
 	quietTurn(t, rotatedEnv)
 	save("disabled", "DISABLED_TOKEN", "fixture-disabled", false, false)
 	availableEnv := map[string]string{"ROTATED_TOKEN": "fixture-replacement", "DISABLED_TOKEN": "fixture-disabled"}
-	turn(t, availableEnv, "DISABLED_TOKEN、ROTATED_TOKEN")
+	turn(t, availableEnv, "DISABLED_TOKEN, ROTATED_TOKEN")
 	quietTurn(t, availableEnv)
 	t.Run("viewer downgrade", func(t *testing.T) {
 		setRole(t, "viewer")
-		prompt := turn(t, nil, "本轮无权使用已绑定的项目凭据", "继续处理用户请求")
+		prompt := turn(t, nil, "You do not have permission to use the bound project credentials in this turn", "Continue handling the user's request")
 		for _, name := range []string{"ROTATED_TOKEN", "DELETED_TOKEN", "DISABLED_TOKEN"} {
 			if strings.Contains(prompt, name) {
 				t.Errorf("viewer CLI received a credential variable name %q", name)
@@ -354,7 +354,7 @@ func TestConversationContinuesWhenProjectCredentialsChange(t *testing.T) {
 			t.Fatal("viewer turn changed the stored bindings")
 		}
 		setRole(t, "member")
-		turn(t, availableEnv, "DISABLED_TOKEN、ROTATED_TOKEN")
+		turn(t, availableEnv, "DISABLED_TOKEN, ROTATED_TOKEN")
 		quietTurn(t, availableEnv)
 	})
 }

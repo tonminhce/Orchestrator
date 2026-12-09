@@ -19,7 +19,7 @@ const testMaxArgStrlen = 128 << 10
 // passes MAX_ARG_STRLEN the CLI failed with "fork/exec ...: argument list too
 // long" before starting, and every retry failed the same way.
 func oversizedAssistantPrompt() string {
-	return strings.Repeat(`{"role":"user","content":"很长的对话历史"}`, 200<<10/48)
+	return strings.Repeat(`{"role":"user","content":"A very long conversation history"}`, 200<<10/48)
 }
 
 func assertPromptOnStdin(t *testing.T, name string, command runtime.CommandSpec, prompt string) {
@@ -62,7 +62,7 @@ func TestAssistantCodeBuddyOversizedPromptUsesStdin(t *testing.T) {
 }
 
 func TestAssistantCodeBuddyWorkspaceStreamsPrompt(t *testing.T) {
-	for name, prompt := range map[string]string{"short": "你好\n第二行", "oversized": oversizedAssistantPrompt()} {
+	for name, prompt := range map[string]string{"short": "Hello\nSecond line", "oversized": oversizedAssistantPrompt()} {
 		t.Run(name, func(t *testing.T) {
 			command, err := prepareAssistantCommand(assistantCommandOpts{
 				Bin: "codebuddy", Config: "/tmp/mcp.json", Prompt: prompt, SessionID: "s1", Native: true, Workspace: true,
@@ -99,11 +99,11 @@ func TestAssistantCodeBuddyWorkspaceStreamsPrompt(t *testing.T) {
 }
 
 func TestAssistantCodeBuddyShortPromptStaysOnArgv(t *testing.T) {
-	command, err := prepareAssistantCommand(assistantCommandOpts{Bin: "codebuddy", Config: "/tmp/mcp.json", Prompt: "你好", SessionID: "s1", Native: true})
+	command, err := prepareAssistantCommand(assistantCommandOpts{Bin: "codebuddy", Config: "/tmp/mcp.json", Prompt: "Hello", SessionID: "s1", Native: true})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if command.Argv[len(command.Argv)-1] != "你好" || command.Stdin != nil {
+	if command.Argv[len(command.Argv)-1] != "Hello" || command.Stdin != nil {
 		t.Fatalf("short prompt should stay positional: %q", command.Argv[len(command.Argv)-2:])
 	}
 }

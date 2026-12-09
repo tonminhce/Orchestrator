@@ -23,12 +23,12 @@ func scheduleSessionFixture(t *testing.T) (*assistantHandlers, domain.User, doma
 	if err := st.PutProject(domain.Project{ID: "sess-project", Name: "Sess", OwnerID: owner.ID}); err != nil {
 		t.Fatal(err)
 	}
-	job := domain.ScheduleJob{ID: "sess-job", Name: "巡检", ProjectID: "sess-project", SkipDispatch: true, AssistantPrompt: "检查", IntervalSec: 3600, Enabled: true}
+	job := domain.ScheduleJob{ID: "sess-job", Name: "Inspection", ProjectID: "sess-project", SkipDispatch: true, AssistantPrompt: "Check", IntervalSec: 3600, Enabled: true}
 	h := &assistantHandlers{deps: &deps{repo: st}}
 	replies := 0
 	h.generate = func(context.Context, string, domain.User) (string, error) {
 		replies++
-		return "第 " + string(rune('0'+replies)) + " 次巡检完成", nil
+		return "Inspection #" + string(rune('0'+replies)) + " completed", nil
 	}
 	return h, owner, job
 }
@@ -73,7 +73,7 @@ func TestScheduleJobFixedSessionContinuesConversation(t *testing.T) {
 	if err != nil || again != pinned {
 		t.Fatalf("second fixed run = %q (pinned %q) %v", again, pinned, err)
 	}
-	if msg != "第 2 次巡检完成" {
+	if msg != "Inspection #2 completed" {
 		t.Fatalf("second reply = %q", msg)
 	}
 	s, _ := h.repo.AssistantSession(owner.ID, pinned)
@@ -138,7 +138,7 @@ func TestScheduleJobSaveKeepsSessionModeServerManaged(t *testing.T) {
 		t.Fatal(err)
 	}
 	server := New(st, engine.New(st, runtime.NewManager(filepath.Join(t.TempDir(), "workspaces"))), tracker.NewService(), "", "")
-	job := domain.ScheduleJob{ID: "mode-job", ProjectID: "mode-proj", Name: "巡检", SkipDispatch: true, AssistantPrompt: "p", IntervalSec: 3600, SessionMode: "fixed", FixedSessionID: "forged", LastSessionID: "forged"}
+	job := domain.ScheduleJob{ID: "mode-job", ProjectID: "mode-proj", Name: "Inspection", SkipDispatch: true, AssistantPrompt: "p", IntervalSec: 3600, SessionMode: "fixed", FixedSessionID: "forged", LastSessionID: "forged"}
 	saved := requestJSONAuthed[domain.ScheduleJob](t, server, owner, http.MethodPut, "/api/schedule-jobs", job, http.StatusOK)
 	if saved.SessionMode != domain.ScheduleSessionFixed || saved.FixedSessionID != "" || saved.LastSessionID != "" {
 		t.Fatalf("first save = mode %q fixed %q last %q", saved.SessionMode, saved.FixedSessionID, saved.LastSessionID)
@@ -231,7 +231,7 @@ func TestScheduleJobSaveValidatesSessionKeep(t *testing.T) {
 	}
 	server := New(st, engine.New(st, runtime.NewManager(filepath.Join(t.TempDir(), "workspaces"))), tracker.NewService(), "", "")
 	body := func(keep int) map[string]any {
-		return map[string]any{"id": "keep-job", "projectId": "keep-proj", "name": "巡检", "skipDispatch": true, "assistantPrompt": "p", "intervalSec": 3600, "sessionKeep": keep}
+		return map[string]any{"id": "keep-job", "projectId": "keep-proj", "name": "Inspection", "skipDispatch": true, "assistantPrompt": "p", "intervalSec": 3600, "sessionKeep": keep}
 	}
 	if saved := requestJSONAuthed[domain.ScheduleJob](t, server, owner, http.MethodPut, "/api/schedule-jobs", body(0), http.StatusOK); saved.SessionKeep != 50 {
 		t.Fatalf("default keep = %d", saved.SessionKeep)

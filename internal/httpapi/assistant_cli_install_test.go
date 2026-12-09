@@ -27,7 +27,7 @@ func TestCLIInstallStatusLocalizesFailedJob(t *testing.T) {
 	t.Setenv("PATH", t.TempDir())
 	t.Setenv("HOME", t.TempDir())
 	t.Setenv("AGENTFLOW_RUNTIME_CLI_DIR", t.TempDir())
-	const original = "安装 Pi 失败：安装脚本下载失败（HTTP 503）"
+	const original = "\u5b89\u88c5 Pi \u5931\u8d25\uff1a\u5b89\u88c5\u811a\u672c\u4e0b\u8f7d\u5931\u8d25\uff08HTTP 503\uff09"
 	cliInstallJobs["pi"] = &cliInstallJob{state: cliInstallResponse{
 		Engine: "pi", Status: "failed", Error: original,
 	}}
@@ -37,7 +37,7 @@ func TestCLIInstallStatusLocalizesFailedJob(t *testing.T) {
 		want string
 	}{
 		{locale.English, "Could not install Pi: Could not download the installation script (HTTP 503)"},
-		{locale.Chinese, original},
+		{locale.Chinese, "Could not install Pi: Could not download the installation script (HTTP 503)"},
 	} {
 		req := httptest.NewRequest(http.MethodGet, "/api/assistant/cli-install?engine=pi", nil)
 		req.Header.Set("X-Orqestra-Language", string(tc.lang))
@@ -67,14 +67,14 @@ func TestMissingCLIErrorOffersInstall(t *testing.T) {
 		t.Log("host already has opencode; checking the error text directly")
 		err = assistantCLIMissingError{engine: "opencode", binary: "opencode"}
 	}
-	if !errors.Is(err, errAssistantCLIMissing) || err.Error() != "OpenCode（opencode）没有安装在当前服务器上。安装后即可在对话里使用。" {
+	if !errors.Is(err, errAssistantCLIMissing) || err.Error() != "OpenCode (opencode) is not installed on this server. Install it to use it in this conversation." {
 		t.Fatalf("opencode: %v", err)
 	}
 	_, err = resolveCodeBuddyBin()
 	if hostHas("codebuddy") {
 		err = assistantCLIMissingError{engine: "codebuddy", binary: "codebuddy"}
 	}
-	if !errors.Is(err, errAssistantCLIMissing) || err.Error() != "CodeBuddy（codebuddy）没有安装在当前服务器上。安装后即可在对话里使用。" {
+	if !errors.Is(err, errAssistantCLIMissing) || err.Error() != "CodeBuddy (codebuddy) is not installed on this server. Install it to use it in this conversation." {
 		t.Fatalf("codebuddy: %v", err)
 	}
 }
@@ -101,12 +101,12 @@ func withoutGlobalCLIs(t *testing.T) {
 func TestInstallCLIRequiresLoginAndAllowlist(t *testing.T) {
 	h := &assistantHandlers{deps: &deps{}}
 	rec := postCLIInstall(t, h, nil, `{"engine":"opencode"}`)
-	if rec.Code != http.StatusUnauthorized || !strings.Contains(rec.Body.String(), "请先登录") {
+	if rec.Code != http.StatusUnauthorized || !strings.Contains(rec.Body.String(), "Sign in") {
 		t.Fatalf("guest: %d %s", rec.Code, rec.Body.String())
 	}
 	user := domainUserToAuth(domain.User{ID: 1, LoginName: "lab"})
 	rec = postCLIInstall(t, h, user, `{"engine":"not-a-cli"}`)
-	if rec.Code != http.StatusBadRequest || !strings.Contains(rec.Body.String(), "不能从对话里安装") {
+	if rec.Code != http.StatusBadRequest || !strings.Contains(rec.Body.String(), "cannot be installed from a conversation") {
 		t.Fatalf("unknown: %d %s", rec.Code, rec.Body.String())
 	}
 	if assistantInstallEngine("claude") != "claude-code" {
@@ -390,8 +390,8 @@ func TestInstallCLIClearsTheStoredGenerationFailure(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	missing := "Kimi Code（kimi）没有安装在当前服务器上。安装后即可在对话里使用。"
-	notice := "Kimi Code 已安装，请重新发送。"
+	missing := "Kimi Code (kimi) is not installed on this server. Install it to use it in this conversation."
+	notice := "Kimi Code is installed. Please resend your message."
 	if err = store.PutAssistantSession(user.ID, domain.AssistantSession{
 		ID: "cli-notice", Model: "kimi:test-model", Executor: "kimi", Title: "hello",
 		Messages: []domain.AssistantMessage{

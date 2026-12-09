@@ -8,10 +8,11 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-// apiTrailingSlash405 列出 master(net/http) 时代各子树 handler 在"路径匹配
-// 到 /api/<entity>/ 子树"时返回 405 的方法集合（子树 handler 只支持部分
-// 方法，其余先走 method(w)→405 JSON，再轮到空/多段 id 的 404）。未列出的
-// 实体子树 handler 对任何请求一律 http.NotFound（404 text）。
+// apiTrailingSlash405 lists the HTTP methods for which legacy net/http subtree
+// handlers return 405 when a path matches the /api/<entity>/ subtree (because
+// those subtree handlers only support a subset of methods: method(w)->405 JSON
+// runs before empty/multi-segment ID 404 handling). Unlisted subtrees always
+// return http.NotFound (404 text).
 var apiTrailingSlash405 = map[string][]string{
 	"users":        {"GET", "POST", "PUT", "DELETE", "PATCH"},
 	"repositories": {"POST", "PUT", "DELETE", "PATCH"},
@@ -21,24 +22,24 @@ var apiTrailingSlash405 = map[string][]string{
 	"otel":         {"GET", "PUT", "DELETE", "PATCH"},
 }
 
-// masterTrailingSlashCompat 复刻 master 子树 handler 对"尾斜杠 /api 请求"的
-// 行为，保证两个网关实现（net/http 前缀挂载 vs gin 精确路由）在边缘路径上
-// 返回一致。返回 true 表示已写响应。
+// masterTrailingSlashCompat replicates legacy subtree handler behavior for
+// trailing-slash /api requests so net/http prefix mounting and gin exact
+// routing return identical responses on edge paths. Returns true if handled.
 func masterTrailingSlashCompat(c *gin.Context, s *Server) bool {
 	p := c.Request.URL.Path
 	if !strings.HasPrefix(p, "/api/") || !strings.HasSuffix(p, "/") {
 		return false
 	}
 	entity := trailingSlashEntity(strings.TrimPrefix(p, "/api/"))
-	// master authToken handler：非 DELETE 一律 405；DELETE 通过方法检查后做
-	// 登录检查（未登录 401；登录后空 id 400 "Token ID 不能为空"）。
+	// Legacy authToken handler: non-DELETE returns 405; DELETE checks login after
+	// method validation (401 if unauthenticated; 400 "Token ID is required." if signed in).
 	if entity == "auth/tokens" {
 		if c.Request.Method != http.MethodDelete {
 			c.JSON(http.StatusMethodNotAllowed, map[string]string{"error": "method not allowed"})
 		} else if _, logged := s.requestUser(c.Request, false); logged {
-			c.JSON(http.StatusBadRequest, map[string]string{"error": "Token ID 不能为空"})
+			c.JSON(http.StatusBadRequest, map[string]string{"error": "Token ID is required."})
 		} else {
-			c.JSON(http.StatusUnauthorized, map[string]string{"error": "请先登录后管理个人 Token"})
+			c.JSON(http.StatusUnauthorized, map[string]string{"error": "Sign in to manage personal API tokens."})
 		}
 		return true
 	}
@@ -47,16 +48,16 @@ func masterTrailingSlashCompat(c *gin.Context, s *Server) bool {
 		c.JSON(http.StatusMethodNotAllowed, map[string]string{"error": "method not allowed"})
 		return true
 	}
-	// 其余情形（方法被支持但 id 为空/含多段，或实体无 405 语义）：
-	// master 子树 handler 对空/多段 id 一律 http.NotFound（404 text/plain）。
-	// 典型：otel 的 POST /api/otel/（非 /v1/traces 路径）→ 404 text。
+	// Remaining cases (supported method with empty/multi-segment ID, or entity without 405
+	// semantics): legacy subtree handlers return http.NotFound (404 text/plain), e.g.,
+	// POST /api/otel/ (non-/v1/traces path) -> 404 text.
 	http.NotFound(c.Writer, c.Request)
 	return true
 }
 
-// trailingSlashEntity 从 "/api/" 之后的路径解析兼容表 key：默认取首段；
-// "auth/tokens" 这类两段子树以两段为 key（/api/auth/ 本身没有子树注册，
-// 取首段会 miss），仅当两段 key 在 apiTrailingSlash405 中存在时才采用。
+// trailingSlashEntity extracts the compatibility map key from the path after "/api/":
+// it defaults to the first segment, and only uses a two-segment key (like "auth/tokens",
+// since /api/auth/ has no subtree handler) when that two-segment key exists in apiTrailingSlash405.
 func trailingSlashEntity(rest string) string {
 	entity, tail, found := strings.Cut(rest, "/")
 	if !found || tail == "" {

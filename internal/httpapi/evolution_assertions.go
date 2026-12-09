@@ -15,7 +15,7 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-const evoNoAssertionsAutoBlockMsg = "该 SOP 未配置结果验收规则，按安全策略仅限人工发布"
+const evoNoAssertionsAutoBlockMsg = "This SOP has no outcome assertions configured; by safety policy, only manual release is allowed"
 
 // generateSOPAssertions compiles a single natural-language sentence into one or
 // more deterministic Layer 2 assertions and immediately backtests each candidate
@@ -39,13 +39,13 @@ func (h *evolutionHandlers) generateSOPAssertions(c *gin.Context) {
 	}
 	prompt := strings.TrimSpace(req.Prompt)
 	if workflowID == "" || prompt == "" {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "请输入一句话结果验收描述"})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Enter a one-sentence outcome assertion description"})
 		return
 	}
 	runs := h.loadWindowRuns(req.ProjectID, evoDefaultWindowDays, evoSOPWindowLimit)
 	wf, ok := h.resolveSOPWorkflow(req.ProjectID, workflowID, runs)
 	if !ok {
-		c.JSON(http.StatusNotFound, gin.H{"error": "SOP 不存在或不属于当前项目"})
+		c.JSON(http.StatusNotFound, gin.H{"error": "SOP does not exist or does not belong to the current project"})
 		return
 	}
 	sopRuns := filterRunsByWorkflow(runs, wf.ID)
@@ -83,7 +83,7 @@ func (h *evolutionHandlers) generateSOPAssertions(c *gin.Context) {
 		source = "rule"
 	}
 	if len(candidates) == 0 {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "未能从该描述提取可执行的验收规则，请补充文件名、字段名或期望关键字"})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Could not extract an executable assertion rule from this description; include a file name, field name, or expected keyword"})
 		return
 	}
 
@@ -118,7 +118,7 @@ func (h *evolutionHandlers) suggestSOPAssertions(c *gin.Context) {
 	runs := h.loadWindowRuns(req.ProjectID, evoDefaultWindowDays, evoSOPWindowLimit)
 	wf, ok := h.resolveSOPWorkflow(req.ProjectID, workflowID, runs)
 	if !ok {
-		c.JSON(http.StatusNotFound, gin.H{"error": "SOP 不存在或不属于当前项目"})
+		c.JSON(http.StatusNotFound, gin.H{"error": "SOP does not exist or does not belong to the current project"})
 		return
 	}
 	sopRuns := filterRunsByWorkflow(runs, wf.ID)
@@ -149,7 +149,7 @@ func (h *evolutionHandlers) putSOPAssertions(c *gin.Context) {
 		return
 	}
 	if workflowID == "" {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "缺少 workflowId"})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Missing workflowId"})
 		return
 	}
 	wf, ok := h.resolveSOPWorkflow(req.ProjectID, workflowID, nil)
@@ -158,11 +158,11 @@ func (h *evolutionHandlers) putSOPAssertions(c *gin.Context) {
 		wf, ok = h.resolveSOPWorkflow(req.ProjectID, workflowID, runs)
 	}
 	if !ok {
-		c.JSON(http.StatusNotFound, gin.H{"error": "SOP 不存在或不属于当前项目"})
+		c.JSON(http.StatusNotFound, gin.H{"error": "SOP does not exist or does not belong to the current project"})
 		return
 	}
 	if len(req.Assertions) > 30 {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "单个 SOP 最多配置 30 条结果验收规则"})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "A single SOP can have at most 30 outcome assertions"})
 		return
 	}
 	validated := make([]domain.EvoSOPAssertion, 0, len(req.Assertions))
@@ -202,7 +202,7 @@ func (h *evolutionHandlers) putSOPAssertions(c *gin.Context) {
 		bt := evolution.BacktestAssertion(lang, a, sopRuns)
 		backtests = append(backtests, bt)
 		if bt.TestedRuns > 0 && bt.PassedRuns == 0 {
-			warnings = append(warnings, fmt.Sprintf("规则「%s」在最近 %d 次历史成功运行上均未通过（0/%d），后台自动优化将暂停直到规则调整", a.Name, bt.TestedRuns, bt.TestedRuns))
+			warnings = append(warnings, fmt.Sprintf("Assertion %q failed all %d recent clean historical runs (0/%d); background auto-optimization will pause until the rule is adjusted", a.Name, bt.TestedRuns, bt.TestedRuns))
 		}
 	}
 	activeCount := len(evolution.ActiveSOPAssertions(validated))
@@ -235,7 +235,7 @@ func (h *evolutionHandlers) resetSOPBaseline(c *gin.Context) {
 	runs := h.loadWindowRuns(req.ProjectID, evoDefaultWindowDays, evoSOPWindowLimit)
 	wf, ok := h.resolveSOPWorkflow(req.ProjectID, workflowID, runs)
 	if !ok {
-		c.JSON(http.StatusNotFound, gin.H{"error": "SOP 不存在或不属于当前项目"})
+		c.JSON(http.StatusNotFound, gin.H{"error": "SOP does not exist or does not belong to the current project"})
 		return
 	}
 	pol := h.repo.EvoSOPPolicy(req.ProjectID, wf.ID)
@@ -256,7 +256,7 @@ func (h *evolutionHandlers) resetSOPBaseline(c *gin.Context) {
 		}
 	}
 	if len(latestClean) < evolution.MinBaselineCleanRuns {
-		c.JSON(http.StatusBadRequest, gin.H{"error": fmt.Sprintf("至少需要 %d 次一次成功的运行才能冻结过程分基线（当前仅 %d 次）", evolution.MinBaselineCleanRuns, len(latestClean))})
+		c.JSON(http.StatusBadRequest, gin.H{"error": fmt.Sprintf("At least %d first-pass clean runs are required to freeze the process score baseline (currently %d)", evolution.MinBaselineCleanRuns, len(latestClean))})
 		return
 	}
 	pol.ScoreBaseline = evolution.ComputeSOPScoreBaseline(latestClean, window)
@@ -419,7 +419,7 @@ func formatFailedAssertionReasons(rep domain.EvoRunAssertionReport) string {
 		}
 	}
 	if len(parts) == 0 {
-		return "未通过配置的结果断言"
+		return "Failed configured outcome assertions"
 	}
-	return strings.Join(parts, "；")
+	return strings.Join(parts, "; ")
 }

@@ -246,7 +246,7 @@ func TestMiscScheduleRemainingHelpersAndHTTP(t *testing.T) {
 func TestMiscProjectPlaybooksPermissionsAndAssignments(t *testing.T) {
 	t.Setenv("AGENTFLOW_AUTH_REQUIRED", "true")
 	f := cvBNewHTTPFixture(t)
-	member := domain.User{ID: 7102, LoginName: "cvb-member", ChineseName: "成员"}
+	member := domain.User{ID: 7102, LoginName: "cvb-member", ChineseName: "Member"}
 	outsider := domain.User{ID: 7103, LoginName: "cvb-outsider"}
 	if err := f.s.PutUser(member); err != nil {
 		t.Fatal(err)
@@ -351,7 +351,7 @@ func TestMiscProjectPlaybooksPermissionsAndAssignments(t *testing.T) {
 		t.Fatalf("missing assignment project = %d: %s", rec.Code, rec.Body.String())
 	}
 	if rec := cvBMiscRequestAs(t, f, f.user, http.MethodPut, "/api/projects/cvb-owned/business-domain", map[string]any{
-		"reason": strings.Repeat("界", 501),
+		"reason": strings.Repeat("\u754c", 501),
 	}); rec.Code != http.StatusBadRequest {
 		t.Fatalf("long assignment reason = %d: %s", rec.Code, rec.Body.String())
 	}
@@ -383,11 +383,11 @@ func TestMiscProjectPlaybooksPermissionsAndAssignments(t *testing.T) {
 func TestMiscRoomAuthorizationRosterAndSuccessHTTP(t *testing.T) {
 	t.Setenv("AGENTFLOW_AUTH_REQUIRED", "true")
 	f := cvBNewHTTPFixture(t)
-	owner := domain.User{ID: 7201, LoginName: "owner", ChineseName: "所有者"}
-	viewer := domain.User{ID: 7202, LoginName: "viewer", ChineseName: "只读"}
+	owner := domain.User{ID: 7201, LoginName: "owner", ChineseName: "Owner"}
+	viewer := domain.User{ID: 7202, LoginName: "viewer", ChineseName: "Viewer"}
 	member := domain.User{ID: 7203, LoginName: "member"}
 	outsider := domain.User{ID: 7204, LoginName: "outsider"}
-	chineseOnly := domain.User{ID: 7205, ChineseName: "中文名"}
+	chineseOnly := domain.User{ID: 7205, ChineseName: "Display Name"}
 	for _, user := range []domain.User{owner, viewer, member, outsider, chineseOnly} {
 		if err := f.s.PutUser(user); err != nil {
 			t.Fatal(err)
@@ -448,7 +448,7 @@ func TestMiscRoomAuthorizationRosterAndSuccessHTTP(t *testing.T) {
 		t.Fatalf("missing roster = %+v", roster)
 	}
 	roster := h.projectRoster(project.ID)
-	if len(roster) != 4 || roster[0].Name != "owner(所有者)" || roster[3].Name != "中文名" {
+	if len(roster) != 4 || roster[0].Name != "owner(Owner)" || roster[3].Name != "Display Name" {
 		t.Fatalf("roster = %+v", roster)
 	}
 	views := h.roomViews([]domain.ChatRoom{
@@ -467,7 +467,7 @@ func TestMiscRoomAuthorizationRosterAndSuccessHTTP(t *testing.T) {
 	if !h.roomAccess(c, project.ID, true) {
 		t.Fatal("local anonymous access denied")
 	}
-	if id, name := h.roomActor(c); id != 0 || name != "群成员" {
+	if id, name := h.roomActor(c); id != 0 || name != "Room member" {
 		t.Fatalf("anonymous actor = %d, %q", id, name)
 	}
 	if got := newChatID("cvb"); !strings.HasPrefix(got, "cvb-") {

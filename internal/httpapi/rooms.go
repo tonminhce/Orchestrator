@@ -90,7 +90,7 @@ func (h *roomsHandlers) rooms(c *gin.Context) {
 			return
 		}
 		if len([]rune(req.Name)) > 80 {
-			c.JSON(http.StatusBadRequest, gin.H{"error": "群名称不能超过 80 个字"})
+			c.JSON(http.StatusBadRequest, gin.H{"error": "Room name cannot exceed 80 characters"})
 			return
 		}
 		if !h.roomAccess(c, req.ProjectID, true) {
@@ -133,11 +133,11 @@ func (h *roomsHandlers) room(c *gin.Context) {
 		}
 		req.Name = strings.TrimSpace(req.Name)
 		if req.Name == "" {
-			c.JSON(http.StatusBadRequest, gin.H{"error": "群名称不能为空"})
+			c.JSON(http.StatusBadRequest, gin.H{"error": "Room name cannot be empty"})
 			return
 		}
 		if len([]rune(req.Name)) > 80 {
-			c.JSON(http.StatusBadRequest, gin.H{"error": "群名称不能超过 80 个字"})
+			c.JSON(http.StatusBadRequest, gin.H{"error": "Room name cannot exceed 80 characters"})
 			return
 		}
 		room.Name = req.Name
@@ -173,11 +173,11 @@ func (h *roomsHandlers) messages(c *gin.Context) {
 		}
 		body := strings.TrimSpace(req.Body)
 		if body == "" {
-			c.JSON(http.StatusBadRequest, gin.H{"error": "消息不能为空"})
+			c.JSON(http.StatusBadRequest, gin.H{"error": "Message cannot be empty"})
 			return
 		}
 		if len([]rune(body)) > 4000 {
-			c.JSON(http.StatusBadRequest, gin.H{"error": "消息不能超过 4000 个字"})
+			c.JSON(http.StatusBadRequest, gin.H{"error": "Message cannot exceed 4000 characters"})
 			return
 		}
 		userID, author := h.roomActor(c)
@@ -221,7 +221,7 @@ func (h *roomsHandlers) createIssue(c *gin.Context) {
 // requested LOOP, posting one dispatch card per lane. Errors are written to c.
 func (h *roomsHandlers) dispatchRoomIssue(c *gin.Context, room domain.ChatRoom, req roomIssueRequest) (roomIssueResult, bool) {
 	if len([]rune(req.Title)) > 200 || len([]rune(req.Description)) > 8000 {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "标题或描述过长"})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Title or description is too long"})
 		return roomIssueResult{}, false
 	}
 	req.Title = strings.TrimSpace(req.Title)
@@ -234,18 +234,18 @@ func (h *roomsHandlers) dispatchRoomIssue(c *gin.Context, room domain.ChatRoom, 
 	// Roles stay inside the LOOP. A room can only start work by dispatching
 	// one or more workflows; a bare agentId does not assign or run anything.
 	if len(workflowIDs) == 0 {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "请选择要派发的 LOOP"})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Select a LOOP to dispatch"})
 		return roomIssueResult{}, false
 	}
 	if len(workflowIDs) > roomMaxSOPs {
-		c.JSON(http.StatusBadRequest, gin.H{"error": fmt.Sprintf("一次最多派给 %d 条 LOOP", roomMaxSOPs)})
+		c.JSON(http.StatusBadRequest, gin.H{"error": fmt.Sprintf("At most %d LOOPs can be dispatched at once", roomMaxSOPs)})
 		return roomIssueResult{}, false
 	}
 	workflowNames := make([]string, len(workflowIDs))
 	for i, id := range workflowIDs {
 		wf, found := h.repo.Workflow(id)
 		if !found || (!wf.Generic && !catalogVisible(wf.ProjectID, wf.Shared, room.ProjectID)) {
-			c.JSON(http.StatusBadRequest, gin.H{"error": "LOOP 不存在或不属于当前项目"})
+			c.JSON(http.StatusBadRequest, gin.H{"error": "LOOP does not exist or does not belong to the current project"})
 			return roomIssueResult{}, false
 		}
 		workflowNames[i] = wf.Name
@@ -254,7 +254,7 @@ func (h *roomsHandlers) dispatchRoomIssue(c *gin.Context, room domain.ChatRoom, 
 	if id := strings.TrimSpace(req.IssueID); id != "" {
 		existing, found := h.repo.Issue(id)
 		if !found || existing.ProjectID != room.ProjectID {
-			c.JSON(http.StatusBadRequest, gin.H{"error": "需求不存在或不属于当前项目"})
+			c.JSON(http.StatusBadRequest, gin.H{"error": "Requirement does not exist or does not belong to the current project"})
 			return roomIssueResult{}, false
 		}
 		return h.dispatchToIssue(c, room, existing, req.Description, workflowIDs, workflowNames, userID, author)
@@ -276,7 +276,7 @@ func (h *roomsHandlers) dispatchRoomIssue(c *gin.Context, room domain.ChatRoom, 
 	_, _, targetName := roomDispatchTarget(workflowIDs, workflowNames)
 	issue.AppendOperation(domain.IssueOperation{
 		Actor: author, ActorUserID: userID, Action: "create",
-		Detail: "从协作群「" + room.Name + "」建单，派给" + targetName,
+		Detail: "Created requirement from collaboration room \"" + room.Name + "\", dispatched to " + targetName,
 	})
 	if err := h.repo.PutIssue(issue); err != nil {
 		respond(c, err)
@@ -311,14 +311,14 @@ func (h *roomsHandlers) dispatchToIssue(c *gin.Context, room domain.ChatRoom, st
 		task, err := dispatchIssue(h.deps, dispatchRequest{IssueID: stored.ID, WorkflowID: wfID, TriggerUserID: userID, Language: string(locale.Request(c.Request))})
 		if err != nil {
 			msg.DispatchError = err.Error()
-			errs = append(errs, "「"+fallbackName(workflowNames[i], wfID)+"」"+err.Error())
+			errs = append(errs, "\""+fallbackName(workflowNames[i], wfID)+"\": "+err.Error())
 		} else {
 			msg.TaskID = task.ID
 			msg.RunID = task.RunID
 			result.Tasks = append(result.Tasks, publicTask(task))
 			name := workflowNames[i]
 			_, _ = h.repo.PatchIssue(stored.ID, func(iss *domain.Issue) error {
-				iss.AppendOperation(domain.IssueOperation{Actor: author, ActorUserID: userID, Action: "dispatch", Detail: "协作群派发 LOOP「" + name + "」"})
+				iss.AppendOperation(domain.IssueOperation{Actor: author, ActorUserID: userID, Action: "dispatch", Detail: "Collaboration room dispatched LOOP \"" + name + "\""})
 				return nil
 			})
 		}
@@ -330,7 +330,7 @@ func (h *roomsHandlers) dispatchToIssue(c *gin.Context, room domain.ChatRoom, st
 			result.Issue = again
 		}
 	}
-	result.DispatchError = strings.Join(errs, "；")
+	result.DispatchError = strings.Join(errs, "; ")
 	for _, msg := range messages {
 		if err := h.repo.PutMessage(msg); err != nil {
 			respond(c, err)
@@ -351,9 +351,9 @@ func roomDispatchTarget(workflowIDs, workflowNames []string) (typ, id, name stri
 	if len(workflowIDs) > 1 {
 		quoted := make([]string, len(workflowNames))
 		for i, workflowName := range workflowNames {
-			quoted[i] = "「" + fallbackName(workflowName, workflowIDs[i]) + "」"
+			quoted[i] = "\"" + fallbackName(workflowName, workflowIDs[i]) + "\""
 		}
-		typ, name = "multi", "LOOP"+strings.Join(quoted, "、")
+		typ, name = "multi", "LOOP "+strings.Join(quoted, ", ")
 	}
 	return typ, id, name
 }
@@ -361,11 +361,11 @@ func roomDispatchTarget(workflowIDs, workflowNames []string) (typ, id, name stri
 func roomTarget(workflowID, workflowName, agentID, agentName string) (typ, id, name string) {
 	switch {
 	case workflowID != "" && agentID != "":
-		return "both", workflowID, "LOOP「" + fallbackName(workflowName, workflowID) + "」和角色「" + fallbackName(agentName, agentID) + "」"
+		return "both", workflowID, "LOOP \"" + fallbackName(workflowName, workflowID) + "\" and Role \"" + fallbackName(agentName, agentID) + "\""
 	case workflowID != "":
-		return "sop", workflowID, "LOOP「" + fallbackName(workflowName, workflowID) + "」"
+		return "sop", workflowID, "LOOP \"" + fallbackName(workflowName, workflowID) + "\""
 	default:
-		return "role", agentID, "角色「" + fallbackName(agentName, agentID) + "」"
+		return "role", agentID, "Role \"" + fallbackName(agentName, agentID) + "\""
 	}
 }
 
@@ -410,24 +410,24 @@ func (h *roomsHandlers) roomAccess(c *gin.Context, projectID string, write bool)
 	for _, member := range project.Members {
 		if userID > 0 && member.UserID == userID {
 			if write && strings.EqualFold(strings.TrimSpace(member.Role), "viewer") {
-				c.JSON(http.StatusForbidden, gin.H{"error": "只读成员不能在群里发言或派单"})
+				c.JSON(http.StatusForbidden, gin.H{"error": "Read-only members cannot post or dispatch in the room"})
 				return false
 			}
 			return true
 		}
 	}
-	c.JSON(http.StatusForbidden, gin.H{"error": "你不是该项目成员，不能访问协作群"})
+	c.JSON(http.StatusForbidden, gin.H{"error": "You are not a member of this project and cannot access the collaboration room"})
 	return false
 }
 
 func (h *roomsHandlers) roomActor(c *gin.Context) (int64, string) {
 	current, ok := h.requestUser(c.Request, true)
 	if !ok || current == nil {
-		return 0, "群成员"
+		return 0, "Room member"
 	}
 	name, id := actorLabel(current)
 	if name == "" {
-		name = "群成员"
+		name = "Room member"
 	}
 	return id, name
 }

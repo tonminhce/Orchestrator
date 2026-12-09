@@ -43,7 +43,7 @@ func TestIssueRepositoryBranchesCreateEditAndReset(t *testing.T) {
 	h := New(st, engine.New(st, runtime.NewManager(t.TempDir())), tracker.NewService(), "", "")
 	branches := map[string]string{ids[0]: "feature/api", ids[1]: "feature/web"}
 	created := requestJSON[domain.Issue](t, h, http.MethodPost, "/api/issues", map[string]any{
-		"projectId": "platform", "title": "前后端联合开发", "repositoryIds": ids[:2],
+		"projectId": "platform", "title": "Joint frontend/backend development", "repositoryIds": ids[:2],
 		"repositoryBranches": map[string]string{ids[0]: " feature/api ", ids[1]: "feature/web"},
 	}, http.StatusOK)
 	if !maps.Equal(created.RepositoryBranches, branches) || created.BaseBranch != "" {
@@ -52,13 +52,13 @@ func TestIssueRepositoryBranchesCreateEditAndReset(t *testing.T) {
 	if _, err := st.PatchIssue(created.ID, func(issue *domain.Issue) error {
 		issue.Clarification.SessionID = "multi-repo-session"
 		issue.Clarification.SessionUserID = 1
-		issue.Clarification.Summary = "保留业务回答"
+		issue.Clarification.Summary = "Keep business answers"
 		return nil
 	}); err != nil {
 		t.Fatal(err)
 	}
 	edited := requestJSON[domain.Issue](t, h, http.MethodPut, "/api/issues", map[string]any{
-		"id": created.ID, "title": "补充需求标题",
+		"id": created.ID, "title": "Updated requirement title",
 	}, http.StatusOK)
 	if !maps.Equal(edited.RepositoryBranches, branches) || edited.Clarification.SessionID != "multi-repo-session" {
 		t.Fatalf("partial edits must preserve branches and their code session: %+v", edited)
@@ -67,10 +67,10 @@ func TestIssueRepositoryBranchesCreateEditAndReset(t *testing.T) {
 	changed := requestJSON[domain.Issue](t, h, http.MethodPut, "/api/issues", map[string]any{
 		"id": created.ID, "repositoryBranches": branches,
 	}, http.StatusOK)
-	if !maps.Equal(changed.RepositoryBranches, branches) || changed.Clarification.SessionID != "" || changed.Clarification.SessionUserID != 0 || changed.Clarification.Summary != "保留业务回答" {
+	if !maps.Equal(changed.RepositoryBranches, branches) || changed.Clarification.SessionID != "" || changed.Clarification.SessionUserID != 0 || changed.Clarification.Summary != "Keep business answers" {
 		t.Fatalf("secondary branch changes must reset code context and retain business answers: %+v", changed)
 	}
-	if len(changed.Operations) == 0 || !strings.Contains(changed.Operations[len(changed.Operations)-1].Detail, "工作分支（"+ids[1]+"） feature/web → feature/web-v2") {
+	if len(changed.Operations) == 0 || !strings.Contains(changed.Operations[len(changed.Operations)-1].Detail, ids[1]) || !strings.Contains(changed.Operations[len(changed.Operations)-1].Detail, "feature/web → feature/web-v2") {
 		t.Fatalf("branch changes were not audited: %+v", changed.Operations)
 	}
 	reduced := requestJSON[domain.Issue](t, h, http.MethodPut, "/api/issues", map[string]any{
@@ -120,7 +120,7 @@ func testImportTAPDRepositoryBranches(t *testing.T, st *repo.Store) {
 	ids := putIssueBranchRepositories(t, st)
 	storyID := fmt.Sprint(time.Now().UnixNano())
 	t.Cleanup(func() { _ = st.DeleteIssue("tapd-" + storyID) })
-	h := newTAPDImportHandler(t, st, t.TempDir(), fmt.Sprintf(`{"data":[{"id":%q,"name":"多仓库需求","status":"open"}]}`, storyID))
+	h := newTAPDImportHandler(t, st, t.TempDir(), fmt.Sprintf(`{"data":[{"id":%q,"name":"Multi-repo requirement","status":"open"}]}`, storyID))
 	payload := map[string]any{"projectId": "platform", "repositoryIds": ids,
 		"url": "https://tapd.example.com/tapd_fe/10000000/story/detail/" + storyID}
 	for _, invalid := range []map[string]string{
@@ -144,7 +144,7 @@ func testImportTAPDRepositoryBranches(t *testing.T, st *repo.Store) {
 	if _, err := st.PatchIssue(imported.ID, func(issue *domain.Issue) error {
 		issue.Clarification.SessionID = "imported-multi-repo-session"
 		issue.Clarification.SessionUserID = 1
-		issue.Clarification.Summary = "保留导入回答"
+		issue.Clarification.Summary = "Keep imported answers"
 		return nil
 	}); err != nil {
 		t.Fatal(err)
@@ -157,7 +157,7 @@ func testImportTAPDRepositoryBranches(t *testing.T, st *repo.Store) {
 	branches[ids[1]] = "feature/web-v2"
 	payload["repositoryBranches"] = branches
 	changed := requestJSON[domain.Issue](t, h, http.MethodPost, "/api/issues/import-tapd", payload, http.StatusOK)
-	if !maps.Equal(changed.RepositoryBranches, branches) || changed.Clarification.SessionID != "" || changed.Clarification.Summary != "保留导入回答" {
+	if !maps.Equal(changed.RepositoryBranches, branches) || changed.Clarification.SessionID != "" || changed.Clarification.Summary != "Keep imported answers" {
 		t.Fatalf("secondary repository branch change must invalidate reimported code context: %+v", changed)
 	}
 	payload["repositoryIds"] = ids[1:2]
@@ -259,12 +259,12 @@ func TestComposerClarifyRepositoryBranches(t *testing.T) {
 	seen := make(chan domain.Issue, 1)
 	setClarifyExecForTest(func(_ context.Context, issue domain.Issue, _ chatClarifyRequest, _ func(string, any)) (any, string, map[string]any, error) {
 		seen <- issue
-		return map[string]any{"ready": false, "summary": "请补充验收标准"}, "", nil, nil
+		return map[string]any{"ready": false, "summary": "Add acceptance criteria"}, "", nil, nil
 	})
 	t.Cleanup(func() { setClarifyExecForTest(nil) })
 	st, h := clarifyTestServer(t)
 	ids := putIssueBranchRepositories(t, st)
-	payload := map[string]any{"projectId": "platform", "repositoryIds": ids[:2], "message": "继续前后端开发",
+	payload := map[string]any{"projectId": "platform", "repositoryIds": ids[:2], "message": "Continue frontend/backend development",
 		"repositoryBranches": map[string]string{ids[0]: " feature/api ", ids[1]: "feature/web"}}
 	body, _ := json.Marshal(payload)
 	request := httptest.NewRequest(http.MethodPost, "/api/chat-clarify", bytes.NewReader(body))

@@ -263,7 +263,7 @@ func (s *AgentToolSession) addReplyFile(name, mimeType string, data []byte, limi
 		files++
 	}
 	if limited && files >= agentReplyFileLimit {
-		return fmt.Errorf("每轮最多附 %d 个文件", agentReplyFileLimit)
+		return fmt.Errorf("at most %d files may be attached per turn", agentReplyFileLimit)
 	}
 	s.replyFiles = append(s.replyFiles, agentReplyFile{Name: name, MimeType: mimeType, Data: data})
 	return nil

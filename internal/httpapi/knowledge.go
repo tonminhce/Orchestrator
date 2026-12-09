@@ -52,7 +52,7 @@ func (h *knowledgeHandlers) ownerUserID(c *gin.Context) (int64, bool) {
 	if !authRequired() {
 		return 0, true
 	}
-	c.JSON(http.StatusUnauthorized, gin.H{"error": "请先登录"})
+	c.JSON(http.StatusUnauthorized, gin.H{"error": "sign in first"})
 	return 0, false
 }
 
@@ -102,12 +102,12 @@ func render[T any](c *gin.Context, value T, err error) {
 	c.JSON(http.StatusOK, value)
 }
 
-// 路由: GET /api/knowledge/connector-types
+// Route: GET /api/knowledge/connector-types
 func (h *knowledgeHandlers) connectorTypes(c *gin.Context) {
 	c.JSON(http.StatusOK, h.service().ConnectorTypes())
 }
 
-// 路由: GET /api/knowledge/connectors
+// Route: GET /api/knowledge/connectors
 func (h *knowledgeHandlers) listConnectors(c *gin.Context) {
 	uid, ok := h.ownerUserID(c)
 	if !ok {
@@ -120,7 +120,7 @@ func (h *knowledgeHandlers) listConnectors(c *gin.Context) {
 	c.JSON(http.StatusOK, items)
 }
 
-// 路由: POST /api/knowledge/connectors
+// Route: POST /api/knowledge/connectors
 func (h *knowledgeHandlers) createConnector(c *gin.Context) {
 	uid, ok := h.ownerUserID(c)
 	if !ok {
@@ -140,7 +140,7 @@ func (h *knowledgeHandlers) createConnector(c *gin.Context) {
 	c.JSON(http.StatusCreated, created)
 }
 
-// 路由: GET /api/knowledge/connectors/:id
+// Route: GET /api/knowledge/connectors/:id
 func (h *knowledgeHandlers) getConnector(c *gin.Context) {
 	uid, ok := h.ownerUserID(c)
 	if !ok {
@@ -154,7 +154,7 @@ func (h *knowledgeHandlers) getConnector(c *gin.Context) {
 	c.JSON(http.StatusOK, item)
 }
 
-// 路由: PUT /api/knowledge/connectors/:id
+// Route: PUT /api/knowledge/connectors/:id
 func (h *knowledgeHandlers) updateConnector(c *gin.Context) {
 	uid, ok := h.ownerUserID(c)
 	if !ok {
@@ -168,7 +168,7 @@ func (h *knowledgeHandlers) updateConnector(c *gin.Context) {
 	render(c, updated, err)
 }
 
-// 路由: DELETE /api/knowledge/connectors/:id
+// Route: DELETE /api/knowledge/connectors/:id
 func (h *knowledgeHandlers) deleteConnector(c *gin.Context) {
 	uid, ok := h.ownerUserID(c)
 	if !ok {
@@ -181,7 +181,7 @@ func (h *knowledgeHandlers) deleteConnector(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"ok": true})
 }
 
-// 路由: POST /api/knowledge/connectors/check
+// Route: POST /api/knowledge/connectors/check
 func (h *knowledgeHandlers) checkConnector(c *gin.Context) {
 	uid, ok := h.ownerUserID(c)
 	if !ok {
@@ -199,7 +199,7 @@ func (h *knowledgeHandlers) checkConnector(c *gin.Context) {
 	c.JSON(http.StatusOK, h.service().CheckConnector(c.Request.Context(), uid, connID, &input))
 }
 
-// 路由: POST /api/knowledge/connectors/:id/check
+// Route: POST /api/knowledge/connectors/:id/check
 func (h *knowledgeHandlers) checkConnectorByID(c *gin.Context) {
 	uid, ok := h.ownerUserID(c)
 	if !ok {
@@ -213,7 +213,7 @@ func (h *knowledgeHandlers) checkConnectorByID(c *gin.Context) {
 	c.JSON(http.StatusOK, h.service().CheckConnector(c.Request.Context(), uid, c.Param("id"), &input))
 }
 
-// 路由: GET /api/knowledge/connectors/:id/sources
+// Route: GET /api/knowledge/connectors/:id/sources
 func (h *knowledgeHandlers) connectorSources(c *gin.Context) {
 	uid, ok := h.ownerUserID(c)
 	if !ok {
@@ -233,7 +233,7 @@ func (h *knowledgeHandlers) connectorSources(c *gin.Context) {
 // referenceOptions lists the current user's enabled connectors, optionally
 // expanding sub-sources for ?connectorId=<id> or ?sources=true.
 //
-// 路由: GET /api/knowledge/reference-options
+// Route: GET /api/knowledge/reference-options
 func (h *knowledgeHandlers) referenceOptions(c *gin.Context) {
 	uid, ok := h.ownerUserID(c)
 	if !ok {
@@ -295,7 +295,7 @@ func (h *knowledgeHandlers) referenceOptions(c *gin.Context) {
 	c.JSON(http.StatusOK, options)
 }
 
-// 路由: POST /api/knowledge/reference-check
+// Route: POST /api/knowledge/reference-check
 func (h *knowledgeHandlers) checkReferences(c *gin.Context) {
 	uid, ok := h.ownerUserID(c)
 	if !ok {
@@ -317,18 +317,18 @@ func (h *knowledgeHandlers) checkReferences(c *gin.Context) {
 	svc := h.service()
 	for _, ref := range body.Refs {
 		if ctx.Err() != nil {
-			c.JSON(http.StatusGatewayTimeout, gin.H{"error": "知识服务探测超时"})
+			c.JSON(http.StatusGatewayTimeout, gin.H{"error": "knowledge service probe timed out"})
 			return
 		}
 		_, _, err := exec.ReferenceTools(ctx, uid, ref)
 		if err != nil {
-			c.JSON(http.StatusBadRequest, gin.H{"error": ref.ConnectorID + "：" + err.Error()})
+			c.JSON(http.StatusBadRequest, gin.H{"error": ref.ConnectorID + ": " + err.Error()})
 			return
 		}
 		if ref.Mode == "allowlist" && len(ref.Sources) > 0 {
 			sources, err := svc.ListConnectorSources(ctx, uid, ref.ConnectorID)
 			if err != nil {
-				c.JSON(http.StatusBadRequest, gin.H{"error": ref.ConnectorID + "：无法校验子知识库范围"})
+				c.JSON(http.StatusBadRequest, gin.H{"error": ref.ConnectorID + ": unable to verify sub-knowledge-base scope"})
 				return
 			}
 			if len(sources) > 0 {
@@ -338,7 +338,7 @@ func (h *knowledgeHandlers) checkReferences(c *gin.Context) {
 				}
 				for _, id := range ref.Sources {
 					if !allowed[id] {
-						c.JSON(http.StatusBadRequest, gin.H{"error": "知识库来源失效或未授权：" + id})
+						c.JSON(http.StatusBadRequest, gin.H{"error": "knowledge source is invalid or unauthorized: " + id})
 						return
 					}
 				}
@@ -348,7 +348,7 @@ func (h *knowledgeHandlers) checkReferences(c *gin.Context) {
 	c.Status(http.StatusNoContent)
 }
 
-// 路由: GET /api/knowledge/usage
+// Route: GET /api/knowledge/usage
 func (h *knowledgeHandlers) getUsage(c *gin.Context) {
 	uid, ok := h.ownerUserID(c)
 	if !ok {
@@ -364,7 +364,7 @@ func (h *knowledgeHandlers) getUsage(c *gin.Context) {
 	c.JSON(http.StatusOK, h.service().UsageSummary(uid, connectorID, limit))
 }
 
-// 路由: GET /api/knowledge/usage/events
+// Route: GET /api/knowledge/usage/events
 func (h *knowledgeHandlers) listUsageEvents(c *gin.Context) {
 	uid, ok := h.ownerUserID(c)
 	if !ok {
@@ -390,7 +390,7 @@ func (h *knowledgeHandlers) listUsageEvents(c *gin.Context) {
 	c.JSON(http.StatusOK, h.service().UsageEvents(uid, filter))
 }
 
-// 路由: DELETE /api/knowledge/usage
+// Route: DELETE /api/knowledge/usage
 func (h *knowledgeHandlers) resetUsage(c *gin.Context) {
 	uid, ok := h.ownerUserID(c)
 	if !ok {

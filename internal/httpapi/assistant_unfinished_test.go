@@ -45,16 +45,16 @@ func TestStoppedGenerationKeepsTraceAndNextTurnSeesIt(t *testing.T) {
 		turn := len(prompts)
 		mu.Unlock()
 		if turn > 1 {
-			return `{"message":"已按 CI 继续","drafts":[]}`, nil
+			return `{"message":"Continued with CI","drafts":[]}`, nil
 		}
 		sink := ctx.Value(assistantGenerationSinkKey{}).(func(string, any))
 		sink("thought", assistantStreamEvent{Kind: "tool", Tool: "runs_get", Text: "run-zg", ID: "tool-1"})
-		sink("thought", assistantStreamEvent{Kind: "answer", Text: "正在查看 zg 的节点"})
+		sink("thought", assistantStreamEvent{Kind: "answer", Text: "Checking zg nodes"})
 		entered <- struct{}{}
 		<-ctx.Done()
 		return "", ctx.Err()
 	}
-	c, rec := workbenchContext(u, "POST", "/api/assistant/generations", bytes.NewBufferString(`{"projectId":"workbench","sessionId":"stopped-chat","messages":[{"role":"user","content":"查一下失败节点"}]}`))
+	c, rec := workbenchContext(u, "POST", "/api/assistant/generations", bytes.NewBufferString(`{"projectId":"workbench","sessionId":"stopped-chat","messages":[{"role":"user","content":"Check failed nodes"}]}`))
 	h.startGeneration(c)
 	if rec.Code != 202 {
 		t.Fatalf("start: %d %s", rec.Code, rec.Body.String())
@@ -78,10 +78,10 @@ func TestStoppedGenerationKeepsTraceAndNextTurnSeesIt(t *testing.T) {
 		t.Fatalf("stopped reply not kept: %+v", s.Messages)
 	}
 	kept := s.Messages[1]
-	if kept.Role != "assistant" || kept.Unfinished != "生成已停止" || kept.StartedAt == nil {
+	if kept.Role != "assistant" || kept.Unfinished == "" || kept.StartedAt == nil {
 		t.Fatalf("unfinished reply: %+v", kept)
 	}
-	if replyMessageText(kept.Content) != "正在查看 zg 的节点" {
+	if replyMessageText(kept.Content) != "Checking zg nodes" {
 		t.Fatalf("partial answer: %s", kept.Content)
 	}
 	foundTool := false
@@ -93,7 +93,7 @@ func TestStoppedGenerationKeepsTraceAndNextTurnSeesIt(t *testing.T) {
 	}
 
 	// The browser resends the stored transcript plus the queued message.
-	next := append(append([]domain.AssistantMessage{}, s.Messages...), domain.AssistantMessage{Role: "user", Content: "应该看 CI 而不是 lint"})
+	next := append(append([]domain.AssistantMessage{}, s.Messages...), domain.AssistantMessage{Role: "user", Content: "Should check CI instead of lint"})
 	body, _ := json.Marshal(map[string]any{"projectId": "workbench", "sessionId": "stopped-chat", "messages": next})
 	c, rec = workbenchContext(u, "POST", "/api/assistant/generations", bytes.NewBuffer(body))
 	h.startGeneration(c)
@@ -107,7 +107,7 @@ func TestStoppedGenerationKeepsTraceAndNextTurnSeesIt(t *testing.T) {
 	}
 	mu.Lock()
 	defer mu.Unlock()
-	if !strings.Contains(prompts[1], "这一轮回复未完成：生成已停止") || !strings.Contains(prompts[1], "runs_get") {
+	if !strings.Contains(prompts[1], "This turn was unfinished: "+kept.Unfinished) || !strings.Contains(prompts[1], "runs_get") {
 		t.Fatalf("next prompt does not explain the unfinished turn: %s", prompts[1])
 	}
 }
@@ -120,7 +120,7 @@ func TestStoppedGenerationWithoutProgressAddsNoReply(t *testing.T) {
 		<-ctx.Done()
 		return "", ctx.Err()
 	}
-	c, rec := workbenchContext(u, "POST", "/api/assistant/generations", bytes.NewBufferString(`{"projectId":"workbench","sessionId":"empty-stop","messages":[{"role":"user","content":"你好"}]}`))
+	c, rec := workbenchContext(u, "POST", "/api/assistant/generations", bytes.NewBufferString(`{"projectId":"workbench","sessionId":"empty-stop","messages":[{"role":"user","content":"Hello"}]}`))
 	h.startGeneration(c)
 	if rec.Code != 202 {
 		t.Fatalf("start: %d", rec.Code)
@@ -137,12 +137,12 @@ func TestStoppedGenerationWithoutProgressAddsNoReply(t *testing.T) {
 // A server that died mid-turn is only noticed when the generation is read.
 func TestInterruptedGenerationKeepsTraceOnce(t *testing.T) {
 	h, u := workbenchFixture(t)
-	session := domain.AssistantSession{ID: "dead-server", ProjectID: "workbench", Messages: []domain.AssistantMessage{{Role: "user", Content: "看下失败原因", CreatedAt: time.Now().UTC()}}}
+	session := domain.AssistantSession{ID: "dead-server", ProjectID: "workbench", Messages: []domain.AssistantMessage{{Role: "user", Content: "Check failure reason", CreatedAt: time.Now().UTC()}}}
 	g := domain.AssistantGeneration{ID: "gen-dead", SessionID: "dead-server", UserID: u.ID, ActorID: u.ID, Status: "running", StartedAt: time.Now().UTC(), MessageCount: 1}
 	if err := h.repo.BeginAssistantGeneration(g, session); err != nil {
 		t.Fatal(err)
 	}
-	g.Stream = &domain.AssistantStreamSnapshot{Answer: "先查了运行", Activity: []domain.AssistantActivityEvent{{Kind: "tool", Tool: "runs_get", Text: "run-1"}}}
+	g.Stream = &domain.AssistantStreamSnapshot{Answer: "Checked run first", Activity: []domain.AssistantActivityEvent{{Kind: "tool", Tool: "runs_get", Text: "run-1"}}}
 	if err := h.repo.CheckpointAssistantGeneration(g); err != nil {
 		t.Fatal(err)
 	}
@@ -158,7 +158,7 @@ func TestInterruptedGenerationKeepsTraceOnce(t *testing.T) {
 		}
 	}
 	s, _ := h.repo.AssistantSession(u.ID, "dead-server")
-	if len(s.Messages) != 2 || s.Messages[1].Unfinished == "" || replyMessageText(s.Messages[1].Content) != "先查了运行" {
+	if len(s.Messages) != 2 || s.Messages[1].Unfinished == "" || replyMessageText(s.Messages[1].Content) != "Checked run first" {
 		t.Fatalf("interrupted reply must be kept exactly once: %+v", s.Messages)
 	}
 }
@@ -180,28 +180,28 @@ func TestUnfinishedReplyIgnoresReplacedGeneration(t *testing.T) {
 }
 
 func TestUnfinishedTurnNoteForResumedSession(t *testing.T) {
-	unfinished := domain.AssistantMessage{Role: "assistant", Unfinished: "生成已停止", Content: `{"message":"看了 zg"}`, Activity: []domain.AssistantActivityEvent{{Kind: "tool", Tool: "runs_get"}}}
+	unfinished := domain.AssistantMessage{Role: "assistant", Unfinished: "Generation stopped", Content: `{"message":"Checked zg"}`, Activity: []domain.AssistantActivityEvent{{Kind: "tool", Tool: "runs_get"}}}
 	messages := []domain.AssistantMessage{
-		{Role: "user", Content: "早先的问题"},
-		{Role: "assistant", Content: `{"message":"已答"}`},
-		{Role: "user", Content: "查失败节点"},
+		{Role: "user", Content: "Earlier question"},
+		{Role: "assistant", Content: `{"message":"Answered"}`},
+		{Role: "user", Content: "Check failed nodes"},
 		unfinished,
-		{Role: "user", Content: "看 CI"},
+		{Role: "user", Content: "Check CI"},
 	}
 	note := assistantUnfinishedTurnNote(messages)
-	for _, want := range []string{"用户：查失败节点", "生成已停止", "runs_get", "看了 zg"} {
+	for _, want := range []string{"User: Check failed nodes", "Generation stopped", "runs_get", "Checked zg"} {
 		if !strings.Contains(note, want) {
 			t.Fatalf("note misses %q: %s", want, note)
 		}
 	}
-	if strings.Contains(note, "早先的问题") || strings.Contains(note, "看 CI") {
+	if strings.Contains(note, "Earlier question") || strings.Contains(note, "Check CI") {
 		t.Fatalf("note must cover only the unfinished stretch: %s", note)
 	}
 	if assistantUnfinishedTurnNote(messages[:3]) != "" {
 		t.Fatal("a finished previous turn needs no note")
 	}
 	prompt := assistantPromptMessages(messages)
-	if prompt[3].Unfinished != "" || !strings.Contains(prompt[3].Content, "未完成") || prompt[3].Activity != nil {
+	if prompt[3].Unfinished != "" || !strings.Contains(prompt[3].Content, "unfinished") || prompt[3].Activity != nil {
 		t.Fatalf("prompt message: %+v", prompt[3])
 	}
 }

@@ -20,7 +20,7 @@ type nodeQuestionFixture struct {
 	conv domain.BotConversation
 }
 
-const nodeQuestionText = "登录方式只支持手机号，还是也要支持邮箱？"
+const nodeQuestionText = "Should login support only phone numbers or email as well?"
 
 // newNodeQuestionFixture starts from a run launched in a group chat of a
 // Bot of the given channel: ou-member (project member) and ou-viewer
@@ -39,7 +39,7 @@ func newNodeQuestionFixture(t *testing.T, channel string) *nodeQuestionFixture {
 	s.PutProject(project)
 	bindBotTestUser(t, s, bot, "ou-member", 43)
 	bindBotTestUser(t, s, bot, "ou-viewer", 44)
-	if err := s.PutIssue(domain.Issue{ID: "iss-q", ProjectID: "p", Number: 9, Title: "登录优化"}); err != nil {
+	if err := s.PutIssue(domain.Issue{ID: "iss-q", ProjectID: "p", Number: 9, Title: "Login optimization"}); err != nil {
 		t.Fatal(err)
 	}
 	return &nodeQuestionFixture{t: t, s: s, h: h, bot: bot, conv: domain.BotConversation{ID: "conv-q", BotID: bot.ID, ChatID: "oc_group", ChatType: "group"}}
@@ -52,10 +52,10 @@ func (f *nodeQuestionFixture) ask(runID, question string) {
 	if err := f.s.RecordBotChatOrigin(domain.BotChatOrigin{ConfigID: f.bot.ID, ProjectID: "p", ConversationID: f.conv.ID, ChatType: "group", ChatID: "oc_group", SenderID: "ou-member", RunID: runID}); err != nil {
 		f.t.Fatal(err)
 	}
-	node := domain.WorkflowNode{ID: "define", Name: "需求定型", Type: "agent"}
-	run := domain.Run{ID: runID, WorkflowID: "wf", Status: "waiting", ExecutionContext: domain.TelemetryContext{ProjectID: "p", IssueID: "iss-q"}, WorkflowSnapshot: domain.WorkflowDefinition{ID: "wf", ProjectID: "p", Name: "通用交付", Nodes: []domain.WorkflowNode{node}},
-		Nodes:  map[string]*domain.NodeRun{"define": {NodeID: "define", Status: "waiting_approval", Attempt: 1, Activity: "等待人工确认", GateResult: &domain.GateResult{Decision: "human", Reason: "需求没写登录方式", ActionRequired: question}}},
-		Events: []domain.RunEvent{{ID: runID + "-e1", NodeID: "define", Type: "gate.waiting", Message: "Agent 请求人工确认：" + question, Timestamp: time.Now().UTC()}}}
+	node := domain.WorkflowNode{ID: "define", Name: "Clarify requirements", Type: "agent"}
+	run := domain.Run{ID: runID, WorkflowID: "wf", Status: "waiting", ExecutionContext: domain.TelemetryContext{ProjectID: "p", IssueID: "iss-q"}, WorkflowSnapshot: domain.WorkflowDefinition{ID: "wf", ProjectID: "p", Name: "Generic Delivery", Nodes: []domain.WorkflowNode{node}},
+		Nodes:  map[string]*domain.NodeRun{"define": {NodeID: "define", Status: "waiting_approval", Attempt: 1, Activity: "Awaiting human approval", GateResult: &domain.GateResult{Decision: "human", Reason: "Requirement did not specify login method", ActionRequired: question}}},
+		Events: []domain.RunEvent{{ID: runID + "-e1", NodeID: "define", Type: "gate.waiting", Message: "Agent requested human approval: " + question, Timestamp: time.Now().UTC()}}}
 	if err := f.s.PutRun(run); err != nil {
 		f.t.Fatal(err)
 	}
@@ -115,32 +115,32 @@ func TestGroupAnswersNodeQuestionOnTheSameRun(t *testing.T) {
 			f := newNodeQuestionFixture(t, channel)
 			f.ask("run-q", nodeQuestionText)
 			sent := f.question("run-q")
-			if sent.TargetType != "group" || sent.TargetID != "oc_group" || !strings.Contains(sent.Content, "节点需要补充信息") || !strings.Contains(sent.Content, "问题："+nodeQuestionText) || !strings.Contains(sent.Content, "回答：你的答案") {
+			if sent.TargetType != "group" || sent.TargetID != "oc_group" || !strings.Contains(sent.Content, "This node needs more information") || !strings.Contains(sent.Content, "Question: "+nodeQuestionText) || !strings.Contains(sent.Content, `Answer: your answer`) {
 				t.Fatalf("question = %+v", sent)
 			}
-			quote := strings.Contains(sent.Content, "引用本条消息")
+			quote := strings.Contains(sent.Content, "reply to this message")
 			if quote != (channel == domain.BotChannelFeishu) {
 				t.Fatalf("quote hint on %s = %v: %q", channel, quote, sent.Content)
 			}
 			card := f.h.notifications.service.Interactions.PushCardFor(sent, sent.Content, "")
-			if card == nil || card.Tag != "需要补充信息" || card.Required != nodeQuestionText || len(card.Actions) != 1 || card.Actions[0].Key != "answer" {
+			if card == nil || card.Tag != "More info needed" || card.Required != nodeQuestionText || len(card.Actions) != 1 || card.Actions[0].Key != "answer" {
 				t.Fatalf("card = %+v", card)
 			}
-			if wantHint := map[string]string{domain.BotChannelFeishu: "在下方填写答案", domain.BotChannelDingTalk: "@我 发送「回答：你的答案」"}[channel]; !strings.Contains(card.Hint, wantHint) {
+			if wantHint := map[string]string{domain.BotChannelFeishu: "Enter your answer below", domain.BotChannelDingTalk: `Mention the bot and send "Answer: your answer"`}[channel]; !strings.Contains(card.Hint, wantHint) {
 				t.Fatalf("hint = %q", card.Hint)
 			}
 			before := f.runs()
 
-			reply := f.say("ou-member", "回答：手机号和邮箱都要支持")
-			if !strings.Contains(reply, "已把答案提交给「需求定型」") || !strings.Contains(reply, "回答人") {
+			reply := f.say("ou-member", "Answer: support both phone and email")
+			if !strings.Contains(reply, "The answer was submitted to Clarify requirements") || !strings.Contains(reply, "Answered by") {
 				t.Fatalf("reply = %q", reply)
 			}
 			run, _ := f.s.RunState("run-q")
 			node := run.Nodes["define"]
-			if run.Status != "running" || node.Status != "pending" || !strings.Contains(node.Feedback, "手机号和邮箱都要支持") || !strings.Contains(node.Feedback, "平台账号：other-user") {
+			if run.Status != "running" || node.Status != "pending" || !strings.Contains(node.Feedback, "support both phone and email") || !strings.Contains(node.Feedback, "platform account: other-user") {
 				t.Fatalf("run %s node %+v", run.Status, node)
 			}
-			if !strings.Contains(run.HumanContext, "手机号和邮箱都要支持") {
+			if !strings.Contains(run.HumanContext, "support both phone and email") {
 				t.Fatalf("human context = %q", run.HumanContext)
 			}
 			if f.runs() != before {
@@ -158,30 +158,30 @@ func TestGroupAnswersNodeQuestionOnTheSameRun(t *testing.T) {
 func TestNodeQuestionAnsweredOnlyOnce(t *testing.T) {
 	f := newNodeQuestionFixture(t, domain.BotChannelFeishu)
 	f.ask("run-q", nodeQuestionText)
-	if reply := f.say("ou-member", "回答：都要"); !strings.Contains(reply, "已把答案提交") {
+	if reply := f.say("ou-member", "Answer: both"); !strings.Contains(reply, "The answer was submitted") {
 		t.Fatalf("first = %q", reply)
 	}
 	feedback := f.node("run-q").Feedback
-	if reply := f.say("ou-member", "回答：只要手机号", f.question("run-q")); !strings.Contains(reply, "已经回答过") {
+	if reply := f.say("ou-member", "Answer: phone only", f.question("run-q")); !strings.Contains(reply, "already answered") {
 		t.Fatalf("second (quoted) = %q", reply)
 	}
-	if reply := f.say("ou-member", "回答：只要手机号"); !strings.Contains(reply, "没有待回答的节点问题") {
+	if reply := f.say("ou-member", "Answer: phone only"); !strings.Contains(reply, "no open node questions") {
 		t.Fatalf("second = %q", reply)
 	}
 	if f.node("run-q").Feedback != feedback {
 		t.Fatal("second answer reached the node")
 	}
 
-	// The platform page answers first ("补充信息，重跑当前节点").
+	// The platform page answers first ("Provide details and rerun current node").
 	f.ask("run-p", nodeQuestionText)
 	sent := f.question("run-p")
-	if err := f.h.engine.Retry("run-p", "define", "", "平台上的答案", engine.NodeExpectation{NodeID: "define", Status: "waiting_approval", Attempt: 1}); err != nil {
+	if err := f.h.engine.Retry("run-p", "define", "", "answer from platform", engine.NodeExpectation{NodeID: "define", Status: "waiting_approval", Attempt: 1}); err != nil {
 		t.Fatal(err)
 	}
-	if reply := f.say("ou-member", "回答：群里的答案", sent); !strings.Contains(reply, "已经回答过") {
+	if reply := f.say("ou-member", "Answer: answer from group", sent); !strings.Contains(reply, "already answered") {
 		t.Fatalf("after platform = %q", reply)
 	}
-	if fb := f.node("run-p").Feedback; strings.Contains(fb, "群里的答案") || !strings.Contains(fb, "平台上的答案") {
+	if fb := f.node("run-p").Feedback; strings.Contains(fb, "answer from group") || !strings.Contains(fb, "answer from platform") {
 		t.Fatalf("feedback = %q", fb)
 	}
 }
@@ -193,7 +193,7 @@ func TestNodeQuestionOfCancelledRunIsRefused(t *testing.T) {
 	if err := f.h.engine.Cancel("run-q"); err != nil {
 		t.Fatal(err)
 	}
-	if reply := f.say("ou-member", "回答：都要", sent); !strings.Contains(reply, "运行已取消") {
+	if reply := f.say("ou-member", "Answer: both", sent); !strings.Contains(reply, "was cancelled") {
 		t.Fatalf("reply = %q", reply)
 	}
 	if node := f.node("run-q"); node.Feedback != "" {
@@ -206,10 +206,10 @@ func TestNodeQuestionOfCancelledRunIsRefused(t *testing.T) {
 func TestNodeAnswerChecksProjectPermission(t *testing.T) {
 	f := newNodeQuestionFixture(t, domain.BotChannelFeishu)
 	f.ask("run-q", nodeQuestionText)
-	if reply := f.say("ou-stranger", "回答：都要"); !strings.Contains(reply, "关联你的平台账号") {
+	if reply := f.say("ou-stranger", "Answer: both"); !strings.Contains(reply, "Link your platform account") {
 		t.Fatalf("unbound = %q", reply)
 	}
-	if reply := f.say("ou-viewer", "回答：都要"); !strings.Contains(reply, "没有该项目的执行权限") {
+	if reply := f.say("ou-viewer", "Answer: both"); !strings.Contains(reply, "does not have execution permission") {
 		t.Fatalf("viewer = %q", reply)
 	}
 	if node := f.node("run-q"); node.Status != "waiting_approval" || node.Feedback != "" {
@@ -218,25 +218,25 @@ func TestNodeAnswerChecksProjectPermission(t *testing.T) {
 }
 
 // A Feishu reply to the question message is an answer without the prefix;
-// with several open questions "回答 N：" picks one.
+// with several open questions "Answer N:" picks one.
 func TestNodeAnswerByQuoteAndByNumber(t *testing.T) {
 	f := newNodeQuestionFixture(t, domain.BotChannelFeishu)
-	f.ask("run-a", "第一个问题：要不要支持邮箱？")
-	f.ask("run-b", "第二个问题：验证码有效期多久？")
+	f.ask("run-a", "First question: should email be supported?")
+	f.ask("run-b", "Second question: how long is the verification code valid?")
 	b := f.question("run-b")
-	if reply := f.say("ou-member", "回答：随便"); !strings.Contains(reply, "2 个待回答的节点问题") || !strings.Contains(reply, "第一个问题") || !strings.Contains(reply, "第二个问题") {
+	if reply := f.say("ou-member", "Answer: anything"); !strings.Contains(reply, "open node questions") || !strings.Contains(reply, "First question") || !strings.Contains(reply, "Second question") {
 		t.Fatalf("ambiguous = %q", reply)
 	}
-	if reply := f.say("ou-member", "五分钟", b); !strings.Contains(reply, "已把答案提交") {
+	if reply := f.say("ou-member", "Five minutes", b); !strings.Contains(reply, "The answer was submitted") {
 		t.Fatalf("quoted = %q", reply)
 	}
-	if fb := f.node("run-b").Feedback; !strings.Contains(fb, "五分钟") {
+	if fb := f.node("run-b").Feedback; !strings.Contains(fb, "Five minutes") {
 		t.Fatalf("run-b feedback = %q", fb)
 	}
-	if reply := f.say("ou-member", "回答 1：要"); !strings.Contains(reply, "已把答案提交") {
+	if reply := f.say("ou-member", "Answer 1: yes"); !strings.Contains(reply, "The answer was submitted") {
 		t.Fatalf("numbered = %q", reply)
 	}
-	if fb := f.node("run-a").Feedback; !strings.Contains(fb, "要") {
+	if fb := f.node("run-a").Feedback; !strings.Contains(fb, "yes") {
 		t.Fatalf("run-a feedback = %q", fb)
 	}
 }
@@ -249,18 +249,18 @@ func TestPrivateChatAnswersNodeQuestion(t *testing.T) {
 		t.Fatal(err)
 	}
 	f.ask("run-q", nodeQuestionText)
-	if sent := f.question("run-q"); sent.TargetType != "single" || sent.TargetID != "ou-member" || !strings.Contains(sent.Content, "发送「回答：你的答案」") {
+	if sent := f.question("run-q"); sent.TargetType != "single" || sent.TargetID != "ou-member" || !strings.Contains(sent.Content, `Send "Answer: your answer"`) {
 		t.Fatalf("question = %+v", sent)
 	}
 	f.conv = domain.BotConversation{ID: "conv-other", BotID: f.bot.ID, ChatID: "cid_other", ChatType: "single"}
-	if reply := f.say("ou-viewer", "回答：都要"); !strings.Contains(reply, "没有待回答的节点问题") {
+	if reply := f.say("ou-viewer", "Answer: both"); !strings.Contains(reply, "no open node questions") {
 		t.Fatalf("other chat = %q", reply)
 	}
 	f.conv = domain.BotConversation{ID: "conv-p2p", BotID: f.bot.ID, ChatID: "cid_p2p", ChatType: "single"}
-	if reply := f.say("ou-member", "回答：都要"); !strings.Contains(reply, "已把答案提交") || strings.Contains(reply, "回答人") {
+	if reply := f.say("ou-member", "Answer: both"); !strings.Contains(reply, "The answer was submitted") || strings.Contains(reply, "Answered by") {
 		t.Fatalf("private = %q", reply)
 	}
-	if node := f.node("run-q"); node.Status != "pending" || !strings.Contains(node.Feedback, "都要") {
+	if node := f.node("run-q"); node.Status != "pending" || !strings.Contains(node.Feedback, "both") {
 		t.Fatalf("node = %+v", node)
 	}
 }
@@ -279,16 +279,16 @@ func TestFeishuCardAnswerReachesTheNode(t *testing.T) {
 		}
 		return reply
 	}
-	if reply := submit("手机号和邮箱都要"); !strings.Contains(reply, "已把答案提交给「需求定型」") || !strings.Contains(reply, "回答人") {
+	if reply := submit("Both phone and email"); !strings.Contains(reply, "The answer was submitted to Clarify requirements") || !strings.Contains(reply, "Answered by") {
 		t.Fatalf("submit = %q", reply)
 	}
-	if node := f.node("run-q"); node.Status != "pending" || !strings.Contains(node.Feedback, "手机号和邮箱都要") {
+	if node := f.node("run-q"); node.Status != "pending" || !strings.Contains(node.Feedback, "Both phone and email") {
 		t.Fatalf("node = %+v", node)
 	}
-	if reply := submit("只要手机号"); !strings.Contains(reply, "已经回答过") {
+	if reply := submit("Phone only"); !strings.Contains(reply, "already been answered") {
 		t.Fatalf("second = %q", reply)
 	}
-	if strings.Contains(f.node("run-q").Feedback, "只要手机号") || f.runs() != before {
+	if strings.Contains(f.node("run-q").Feedback, "Phone only") || f.runs() != before {
 		t.Fatal("second submit reached the node")
 	}
 }
@@ -302,21 +302,21 @@ func weComNodeQuestionQuote(delivery domain.NotificationDelivery, question strin
 // same question and WeCom only returns the quoted text.
 func TestWeComQuoteAnswersNodeQuestion(t *testing.T) {
 	f := newNodeQuestionFixture(t, domain.BotChannelWeCom)
-	question := nodeQuestionText + "\n邮箱需要验证吗？"
+	question := nodeQuestionText + "\nDoes email require verification?"
 	f.ask("run-other", question)
 	f.ask("run-q", question)
 	sent := f.question("run-q")
 	quote := weComNodeQuestionQuote(sent, question)
-	item := domain.BotInteraction{ID: "msg-wecom-quote", BotID: f.bot.ID, ConversationID: f.conv.ID, SenderID: "ou-member", Content: "@Bot 都要", Quote: quote}
+	item := domain.BotInteraction{ID: "msg-wecom-quote", BotID: f.bot.ID, ConversationID: f.conv.ID, SenderID: "ou-member", Content: "@Bot both", Quote: quote}
 	reply, err := f.h.generateBotReply(context.Background(), f.bot, f.conv, nil, item)
-	if err != nil || !strings.Contains(reply, "已把答案提交") {
+	if err != nil || !strings.Contains(reply, "The answer was submitted") {
 		t.Fatalf("reply = %q %v", reply, err)
 	}
-	if node := f.node("run-q"); !strings.Contains(node.Feedback, "都要") {
+	if node := f.node("run-q"); !strings.Contains(node.Feedback, "both") {
 		t.Fatalf("node = %+v", node)
 	}
-	item.Content = "@Bot 补充已回答的问题"
-	if reply, handled := f.h.botNodeAnswer(context.Background(), f.bot, f.conv, item); !handled || !strings.Contains(reply, "答案未提交") {
+	item.Content = "@Bot follow up on answered question"
+	if reply, handled := f.h.botNodeAnswer(context.Background(), f.bot, f.conv, item); !handled || !strings.Contains(reply, "already answered") {
 		t.Fatalf("stale linked question = %q, handled = %v", reply, handled)
 	}
 	if node := f.node("run-other"); node.Status != "waiting_approval" || node.Feedback != "" {
@@ -328,41 +328,41 @@ func TestWeComQuoteAnswersNodeQuestion(t *testing.T) {
 // answered once even when another question shares its opening text.
 func TestWeComQuoteAnswersTheQuotedOfSimilarQuestions(t *testing.T) {
 	f := newNodeQuestionFixture(t, domain.BotChannelWeCom)
-	f.ask("run-q1", nodeQuestionText+"邮箱需要验证吗？")
+	f.ask("run-q1", nodeQuestionText+" Does email require verification?")
 	f.question("run-q1")
-	secondQuestion := nodeQuestionText + "第三方登录要不要？"
+	secondQuestion := nodeQuestionText + " Should third-party login be included?"
 	f.ask("run-q2", secondQuestion)
 	second := f.question("run-q2")
 	secondQuote := weComNodeQuestionQuote(second, secondQuestion)
-	if !strings.Contains(second.Content, "第三方登录") {
+	if !strings.Contains(second.Content, "third-party login") {
 		t.Fatalf("second question content = %q", second.Content)
 	}
 	ask := func(id, quote string) string {
-		item := domain.BotInteraction{ID: id, BotID: f.bot.ID, ConversationID: f.conv.ID, SenderID: "ou-member", Content: "@Bot 都要", Quote: quote}
+		item := domain.BotInteraction{ID: id, BotID: f.bot.ID, ConversationID: f.conv.ID, SenderID: "ou-member", Content: "@Bot both", Quote: quote}
 		reply, err := f.h.generateBotReply(context.Background(), f.bot, f.conv, nil, item)
 		if err != nil {
 			t.Fatal(err)
 		}
 		return reply
 	}
-	if reply := ask("msg-wecom-prefix", "问题："+nodeQuestionText); !strings.Contains(reply, "2 个待回答的节点问题") {
+	if reply := ask("msg-wecom-prefix", "Question: "+nodeQuestionText); !strings.Contains(reply, "open node questions") {
 		t.Fatalf("ambiguous quote reply = %q", reply)
 	}
 	if f.node("run-q1").Feedback != "" || f.node("run-q2").Feedback != "" {
 		t.Fatal("ambiguous quote answered a node")
 	}
-	if reply := ask("msg-wecom-second", secondQuote); !strings.Contains(reply, "已把答案提交") {
+	if reply := ask("msg-wecom-second", secondQuote); !strings.Contains(reply, "The answer was submitted") {
 		t.Fatalf("reply = %q", reply)
 	}
-	if f.node("run-q1").Feedback != "" || !strings.Contains(f.node("run-q2").Feedback, "都要") {
+	if f.node("run-q1").Feedback != "" || !strings.Contains(f.node("run-q2").Feedback, "both") {
 		t.Fatalf("first = %+v second = %+v", f.node("run-q1"), f.node("run-q2"))
 	}
 	// Quoting the answered second question again is refused as stale; it
 	// does not fall through to the first question sharing its beginning.
-	if reply := ask("msg-wecom-again", secondQuote); !strings.Contains(reply, "答案未提交") || strings.Contains(reply, "已把答案提交") {
+	if reply := ask("msg-wecom-again", secondQuote); !strings.Contains(reply, "already answered") || strings.Contains(reply, "The answer was submitted") {
 		t.Fatalf("quote of answered question = %q", reply)
 	}
-	if reply := ask("msg-wecom-prefix-again", "问题："+nodeQuestionText); strings.Contains(reply, "已把答案提交") {
+	if reply := ask("msg-wecom-prefix-again", "Question: "+nodeQuestionText); strings.Contains(reply, "The answer was submitted") {
 		t.Fatalf("prefix quote after an answer = %q", reply)
 	}
 	if f.node("run-q1").Feedback != "" {
@@ -371,9 +371,9 @@ func TestWeComQuoteAnswersTheQuotedOfSimilarQuestions(t *testing.T) {
 }
 
 func TestWeComQuoteOfAnOldQuestionRequiresANumber(t *testing.T) {
-	const oldQuestion = nodeQuestionText + "\n第三方登录要不要？"
+	const oldQuestion = nodeQuestionText + "\nShould third-party login be included?"
 	for name, current := range map[string]string{
-		"common prefix":          nodeQuestionText + "邮箱需要验证吗？",
+		"common prefix":          nodeQuestionText + " Does email require verification?",
 		"whole question prefix":  nodeQuestionText,
 		"same complete question": oldQuestion,
 	} {
@@ -381,7 +381,7 @@ func TestWeComQuoteOfAnOldQuestionRequiresANumber(t *testing.T) {
 			f := newNodeQuestionFixture(t, domain.BotChannelWeCom)
 			f.ask("old", oldQuestion)
 			old := f.question("old")
-			if reply := f.say("ou-member", "回答：暂时不用"); !strings.Contains(reply, "已把答案提交") {
+			if reply := f.say("ou-member", "Answer: not needed for now"); !strings.Contains(reply, "The answer was submitted") {
 				t.Fatalf("answer old question = %q", reply)
 			}
 			olderThanWindow := time.Now().UTC().Add(-botNodeQuestionWindow - time.Hour)
@@ -396,21 +396,21 @@ func TestWeComQuoteOfAnOldQuestionRequiresANumber(t *testing.T) {
 				quote = strings.ReplaceAll(quote, domain.NotificationURLMarker, "https://platform.example/#/runs/old")
 			}
 			item := domain.BotInteraction{BotID: f.bot.ID, ConversationID: f.conv.ID, SenderID: "ou-member", Quote: quote}
-			for _, text := range []string{"@Bot 补充旧问题", "@Bot 回答：补充旧问题"} {
+			for _, text := range []string{"@Bot follow up old question", "@Bot Answer: follow up old question"} {
 				item.Content = text
 				reply, handled := f.h.botNodeAnswer(context.Background(), f.bot, f.conv, item)
-				if !handled || !strings.Contains(reply, "回答 序号：你的答案") {
+				if !handled || !strings.Contains(reply, "Answer NUMBER: your answer") {
 					t.Fatalf("old question reply = %q, handled = %v", reply, handled)
 				}
 				if node := f.node("current"); node.Status != "waiting_approval" || node.Feedback != "" {
 					t.Fatalf("current question changed: %+v", node)
 				}
 			}
-			item.Content = "@Bot 回答 1：确认回答当前问题"
-			if reply, handled := f.h.botNodeAnswer(context.Background(), f.bot, f.conv, item); !handled || !strings.Contains(reply, "已把答案提交") {
+			item.Content = "@Bot Answer 1: confirmed answer for current question"
+			if reply, handled := f.h.botNodeAnswer(context.Background(), f.bot, f.conv, item); !handled || !strings.Contains(reply, "The answer was submitted") {
 				t.Fatalf("numbered answer = %q, handled = %v", reply, handled)
 			}
-			if node := f.node("current"); !strings.Contains(node.Feedback, "确认回答当前问题") {
+			if node := f.node("current"); !strings.Contains(node.Feedback, "confirmed answer for current question") {
 				t.Fatalf("current question did not receive the numbered answer: %+v", node)
 			}
 		})
@@ -421,7 +421,7 @@ func TestWeComQuoteOfAnotherNodeInTheSameRunRequiresANumber(t *testing.T) {
 	f := newNodeQuestionFixture(t, domain.BotChannelWeCom)
 	f.ask("run-q", nodeQuestionText)
 	old := f.question("run-q")
-	if reply := f.say("ou-member", "回答：支持邮箱"); !strings.Contains(reply, "已把答案提交") {
+	if reply := f.say("ou-member", "Answer: support email"); !strings.Contains(reply, "The answer was submitted") {
 		t.Fatalf("answer old question = %q", reply)
 	}
 	if err := f.s.DB.Model(&domain.NotificationDelivery{}).Where("id = ?", old.ID).
@@ -431,39 +431,39 @@ func TestWeComQuoteOfAnotherNodeInTheSameRunRequiresANumber(t *testing.T) {
 
 	run, _ := f.s.RunState("run-q")
 	run.Status = "waiting"
-	run.WorkflowSnapshot.Nodes = append(run.WorkflowSnapshot.Nodes, domain.WorkflowNode{ID: "check", Name: "验收核对", Type: "agent"})
-	run.Nodes["check"] = &domain.NodeRun{NodeID: "check", Status: "waiting_approval", Attempt: 1, Activity: "等待人工确认",
+	run.WorkflowSnapshot.Nodes = append(run.WorkflowSnapshot.Nodes, domain.WorkflowNode{ID: "check", Name: "Acceptance Check", Type: "agent"})
+	run.Nodes["check"] = &domain.NodeRun{NodeID: "check", Status: "waiting_approval", Attempt: 1, Activity: "Awaiting human approval",
 		GateResult: &domain.GateResult{Decision: "human", ActionRequired: nodeQuestionText}}
 	run.Events = append(run.Events, domain.RunEvent{ID: "run-q-check", NodeID: "check", Type: "gate.waiting", Timestamp: time.Now().UTC()})
 	if err := f.s.PutRun(run); err != nil {
 		t.Fatal(err)
 	}
 	current := f.question(run.ID)
-	if current.NodeID != "check" || !strings.Contains(current.Content, "验收核对") {
+	if current.NodeID != "check" || !strings.Contains(current.Content, "Acceptance Check") {
 		t.Fatalf("current question = %+v", current)
 	}
 
-	item := domain.BotInteraction{SenderID: "ou-member", Content: "@Bot 补充需求定型的问题",
+	item := domain.BotInteraction{SenderID: "ou-member", Content: "@Bot follow up on Clarify requirements",
 		Quote: strings.ReplaceAll(old.Content, domain.NotificationURLMarker, "https://platform.example/#/runs/run-q")}
-	if reply, handled := f.h.botNodeAnswer(context.Background(), f.bot, f.conv, item); !handled || !strings.Contains(reply, "回答 序号：你的答案") {
+	if reply, handled := f.h.botNodeAnswer(context.Background(), f.bot, f.conv, item); !handled || !strings.Contains(reply, "Answer NUMBER: your answer") {
 		t.Fatalf("old question quote = %q, handled = %v", reply, handled)
 	}
 	item.Quote = weComNodeQuestionQuote(old, nodeQuestionText)
-	if reply, handled := f.h.botNodeAnswer(context.Background(), f.bot, f.conv, item); !handled || !strings.Contains(reply, "答案未提交") {
+	if reply, handled := f.h.botNodeAnswer(context.Background(), f.bot, f.conv, item); !handled || !strings.Contains(reply, "already answered") {
 		t.Fatalf("old delivery reference = %q, handled = %v", reply, handled)
 	}
 	item.Quote = weComNodeQuestionQuote(current, nodeQuestionText)
 	otherChat := f.conv
 	otherChat.ChatID = "another-group"
-	if reply, handled := f.h.botNodeAnswer(context.Background(), f.bot, otherChat, item); !handled || !strings.Contains(reply, "答案未提交") {
+	if reply, handled := f.h.botNodeAnswer(context.Background(), f.bot, otherChat, item); !handled || !strings.Contains(reply, "no open node questions") {
 		t.Fatalf("delivery from another conversation = %q, handled = %v", reply, handled)
 	}
 	run, _ = f.s.RunState(run.ID)
 	if node := run.Nodes["check"]; node.Status != "waiting_approval" || node.Feedback != "" {
 		t.Fatalf("another node changed: %+v", node)
 	}
-	item.Content = "@Bot 提交验收答案"
-	if reply, handled := f.h.botNodeAnswer(context.Background(), f.bot, f.conv, item); !handled || !strings.Contains(reply, "已把答案提交给「验收核对」") {
+	item.Content = "@Bot submit acceptance answer"
+	if reply, handled := f.h.botNodeAnswer(context.Background(), f.bot, f.conv, item); !handled || !strings.Contains(reply, "The answer was submitted to Acceptance Check") {
 		t.Fatalf("current delivery reference = %q, handled = %v", reply, handled)
 	}
 }
@@ -472,13 +472,13 @@ func TestWeComQuoteOfPreviousAttemptCannotAnswerTheCurrentAttempt(t *testing.T) 
 	f := newNodeQuestionFixture(t, domain.BotChannelWeCom)
 	f.ask("run-q", nodeQuestionText)
 	old := f.question("run-q")
-	if reply := f.say("ou-member", "回答：支持邮箱"); !strings.Contains(reply, "已把答案提交") {
+	if reply := f.say("ou-member", "Answer: support email"); !strings.Contains(reply, "The answer was submitted") {
 		t.Fatalf("first attempt answer = %q", reply)
 	}
 
 	run, _ := f.s.RunState("run-q")
 	run.Status = "waiting"
-	run.Nodes["define"] = &domain.NodeRun{NodeID: "define", Status: "waiting_approval", Attempt: 2, Activity: "等待人工确认",
+	run.Nodes["define"] = &domain.NodeRun{NodeID: "define", Status: "waiting_approval", Attempt: 2, Activity: "Awaiting human approval",
 		GateResult: &domain.GateResult{Decision: "human", ActionRequired: nodeQuestionText}}
 	run.Events = append(run.Events, domain.RunEvent{ID: "run-q-second", NodeID: "define", Type: "gate.waiting", Timestamp: time.Now().UTC()})
 	if err := f.s.PutRun(run); err != nil {
@@ -489,16 +489,16 @@ func TestWeComQuoteOfPreviousAttemptCannotAnswerTheCurrentAttempt(t *testing.T) 
 		t.Fatalf("second delivery = %+v", current)
 	}
 
-	item := domain.BotInteraction{SenderID: "ou-member", Content: "@Bot 补充上一次的答案",
+	item := domain.BotInteraction{SenderID: "ou-member", Content: "@Bot follow up on previous answer",
 		Quote: weComNodeQuestionQuote(old, nodeQuestionText)}
-	if reply, handled := f.h.botNodeAnswer(context.Background(), f.bot, f.conv, item); !handled || !strings.Contains(reply, "答案未提交") {
+	if reply, handled := f.h.botNodeAnswer(context.Background(), f.bot, f.conv, item); !handled || !strings.Contains(reply, "already answered") {
 		t.Fatalf("previous attempt quote = %q, handled = %v", reply, handled)
 	}
 	if node := f.node(run.ID); node.Status != "waiting_approval" || node.Feedback != "" {
 		t.Fatalf("second attempt changed: %+v", node)
 	}
-	item.Content, item.Quote = "@Bot 只支持手机号", weComNodeQuestionQuote(current, nodeQuestionText)
-	if reply, handled := f.h.botNodeAnswer(context.Background(), f.bot, f.conv, item); !handled || !strings.Contains(reply, "已把答案提交") {
+	item.Content, item.Quote = "@Bot phone only", weComNodeQuestionQuote(current, nodeQuestionText)
+	if reply, handled := f.h.botNodeAnswer(context.Background(), f.bot, f.conv, item); !handled || !strings.Contains(reply, "The answer was submitted") {
 		t.Fatalf("current attempt quote = %q, handled = %v", reply, handled)
 	}
 }
@@ -507,16 +507,16 @@ func TestWeComQuoteOfPreviousAttemptCannotAnswerTheCurrentAttempt(t *testing.T) 
 func TestPlainMessageIsNotANodeAnswer(t *testing.T) {
 	f := newNodeQuestionFixture(t, domain.BotChannelFeishu)
 	f.ask("run-q", nodeQuestionText)
-	if _, handled := f.h.botNodeAnswer(context.Background(), f.bot, f.conv, domain.BotInteraction{SenderID: "ou-member", Content: "@Bot 现在进度怎么样"}); handled {
+	if _, handled := f.h.botNodeAnswer(context.Background(), f.bot, f.conv, domain.BotInteraction{SenderID: "ou-member", Content: "@Bot what is the current progress"}); handled {
 		t.Fatal("plain message taken as an answer")
 	}
-	for text, want := range map[string]string{"回答：都要": "都要", "回答 2： 五分钟": "五分钟", "答复:可以": "可以"} {
+	for text, want := range map[string]string{"Answer: both": "both", "Answer 2: Five minutes": "Five minutes", "answer:yes": "yes", "\u56de\u7b54\uff1a\u90fd\u8981": "\u90fd\u8981"} {
 		answer, _, ok := botNodeAnswerText(text)
 		if !ok || answer != want {
 			t.Fatalf("%q -> %q %v", text, answer, ok)
 		}
 	}
-	if _, _, ok := botNodeAnswerText("回答一下进度"); ok {
+	if _, _, ok := botNodeAnswerText("Answer the question"); ok {
 		t.Fatal("prefix without colon accepted")
 	}
 }

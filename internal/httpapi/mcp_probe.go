@@ -19,12 +19,12 @@ const mcpProbeTimeout = 8 * time.Second
 func (h *mcpHandlers) probeMCPServer(c *gin.Context) {
 	actor, ok := h.requestUser(c.Request, true)
 	if !ok || actor.ID <= 0 {
-		c.JSON(http.StatusUnauthorized, gin.H{"error": "请先登录后测试 MCP"})
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "Sign in before testing MCP"})
 		return
 	}
 	server, found := h.repo.MCPServer(strings.TrimSpace(c.Param("id")))
 	if !found {
-		c.JSON(http.StatusNotFound, gin.H{"error": "MCP 不存在"})
+		c.JSON(http.StatusNotFound, gin.H{"error": "MCP server does not exist"})
 		return
 	}
 	if !h.allowMCPServerWrite(c, server) {
@@ -41,7 +41,7 @@ func (h *mcpHandlers) probeMCPServer(c *gin.Context) {
 	}
 	user, ok := h.repo.User(actor.ID)
 	if !ok || user.Disabled() {
-		c.JSON(http.StatusUnauthorized, gin.H{"error": "请先登录后测试 MCP"})
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "Sign in before testing MCP"})
 		return
 	}
 	bound, err := bindAssistantMCP(h.repo, server, user)

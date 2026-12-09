@@ -27,17 +27,17 @@ func conversationIssueFixture(t *testing.T) (*agentToolGateway, *AgentToolSessio
 		t.Fatal(err)
 	}
 	t.Cleanup(st.Close)
-	if err := st.PutUser(domain.User{LoginName: "alice", ChineseName: "爱丽丝"}); err != nil {
+	if err := st.PutUser(domain.User{LoginName: "alice", ChineseName: "Alice"}); err != nil {
 		t.Fatal(err)
 	}
 	user, _ := st.UserByLoginName("alice")
 	if err := st.PutProject(domain.Project{ID: "p", Name: "P", Key: "P"}); err != nil {
 		t.Fatal(err)
 	}
-	if err := st.PutAssistantSession(user.ID, domain.AssistantSession{ID: "chat-1", ProjectID: "p", Title: "修登录页"}); err != nil {
+	if err := st.PutAssistantSession(user.ID, domain.AssistantSession{ID: "chat-1", ProjectID: "p", Title: "Fix login page"}); err != nil {
 		t.Fatal(err)
 	}
-	ws := domain.Run{ID: "ws-1", Kind: domain.RunKindWorkspace, WorkflowID: domain.ConversationWorkspaceWorkflowID, Status: "waiting", Input: "对话改代码：修登录页文案",
+	ws := domain.Run{ID: "ws-1", Kind: domain.RunKindWorkspace, WorkflowID: domain.ConversationWorkspaceWorkflowID, Status: "waiting", Input: "Conversation code edit: fix login page copy",
 		WorkflowSnapshot: domain.WorkflowDefinition{ID: domain.ConversationWorkspaceWorkflowID}, ExecutionContext: domain.TelemetryContext{ProjectID: "p", ResponsibleUserID: user.ID},
 		Repositories: []domain.RepositoryContext{{RepositoryID: "repo-web", Name: "web"}}, Nodes: map[string]*domain.NodeRun{}}
 	sop := domain.Run{ID: "sop-1", WorkflowID: "wf", Status: "succeeded", WorkflowSnapshot: domain.WorkflowDefinition{ID: "wf"}, ExecutionContext: domain.TelemetryContext{ProjectID: "p"}, Nodes: map[string]*domain.NodeRun{}}
@@ -59,14 +59,14 @@ func TestConversationRequirementCreatedAndLinked(t *testing.T) {
 	if issue, created, err := h.linkConversationRequirement(s, run, conversationRequirement{}, false); err != nil || created || issue.ID != "" {
 		t.Fatalf("without a requirement nothing may be created: %+v %v %v", issue, created, err)
 	}
-	issue, created, err := h.linkConversationRequirement(s, run, conversationRequirement{Title: "修复登录页文案", Description: "按钮文案错了"}, false)
+	issue, created, err := h.linkConversationRequirement(s, run, conversationRequirement{Title: "Fix login page copy", Description: "Button label is wrong"}, false)
 	if err != nil || !created || issue.ID == "" {
 		t.Fatalf("create = %+v %v %v", issue, created, err)
 	}
 	if issue.ProjectID != "p" || issue.Kind != "requirement" || issue.Source != "local" || issue.Status != "in_progress" || issue.AutomationState != "ignored" || issue.AssigneeUserID != s.UserID || issue.ConversationSessionID != "chat-1" || issue.RepositoryID != "repo-web" || issue.Number == 0 {
 		t.Fatalf("created requirement = %+v", issue)
 	}
-	if len(issue.Operations) != 1 || !strings.Contains(issue.Operations[0].Detail, "修登录页") || issue.Operations[0].Actor != "爱丽丝" {
+	if len(issue.Operations) != 1 || !strings.Contains(issue.Operations[0].Detail, "Fix login page") || issue.Operations[0].Actor != "Alice" {
 		t.Fatalf("operations = %+v", issue.Operations)
 	}
 	if got, _ := st.RunState("ws-1"); got.ExecutionContext.IssueID != issue.ID {
@@ -76,7 +76,7 @@ func TestConversationRequirementCreatedAndLinked(t *testing.T) {
 		t.Fatalf("conversation not linked: %q", conv.IssueID)
 	}
 	// A linked workspace keeps its requirement.
-	again, created, err := h.linkConversationRequirement(s, run, conversationRequirement{Title: "另一个"}, false)
+	again, created, err := h.linkConversationRequirement(s, run, conversationRequirement{Title: "Another"}, false)
 	if err != nil || created || again.ID != issue.ID {
 		t.Fatalf("relink = %+v %v %v", again, created, err)
 	}
@@ -118,7 +118,7 @@ func TestConversationRequirementCreatedAndLinked(t *testing.T) {
 func TestConversationRequirementRecordsGitHubPullRequest(t *testing.T) {
 	h, s, st := conversationIssueFixture(t)
 	run, _ := st.RunState("ws-1")
-	issue, _, err := h.linkConversationRequirement(s, run, conversationRequirement{Title: "修复登录页文案"}, false)
+	issue, _, err := h.linkConversationRequirement(s, run, conversationRequirement{Title: "Fix login page copy"}, false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -148,14 +148,14 @@ func TestConversationRequirementRecordsGitHubPullRequest(t *testing.T) {
 // conversation's own open requirement first, else creates one from the MR.
 func TestConversationRequirementPrefersSessionIssue(t *testing.T) {
 	h, s, st := conversationIssueFixture(t)
-	if err := st.PutIssue(domain.Issue{ID: "iss-open", ProjectID: "p", Title: "已有需求", Status: "todo"}); err != nil {
+	if err := st.PutIssue(domain.Issue{ID: "iss-open", ProjectID: "p", Title: "Existing requirement", Status: "todo"}); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := st.LinkAssistantSessionIssue(s.UserID, "chat-1", "iss-open"); err != nil {
 		t.Fatal(err)
 	}
 	run, _ := st.RunState("ws-1")
-	issue, created, err := h.linkConversationRequirement(s, run, conversationRequirement{Title: "MR 标题"}, true)
+	issue, created, err := h.linkConversationRequirement(s, run, conversationRequirement{Title: "MR title"}, true)
 	if err != nil || created || issue.ID != "iss-open" {
 		t.Fatalf("session requirement must be reused: %+v %v %v", issue, created, err)
 	}
@@ -165,15 +165,15 @@ func TestConversationRequirementPrefersSessionIssue(t *testing.T) {
 
 	// A finished session requirement is not reopened by new work.
 	h, s, st = conversationIssueFixture(t)
-	if err := st.PutIssue(domain.Issue{ID: "iss-done", ProjectID: "p", Title: "旧需求", Status: "done"}); err != nil {
+	if err := st.PutIssue(domain.Issue{ID: "iss-done", ProjectID: "p", Title: "Old requirement", Status: "done"}); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := st.LinkAssistantSessionIssue(s.UserID, "chat-1", "iss-done"); err != nil {
 		t.Fatal(err)
 	}
 	run, _ = st.RunState("ws-1")
-	issue, created, err = h.linkConversationRequirement(s, run, conversationRequirement{Title: "MR 标题"}, true)
-	if err != nil || !created || issue.ID == "iss-done" || issue.Title != "MR 标题" {
+	issue, created, err = h.linkConversationRequirement(s, run, conversationRequirement{Title: "MR title"}, true)
+	if err != nil || !created || issue.ID == "iss-done" || issue.Title != "MR title" {
 		t.Fatalf("new work after a finished requirement = %+v %v %v", issue, created, err)
 	}
 	if conv, _ := st.AssistantSession(s.UserID, "chat-1"); conv.IssueID != "iss-done" {
@@ -225,14 +225,14 @@ func TestConversationFirstTurnLinksRequirementAfterSave(t *testing.T) {
 	s.ChatSessionID = "chat-new"
 	s.workspaceRunID = "ws-1"
 	run, _ := st.RunState("ws-1")
-	issue, created, err := h.linkConversationRequirement(s, run, conversationRequirement{Title: "新会话里的需求"}, false)
+	issue, created, err := h.linkConversationRequirement(s, run, conversationRequirement{Title: "Requirement in new session"}, false)
 	if err != nil || !created || issue.ConversationSessionID != "chat-new" {
 		t.Fatalf("create = %+v %v %v", issue, created, err)
 	}
 	if _, ok := st.AssistantSession(s.UserID, "chat-new"); ok {
 		t.Fatal("fixture: the conversation must not exist before its first turn is saved")
 	}
-	if err := st.PutAssistantSession(s.UserID, domain.AssistantSession{ID: "chat-new", ProjectID: "p", Title: "新会话", WorkspaceRunID: "ws-1"}); err != nil {
+	if err := st.PutAssistantSession(s.UserID, domain.AssistantSession{ID: "chat-new", ProjectID: "p", Title: "New session", WorkspaceRunID: "ws-1"}); err != nil {
 		t.Fatal(err)
 	}
 	attributeConversationUsage(h.deps, s, "glm-5", nil)
@@ -240,7 +240,7 @@ func TestConversationFirstTurnLinksRequirementAfterSave(t *testing.T) {
 		t.Fatalf("conversation not linked after its first turn: %q", conv.IssueID)
 	}
 	// An already linked conversation keeps its requirement.
-	if err := st.PutIssue(domain.Issue{ID: "iss-other", ProjectID: "p", Title: "另一个", Status: "todo"}); err != nil {
+	if err := st.PutIssue(domain.Issue{ID: "iss-other", ProjectID: "p", Title: "Another", Status: "todo"}); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := st.LinkConversationRunIssue("ws-1", "iss-other"); err != nil {
@@ -297,10 +297,10 @@ func TestTurnEndRegistersWorkspacePullRequests(t *testing.T) {
 			fmt.Fprint(w, `{"login":"alice-gh"}`)
 		case "/repos/acme/web/pulls":
 			fmt.Fprintf(w, `[
-				{"number":9,"html_url":"https://github.com/acme/web/pull/9","title":"修复登录页文案","body":"按钮文案","state":"open","created_at":%[1]q,"user":{"login":"alice-gh"},"head":{"sha":%[2]q},"base":{"ref":"main"}},
-				{"number":8,"html_url":"https://github.com/acme/web/pull/8","title":"别的对话","state":"open","created_at":%[1]q,"user":{"login":"alice-gh"},"head":{"sha":"0000000000000000000000000000000000000000"},"base":{"ref":"main"}},
-				{"number":7,"html_url":"https://github.com/acme/web/pull/7","title":"别人的","state":"open","created_at":%[1]q,"user":{"login":"bob"},"head":{"sha":%[2]q},"base":{"ref":"main"}},
-				{"number":5,"html_url":"https://github.com/acme/web/pull/5","title":"开区前","state":"open","created_at":%[3]q,"user":{"login":"alice-gh"},"head":{"sha":%[2]q},"base":{"ref":"main"}}
+				{"number":9,"html_url":"https://github.com/acme/web/pull/9","title":"Fix login page copy","body":"Button copy","state":"open","created_at":%[1]q,"user":{"login":"alice-gh"},"head":{"sha":%[2]q},"base":{"ref":"main"}},
+				{"number":8,"html_url":"https://github.com/acme/web/pull/8","title":"Another conversation","state":"open","created_at":%[1]q,"user":{"login":"alice-gh"},"head":{"sha":"0000000000000000000000000000000000000000"},"base":{"ref":"main"}},
+				{"number":7,"html_url":"https://github.com/acme/web/pull/7","title":"Someone else's","state":"open","created_at":%[1]q,"user":{"login":"bob"},"head":{"sha":%[2]q},"base":{"ref":"main"}},
+				{"number":5,"html_url":"https://github.com/acme/web/pull/5","title":"Before workspace opened","state":"open","created_at":%[3]q,"user":{"login":"alice-gh"},"head":{"sha":%[2]q},"base":{"ref":"main"}}
 			]`, soon, head, old)
 		default:
 			w.WriteHeader(http.StatusNotFound)
@@ -327,12 +327,12 @@ func TestTurnEndRegistersWorkspacePullRequests(t *testing.T) {
 	}
 	s.rememberGitCredential("github.com", domain.GitPlatformGitHub, domain.GitTokenHTTPUser, "gh-token")
 	note := h.registerTurnDeliveries(context.Background(), s)
-	if !strings.Contains(note, "PR #9") || strings.Contains(note, "#8") || strings.Contains(note, "#7") || strings.Contains(note, "#5") || !strings.Contains(note, "新建需求") {
+	if !strings.Contains(note, "PR #9") || strings.Contains(note, "#8") || strings.Contains(note, "#7") || strings.Contains(note, "#5") || !strings.Contains(note, "Fix login page copy") {
 		t.Fatalf("note = %q", note)
 	}
 	stored, _ := st.RunState("ws-1")
 	issue, _ := st.Issue(stored.ExecutionContext.IssueID)
-	if mrs := issue.DeliveryMRList(); issue.Title != "修复登录页文案" || len(mrs) != 1 || mrs[0].URL != "https://github.com/acme/web/pull/9" || mrs[0].TargetBranch != "main" || issue.Status != "in_review" {
+	if mrs := issue.DeliveryMRList(); issue.Title != "Fix login page copy" || len(mrs) != 1 || mrs[0].URL != "https://github.com/acme/web/pull/9" || mrs[0].TargetBranch != "main" || issue.Status != "in_review" {
 		t.Fatalf("issue = %+v delivery = %+v", issue, mrs)
 	}
 	if again := h.registerTurnDeliveries(context.Background(), s); again != "" {
@@ -383,21 +383,21 @@ func TestTurnEndRegistersMergeRequestsOnOtherHosts(t *testing.T) {
 			fmt.Fprint(w, `{"id":42}`)
 		case r.Header.Get("PRIVATE-TOKEN") == "gl-token" && r.URL.EscapedPath() == "/gitlab/projects/group%2Fsub%2Fapp/merge_requests" && r.URL.Query().Get("author_id") == "42":
 			fmt.Fprintf(w, `[
-				{"iid":3,"web_url":"https://gitlab.example.org/group/sub/app/-/merge_requests/3","title":"GitLab 修复","state":"opened","created_at":%[1]q,"sha":%[2]q,"target_branch":"main"},
-				{"iid":7,"web_url":"https://gitlab.alias.example.org/group/sub/app/-/merge_requests/7","title":"GitLab 未授权入口","state":"opened","created_at":%[1]q,"sha":%[2]q,"target_branch":"main"}
+				{"iid":3,"web_url":"https://gitlab.example.org/group/sub/app/-/merge_requests/3","title":"GitLab fix","state":"opened","created_at":%[1]q,"sha":%[2]q,"target_branch":"main"},
+				{"iid":7,"web_url":"https://gitlab.alias.example.org/group/sub/app/-/merge_requests/7","title":"GitLab unauthorized endpoint","state":"opened","created_at":%[1]q,"sha":%[2]q,"target_branch":"main"}
 			]`, soon, heads["app"])
 		case r.Header.Get("PRIVATE-TOKEN") == "gl-ipv6-token" && r.URL.Path == "/gitlab-ipv6/user":
 			fmt.Fprint(w, `{"id":43}`)
 		case r.Header.Get("PRIVATE-TOKEN") == "gl-ipv6-token" && r.URL.EscapedPath() == "/gitlab-ipv6/projects/group%2Fapp/merge_requests" && r.URL.Query().Get("author_id") == "43":
-			fmt.Fprintf(w, `[{"iid":5,"web_url":"https://gitlab.alias.example.org/group/app/-/merge_requests/5","title":"GitLab IPv6 修复","state":"opened","created_at":%q,"sha":%q,"target_branch":"main"}]`, soon, heads["app-ipv6"])
+			fmt.Fprintf(w, `[{"iid":5,"web_url":"https://gitlab.alias.example.org/group/app/-/merge_requests/5","title":"GitLab IPv6 fix","state":"opened","created_at":%q,"sha":%q,"target_branch":"main"}]`, soon, heads["app-ipv6"])
 		case r.Header.Get("PRIVATE-TOKEN") == "gl-proxy-token" && r.URL.Path == "/gitlab-proxy/user":
 			fmt.Fprint(w, `{"id":44}`)
 		case r.Header.Get("PRIVATE-TOKEN") == "gl-proxy-token" && r.URL.EscapedPath() == "/gitlab-proxy/projects/group%2Fapp/merge_requests" && r.URL.Query().Get("author_id") == "44":
-			fmt.Fprintf(w, `[{"iid":6,"web_url":"https://gitlab.example.org/group/app/-/merge_requests/6","title":"GitLab 代理入口","state":"opened","created_at":%q,"sha":%q,"target_branch":"main"}]`, soon, heads["app-proxy"])
+			fmt.Fprintf(w, `[{"iid":6,"web_url":"https://gitlab.example.org/group/app/-/merge_requests/6","title":"GitLab proxy endpoint","state":"opened","created_at":%q,"sha":%q,"target_branch":"main"}]`, soon, heads["app-proxy"])
 		case r.Header.Get("Authorization") == "Bearer ghe-token" && r.URL.Path == "/ghe/user":
 			fmt.Fprint(w, `{"login":"alice"}`)
 		case r.Header.Get("Authorization") == "Bearer ghe-token" && r.URL.Path == "/ghe/repos/team/svc/pulls":
-			fmt.Fprintf(w, `[{"number":4,"html_url":"https://ghe.example.com/team/svc/pull/4","title":"GHE 修复","state":"open","created_at":%q,"user":{"login":"alice"},"head":{"sha":%q},"base":{"ref":"main"}}]`, soon, heads["svc"])
+			fmt.Fprintf(w, `[{"number":4,"html_url":"https://ghe.example.com/team/svc/pull/4","title":"GHE fix","state":"open","created_at":%q,"user":{"login":"alice"},"head":{"sha":%q},"base":{"ref":"main"}}]`, soon, heads["svc"])
 		default:
 			t.Errorf("unexpected request %s %s", r.Method, r.URL)
 			w.WriteHeader(http.StatusNotFound)

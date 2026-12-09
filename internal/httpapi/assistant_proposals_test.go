@@ -17,7 +17,7 @@ import (
 
 func proposalReply(t *testing.T, drafts ...assistantDraft) string {
 	t.Helper()
-	raw, err := json.Marshal(map[string]any{"message": "建议走 LOOP", "drafts": drafts})
+	raw, err := json.Marshal(map[string]any{"message": "Suggest running a LOOP", "drafts": drafts})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -25,7 +25,7 @@ func proposalReply(t *testing.T, drafts ...assistantDraft) string {
 }
 
 func sopDraft(issueID, timing string) assistantDraft {
-	return assistantDraft{Tool: "issues_dispatch", Path: map[string]any{"id": issueID}, Body: json.RawMessage(`{}`), Proposal: &assistantProposal{Reason: "整件需求走 LOOP", Timing: timing}}
+	return assistantDraft{Tool: "issues_dispatch", Path: map[string]any{"id": issueID}, Body: json.RawMessage(`{}`), Proposal: &assistantProposal{Reason: "Handle the entire requirement via LOOP", Timing: timing}}
 }
 
 func TestSOPProposalValidation(t *testing.T) {
@@ -33,7 +33,7 @@ func TestSOPProposalValidation(t *testing.T) {
 	if err := validateAssistantDraft(&bad, "workbench"); err == nil {
 		t.Fatal("an unknown timing was accepted")
 	}
-	role := assistantDraft{Tool: "subagent_dispatch", Body: json.RawMessage(`{"roleId":"dev","task":"做"}`), Proposal: &assistantProposal{Reason: "x", Timing: "start"}}
+	role := assistantDraft{Tool: "subagent_dispatch", Body: json.RawMessage(`{"roleId":"dev","task":"do"}`), Proposal: &assistantProposal{Reason: "x", Timing: "start"}}
 	if err := validateAssistantDraft(&role, "workbench"); err == nil {
 		t.Fatal("a role dispatch draft was accepted; roles are dispatched with the Agent tool")
 	}
@@ -45,7 +45,7 @@ func TestSOPProposalValidation(t *testing.T) {
 	if err := validateAssistantDraft(&rebind, "workbench"); err != nil || rebind.Proposal != nil {
 		t.Fatalf("binding an existing issue to a LOOP is not a proposal: %v %+v", err, rebind.Proposal)
 	}
-	create := assistantDraft{Tool: "issues_save", Body: json.RawMessage(`{"title":"t","projectId":"workbench","workflowId":"sop"}`), Proposal: &assistantProposal{Reason: "整件需求走 LOOP", Timing: "start"}}
+	create := assistantDraft{Tool: "issues_save", Body: json.RawMessage(`{"title":"t","projectId":"workbench","workflowId":"sop"}`), Proposal: &assistantProposal{Reason: "Handle the entire requirement via LOOP", Timing: "start"}}
 	if err := validateAssistantDraft(&create, "workbench"); err != nil || create.Proposal == nil {
 		t.Fatalf("a new requirement bound to a LOOP lost its proposal: %v %+v", err, create.Proposal)
 	}
@@ -72,9 +72,9 @@ func TestVetProposalDraftsFollowsHistory(t *testing.T) {
 	declined := sopDraft("i1", "end")
 	declined.Decision = domain.AssistantProposalDeclined
 	h.repo.PutAssistantSession(u.ID, domain.AssistantSession{ID: "vet", ProjectID: "workbench", Messages: []domain.AssistantMessage{
-		{Role: "user", Content: "改一下"}, {Role: "assistant", Content: proposalReply(t, declined)},
+		{Role: "user", Content: "make a quick change"}, {Role: "assistant", Content: proposalReply(t, declined)},
 	}})
-	if err := vet(sopDraft("i1", "start")); err == nil || !strings.Contains(err.Error(), "拒绝过") {
+	if err := vet(sopDraft("i1", "start")); err == nil || !strings.Contains(err.Error(), "already declined") {
 		t.Fatalf("a declined proposal was offered again: %v", err)
 	}
 	if err := vet(sopDraft("i2", "end")); err == nil || !strings.Contains(err.Error(), "timing=end") {
@@ -86,18 +86,18 @@ func TestVetProposalDraftsFollowsHistory(t *testing.T) {
 	muted := sopDraft("i1", "end")
 	muted.Decision = domain.AssistantProposalMuted
 	h.repo.PutAssistantSession(u.ID, domain.AssistantSession{ID: "vet", ProjectID: "workbench", Messages: []domain.AssistantMessage{
-		{Role: "user", Content: "改一下"}, {Role: "assistant", Content: proposalReply(t, muted)},
+		{Role: "user", Content: "make a quick change"}, {Role: "assistant", Content: proposalReply(t, muted)},
 	}})
-	if err := vet(sopDraft("i2", "start")); err == nil || !strings.Contains(err.Error(), "关闭") {
+	if err := vet(sopDraft("i2", "start")); err == nil || !strings.Contains(err.Error(), "turned off") {
 		t.Fatalf("a muted conversation accepted a proposal: %v", err)
 	}
 	plain := sopDraft("i2", "start")
 	plain.Proposal = nil
-	if err := vet(plain); err == nil || !strings.Contains(err.Error(), "自己完成") {
+	if err := vet(plain); err == nil || !strings.Contains(err.Error(), "directly") {
 		t.Fatalf("an unrequested LOOP dispatch slipped past the mute: %v", err)
 	}
 	h.repo.PutAssistantSession(u.ID, domain.AssistantSession{ID: "vet", ProjectID: "workbench", Messages: []domain.AssistantMessage{
-		{Role: "user", Content: "改一下"}, {Role: "assistant", Content: proposalReply(t, muted)}, {Role: "user", Content: "这个还是走 LOOP 吧"},
+		{Role: "user", Content: "make a quick change"}, {Role: "assistant", Content: proposalReply(t, muted)}, {Role: "user", Content: "go ahead and use LOOP after all"},
 	}})
 	if err := vet(plain); err != nil {
 		t.Fatal("a requested LOOP dispatch was blocked by the mute", err)
@@ -107,9 +107,9 @@ func TestVetProposalDraftsFollowsHistory(t *testing.T) {
 func TestDecideProposalRecordsAnswerAndReturnsFollowUp(t *testing.T) {
 	h, u := workbenchFixture(t)
 	h.repo.PutAssistantSession(u.ID, domain.AssistantSession{ID: "decide", ProjectID: "workbench", Messages: []domain.AssistantMessage{
-		{Role: "user", Content: "改一下"},
+		{Role: "user", Content: "make a quick change"},
 		{Role: "assistant", Content: proposalReply(t, sopDraft("i1", "start"))},
-		{Role: "user", Content: "做需求"},
+		{Role: "user", Content: "work on the requirement"},
 		{Role: "assistant", Content: proposalReply(t, sopDraft("i2", "start"))},
 	}})
 	decide := func(message int, decision string) (int, map[string]json.RawMessage) {
@@ -160,7 +160,7 @@ func TestUnansweredStartProposalHandsTheTurnBack(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	ask := domain.AssistantMessage{Role: "user", Content: "做积分转赠需求"}
+	ask := domain.AssistantMessage{Role: "user", Content: "Implement the points transfer requirement"}
 	deadline := time.Now().Add(assistantProposalTimeout)
 	stamped := func(drafts ...assistantDraft) string {
 		stampProposalDeadlines(drafts, deadline)
@@ -186,7 +186,7 @@ func TestUnansweredStartProposalHandsTheTurnBack(t *testing.T) {
 		t.Fatal("a proposal without a deadline got a timer")
 	}
 
-	seed(ask, proposal, domain.AssistantMessage{Role: "user", Content: "先别走 LOOP，我自己说"})
+	seed(ask, proposal, domain.AssistantMessage{Role: "user", Content: "Hold off on the LOOP, let me explain first"})
 	if steer := h.expireProposal(u.ID, "expire", 1, 0, deadline, u.ID, u.LoginName); steer != nil {
 		t.Fatal("the timeout overrode a message the user already sent")
 	}
@@ -249,7 +249,7 @@ func TestUnansweredStartProposalHandsTheTurnBack(t *testing.T) {
 
 func TestSOPDraftsNeedAProposalUnlessTheUserAskedForTheSOP(t *testing.T) {
 	h, u := workbenchFixture(t)
-	if err := h.repo.PutWorkflow(domain.WorkflowDefinition{ID: "delivery", Name: "交付流水线", ProjectID: "workbench", Status: "published"}); err != nil {
+	if err := h.repo.PutWorkflow(domain.WorkflowDefinition{ID: "delivery", Name: "Delivery pipeline", ProjectID: "workbench", Status: "published"}); err != nil {
 		t.Fatal(err)
 	}
 	session := &AgentToolSession{ProjectID: "workbench", UserID: u.ID, ChatOwnerID: u.ID, ChatSessionID: "sop"}
@@ -266,8 +266,8 @@ func TestSOPDraftsNeedAProposalUnlessTheUserAskedForTheSOP(t *testing.T) {
 	create := assistantDraft{Tool: "issues_save", Body: json.RawMessage(`{"title":"t","workflowId":"delivery"}`)}
 	update := assistantDraft{Tool: "issues_save", Body: json.RawMessage(`{"id":"i1","title":"t","workflowId":"delivery"}`)}
 
-	// The AI 助手 switches are off: in confirm mode a LOOP Main Bot picks itself asks.
-	seed(domain.AssistantMessage{Role: "user", Content: "积分转赠这个需求帮我推进一下"})
+	// The AI assistant switches are off: in confirm mode a LOOP Main Bot picks itself asks.
+	seed(domain.AssistantMessage{Role: "user", Content: "Help me move the points transfer requirement forward"})
 	session.ExecMode = assistantExecMode{}
 	for _, d := range []assistantDraft{dispatch, create} {
 		if err := vet(d); err == nil || !strings.Contains(err.Error(), "proposal") {
@@ -288,19 +288,19 @@ func TestSOPDraftsNeedAProposalUnlessTheUserAskedForTheSOP(t *testing.T) {
 	}
 	session.ExecMode = assistantExecMode{}
 
-	for _, refused := range []string{"不要走 LOOP，你直接改", "不要走 loop，你直接改", "这个不需要走完整流程", "别用交付流水线了", "帮我修 Orqestra 的 bug", "add a for loop"} {
+	for _, refused := range []string{"don't use LOOP, edit it directly", "don't use loop, edit it directly", "skip the full workflow", "don't use Delivery Pipeline", "fix the Orqestra bug", "add a for loop"} {
 		seed(domain.AssistantMessage{Role: "user", Content: refused})
 		if err := vet(dispatch); err == nil || !strings.Contains(err.Error(), "proposal") {
 			t.Fatalf("%q counted as asking for the LOOP: %v", refused, err)
 		}
 	}
 	for _, asked := range []domain.AssistantMessage{
-		{Role: "user", Content: "直接走 LOOP 完整交付"},
-		{Role: "user", Content: "这个走 LOOP，不用你自己写"},
-		{Role: "user", Content: "这个走 loop"},
-		{Role: "user", Content: "这个走 SOP"},
-		{Role: "user", Content: "用交付流水线跑一下"},
-		{Role: "user", Content: "推进一下", References: []domain.AssistantReference{{Type: "sop", ID: "delivery"}}},
+		{Role: "user", Content: "run the full LOOP delivery"},
+		{Role: "user", Content: "use LOOP for this, don't write it yourself"},
+		{Role: "user", Content: "run loop for this"},
+		{Role: "user", Content: "use SOP for this"},
+		{Role: "user", Content: "run it with Delivery Pipeline"},
+		{Role: "user", Content: "move this forward", References: []domain.AssistantReference{{Type: "sop", ID: "delivery"}}},
 	} {
 		seed(asked)
 		if err := vet(dispatch); err != nil {
@@ -309,13 +309,13 @@ func TestSOPDraftsNeedAProposalUnlessTheUserAskedForTheSOP(t *testing.T) {
 	}
 
 	accepted := create
-	accepted.Proposal, accepted.Decision, accepted.Saved = &assistantProposal{Reason: "走 LOOP", Timing: "start"}, "accepted", true
+	accepted.Proposal, accepted.Decision, accepted.Saved = &assistantProposal{Reason: "run LOOP", Timing: "start"}, "accepted", true
 	reviewed := create
-	reviewed.Proposal, reviewed.Saved, reviewed.Auto = &assistantProposal{Reason: "走 LOOP", Timing: "start"}, true, true
+	reviewed.Proposal, reviewed.Saved, reviewed.Auto = &assistantProposal{Reason: "run LOOP", Timing: "start"}, true, true
 	for _, taken := range []assistantDraft{accepted, reviewed} {
-		seed(domain.AssistantMessage{Role: "user", Content: "推进一下"},
+		seed(domain.AssistantMessage{Role: "user", Content: "move this forward"},
 			domain.AssistantMessage{Role: "assistant", Content: proposalReply(t, taken)},
-			domain.AssistantMessage{Role: "user", Content: "已确认并执行 issues_save。"})
+			domain.AssistantMessage{Role: "user", Content: "Confirmed and executed issues_save. Please verify the save receipt for this draft and continue the original request"})
 		if err := vet(dispatch); err != nil {
 			t.Fatalf("the dispatch after a taken LOOP proposal asked again: %v", err)
 		}
@@ -324,23 +324,23 @@ func TestSOPDraftsNeedAProposalUnlessTheUserAskedForTheSOP(t *testing.T) {
 	muted := sopDraft("i2", "start")
 	muted.Decision = domain.AssistantProposalMuted
 	thread := []domain.AssistantMessage{
-		{Role: "user", Content: "走 LOOP 吧"},
+		{Role: "user", Content: "let's use LOOP"},
 		{Role: "assistant", Content: proposalReply(t, accepted)},
-		{Role: "user", Content: "再做个需求"},
+		{Role: "user", Content: "do another requirement"},
 		{Role: "assistant", Content: proposalReply(t, muted)},
 	}
 	seed(thread...)
-	if err := vet(dispatch); err == nil || !strings.Contains(err.Error(), "关闭") {
+	if err := vet(dispatch); err == nil || !strings.Contains(err.Error(), "turned off") {
 		t.Fatalf("an earlier accept or request outlived the mute: %v", err)
 	}
 	// The stored transcript still ends at the mute. A direct chat carries the
 	// new request only on the turn, and that request is what counts.
-	session.turnMessages = append(append([]domain.AssistantMessage{}, thread...), domain.AssistantMessage{Role: "user", Content: "还是走 LOOP 吧"})
+	session.turnMessages = append(append([]domain.AssistantMessage{}, thread...), domain.AssistantMessage{Role: "user", Content: "let's still use LOOP"})
 	if err := vet(dispatch); err != nil {
 		t.Fatalf("the unsaved request after a mute was blocked: %v", err)
 	}
 	session.turnMessages = nil
-	seed(append(thread, domain.AssistantMessage{Role: "user", Content: "还是走 LOOP 吧"})...)
+	seed(append(thread, domain.AssistantMessage{Role: "user", Content: "let's still use LOOP"})...)
 	if err := vet(dispatch); err != nil {
 		t.Fatalf("asking after the mute was blocked: %v", err)
 	}
@@ -348,7 +348,7 @@ func TestSOPDraftsNeedAProposalUnlessTheUserAskedForTheSOP(t *testing.T) {
 
 func TestAssistantPreferencesShapeTheContext(t *testing.T) {
 	h, u := workbenchFixture(t)
-	h.repo.PutAgent(domain.AgentDefinition{ID: "reviewer", Name: "评审", ProjectID: "workbench", Prompt: "评审"})
+	h.repo.PutAgent(domain.AgentDefinition{ID: "reviewer", Name: "Reviewer", ProjectID: "workbench", Prompt: "Review"})
 	if p := h.repo.AssistantPreferences(u.ID); p.ProactiveRoles || p.ProactiveSOPs || p.SteerOnSend || p.Instructions != "" {
 		t.Fatalf("defaults=%+v", p)
 	}
@@ -359,20 +359,20 @@ func TestAssistantPreferencesShapeTheContext(t *testing.T) {
 		_ = json.Unmarshal(rec.Body.Bytes(), &out)
 		return rec.Code, out
 	}
-	if code, _ := put(`{"instructions":"` + strings.Repeat("长", domain.AssistantPreferencesInstructionsMax+1) + `"}`); code != 400 {
+	if code, _ := put(`{"instructions":"` + strings.Repeat("x", domain.AssistantPreferencesInstructionsMax+1) + `"}`); code != 400 {
 		t.Fatalf("oversized rules=%d", code)
 	}
 	contextFor := func(mode string) assistantRequest {
 		t.Helper()
 		c, _ := workbenchContext(u, "POST", "/", &bytes.Buffer{})
-		req := assistantRequest{ProjectID: "workbench", SessionID: "prefs", ApprovalMode: mode, Messages: []domain.AssistantMessage{{Role: "user", Content: "评审一下"}}}
+		req := assistantRequest{ProjectID: "workbench", SessionID: "prefs", ApprovalMode: mode, Messages: []domain.AssistantMessage{{Role: "user", Content: "Please review"}}}
 		if err := h.prepareWorkbenchContext(c, &req, u); err != nil {
 			t.Fatal(err)
 		}
 		return req
 	}
-	const asBefore = "任务明显属于某个角色的职责、或需要它的规则和技能时，可以自行派给它；简单问题自己处理。"
-	const askSOP = "## 交给 LOOP 前先征得同意"
+	const asBefore = "Delegate work that clearly fits a role or needs its rules and skills. Answer simple questions yourself."
+	const askSOP = "## Request consent before delegation to a LOOP"
 
 	for _, exec := range []assistantExecMode{{}, {AutoWrite: true, ReviewWrites: true}, {AutoWrite: true}} {
 		schema, _ := json.Marshal(submitAssistantReplySchema(exec))
@@ -387,7 +387,7 @@ func TestAssistantPreferencesShapeTheContext(t *testing.T) {
 	if req := contextFor(AssistantApprovalConfirm); strings.Contains(req.contextText, askSOP) {
 		t.Fatalf("a project without LOOPs explains LOOP proposals: %s", req.contextText)
 	}
-	if err := h.repo.PutWorkflow(domain.WorkflowDefinition{ID: "delivery", Name: "交付流水线", ProjectID: "workbench", Status: "published"}); err != nil {
+	if err := h.repo.PutWorkflow(domain.WorkflowDefinition{ID: "delivery", Name: "Delivery Pipeline", ProjectID: "workbench", Status: "published"}); err != nil {
 		t.Fatal(err)
 	}
 
@@ -398,7 +398,7 @@ func TestAssistantPreferencesShapeTheContext(t *testing.T) {
 		if len(req.roles) != 1 || !strings.Contains(req.contextText, asBefore) {
 			t.Fatalf("%s with both off: roles=%d context=%s", mode, len(req.roles), req.contextText)
 		}
-		for _, unwanted := range []string{"## 自己做", "- 派角色：", "- 走 LOOP：", "用户给你的自定义规则"} {
+		for _, unwanted := range []string{"## Working directly", "- Delegate substantial role-specific work", "- Delegate a substantial new repository requirement", "User instructions"} {
 			if strings.Contains(req.contextText, unwanted) {
 				t.Fatalf("%s with both off adds %q: %s", mode, unwanted, req.contextText)
 			}
@@ -406,7 +406,7 @@ func TestAssistantPreferencesShapeTheContext(t *testing.T) {
 		if got := strings.Contains(req.contextText, askSOP); got != (mode == AssistantApprovalConfirm) {
 			t.Fatalf("%s with both off: asks before a LOOP=%v", mode, got)
 		}
-		if got := strings.Contains(req.contextText, "当前是帮我批准"); got != (mode == AssistantApprovalAssisted) {
+		if got := strings.Contains(req.contextText, "In AI approval mode"); got != (mode == AssistantApprovalAssisted) {
 			t.Fatalf("%s: assisted note=%v", mode, got)
 		}
 	}
@@ -429,19 +429,19 @@ func TestAssistantPreferencesShapeTheContext(t *testing.T) {
 	if code, _ := put(`{"approvalReviewMode":"api","approvalReviewApi":{"protocol":"chat","baseUrl":"ftp://bad.example","model":"hy4","apiKey":"sk-secret"}}`); code != 400 {
 		t.Fatalf("api mode with invalid baseUrl accepted: %d", code)
 	}
-	code, saved := put(`{"proactiveRoles":true,"proactiveSops":false,"workspaceDriver":"native","steerOnSend":true,"approvalReviewMode":"api","approvalReviewApi":{"protocol":"gemini","baseUrl":"https://generativelanguage.googleapis.com","model":"gemini-2.5-flash","apiKey":"sk-review-secret"},"instructions":"  回复先给结论  "}`)
+	code, saved := put(`{"proactiveRoles":true,"proactiveSops":false,"workspaceDriver":"native","steerOnSend":true,"approvalReviewMode":"api","approvalReviewApi":{"protocol":"gemini","baseUrl":"https://generativelanguage.googleapis.com","model":"gemini-2.5-flash","apiKey":"sk-review-secret"},"instructions":"  Lead with the conclusion  "}`)
 	if code != 200 || !saved.SteerOnSend || saved.WorkspaceDriver != domain.SandboxDriverNative || saved.ApprovalReviewMode != domain.ApprovalReviewModeAPI || saved.ApprovalReviewAPI == nil || !saved.ApprovalReviewAPI.APIKeyConfigured || saved.ApprovalReviewAPI.APIKey != "" || saved.ApprovalReviewAPI.Model != "gemini-2.5-flash" {
 		t.Fatalf("saved api=%d %+v", code, saved)
 	}
 	// Cross-origin Base URL change without a new apiKey must be rejected and preserve original stored config.
-	if code, _ = put(`{"proactiveRoles":true,"proactiveSops":false,"steerOnSend":true,"approvalReviewMode":"api","approvalReviewApi":{"protocol":"chat","baseUrl":"https://gateway.example.com/v1","model":"gpt-4.1-mini"},"instructions":"回复先给结论"}`); code != 400 {
+	if code, _ = put(`{"proactiveRoles":true,"proactiveSops":false,"steerOnSend":true,"approvalReviewMode":"api","approvalReviewApi":{"protocol":"chat","baseUrl":"https://gateway.example.com/v1","model":"gpt-4.1-mini"},"instructions":"Lead with the conclusion"}`); code != 400 {
 		t.Fatalf("cross-origin api update without key accepted: %d", code)
 	}
 	if stored := h.repo.AssistantPreferences(u.ID); stored.ApprovalReviewAPI == nil || stored.ApprovalReviewAPI.BaseURL != "https://generativelanguage.googleapis.com" || stored.ApprovalReviewAPI.APIKey != "sk-review-secret" {
 		t.Fatalf("rejected cross-origin update mutated stored api: %+v", stored.ApprovalReviewAPI)
 	}
 	// Same-origin update (path or model change, or official empty baseUrl on same origin) preserves stored key.
-	code, saved = put(`{"proactiveRoles":true,"proactiveSops":false,"steerOnSend":true,"approvalReviewMode":"api","approvalReviewApi":{"protocol":"gemini","baseUrl":"","model":"gemini-2.5-pro"},"instructions":"回复先给结论"}`)
+	code, saved = put(`{"proactiveRoles":true,"proactiveSops":false,"steerOnSend":true,"approvalReviewMode":"api","approvalReviewApi":{"protocol":"gemini","baseUrl":"","model":"gemini-2.5-pro"},"instructions":"Lead with the conclusion"}`)
 	if code != 200 || saved.ApprovalReviewAPI == nil || !saved.ApprovalReviewAPI.APIKeyConfigured || saved.ApprovalReviewAPI.APIKey != "" || saved.ApprovalReviewAPI.Model != "gemini-2.5-pro" {
 		t.Fatalf("same-origin api update=%d %+v", code, saved)
 	}
@@ -449,7 +449,7 @@ func TestAssistantPreferencesShapeTheContext(t *testing.T) {
 		t.Fatalf("stored key lost on same-origin update: %+v", stored.ApprovalReviewAPI)
 	}
 	// Legacy PUT must preserve the workspace choice and the configured review API.
-	code, saved = put(`{"proactiveRoles":true,"proactiveSops":false,"steerOnSend":true,"instructions":"回复先给结论"}`)
+	code, saved = put(`{"proactiveRoles":true,"proactiveSops":false,"steerOnSend":true,"instructions":"Lead with the conclusion"}`)
 	if code != 200 || saved.WorkspaceDriver != domain.SandboxDriverNative || saved.ApprovalReviewMode != domain.ApprovalReviewModeAPI || saved.ApprovalReviewAPI == nil || !saved.ApprovalReviewAPI.APIKeyConfigured || saved.ApprovalReviewAPI.Model != "gemini-2.5-pro" {
 		t.Fatalf("legacy PUT should preserve workspace and API review settings: code=%d %+v", code, saved)
 	}
@@ -462,8 +462,8 @@ func TestAssistantPreferencesShapeTheContext(t *testing.T) {
 		t.Fatalf("get leaked or dropped key flag: %s", rec.Body.String())
 	}
 	// Switching to CLI mode works cleanly while preserving steerOnSend.
-	code, saved = put(`{"proactiveRoles":true,"proactiveSops":false,"steerOnSend":true,"approvalReviewModel":"  claude-code:claude-haiku-4-5  ","instructions":"  回复先给结论  "}`)
-	if code != 200 || !saved.ProactiveRoles || saved.ProactiveSOPs || !saved.SteerOnSend || saved.ApprovalReviewMode != domain.ApprovalReviewModeCLI || saved.ApprovalReviewModel != "claude-code:claude-haiku-4-5" || saved.Instructions != "回复先给结论" {
+	code, saved = put(`{"proactiveRoles":true,"proactiveSops":false,"steerOnSend":true,"approvalReviewModel":"  claude-code:claude-haiku-4-5  ","instructions":"  Lead with the conclusion  "}`)
+	if code != 200 || !saved.ProactiveRoles || saved.ProactiveSOPs || !saved.SteerOnSend || saved.ApprovalReviewMode != domain.ApprovalReviewModeCLI || saved.ApprovalReviewModel != "claude-code:claude-haiku-4-5" || saved.Instructions != "Lead with the conclusion" {
 		t.Fatalf("saved=%d %+v", code, saved)
 	}
 	c, rec = workbenchContext(u, "GET", "/api/assistant/preferences", &bytes.Buffer{})
@@ -476,12 +476,12 @@ func TestAssistantPreferencesShapeTheContext(t *testing.T) {
 		if len(req.roles) != 1 || strings.Contains(req.contextText, asBefore) {
 			t.Fatalf("%s with roles on: roles=%d context=%s", mode, len(req.roles), req.contextText)
 		}
-		for _, want := range []string{"- 派角色：", "不用征求同意", "- 收尾检查：", "## 用户给你的自定义规则", "回复先给结论"} {
+		for _, want := range []string{"- Delegate substantial role-specific work", "Use Agent and briefly tell the user", "- Before reporting a risky code change", "## User instructions", "Lead with the conclusion"} {
 			if !strings.Contains(req.contextText, want) {
 				t.Fatalf("%s roles on: context lacks %q: %s", mode, want, req.contextText)
 			}
 		}
-		if strings.Contains(req.contextText, "- 走 LOOP：") {
+		if strings.Contains(req.contextText, "- Delegate a substantial new repository requirement") {
 			t.Fatalf("LOOPs off still describes when to take one: %s", req.contextText)
 		}
 	}
@@ -495,10 +495,10 @@ func TestAssistantPreferencesShapeTheContext(t *testing.T) {
 	if code != 200 || saved.ApprovalReviewMode != domain.ApprovalReviewModeFollow {
 		t.Fatalf("explicit follow switch failed: code=%d %+v", code, saved)
 	}
-	if req := contextFor(AssistantApprovalAuto); !strings.Contains(req.contextText, "- 走 LOOP：") || !strings.Contains(req.contextText, "当前是完全权限：走 LOOP 时直接调用写入工具") || strings.Contains(req.contextText, askSOP) {
+	if req := contextFor(AssistantApprovalAuto); !strings.Contains(req.contextText, "- Delegate a substantial new repository requirement") || !strings.Contains(req.contextText, "In full access mode, save a new requirement bound to the LOOP with issues_save") || strings.Contains(req.contextText, askSOP) {
 		t.Fatalf("full access with LOOPs on: %s", req.contextText)
 	}
-	if req := contextFor(AssistantApprovalConfirm); !strings.Contains(req.contextText, "- 走 LOOP：") || !strings.Contains(req.contextText, askSOP) || !strings.Contains(req.contextText, asBefore) {
+	if req := contextFor(AssistantApprovalConfirm); !strings.Contains(req.contextText, "- Delegate a substantial new repository requirement") || !strings.Contains(req.contextText, askSOP) || !strings.Contains(req.contextText, asBefore) {
 		t.Fatalf("confirm with LOOPs on: %s", req.contextText)
 	}
 }
@@ -508,11 +508,11 @@ func TestAssistantPreferencesShapeTheContext(t *testing.T) {
 // LOOP is refused as if Main Bot had suggested it.
 func TestDirectChatSeesTheSOPTheUserJustAskedFor(t *testing.T) {
 	h, u := workbenchFixture(t)
-	if err := h.repo.PutWorkflow(domain.WorkflowDefinition{ID: "delivery", Name: "交付流水线", ProjectID: "workbench", Status: "published"}); err != nil {
+	if err := h.repo.PutWorkflow(domain.WorkflowDefinition{ID: "delivery", Name: "Delivery Pipeline", ProjectID: "workbench", Status: "published"}); err != nil {
 		t.Fatal(err)
 	}
-	const asked = "请走 LOOP 交付流水线实现新功能"
-	dispatch := json.RawMessage(`{"message":"交给交付流水线","drafts":[{"tool":"issues_dispatch","path":{"id":"i1"},"body":{}}]}`)
+	const asked = "Run the Delivery Pipeline LOOP to implement the new feature"
+	dispatch := json.RawMessage(`{"message":"Handing off to Delivery Pipeline","drafts":[{"tool":"issues_dispatch","path":{"id":"i1"},"body":{}}]}`)
 	gateway := &agentToolGateway{deps: h.deps}
 	chat := func(t *testing.T, sessionID string, messages []domain.AssistantMessage, accept, want string) {
 		t.Helper()
@@ -536,7 +536,7 @@ func TestDirectChatSeesTheSOPTheUserJustAskedFor(t *testing.T) {
 				toolErr, _ = result["isError"].(bool)
 				toolText = mcpToolResultText(result)
 			})
-			return `{"message":"好","drafts":[]}`, nil
+			return `{"message":"Okay","drafts":[]}`, nil
 		}
 		body, err := json.Marshal(map[string]any{"sessionId": sessionID, "projectId": "workbench", "messages": messages})
 		if err != nil {
@@ -551,7 +551,7 @@ func TestDirectChatSeesTheSOPTheUserJustAskedFor(t *testing.T) {
 			t.Fatalf("chat never reached the model: %d %s", rec.Code, rec.Body.String())
 		}
 		if want == "" {
-			if toolErr || !strings.Contains(toolText, "提交成功") {
+			if toolErr || !strings.Contains(toolText, "Submitted successfully") {
 				t.Fatalf("a named LOOP was refused: err=%v %s http=%d %s", toolErr, toolText, rec.Code, rec.Body.String())
 			}
 			if rec.Code >= 400 {
@@ -569,7 +569,7 @@ func TestDirectChatSeesTheSOPTheUserJustAskedFor(t *testing.T) {
 	muted := sopDraft("i2", "start")
 	muted.Decision = domain.AssistantProposalMuted
 	prior := []domain.AssistantMessage{
-		{Role: "user", Content: "先看看这个需求"},
+		{Role: "user", Content: "Take a look at this requirement first"},
 		{Role: "assistant", Content: proposalReply(t, muted)},
 	}
 	if err := h.repo.PutAssistantSession(u.ID, domain.AssistantSession{ID: "direct-muted", ProjectID: "workbench", Messages: prior}); err != nil {
@@ -577,7 +577,7 @@ func TestDirectChatSeesTheSOPTheUserJustAskedFor(t *testing.T) {
 	}
 	again := append(append([]domain.AssistantMessage{}, prior...), domain.AssistantMessage{Role: "user", Content: asked})
 	chat(t, "direct-muted", again, "", "")
-	chat(t, "direct-unnamed", []domain.AssistantMessage{{Role: "user", Content: "积分转赠这个需求帮我推进一下"}}, "", "proposal")
+	chat(t, "direct-unnamed", []domain.AssistantMessage{{Role: "user", Content: "Help me move the points transfer requirement forward"}}, "", "proposal")
 }
 
 func assistantToolSessionForChat(sessionID string) *AgentToolSession {

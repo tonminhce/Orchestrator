@@ -15,7 +15,7 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-// evolutionHandlers serves the RSI工作台: diagnosis findings, proposals with
+// evolutionHandlers serves the RSI workbench: diagnosis findings, proposals with
 // replay validation, release / reject / rollback of role prompts and rules,
 // autonomy policies, run feedback and pinned regression samples.
 type evolutionHandlers struct {
@@ -104,12 +104,12 @@ func registerEvolutionRoutes(g *gin.Engine, h *evolutionHandlers) {
 func (h *evolutionHandlers) requireProjectReader(c *gin.Context, projectID string) bool {
 	projectID = strings.TrimSpace(projectID)
 	if projectID == "" {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "请先选择项目"})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Select a project first"})
 		return false
 	}
 	p, found := h.repo.Project(projectID)
 	if !found {
-		c.JSON(http.StatusNotFound, gin.H{"error": "项目不存在"})
+		c.JSON(http.StatusNotFound, gin.H{"error": "Project does not exist"})
 		return false
 	}
 	if !authRequired() || h.isPlatformAdmin(c.Request) {
@@ -117,7 +117,7 @@ func (h *evolutionHandlers) requireProjectReader(c *gin.Context, projectID strin
 	}
 	user, ok := h.requestUser(c.Request, true)
 	if !ok {
-		c.JSON(http.StatusUnauthorized, gin.H{"error": "请先登录"})
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "Sign in first"})
 		return false
 	}
 	if p.OwnerID == 0 || p.OwnerID == user.ID {
@@ -128,7 +128,7 @@ func (h *evolutionHandlers) requireProjectReader(c *gin.Context, projectID strin
 			return true
 		}
 	}
-	c.JSON(http.StatusForbidden, gin.H{"error": "只有项目成员可以查看该项目的RSI工作台"})
+	c.JSON(http.StatusForbidden, gin.H{"error": "Only project members can view this project's RSI workbench"})
 	return false
 }
 
@@ -255,7 +255,7 @@ func (h *evolutionHandlers) dismissFinding(c *gin.Context) {
 	}
 	finding, ok := h.repo.EvoFinding(c.Param("id"))
 	if !ok {
-		c.JSON(http.StatusNotFound, gin.H{"error": "问题不存在"})
+		c.JSON(http.StatusNotFound, gin.H{"error": "Finding does not exist"})
 		return
 	}
 	if !h.requireProjectWriter(c, finding.ProjectID) {
@@ -287,13 +287,13 @@ func (h *evolutionHandlers) dismissBlockedReason(finding domain.EvoFinding) stri
 	if p, ok := h.repo.EvoProposal(finding.ProposalID); ok && p.FindingID == finding.ID {
 		switch {
 		case p.Open():
-			return "该问题已进入改进流程，请先驳回或关闭对应的改进提案"
+			return "This finding has entered the improvement workflow; reject or close the corresponding proposal first"
 		case p.Status == domain.EvoProposalReleased:
-			return "该问题的改进已发布，已按已解决归档，无法忽略"
+			return "The improvement for this finding has been released and archived as resolved, so it cannot be dismissed"
 		}
 	}
 	if evoFindingQueued(h.repo.EvoQueue(finding.ProjectID), finding.ID) {
-		return "该问题已排入后续改进，请先在改进任务里取消排队"
+		return "This finding is queued for future improvement; cancel it from the improvement queue first"
 	}
 	return ""
 }
@@ -309,14 +309,14 @@ func (h *evolutionHandlers) snoozeFinding(c *gin.Context) {
 	}
 	finding, ok := h.repo.EvoFinding(c.Param("id"))
 	if !ok {
-		c.JSON(http.StatusNotFound, gin.H{"error": "问题不存在"})
+		c.JSON(http.StatusNotFound, gin.H{"error": "Finding does not exist"})
 		return
 	}
 	if !h.requireProjectWriter(c, finding.ProjectID) {
 		return
 	}
 	if finding.Status != domain.EvoFindingOpen {
-		c.JSON(http.StatusConflict, gin.H{"error": "只有待处理的问题可以暂缓"})
+		c.JSON(http.StatusConflict, gin.H{"error": "Only open findings can be snoozed"})
 		return
 	}
 	finding.SnoozedUntil = time.Time{}
@@ -414,7 +414,7 @@ func (h *evolutionHandlers) diagnose(c *gin.Context) {
 				continue
 			}
 			f.Status = domain.EvoFindingResolved
-			f.CloseNote = "近 " + strconv.Itoa(days) + " 天当前版本没有再出现问题，自动归档"
+			f.CloseNote = "No issues recurred in the current version over the past " + strconv.Itoa(days) + " days; auto-archived"
 			if h.repo.PutEvoFinding(f) == nil {
 				archived++
 			}
@@ -553,7 +553,7 @@ func computeEvoHealth(runs []domain.Run, agentOf func(domain.WorkflowDefinition,
 			}
 			item := touch(domain.EvoAssetAgent, agent.ID, agent.Name)
 			if agent.Shared || agent.ProjectID == "" {
-				item.ReadOnlyReason = "共享或平台角色仅供诊断，请先复制为项目私有角色"
+				item.ReadOnlyReason = "Shared or platform roles are read-only for diagnosis; copy to a project-private role first"
 			}
 			key := domain.EvoAssetAgent + ":" + agent.ID
 			if !seen[key] {
@@ -576,7 +576,7 @@ func computeEvoHealth(runs []domain.Run, agentOf func(domain.WorkflowDefinition,
 				}
 				ruleItem := touch(domain.EvoAssetRule, rule.ID, rule.Name)
 				if rule.Shared || rule.ProjectID == "" {
-					ruleItem.ReadOnlyReason = "共享或平台规则仅供诊断，请先复制为项目私有规则"
+					ruleItem.ReadOnlyReason = "Shared or platform rules are read-only for diagnosis; copy to a project-private rule first"
 				}
 				ruleKey := domain.EvoAssetRule + ":" + rule.ID
 				if !seen[ruleKey] {
@@ -655,7 +655,7 @@ func (h *evolutionHandlers) proposals(c *gin.Context) {
 func (h *evolutionHandlers) proposal(c *gin.Context) {
 	p, ok := h.repo.EvoProposal(c.Param("id"))
 	if !ok {
-		c.JSON(http.StatusNotFound, gin.H{"error": "提案不存在"})
+		c.JSON(http.StatusNotFound, gin.H{"error": "Proposal does not exist"})
 		return
 	}
 	if !h.requireProjectReader(c, p.ProjectID) {
@@ -678,7 +678,7 @@ func (h *evolutionHandlers) createProposal(c *gin.Context) {
 	if startID != "" {
 		item, ok := h.repo.EvoQueueItem(startID)
 		if !ok || item.Status != "queued" {
-			c.JSON(http.StatusConflict, gin.H{"error": "待处理项已变化，请刷新"})
+			c.JSON(http.StatusConflict, gin.H{"error": "Pending item has changed; please refresh"})
 			return
 		}
 		req.FindingID, req.Model = item.FindingID, item.Model
@@ -689,7 +689,7 @@ func (h *evolutionHandlers) createProposal(c *gin.Context) {
 	if id := strings.TrimSpace(req.FindingID); id != "" {
 		f, ok := h.repo.EvoFinding(id)
 		if !ok {
-			c.JSON(http.StatusNotFound, gin.H{"error": "问题不存在"})
+			c.JSON(http.StatusNotFound, gin.H{"error": "Finding does not exist"})
 			return
 		}
 		finding = f
@@ -701,11 +701,11 @@ func (h *evolutionHandlers) createProposal(c *gin.Context) {
 	}
 	asset, ok := h.loadAsset(req.AssetKind, req.AssetID)
 	if !ok {
-		c.JSON(http.StatusNotFound, gin.H{"error": "资产不存在，或该类型暂不支持进化（P1 仅支持角色 Prompt 与规则）"})
+		c.JSON(http.StatusNotFound, gin.H{"error": "Asset does not exist or this asset type does not support evolution yet (P1 supports role prompts and rules only)"})
 		return
 	}
 	if !asset.Global && asset.ProjectID != req.ProjectID {
-		c.JSON(http.StatusForbidden, gin.H{"error": "该资产不属于当前项目"})
+		c.JSON(http.StatusForbidden, gin.H{"error": "This asset does not belong to the current project"})
 		return
 	}
 	if err := privateEvolutionAsset(asset, req.ProjectID); err != nil {
@@ -713,17 +713,17 @@ func (h *evolutionHandlers) createProposal(c *gin.Context) {
 		return
 	}
 	if level := h.repo.EvoLevel(asset.Kind, asset.ID); level < domain.EvoLevelPropose {
-		c.JSON(http.StatusConflict, gin.H{"error": "该资产的进化级别不允许生成提案，请先在策略中调到 L2"})
+		c.JSON(http.StatusConflict, gin.H{"error": "This asset's evolution level does not allow generating proposals; set its policy to L2 or higher first"})
 		return
 	}
 	current, loggedIn := h.requestUser(c.Request, true)
 	if !loggedIn {
-		c.JSON(http.StatusUnauthorized, gin.H{"error": "请先登录后再生成提案"})
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "Sign in before generating a proposal"})
 		return
 	}
 	user, ok := h.repo.User(current.ID)
 	if !ok {
-		c.JSON(http.StatusUnauthorized, gin.H{"error": "账号不可用"})
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "Account is unavailable"})
 		return
 	}
 	model, err := resolveFeatureModel(user, req.Model)
@@ -734,7 +734,7 @@ func (h *evolutionHandlers) createProposal(c *gin.Context) {
 	if finding.ID == "" {
 		f, found := h.findingForAsset(lang, req.ProjectID, asset)
 		if !found {
-			c.JSON(http.StatusConflict, gin.H{"error": "近 14 天没有该资产的失败、打回或反馈信号，没有可用来验证的样本"})
+			c.JSON(http.StatusConflict, gin.H{"error": "No failure, rework, or feedback signals for this asset in the last 14 days, so there are no samples for validation"})
 			return
 		}
 		finding = f
@@ -746,7 +746,7 @@ func (h *evolutionHandlers) createProposal(c *gin.Context) {
 		AssetKind:   asset.Kind,
 		AssetID:     asset.ID,
 		AssetName:   asset.Name,
-		Title:       lang.Text("正在生成改进提案…", "Generating an improvement proposal…"),
+		Title:       "Generating an improvement proposal…",
 		Language:    string(lang),
 		BaseContent: asset.Content,
 		BaseHash:    domain.ContentHash(asset.Content),
@@ -786,12 +786,12 @@ func (h *evolutionHandlers) approveProposal(c *gin.Context) {
 	}
 	p, ok := h.repo.EvoProposal(c.Param("id"))
 	if !ok {
-		c.JSON(http.StatusNotFound, gin.H{"error": "提案不存在"})
+		c.JSON(http.StatusNotFound, gin.H{"error": "Proposal does not exist"})
 		return
 	}
 	asset, ok := h.loadAsset(p.AssetKind, p.AssetID)
 	if !ok {
-		c.JSON(http.StatusNotFound, gin.H{"error": "资产已删除"})
+		c.JSON(http.StatusNotFound, gin.H{"error": "Asset has been deleted"})
 		return
 	}
 	if !h.requireProjectWriter(c, p.ProjectID) || !h.requireAssetWriter(c, asset) {
@@ -803,7 +803,7 @@ func (h *evolutionHandlers) approveProposal(c *gin.Context) {
 	)
 	mode := strings.TrimSpace(req.Mode)
 	if mode != "" && mode != "canary" && mode != "release" {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "未知的发布模式"})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Unknown release mode"})
 		return
 	}
 	if mode == "canary" {
@@ -827,14 +827,14 @@ func (h *evolutionHandlers) rejectProposal(c *gin.Context) {
 	}
 	p, ok := h.repo.EvoProposal(c.Param("id"))
 	if !ok {
-		c.JSON(http.StatusNotFound, gin.H{"error": "提案不存在"})
+		c.JSON(http.StatusNotFound, gin.H{"error": "Proposal does not exist"})
 		return
 	}
 	if !h.requireProjectWriter(c, p.ProjectID) {
 		return
 	}
 	if !p.Open() {
-		c.JSON(http.StatusConflict, gin.H{"error": "提案已结束，不能打回"})
+		c.JSON(http.StatusConflict, gin.H{"error": "Proposal has already ended and cannot be rejected"})
 		return
 	}
 	p.Status = domain.EvoProposalRejected
@@ -843,14 +843,14 @@ func (h *evolutionHandlers) rejectProposal(c *gin.Context) {
 	p.DecisionNote = strings.TrimSpace(req.Note)
 	if p.Canary != nil && p.Canary.EndedAt.IsZero() {
 		p.Canary.Status, p.Canary.EndedAt = domain.EvoCanaryAborted, p.DecidedAt
-		p.Canary.Verdict = strings.TrimSpace("人工终止试用。" + p.DecisionNote)
+		p.Canary.Verdict = strings.TrimSpace("Trial manually aborted. " + p.DecisionNote)
 	}
 	if err := h.repo.PutEvoProposal(p); err != nil {
 		respond(c, err)
 		return
 	}
 	h.cancelReplays(p)
-	h.recordSOPProposalOutcome(p, false, firstNonEmpty(p.DecisionNote, "人工打回"), p.DecidedAt)
+	h.recordSOPProposalOutcome(p, false, firstNonEmpty(p.DecisionNote, "Manually rejected"), p.DecidedAt)
 	stored, _ := h.repo.EvoProposal(p.ID)
 	c.JSON(http.StatusOK, evoProposalView(stored, false))
 }
@@ -858,7 +858,7 @@ func (h *evolutionHandlers) rejectProposal(c *gin.Context) {
 func (h *evolutionHandlers) startQueue(c *gin.Context) {
 	item, ok := h.repo.EvoQueueItem(c.Param("id"))
 	if !ok {
-		c.JSON(http.StatusNotFound, gin.H{"error": "待处理项不存在"})
+		c.JSON(http.StatusNotFound, gin.H{"error": "Pending item does not exist"})
 		return
 	}
 	if !h.requireProjectReader(c, item.ProjectID) || !h.requireProjectWriter(c, item.ProjectID) {
@@ -871,7 +871,7 @@ func (h *evolutionHandlers) startQueue(c *gin.Context) {
 func (h *evolutionHandlers) rejectQueue(c *gin.Context) {
 	item, ok := h.repo.EvoQueueItem(c.Param("id"))
 	if !ok {
-		c.JSON(http.StatusNotFound, gin.H{"error": "待处理项不存在"})
+		c.JSON(http.StatusNotFound, gin.H{"error": "Pending item does not exist"})
 		return
 	}
 	if !h.requireProjectReader(c, item.ProjectID) || !h.requireProjectWriter(c, item.ProjectID) {
@@ -904,7 +904,7 @@ func (h *evolutionHandlers) putPolicy(c *gin.Context) {
 	}
 	asset, ok := h.loadAsset(c.Param("kind"), c.Param("id"))
 	if !ok {
-		c.JSON(http.StatusNotFound, gin.H{"error": "资产不存在"})
+		c.JSON(http.StatusNotFound, gin.H{"error": "Asset does not exist"})
 		return
 	}
 	if !h.requireAssetWriter(c, asset) {
@@ -917,7 +917,7 @@ func (h *evolutionHandlers) putPolicy(c *gin.Context) {
 		}
 	}
 	if req.Level >= domain.EvoLevelAuto && !evolutionAutoEnabled() {
-		c.JSON(http.StatusConflict, gin.H{"error": "自动进化尚未启用，当前可使用 L0–L2"})
+		c.JSON(http.StatusConflict, gin.H{"error": "Auto-evolution is not enabled yet; L0-L2 are currently available"})
 		return
 	}
 	policy := domain.EvoPolicy{AssetKind: asset.Kind, AssetID: asset.ID, ProjectID: asset.ProjectID, Level: req.Level, UpdatedBy: h.currentUserID(c), UpdatedAt: time.Now().UTC()}
@@ -937,7 +937,7 @@ func (h *evolutionHandlers) assetReadable(c *gin.Context, asset evoAsset) bool {
 			return true
 		}
 		if _, ok := h.requestUser(c.Request, true); !ok {
-			c.JSON(http.StatusUnauthorized, gin.H{"error": "请先登录"})
+			c.JSON(http.StatusUnauthorized, gin.H{"error": "Sign in first"})
 			return false
 		}
 		return true
@@ -948,7 +948,7 @@ func (h *evolutionHandlers) assetReadable(c *gin.Context, asset evoAsset) bool {
 func (h *evolutionHandlers) assetVersions(c *gin.Context) {
 	asset, ok := h.loadAsset(c.Param("kind"), c.Param("id"))
 	if !ok {
-		c.JSON(http.StatusNotFound, gin.H{"error": "资产不存在"})
+		c.JSON(http.StatusNotFound, gin.H{"error": "Asset does not exist"})
 		return
 	}
 	if !h.assetReadable(c, asset) {
@@ -982,7 +982,7 @@ func (h *evolutionHandlers) rollbackAsset(c *gin.Context) {
 	}
 	asset, ok := h.loadAsset(c.Param("kind"), c.Param("id"))
 	if !ok {
-		c.JSON(http.StatusNotFound, gin.H{"error": "资产不存在"})
+		c.JSON(http.StatusNotFound, gin.H{"error": "Asset does not exist"})
 		return
 	}
 	if !h.requireAssetWriter(c, asset) {
@@ -990,15 +990,15 @@ func (h *evolutionHandlers) rollbackAsset(c *gin.Context) {
 	}
 	target, ok := h.repo.AssetVersion(asset.Kind, asset.ID, req.Version)
 	if !ok {
-		c.JSON(http.StatusNotFound, gin.H{"error": "版本不存在"})
+		c.JSON(http.StatusNotFound, gin.H{"error": "Version does not exist"})
 		return
 	}
 	if domain.ContentHash(asset.Content) == target.Hash {
-		c.JSON(http.StatusConflict, gin.H{"error": "当前已是该版本的内容"})
+		c.JSON(http.StatusConflict, gin.H{"error": "Current content already matches this version"})
 		return
 	}
 	if open, exists := h.repo.OpenEvoProposalForAsset(asset.Kind, asset.ID); exists {
-		c.JSON(http.StatusConflict, gin.H{"error": "该资产有进行中的提案或试用，请先打回再回滚", "proposalId": open.ID})
+		c.JSON(http.StatusConflict, gin.H{"error": "This asset has an active proposal or trial; reject it before rolling back", "proposalId": open.ID})
 		return
 	}
 	version, err := h.rollbackTo(asset, target, h.currentUserID(c), req.Note)
@@ -1033,17 +1033,17 @@ func (h *evolutionHandlers) runFeedback(c *gin.Context) {
 		return
 	}
 	if run.ExecutionContext.IsEvolutionReplay() {
-		c.JSON(http.StatusConflict, gin.H{"error": "回放运行不收集反馈"})
+		c.JSON(http.StatusConflict, gin.H{"error": "Replay runs do not collect feedback"})
 		return
 	}
 	detail := strings.TrimSpace(req.Detail)
 	if detail == "" {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "请写下哪里不好"})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Please describe what went wrong"})
 		return
 	}
 	projectID := h.runProject(run)
 	if projectID == "" {
-		c.JSON(http.StatusConflict, gin.H{"error": "该运行没有所属项目"})
+		c.JSON(http.StatusConflict, gin.H{"error": "This run does not belong to any project"})
 		return
 	}
 	if !h.requireProjectReader(c, projectID) {
@@ -1065,7 +1065,7 @@ func (h *evolutionHandlers) pinSample(c *gin.Context) {
 	}
 	projectID := h.runProject(run)
 	if projectID == "" {
-		c.JSON(http.StatusConflict, gin.H{"error": "该运行没有所属项目"})
+		c.JSON(http.StatusConflict, gin.H{"error": "This run does not belong to any project"})
 		return
 	}
 	if !h.requireProjectReader(c, projectID) || !h.requireProjectWriter(c, projectID) {
@@ -1086,7 +1086,7 @@ func (h *evolutionHandlers) pinSample(c *gin.Context) {
 		return
 	}
 	if run.ExecutionContext.IsEvolutionReplay() || run.Status != "succeeded" {
-		c.JSON(http.StatusConflict, gin.H{"error": "只能把成功的业务运行设为回归样本"})
+		c.JSON(http.StatusConflict, gin.H{"error": "Only succeeded business runs can be pinned as regression samples"})
 		return
 	}
 	sample := domain.EvoSample{ProjectID: projectID, RunID: run.ID, WorkflowID: run.WorkflowID, Note: domain.TrimEvoText(req.Note, 500), CreatedBy: h.currentUserID(c), CreatedAt: time.Now().UTC()}

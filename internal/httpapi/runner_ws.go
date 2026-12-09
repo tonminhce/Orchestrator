@@ -256,12 +256,12 @@ func (h *runnerControlHub) send(ctx context.Context, conn *runnerControlConn, re
 		// Runner IDs can be rebound before an old connection disconnects.
 		if request.SSHHostKeyOwnerID <= 0 || request.SSHHostKeyOwnerID != conn.ownerUserID {
 			return domain.RunnerWorkspaceResponse{
-				Status: http.StatusConflict, Error: "执行机器绑定已变更，请刷新后重试",
+				Status: http.StatusConflict, Error: "Runner binding changed; please refresh and retry",
 			}, false, nil
 		}
 		if !conn.supportsSSHHostKeyProbe {
 			return domain.RunnerWorkspaceResponse{
-				Status: http.StatusConflict, Error: "该执行机器暂不支持读取 SSH 主机公钥，请升级 Runner 或手动录入",
+				Status: http.StatusConflict, Error: "This runner does not support reading SSH host public keys yet; upgrade the Runner or enter it manually",
 			}, false, nil
 		}
 		request.SSHHostKeyOwnerID = 0
@@ -269,7 +269,7 @@ func (h *runnerControlHub) send(ctx context.Context, conn *runnerControlConn, re
 	if request.Operation == domain.RunnerWorkspaceOperationRootSettings {
 		if request.WorkspaceRootOwnerID <= 0 || request.WorkspaceRootOwnerID != conn.ownerUserID {
 			return domain.RunnerWorkspaceResponse{
-				Status: http.StatusConflict, Error: "执行机器绑定已变更，请刷新后重试",
+				Status: http.StatusConflict, Error: "Runner binding changed; please refresh and retry",
 			}, false, nil
 		}
 		request.WorkspaceRootOwnerID = 0
@@ -652,8 +652,8 @@ var runnerWSUpgrader = websocket.Upgrader{
 
 type legacyRunnerToolRequestKey struct{}
 
-// runnerControlConnect 升级 /runners/ws 连接并进入控制消息循环。
-// 路由: g.GET("/runners/ws", h.runnerControlConnect)
+// runnerControlConnect upgrades the /runners/ws connection and enters the control message loop.
+// Route: g.GET("/runners/ws", h.runnerControlConnect)
 func (h *runnersHandlers) runnerControlConnect(c *gin.Context) {
 	runner, ok := h.runnerSessionAuth(c)
 	if !ok {

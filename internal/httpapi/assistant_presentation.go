@@ -6,38 +6,25 @@ import (
 	"strings"
 )
 
-var assistantRequestedPages = regexp.MustCompile(`([0-9]{1,2}|[一二两三四五六七八九十]{1,3})\s*页`)
+var assistantRequestedPages = regexp.MustCompile(`(?i)\b([0-9]{1,2}|one|two|three|four|five|six|seven|eight|nine|ten)[\s-]+(?:slides?|pages?)\b`)
 var assistantSlidesFence = regexp.MustCompile("(?s)```(?:slides|ppt)\\b[^\\n]*\\n(.*?)```")
 var assistantSlideBreak = regexp.MustCompile(`(?m)^\s*---\s*$`)
 
 func assistantPresentationPageMismatch(message, request string) (want, got int) {
 	count := ""
 	for _, match := range assistantRequestedPages.FindAllStringSubmatchIndex(request, -1) {
-		// Editing “第 2 页” is not a request to change the total to two pages.
-		if strings.HasSuffix(strings.TrimSpace(request[:match[0]]), "第") {
-			continue
-		}
-		count = request[match[2]:match[3]]
+		count = strings.ToLower(request[match[2]:match[3]])
 	}
 	if count == "" {
 		return 0, 0
 	}
 	want, _ = strconv.Atoi(count)
 	if want == 0 {
-		digits := map[rune]int{'一': 1, '二': 2, '两': 2, '三': 3, '四': 4, '五': 5, '六': 6, '七': 7, '八': 8, '九': 9}
-		current := 0
-		for _, r := range count {
-			if r == '十' {
-				if current == 0 {
-					current = 1
-				}
-				want += current * 10
-				current = 0
-			} else {
-				current = digits[r]
-			}
+		words := map[string]int{
+			"one": 1, "two": 2, "three": 3, "four": 4, "five": 5,
+			"six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10,
 		}
-		want += current
+		want = words[count]
 	}
 	if want < 1 || want > 50 {
 		return 0, 0

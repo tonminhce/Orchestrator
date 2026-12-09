@@ -13,7 +13,7 @@ import (
 func (h *projectsHandlers) joinRequestUser(c *gin.Context) (int64, bool) {
 	user, ok := h.requestUser(c.Request, true)
 	if !ok || user.ID <= 0 {
-		c.JSON(http.StatusUnauthorized, gin.H{"error": "请先登录"})
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "Please sign in first"})
 		return 0, false
 	}
 	return user.ID, true
@@ -36,11 +36,11 @@ func (h *projectsHandlers) createJoinRequest(c *gin.Context) {
 	}
 	p, found := h.repo.Project(c.Param("id"))
 	if !found || p.ArchivedAt != nil {
-		c.JSON(http.StatusNotFound, gin.H{"error": "项目不存在或已删除"})
+		c.JSON(http.StatusNotFound, gin.H{"error": "Project not found or deleted"})
 		return
 	}
 	if p.OwnerID == 0 && len(p.Members) == 0 {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "该项目对所有人开放，无需申请"})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "This project is open to everyone; no request needed"})
 		return
 	}
 	var body struct {
@@ -52,12 +52,12 @@ func (h *projectsHandlers) createJoinRequest(c *gin.Context) {
 	}
 	role, valid := domain.NormalizeProjectMemberRole(body.Role)
 	if !valid || !joinRoleGrantable(p, uid, false, role) {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "只能申请成员或只读角色"})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "You can only request the member or viewer role"})
 		return
 	}
 	reason := strings.TrimSpace(body.Reason)
 	if len([]rune(reason)) > domain.ProjectJoinReasonMaxRunes {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "申请理由不能超过 500 字"})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Reason cannot exceed 500 characters"})
 		return
 	}
 	v, err := h.repo.CreateProjectJoinRequest(p.ID, uid, role, reason)
@@ -115,13 +115,13 @@ func (h *projectsHandlers) reviewJoinRequest(c *gin.Context, approve bool) {
 	id, _ := strconv.ParseInt(c.Param("id"), 10, 64)
 	v, found := h.repo.ProjectJoinRequest(id)
 	if !found {
-		c.JSON(http.StatusNotFound, gin.H{"error": "申请不存在"})
+		c.JSON(http.StatusNotFound, gin.H{"error": "Join request not found"})
 		return
 	}
 	p, found := h.repo.Project(v.ProjectID)
 	admin := h.isPlatformAdmin(c.Request)
 	if !found || !admin && !domain.CanReviewProjectJoin(p, uid) {
-		c.JSON(http.StatusForbidden, gin.H{"error": "只有项目 Owner、维护者或平台管理员可以审批加入申请"})
+		c.JSON(http.StatusForbidden, gin.H{"error": "Only the project owner, a maintainer, or a platform administrator can review join requests"})
 		return
 	}
 	var body struct {
@@ -134,12 +134,12 @@ func (h *projectsHandlers) reviewJoinRequest(c *gin.Context, approve bool) {
 	if strings.TrimSpace(body.Role) != "" {
 		var valid bool
 		if role, valid = domain.NormalizeProjectMemberRole(body.Role); !valid {
-			c.JSON(http.StatusBadRequest, gin.H{"error": "角色只能是 maintainer、member 或 viewer"})
+			c.JSON(http.StatusBadRequest, gin.H{"error": "Role must be maintainer, member, or viewer"})
 			return
 		}
 	}
 	if approve && !joinRoleGrantable(p, uid, admin, role) {
-		c.JSON(http.StatusForbidden, gin.H{"error": "只有项目 Owner 或平台管理员可以授予维护者角色"})
+		c.JSON(http.StatusForbidden, gin.H{"error": "Only the project owner or a platform administrator can grant the maintainer role"})
 		return
 	}
 	v, err := h.repo.ReviewProjectJoinRequest(id, uid, admin, approve, role)

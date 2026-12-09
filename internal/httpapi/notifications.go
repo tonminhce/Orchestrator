@@ -23,7 +23,7 @@ type notificationHandlers struct {
 func (h *notificationHandlers) access(c *gin.Context, projectID string, write bool) bool {
 	project, ok := h.repo.Project(projectID)
 	if !ok {
-		c.JSON(404, gin.H{"error": "项目不存在"})
+		c.JSON(404, gin.H{"error": "Project not found"})
 		return false
 	}
 	user, authenticated := h.requestUser(c.Request, true)
@@ -31,7 +31,7 @@ func (h *notificationHandlers) access(c *gin.Context, projectID string, write bo
 		if !authRequired() {
 			return true
 		}
-		c.JSON(401, gin.H{"error": "请先登录"})
+		c.JSON(401, gin.H{"error": "Please sign in first"})
 		return false
 	}
 	if h.isPlatformAdmin(c.Request) || project.OwnerID == user.ID {
@@ -42,7 +42,7 @@ func (h *notificationHandlers) access(c *gin.Context, projectID string, write bo
 			return true
 		}
 	}
-	c.JSON(403, gin.H{"error": "你没有该项目的通知管理权限"})
+	c.JSON(403, gin.H{"error": "You do not have notification management permission for this project"})
 	return false
 }
 func (h *notificationHandlers) managed(c *gin.Context, bot domain.NotificationBot) bool {
@@ -65,13 +65,13 @@ func (h *notificationHandlers) managed(c *gin.Context, bot domain.NotificationBo
 			return true
 		}
 	}
-	c.JSON(403, gin.H{"error": "只有创建者或项目管理员可以修改机器人和发送测试通知"})
+	c.JSON(403, gin.H{"error": "Only the creator or a project maintainer can modify bots and send test notifications"})
 	return false
 }
 func (h *notificationHandlers) find(c *gin.Context, write bool) (domain.NotificationBot, bool) {
 	bot, err := h.repo.NotificationBot(c.Param("id"))
 	if err != nil {
-		c.JSON(404, gin.H{"error": "机器人不存在"})
+		c.JSON(404, gin.H{"error": "Bot not found"})
 		return bot, false
 	}
 	if write {
@@ -111,7 +111,7 @@ func (h *notificationHandlers) bot(c *gin.Context) {
 			return
 		}
 		if !notification.BotWorkersEnabled() {
-			c.JSON(503, gin.H{"error": "机器人配置维护中，请稍后再试", "code": "bot_maintenance"})
+			c.JSON(503, gin.H{"error": "Bot configuration is under maintenance; try again later", "code": "bot_maintenance"})
 			return
 		}
 		respond(c, h.repo.DeleteNotificationBot(bot.ID))
@@ -121,7 +121,7 @@ func (h *notificationHandlers) bot(c *gin.Context) {
 }
 func (h *notificationHandlers) save(c *gin.Context, old *domain.NotificationBot) {
 	if !notification.BotWorkersEnabled() {
-		c.JSON(503, gin.H{"error": "机器人配置维护中，请稍后再试", "code": "bot_maintenance"})
+		c.JSON(503, gin.H{"error": "Bot configuration is under maintenance; try again later", "code": "bot_maintenance"})
 		return
 	}
 	var req struct {
@@ -152,13 +152,13 @@ func (h *notificationHandlers) save(c *gin.Context, old *domain.NotificationBot)
 	req.BotID = strings.TrimSpace(req.BotID)
 	req.Secret = strings.TrimSpace(req.Secret)
 	if req.Name == "" || len([]rune(req.Name)) > 80 || req.BotID == "" || len(req.BotID) > 191 || len(req.Secret) > 512 {
-		c.JSON(400, gin.H{"error": "请填写有效的名称、应用标识和 Secret"})
+		c.JSON(400, gin.H{"error": "Enter a valid name, app ID, and secret"})
 		return
 	}
 	// Clients without a channel field only ever managed WeCom Bots.
 	channel := domain.NotificationBot{Channel: strings.TrimSpace(req.Channel)}.ChannelKind()
 	if req.Channel != "" && req.Channel != channel {
-		c.JSON(400, gin.H{"error": "不支持的渠道"})
+		c.JSON(400, gin.H{"error": "Unsupported channel"})
 		return
 	}
 	bot := domain.NotificationBot{ID: "bot-" + randomID(), ProjectID: strings.TrimSpace(req.ProjectID), Name: req.Name, Channel: channel, BotID: req.BotID, Enabled: req.Enabled, Health: "unchecked", WriteApproval: domain.BotWriteReadOnly}
@@ -177,7 +177,7 @@ func (h *notificationHandlers) save(c *gin.Context, old *domain.NotificationBot)
 				return
 			}
 			if req.Secret == "" {
-				c.JSON(400, gin.H{"error": "修改 Bot ID 时必须同时填写新 Secret"})
+				c.JSON(400, gin.H{"error": "A new Secret is required when changing the Bot ID"})
 				return
 			}
 			bot.BotID = req.BotID
@@ -187,7 +187,7 @@ func (h *notificationHandlers) save(c *gin.Context, old *domain.NotificationBot)
 		}
 	}
 	if !botChannelOpen(channel) {
-		c.JSON(409, gin.H{"error": "该渠道尚未开放", "code": "channel_not_ready"})
+		c.JSON(409, gin.H{"error": "This channel is not available yet", "code": "channel_not_ready"})
 		return
 	}
 	if req.WriteApproval != nil {
@@ -199,7 +199,7 @@ func (h *notificationHandlers) save(c *gin.Context, old *domain.NotificationBot)
 		case mode == domain.BotWriteAuto && channel == domain.BotChannelWeCom:
 			bot.WriteApproval = mode
 		default:
-			c.JSON(400, gin.H{"error": "该渠道只支持只读查询或网页确认"})
+			c.JSON(400, gin.H{"error": "This channel only supports read-only queries or web confirmation"})
 			return
 		}
 	}
@@ -213,13 +213,13 @@ func (h *notificationHandlers) save(c *gin.Context, old *domain.NotificationBot)
 		}
 		switch {
 		case corp == "" && old == nil:
-			c.JSON(400, gin.H{"error": "请填写钉钉企业 CorpId", "code": "tenant_required"})
+			c.JSON(400, gin.H{"error": "Enter the DingTalk enterprise CorpId", "code": "tenant_required"})
 			return
 		case len(corp) > 191 || strings.ContainsAny(corp, " \t\r\n"):
-			c.JSON(400, gin.H{"error": "钉钉企业 CorpId 格式无效"})
+			c.JSON(400, gin.H{"error": "Invalid DingTalk enterprise CorpId format"})
 			return
 		case corp != "" && old != nil && old.TenantState == domain.BotTenantLocked && corp != old.TenantKey:
-			c.JSON(400, gin.H{"error": "企业已确认，更换企业请新建配置", "code": "immutable_field"})
+			c.JSON(400, gin.H{"error": "Enterprise is already confirmed; create a new configuration to switch enterprises", "code": "immutable_field"})
 			return
 		case corp != "":
 			bot.TenantExpected = corp
@@ -230,7 +230,7 @@ func (h *notificationHandlers) save(c *gin.Context, old *domain.NotificationBot)
 		if req.CardTemplateID != nil {
 			tpl := strings.TrimSpace(*req.CardTemplateID)
 			if len(tpl) > 128 || strings.ContainsAny(tpl, " \t\r\n/?#") {
-				c.JSON(400, gin.H{"error": "钉钉互动卡片模板 ID 格式无效"})
+				c.JSON(400, gin.H{"error": "Invalid DingTalk interactive card template ID format"})
 				return
 			}
 			bot.CardTemplateID = tpl
@@ -262,7 +262,7 @@ func (h *notificationHandlers) save(c *gin.Context, old *domain.NotificationBot)
 			bot.OwnerID = user.ID
 		}
 		if req.Secret == "" {
-			c.JSON(400, gin.H{"error": "新建机器人需要 Secret"})
+			c.JSON(400, gin.H{"error": "Secret is required when creating a bot"})
 			return
 		}
 	}
@@ -275,12 +275,12 @@ func (h *notificationHandlers) save(c *gin.Context, old *domain.NotificationBot)
 		if channel != domain.BotChannelWeCom {
 			adapter, err := h.service.Interactions.Channel(bot)
 			if err != nil {
-				c.JSON(409, gin.H{"error": "该渠道尚未开放", "code": "channel_not_ready"})
+				c.JSON(409, gin.H{"error": "This channel is not available yet", "code": "channel_not_ready"})
 				return
 			}
 			verified, err := adapter.Verify(c.Request.Context(), bot, botinteraction.Credential{Secret: req.Secret})
 			if err != nil {
-				c.JSON(400, gin.H{"error": "凭据校验失败：" + err.Error(), "code": "credential_invalid"})
+				c.JSON(400, gin.H{"error": "Credential verification failed: " + err.Error(), "code": "credential_invalid"})
 				return
 			}
 			bot.Health = "ready"
@@ -294,7 +294,7 @@ func (h *notificationHandlers) save(c *gin.Context, old *domain.NotificationBot)
 	// A target is accepted only after refreshing the real provider list. Never trust a posted name/type.
 	if bot.InteractionEnabled {
 		if bot.OwnerID == 0 {
-			c.JSON(400, gin.H{"error": "请登录后创建支持对话的 Bot，平台需要记录创建者的执行身份"})
+			c.JSON(400, gin.H{"error": "Sign in to create an interactive bot; the platform records the creator's execution identity"})
 			return
 		}
 	}
@@ -306,20 +306,20 @@ func (h *notificationHandlers) save(c *gin.Context, old *domain.NotificationBot)
 			// Feishu/DingTalk: a bound private-chat sender of this
 			// configuration, accepted only after a trial send succeeded.
 			if old == nil || req.Secret != "" {
-				c.JSON(400, gin.H{"error": "请先保存凭据，再选择通知接收人"})
+				c.JSON(400, gin.H{"error": "Save credentials before selecting a notification recipient"})
 				return
 			}
 			unchanged := old.Target != nil && old.Target.ID == *req.TargetID && old.Target.VerifiedAt != nil
 			if !unchanged {
 				if !bot.Enabled {
-					c.JSON(409, gin.H{"error": "请先启用此 Bot，再试发并选择通知接收人"})
+					c.JSON(409, gin.H{"error": "Enable this bot before running a trial send and selecting a notification recipient"})
 					return
 				}
 				if pending, err := h.repo.PendingNotificationsForOtherTargets(bot.ID, *req.TargetID); err != nil {
 					respond(c, err)
 					return
 				} else if pending > 0 && req.PendingTargetAction != "cancel" && req.PendingTargetAction != "migrate" {
-					c.JSON(409, gin.H{"error": fmt.Sprintf("原接收人还有 %d 条待发通知，请选择取消或改发到新接收人", pending), "code": "pending_deliveries", "pending": pending})
+					c.JSON(409, gin.H{"error": fmt.Sprintf("The previous recipient still has %d pending notifications; choose cancel or migrate to the new recipient", pending), "code": "pending_deliveries", "pending": pending})
 					return
 				}
 				target, err := h.service.VerifyPushTarget(c.Request.Context(), bot, *req.TargetID)
@@ -327,9 +327,9 @@ func (h *notificationHandlers) save(c *gin.Context, old *domain.NotificationBot)
 					var failed *notification.PushTargetError
 					switch {
 					case errors.As(err, &failed):
-						c.JSON(502, gin.H{"error": "试发未成功，接收人未保存：" + failed.Error(), "code": "push_trial_failed", "outcome": failed.Result.Outcome})
+						c.JSON(502, gin.H{"error": "Trial send failed; recipient was not saved: " + failed.Error(), "code": "push_trial_failed", "outcome": failed.Result.Outcome})
 					case errors.Is(err, notification.ErrPushTargetUnverified):
-						c.JSON(409, gin.H{"error": "只能选择已在本 Bot 单聊中绑定平台账号的成员", "code": "push_target_unverified"})
+						c.JSON(409, gin.H{"error": "You can only select members who have linked their platform account in a direct chat with this bot", "code": "push_target_unverified"})
 					default:
 						c.JSON(409, gin.H{"error": err.Error(), "code": "push_target_unavailable"})
 					}
@@ -340,7 +340,7 @@ func (h *notificationHandlers) save(c *gin.Context, old *domain.NotificationBot)
 			}
 		} else {
 			if old == nil || req.Secret != "" || old.BotID != req.BotID {
-				c.JSON(400, gin.H{"error": "请先保存凭据，再刷新并选择接收会话"})
+				c.JSON(400, gin.H{"error": "Save credentials before refreshing and selecting a target chat"})
 				return
 			}
 			chats, err := h.service.Sessions(c.Request.Context(), bot)
@@ -358,7 +358,7 @@ func (h *notificationHandlers) save(c *gin.Context, old *domain.NotificationBot)
 				}
 			}
 			if !found {
-				c.JSON(409, gin.H{"error": "目标会话已不可用，请刷新列表"})
+				c.JSON(409, gin.H{"error": "Target chat is no longer available; refresh the list"})
 				return
 			}
 			bot.Health = "ready"
@@ -393,13 +393,13 @@ func botChannelOpen(channel string) bool {
 func botSaveError(c *gin.Context, err error) {
 	switch {
 	case errors.Is(err, repo.ErrInteractiveBotAlreadyExists):
-		c.JSON(409, gin.H{"error": "这个应用已在另一个配置中启用对话，请复用原配置", "code": "receive_slot_taken"})
+		c.JSON(409, gin.H{"error": "This app already has chat enabled in another configuration; reuse that configuration", "code": "receive_slot_taken"})
 	case errors.Is(err, repo.ErrBotConfigChanged):
-		c.JSON(409, gin.H{"error": "配置已被其他人修改，请刷新后重试", "code": "config_changed"})
+		c.JSON(409, gin.H{"error": "Configuration was modified by someone else; refresh and retry", "code": "config_changed"})
 	case errors.Is(err, repo.ErrBotImmutableField):
 		c.JSON(400, gin.H{"error": err.Error(), "code": "immutable_field"})
 	case errors.Is(err, repo.ErrCredentialKeyMissing):
-		c.JSON(503, gin.H{"error": "平台未配置凭据加密密钥，暂时无法保存 Secret，请联系管理员", "code": "credential_key_missing"})
+		c.JSON(503, gin.H{"error": "Platform credential encryption key is not configured; cannot save Secret yet, contact an administrator", "code": "credential_key_missing"})
 	default:
 		respond(c, err)
 	}
@@ -414,12 +414,12 @@ func (h *notificationHandlers) tenant(c *gin.Context) {
 	}
 	adapter, err := h.service.Interactions.Channel(bot)
 	if err != nil || bot.ChannelKind() == domain.BotChannelWeCom {
-		c.JSON(409, gin.H{"error": "该渠道没有企业确认", "code": "channel_not_ready"})
+		c.JSON(409, gin.H{"error": "This channel does not require enterprise confirmation", "code": "channel_not_ready"})
 		return
 	}
 	secret, err := h.repo.BotCredential(bot.ID)
 	if err != nil {
-		c.JSON(409, gin.H{"error": "机器人凭据不可用"})
+		c.JSON(409, gin.H{"error": "Bot credentials are unavailable"})
 		return
 	}
 	info := gin.H{"tenantState": bot.TenantState, "candidate": bot.TenantCandidate, "tenantKey": bot.TenantKey, "configVersion": bot.ConfigVersion}
@@ -441,7 +441,7 @@ func (h *notificationHandlers) tenantConfirm(c *gin.Context) {
 		return
 	}
 	if !botBindingSameOrigin(c) {
-		c.JSON(403, gin.H{"error": "请从平台页面操作"})
+		c.JSON(403, gin.H{"error": "Operate from the platform page"})
 		return
 	}
 	var req struct {
@@ -465,7 +465,7 @@ func (h *notificationHandlers) tenantConfirm(c *gin.Context) {
 	}
 	switch {
 	case errors.Is(err, repo.ErrBotTenantCandidate):
-		c.JSON(409, gin.H{"error": "企业候选已变化或与当前凭据不一致，请刷新后重新确认", "code": "tenant_candidate_mismatch"})
+		c.JSON(409, gin.H{"error": "Enterprise candidate changed or no longer matches the current credentials; refresh and confirm again", "code": "tenant_candidate_mismatch"})
 		return
 	case err != nil:
 		botSaveError(c, err)
@@ -508,7 +508,7 @@ func (h *notificationHandlers) test(c *gin.Context) {
 		return
 	}
 	if bot.Target == nil {
-		c.JSON(400, gin.H{"error": "请先选择并保存接收会话"})
+		c.JSON(400, gin.H{"error": "Choose and save a target chat first"})
 		return
 	}
 	if bot.ChannelKind() != domain.BotChannelWeCom {
@@ -525,7 +525,7 @@ func (h *notificationHandlers) test(c *gin.Context) {
 		}
 		return
 	}
-	content := "### 平台通知测试\n机器人：" + bot.Name + "\n这是一条测试通知，不代表实际任务状态。"
+	content := "### Platform Notification Test\nBot: " + bot.Name + "\nThis is a test notification and does not reflect actual task status."
 	now := time.Now().UTC()
 	item := domain.NotificationDelivery{ID: "test-" + randomID(), ProjectID: bot.ProjectID, BotID: bot.ID, EventType: "test", TargetID: bot.Target.ID, TargetName: bot.Target.Name, Content: content, Status: "sending", Attempts: 1, LeaseToken: randomID(), CreatedAt: now, NextAttemptAt: now}
 	until := now.Add(2 * time.Minute)
@@ -565,11 +565,11 @@ func (h *notificationHandlers) verifyTarget(c *gin.Context) {
 		return
 	}
 	if bot.ChannelKind() == domain.BotChannelWeCom {
-		c.JSON(409, gin.H{"error": "企业微信不需要试发验证", "code": "state_conflict"})
+		c.JSON(409, gin.H{"error": "WeCom does not require trial send verification", "code": "state_conflict"})
 		return
 	}
 	if !botBindingSameOrigin(c) {
-		c.JSON(403, gin.H{"error": "请从平台页面操作"})
+		c.JSON(403, gin.H{"error": "Operate from the platform page"})
 		return
 	}
 	var req struct {
@@ -582,9 +582,9 @@ func (h *notificationHandlers) verifyTarget(c *gin.Context) {
 	var failed *notification.PushTargetError
 	switch {
 	case errors.As(err, &failed):
-		c.JSON(502, gin.H{"error": "试发未成功：" + failed.Error(), "code": "push_trial_failed", "outcome": failed.Result.Outcome})
+		c.JSON(502, gin.H{"error": "Trial send failed: " + failed.Error(), "code": "push_trial_failed", "outcome": failed.Result.Outcome})
 	case errors.Is(err, notification.ErrPushTargetUnverified):
-		c.JSON(409, gin.H{"error": "只能试发给已在本 Bot 单聊中绑定平台账号的成员", "code": "push_target_unverified"})
+		c.JSON(409, gin.H{"error": "Trial sends can only target members who have linked their platform account in a direct chat with this bot", "code": "push_target_unverified"})
 	case err != nil:
 		c.JSON(409, gin.H{"error": err.Error(), "code": "push_target_unavailable"})
 	default:
@@ -627,7 +627,7 @@ func (h *notificationHandlers) retry(c *gin.Context) {
 		if item.ID == c.Param("deliveryId") {
 			bot, err := h.repo.NotificationBot(item.BotID)
 			if err != nil {
-				c.JSON(404, gin.H{"error": "机器人已删除"})
+				c.JSON(404, gin.H{"error": "The bot was deleted"})
 				return
 			}
 			if !h.managed(c, bot) {
@@ -640,7 +640,7 @@ func (h *notificationHandlers) retry(c *gin.Context) {
 				}
 				err = h.repo.ConfirmNotificationReceived(projectID, item.ID, actor)
 				if errors.Is(err, gorm.ErrRecordNotFound) {
-					c.JSON(409, gin.H{"error": "只有送达结果未知的记录可以确认收到"})
+					c.JSON(409, gin.H{"error": "Only deliveries with unknown status can be confirmed as received"})
 					return
 				}
 				respond(c, err)
@@ -648,14 +648,14 @@ func (h *notificationHandlers) retry(c *gin.Context) {
 			}
 			err = h.repo.RetryNotification(projectID, item.ID)
 			if errors.Is(err, gorm.ErrRecordNotFound) {
-				c.JSON(409, gin.H{"error": "当前记录不可重试"})
+				c.JSON(409, gin.H{"error": "This delivery cannot be retried"})
 				return
 			}
 			respond(c, err)
 			return
 		}
 	}
-	c.JSON(404, gin.H{"error": "发送记录不存在"})
+	c.JSON(404, gin.H{"error": "Delivery record not found"})
 }
 
 func (h *notificationHandlers) preview(c *gin.Context) {
@@ -672,27 +672,24 @@ func (h *notificationHandlers) preview(c *gin.Context) {
 	}
 	project, _ := h.repo.Project(req.ProjectID)
 	lang := locale.Request(c.Request)
-	values := map[string]string{"project": project.Name, "workflow": lang.Text("需求交付流程", "Requirement delivery"), "node": lang.Text("实现功能", "Implement feature"), "status": lang.Text("节点已完成", "Node completed"), "issue.title": lang.Text("登录校验优化", "Improve sign-in validation"), "issue.id": lang.Text("示例需求", "example-1"), "task.name": lang.Text("每日进度汇总", "Daily progress summary"), "input": lang.Text("优化登录校验并完成验证", "Improve and verify sign-in validation"), "error": lang.Text("示例错误（仅失败时可用）", "Example failure detail")}
+	values := map[string]string{"project": project.Name, "workflow": "Requirement delivery", "node": "Implement feature", "status": "Node completed", "issue.title": "Improve sign-in validation", "issue.id": "example-1", "task.name": "Daily progress summary", "input": "Improve and verify sign-in validation", "error": "Example failure detail"}
 	if req.Binding.Scope == "run" {
-		values["status"] = lang.Text("LOOP 已完成", "LOOP completed")
-		values["node"] = lang.Text("全部节点", "All nodes")
+		values["status"] = "LOOP completed"
+		values["node"] = "All nodes"
 	}
 	if req.SourceType == "schedule_job" || req.SourceType == "assistant_task" {
-		values["status"] = lang.Text("任务已完成", "Task completed")
+		values["status"] = "Task completed"
 	}
-	result := "已完成登录校验优化，并通过相关测试。\n\n```notification\n{\"title\":\"登录校验优化进展\",\"summary\":\"已完成校验优化，相关测试通过。\",\"body\":\"已完成校验优化，相关测试通过。后续可进行人工验收。\"}\n```"
-	if lang == locale.English {
-		result = "Sign-in validation was improved and verified.\n\n```notification\n{\"title\":\"Sign-in validation progress\",\"summary\":\"Validation updated and tested.\",\"body\":\"The implementation is ready for acceptance.\"}\n```"
-	}
+	result := "Sign-in validation was improved and verified.\n\n```notification\n{\"title\":\"Sign-in validation progress\",\"summary\":\"Validation updated and tested.\",\"body\":\"The implementation is ready for acceptance.\"}\n```"
 	if req.Binding.Scope == "run" {
-		result = domain.BuildWorkflowNotificationResult(domain.Run{ExecutionContext: domain.TelemetryContext{Language: string(lang)}, WorkflowSnapshot: domain.WorkflowDefinition{Name: lang.Text("需求交付流程", "Requirement delivery"), Nodes: []domain.WorkflowNode{{ID: "plan", Name: lang.Text("需求分析", "Analyze requirement")}, {ID: "impl", Name: lang.Text("实现与验证", "Implement and verify")}}}, Nodes: map[string]*domain.NodeRun{"plan": {Status: "succeeded", Output: lang.Text("已明确验收标准", "Acceptance criteria confirmed")}, "impl": {Status: "succeeded", Output: result}}})
+		result = domain.BuildWorkflowNotificationResult(domain.Run{ExecutionContext: domain.TelemetryContext{Language: string(lang)}, WorkflowSnapshot: domain.WorkflowDefinition{Name: "Requirement delivery", Nodes: []domain.WorkflowNode{{ID: "plan", Name: "Analyze requirement"}, {ID: "impl", Name: "Implement and verify"}}}, Nodes: map[string]*domain.NodeRun{"plan": {Status: "succeeded", Output: "Acceptance criteria confirmed"}, "impl": {Status: "succeeded", Output: result}}})
 	}
-	content, source, err := domain.RenderNotification(req.Binding, domain.NotificationContext{Language: lang, Values: values, Result: result, Fallback: lang.Text("示例执行已完成", "Example execution completed"), SourceType: req.SourceType})
+	content, source, err := domain.RenderNotification(req.Binding, domain.NotificationContext{Language: lang, Values: values, Result: result, Fallback: "Example execution completed", SourceType: req.SourceType})
 	if err != nil {
 		c.JSON(400, gin.H{"error": err.Error()})
 		return
 	}
 	link := h.service.PublicAddress() + "/#/runs/example"
 	content = strings.ReplaceAll(content, domain.NotificationURLMarker, link)
-	c.JSON(200, gin.H{"content": content, "contentSource": source, "note": "示例预览，不发送消息；AI 内容在实际执行时生成"})
+	c.JSON(200, gin.H{"content": content, "contentSource": source, "note": "Sample preview only; no message is sent. AI content is generated during actual execution."})
 }

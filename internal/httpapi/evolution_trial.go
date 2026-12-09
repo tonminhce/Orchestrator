@@ -33,22 +33,22 @@ func (h *evolutionHandlers) startCanary(p domain.EvoProposal, asset evoAsset, us
 		return p, err
 	}
 	if auto && !h.autoEvolution(asset) {
-		return p, evoConflict("自动进化尚未启用，请使用人工确认的 L2 流程")
+		return p, evoConflict("Auto-evolution is not enabled; use the manual-confirmation L2 flow")
 	}
 	if p.Status != domain.EvoProposalPending || !p.Summary.Passed {
-		return p, evoConflict("只有回放通过、等待确认的提案可以开始试用")
+		return p, evoConflict("Only proposals that passed replay and are awaiting confirmation can start a trial")
 	}
 	if strings.TrimSpace(p.CandidateContent) == "" {
-		return p, evoConflict("提案没有候选正文")
+		return p, evoConflict("Proposal has no candidate content")
 	}
 	if domain.ContentHash(asset.Content) != p.BaseHash {
-		return p, evoConflict("资产在提案生成后被修改过，请打回后重新生成")
+		return p, evoConflict("Asset was modified after the proposal was generated; reject and regenerate")
 	}
 	percent, minRuns = evolution.ClampCanary(percent, minRuns)
 	now := time.Now().UTC()
 	p.Status = domain.EvoProposalCanary
 	p.Canary = &domain.EvoCanary{Percent: percent, MinRuns: minRuns, Status: domain.EvoCanaryRunning, Auto: auto, StartedBy: userID, StartedAt: now,
-		Verdict: "试用中，每组需要 " + strconv.Itoa(minRuns) + " 次运行"}
+		Verdict: "In trial; requires " + strconv.Itoa(minRuns) + " runs per arm"}
 	if note = strings.TrimSpace(note); note != "" {
 		p.DecisionNote = note
 	}
@@ -182,11 +182,11 @@ func (h *evolutionHandlers) sweepCanary(p domain.EvoProposal, now time.Time) dom
 	}
 	asset, ok := h.loadAsset(p.AssetKind, p.AssetID)
 	if !ok {
-		h.endCanary(p, now, domain.EvoCanaryAborted, "资产已删除，试用已终止")
+		h.endCanary(p, now, domain.EvoCanaryAborted, "Asset deleted; trial aborted")
 		return p
 	}
 	if privateEvolutionAsset(asset, p.ProjectID) != nil || domain.ContentHash(asset.Content) != p.BaseHash {
-		h.endCanary(p, now, domain.EvoCanaryAborted, "试用期间资产在进化流程外被修改，试用已终止，请重新生成提案")
+		h.endCanary(p, now, domain.EvoCanaryAborted, "Asset was modified outside the evolution flow during the trial; trial aborted, regenerate the proposal")
 		return p
 	}
 	before := *p.Canary
@@ -221,7 +221,7 @@ func (h *evolutionHandlers) sweepCanary(p domain.EvoProposal, now time.Time) dom
 			}
 			return p
 		}
-		released, err := h.releaseProposal(p, asset, 0, "L3 自动全量："+verdict, false)
+		released, err := h.releaseProposal(p, asset, 0, "L3 auto-promoted: "+verdict, false)
 		if err != nil {
 			log.Printf("evolution trial %s auto release: %v", p.ID, err)
 			return p
@@ -247,7 +247,7 @@ func (h *evolutionHandlers) sweepWatch(p domain.EvoProposal, now time.Time) doma
 	}
 	asset, ok := h.loadAsset(p.AssetKind, p.AssetID)
 	if !ok || privateEvolutionAsset(asset, p.ProjectID) != nil || domain.ContentHash(asset.Content) != w.Hash {
-		w.Status, w.Verdict, w.EndedAt, w.CheckedAt = domain.EvoWatchEnded, "资产已被修改、回滚或删除，停止观察", now, now
+		w.Status, w.Verdict, w.EndedAt, w.CheckedAt = domain.EvoWatchEnded, "Asset was modified, rolled back, or deleted; watch stopped", now, now
 		save()
 		return p
 	}
@@ -286,7 +286,7 @@ func (h *evolutionHandlers) sweepWatch(p domain.EvoProposal, now time.Time) doma
 		log.Printf("evolution watch %s: auto rollback skipped, proposal %s is open", p.ID, open.ID)
 		return p
 	}
-	if _, err := h.rollbackTo(asset, target, 0, "L3 自动回滚："+verdict); err != nil {
+	if _, err := h.rollbackTo(asset, target, 0, "L3 auto-rollback: "+verdict); err != nil {
 		log.Printf("evolution watch %s auto rollback: %v", p.ID, err)
 		return p
 	}
@@ -370,7 +370,7 @@ func (h *evolutionHandlers) proposalSOPWatchHealthyRuns(p domain.EvoProposal) in
 // than the target.
 func (h *evolutionHandlers) rollbackTo(asset evoAsset, target domain.AssetVersion, userID int64, note string) (domain.AssetVersion, error) {
 	if note = strings.TrimSpace(note); note == "" {
-		note = "回滚到 v" + strconv.Itoa(target.Version)
+		note = "Rolled back to v" + strconv.Itoa(target.Version)
 	}
 	return h.repo.RollbackEvoAsset(asset.Kind, asset.ID, domain.ContentHash(asset.Content), target.Version, userID, note)
 }

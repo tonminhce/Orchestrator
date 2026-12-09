@@ -19,19 +19,19 @@ func TestReadOnlyBotNeverExecutesDrafts(t *testing.T) {
 	}
 	before := len(s.Issues())
 	h.generate = func(ctx context.Context, prompt string, user domain.User) (string, error) {
-		if !strings.Contains(prompt, "只读模式") {
+		if !strings.Contains(prompt, "read-only") {
 			t.Fatal("read-only policy missing from prompt")
 		}
 		session := botTestToolSession(t, user.ID)
 		if !session.ExecMode.ReadOnly || session.ExecMode.AutoWrite {
 			t.Fatalf("exec mode = %+v", session.ExecMode)
 		}
-		body, _ := json.Marshal(map[string]any{"projectId": "p", "title": "不应创建"})
-		session.commitFinal(AgentTerminalResult{Kind: AgentTerminalAssistant, Assistant: &assistantReply{Message: "已准备创建需求", Drafts: []assistantDraft{{Tool: "issues_save", Body: body}}}})
+		body, _ := json.Marshal(map[string]any{"projectId": "p", "title": "Should not be created"})
+		session.commitFinal(AgentTerminalResult{Kind: AgentTerminalAssistant, Assistant: &assistantReply{Message: "Prepared requirement creation", Drafts: []assistantDraft{{Tool: "issues_save", Body: body}}}})
 		return "", nil
 	}
-	reply, err := h.generateBotReply(context.Background(), bot, domain.BotConversation{SessionID: "bot-session", ChatType: "single"}, nil, domain.BotInteraction{SenderID: "new-wecom-user", Content: "帮我建个需求"})
-	if err != nil || !strings.Contains(reply, "只读模式") {
+	reply, err := h.generateBotReply(context.Background(), bot, domain.BotConversation{SessionID: "bot-session", ChatType: "single"}, nil, domain.BotInteraction{SenderID: "new-wecom-user", Content: "Create a requirement for me"})
+	if err != nil || !strings.Contains(reply, "read-only") {
 		t.Fatal(reply, err)
 	}
 	if len(s.Issues()) != before {
@@ -62,7 +62,7 @@ func TestBotRevocationAppliesToNextTurn(t *testing.T) {
 	if _, err := s.SetUserDisabled(43, true, "bot-owner"); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := h.botExecutionUser(bot, "new-wecom-user"); err == nil || !strings.Contains(err.Error(), "已停用") {
+	if _, err := h.botExecutionUser(bot, "new-wecom-user"); err == nil || !strings.Contains(err.Error(), "disabled") {
 		t.Fatalf("disabled account kept execution rights: %v", err)
 	}
 	if _, err := s.SetUserDisabled(43, false, "bot-owner"); err != nil {
@@ -144,13 +144,13 @@ func TestBindingLinkRateLimits(t *testing.T) {
 		}
 		return reply
 	}
-	if reply := ask("项目状态"); !strings.Contains(reply, "/bot-bind.html#request=") {
+	if reply := ask("Project status"); !strings.Contains(reply, "/bot-bind.html#request=") {
 		t.Fatalf("first message = %s", reply)
 	}
-	if reply := ask("还在吗"); strings.Contains(reply, "/bot-bind.html") || !strings.Contains(reply, "上一条") {
+	if reply := ask("Still there"); strings.Contains(reply, "/bot-bind.html") || !strings.Contains(reply, "previous message") {
 		t.Fatalf("second message issued a new link: %s", reply)
 	}
-	if reply := ask("绑定账号"); strings.Contains(reply, "/bot-bind.html") || !strings.Contains(reply, "频繁") {
+	if reply := ask("bind account"); strings.Contains(reply, "/bot-bind.html") || !strings.Contains(reply, "Too many requests") {
 		t.Fatalf("explicit request within a minute: %s", reply)
 	}
 }

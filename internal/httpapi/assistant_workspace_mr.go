@@ -195,9 +195,9 @@ func (h *assistantHandlers) registerTurnDeliveries(ctx context.Context, s *Agent
 		return ""
 	}
 	if created {
-		return fmt.Sprintf("已新建需求 %s「%s」并登记 %s，合入后需求自动完成。", issue.ID, truncateRunes(issue.Title, 60), strings.Join(links, "、"))
+		return fmt.Sprintf("Created requirement %s (%q) and registered %s; the requirement will complete automatically after merge.", issue.ID, truncateRunes(issue.Title, 60), strings.Join(links, ", "))
 	}
-	return fmt.Sprintf("已把 %s 登记到需求 %s「%s」，合入后需求自动完成。", strings.Join(links, "、"), issue.ID, truncateRunes(issue.Title, 60))
+	return fmt.Sprintf("Registered %s on requirement %s (%q); the requirement will complete automatically after merge.", strings.Join(links, ", "), issue.ID, truncateRunes(issue.Title, 60))
 }
 
 // remoteRepository reads the HTTPS host and repository path of an HTTPS or

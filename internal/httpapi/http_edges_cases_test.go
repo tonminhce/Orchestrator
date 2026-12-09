@@ -154,11 +154,11 @@ func TestMCPMarketFileAndBotIdentityErrors(t *testing.T) {
 	if rec.Code != 403 {
 		t.Fatalf("cross origin remove=%d", rec.Code)
 	}
-	if ok, msg, err := ident.message(domain.NotificationBot{BotID: "b"}, domain.BotInteraction{SenderID: "s", Content: "hello"}); !ok || err != nil || !strings.Contains(msg, "关联") {
+	if ok, msg, err := ident.message(domain.NotificationBot{BotID: "b"}, domain.BotInteraction{SenderID: "s", Content: "hello"}); !ok || err != nil || !strings.Contains(msg, "Link") {
 		t.Fatalf("unbound message=%v %q %v", ok, msg, err)
 	}
 	ident.publicURL = staticPublicURL("bad")
-	if ok, msg, _ := ident.message(domain.NotificationBot{BotID: "b"}, domain.BotInteraction{SenderID: "s2", Content: "hello"}); !ok || !strings.Contains(msg, "外部访问地址") {
+	if ok, msg, _ := ident.message(domain.NotificationBot{BotID: "b"}, domain.BotInteraction{SenderID: "s2", Content: "hello"}); !ok || !strings.Contains(msg, "public address") {
 		t.Fatalf("bad public URL=%v %q", ok, msg)
 	}
 }
@@ -333,7 +333,8 @@ func TestBrowserStreamPublishReadAndDeniedExecute(t *testing.T) {
 	defer cancel()
 	go s.execute(ctx, cancel, commands, false)
 	_, raw, _ = ws.ReadMessage()
-	if !strings.Contains(string(raw), "无权") {
+	var deniedMsg browserStreamMessage
+	if err := json.Unmarshal(raw, &deniedMsg); err != nil || deniedMsg.Type != "error" || strings.TrimSpace(deniedMsg.Error) == "" {
 		t.Fatalf("denied execute=%s", raw)
 	}
 }

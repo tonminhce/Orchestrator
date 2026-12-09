@@ -31,7 +31,7 @@ func (h *mcpHandlers) mcpServers(c *gin.Context) {
 		id := strings.TrimSpace(c.Query("id"))
 		server, ok := h.repo.MCPServer(id)
 		if !ok {
-			c.JSON(http.StatusNotFound, map[string]string{"error": "MCP 不存在"})
+			c.JSON(http.StatusNotFound, map[string]string{"error": "MCP server not found"})
 			return
 		}
 		if !h.allowMCPServerWrite(c, server) {
@@ -49,7 +49,7 @@ func (h *mcpHandlers) mcpServers(c *gin.Context) {
 				return
 			}
 			if existing.MarketID != "" {
-				c.JSON(http.StatusBadRequest, map[string]string{"error": "市场 MCP 不能直接修改，请移除后重新添加"})
+				c.JSON(http.StatusBadRequest, map[string]string{"error": "marketplace MCP servers cannot be edited directly; remove and re-add it instead"})
 				return
 			}
 			v.Scope, v.ProjectID, v.OwnerUserID = existing.Scope, existing.ProjectID, existing.OwnerUserID
@@ -74,7 +74,7 @@ func (d deps) allowMCPServerWrite(c *gin.Context, server domain.MCPServerDefinit
 		if ok && user.ID > 0 && user.ID == server.OwnerUserID {
 			return true
 		}
-		c.JSON(http.StatusForbidden, gin.H{"error": "不能修改其他用户的个人 MCP"})
+		c.JSON(http.StatusForbidden, gin.H{"error": "cannot modify another user's personal MCP server"})
 		return false
 	}
 	if project := strings.TrimSpace(server.ProjectID); project != "" {
@@ -90,7 +90,7 @@ func (h *mcpHandlers) authorizeMCPDestination(c *gin.Context, server *domain.MCP
 	}
 	user, ok := h.requestUser(c.Request, true)
 	if !ok || user.ID <= 0 {
-		c.JSON(http.StatusUnauthorized, gin.H{"error": "添加个人 MCP 前请先登录"})
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "sign in before adding a personal MCP server"})
 		return false
 	}
 	server.OwnerUserID = user.ID
@@ -118,7 +118,7 @@ func (h *mcpHandlers) mcpImport(c *gin.Context) {
 			continue
 		}
 		if first, dup := seen[key]; dup {
-			c.JSON(400, map[string]string{"error": fmt.Sprintf("第 %d 项与第 %d 项的 id %q 重复，同一次导入中 id 不能重复（不区分大小写）", i+1, first+1, strings.TrimSpace(item.ID))})
+			c.JSON(400, map[string]string{"error": fmt.Sprintf("item %d duplicates id %q from item %d; ids cannot repeat within one import (case-insensitive)", i+1, strings.TrimSpace(item.ID), first+1)})
 			return
 		}
 		seen[key] = i
@@ -132,7 +132,7 @@ func (h *mcpHandlers) mcpImport(c *gin.Context) {
 				return
 			}
 			if (existing.Scope == "personal") != (item.Scope == "personal") {
-				c.JSON(http.StatusConflict, gin.H{"error": "不能通过导入更改个人 MCP 的范围"})
+				c.JSON(http.StatusConflict, gin.H{"error": "cannot change the scope of a personal MCP server via import"})
 				return
 			}
 		}
@@ -140,7 +140,7 @@ func (h *mcpHandlers) mcpImport(c *gin.Context) {
 			return
 		}
 		if err := domain.ValidateMCPServer(item); err != nil {
-			c.JSON(400, map[string]string{"error": fmt.Sprintf("第 %d 项无效: %v", i+1, err)})
+			c.JSON(400, map[string]string{"error": fmt.Sprintf("item %d is invalid: %v", i+1, err)})
 			return
 		}
 		changes = append(changes, repo.MCPServerChange{Definition: item, Previous: existing})

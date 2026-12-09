@@ -64,9 +64,9 @@ func TestScheduledAssistantCanDispatchSOP(t *testing.T) {
 		if result.RunID != runID || result.Status != "waiting" || result.Terminal || result.TimedOut {
 			t.Errorf("LOOP approval should end the wait: %+v", result)
 		}
-		return "LOOP 等待人工审批", nil
+		return "LOOP waiting for human review", nil
 	}
-	if _, err := h.prepareScheduleJob(domain.ScheduleJob{ID: "ai-dispatch", ProjectID: "workbench", OwnerUserID: user.ID, Name: "Dispatch", AssistantPrompt: "启动需求的 LOOP", SkipDispatch: true}); err != nil {
+	if _, err := h.prepareScheduleJob(domain.ScheduleJob{ID: "ai-dispatch", ProjectID: "workbench", OwnerUserID: user.ID, Name: "Dispatch", AssistantPrompt: "Dispatch the requirement's LOOP", SkipDispatch: true}); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -130,11 +130,11 @@ dispatches = [
 ]
 for tool, args in dispatches:
     draft = {'tool':tool, **args}
-    call = {'jsonrpc':'2.0','id':2,'method':'tools/call','params':{'name':'submit_assistant_reply','arguments':{'message':'启动并等待','drafts':[draft]}}}
+    call = {'jsonrpc':'2.0','id':2,'method':'tools/call','params':{'name':'submit_assistant_reply','arguments':{'message':'Dispatched and waiting','drafts':[draft]}}}
     req = urllib.request.Request(url, json.dumps(call).encode(), {'Content-Type':'application/json'})
     result = json.load(urllib.request.urlopen(req, timeout=5))['result']
     assert result['isError'] and 'agentflow__' + tool in result['content'][0]['text'], result
-payload = {'jsonrpc':'2.0','id':1,'method':'tools/call','params':{'name':'submit_assistant_reply','arguments':{'message':'已完成定时巡检并生成报告。','drafts':[{'tool':'issues_save','body':{'id':'native-scheduled-issue','projectId':'workbench','title':'Scheduled update'}}]}}}
+payload = {'jsonrpc':'2.0','id':1,'method':'tools/call','params':{'name':'submit_assistant_reply','arguments':{'message':'Completed scheduled inspection and generated report.','drafts':[{'tool':'issues_save','body':{'id':'native-scheduled-issue','projectId':'workbench','title':'Scheduled update'}}]}}}
 req = urllib.request.Request(url, json.dumps(payload).encode(), {'Content-Type':'application/json'})
 try:
     urllib.request.urlopen(req, timeout=5).read()
@@ -147,13 +147,13 @@ raise SystemExit(1)
 		t.Fatal(err)
 	}
 	t.Setenv("AGENTFLOW_CODEBUDDY_BIN", bin)
-	task := assistantTask{ID: "native-scheduled", Name: "Native schedule", ProjectID: "workbench", Prompt: "巡检并生成报告"}
+	task := assistantTask{ID: "native-scheduled", Name: "Native schedule", ProjectID: "workbench", Prompt: "Inspect and generate report"}
 	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancel()
 	if err := h.executeAssistantTask(ctx, user, &task); err != nil {
 		t.Fatal(err)
 	}
-	if task.LastStatus != "ok" || !strings.Contains(task.LastMessage, "已完成定时巡检") {
+	if task.LastStatus != "ok" || !strings.Contains(task.LastMessage, "Completed scheduled inspection") {
 		t.Fatalf("terminal reply was lost: %+v", task)
 	}
 	var sessionID string

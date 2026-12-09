@@ -73,7 +73,7 @@ func TestPassFailedScriptContinuesDownstreamHTTP(t *testing.T) {
 	}
 	t.Cleanup(func() { _ = e.Cancel(run.ID) })
 	waitRunStatus(t, s, run.ID, "failed")
-	resp := requestJSON[map[string]any](t, h, http.MethodPost, "/api/runs/"+run.ID+"/pass", map[string]any{"nodeId": "hard", "context": "脚本误报"}, http.StatusOK)
+	resp := requestJSON[map[string]any](t, h, http.MethodPost, "/api/runs/"+run.ID+"/pass", map[string]any{"nodeId": "hard", "context": "Script false positive"}, http.StatusOK)
 	if ok, _ := resp["ok"].(bool); !ok {
 		t.Fatalf("pass response = %+v", resp)
 	}
@@ -81,7 +81,7 @@ func TestPassFailedScriptContinuesDownstreamHTTP(t *testing.T) {
 	if final.Nodes["hard"].Status != "succeeded" || final.Nodes["next"].Status != "succeeded" {
 		t.Fatalf("nodes after pass: hard=%+v next=%+v", final.Nodes["hard"], final.Nodes["next"])
 	}
-	if final.HumanContext != "脚本误报" {
+	if final.HumanContext != "Script false positive" {
 		t.Fatalf("humanContext = %q", final.HumanContext)
 	}
 }
@@ -105,7 +105,7 @@ func TestPassOnlyOverridesTheConfirmedScriptAttemptHTTP(t *testing.T) {
 	expected.Attempt = 3
 	requestJSON[map[string]any](t, h, http.MethodPost, path+"/pass", domain.HumanDecision{NodeID: "hard", Expected: &expected}, http.StatusOK)
 	saved, _ := s.Run(run.ID)
-	if node := saved.Nodes["hard"]; node.Status != "succeeded" || !strings.Contains(node.Activity, "人工跳过脚本") {
+	if node := saved.Nodes["hard"]; node.Status != "succeeded" || !strings.Contains(node.Activity, "Manually passed script") {
 		t.Fatalf("override not recorded: %+v", node)
 	}
 }
@@ -119,7 +119,7 @@ func TestApproveDoesNotTurnTechnicalRecoveryIntoSuccess(t *testing.T) {
 		name, runStatus, failure, stored, state, kind string
 		canApprove                                    bool
 	}{
-		{"legacy-result", "waiting", "未收到 submit_gate_result，恢复 CLI session 后仍未提交", "", domain.RunRecoveryMissingResult, domain.RunRecoveryMissingResult, false},
+		{"legacy-result", "waiting", "\u672a\u6536\u5230 submit_gate_result\uff0c\u6062\u590d CLI session \u540e\u4ecd\u672a\u63d0\u4ea4", "", domain.RunRecoveryMissingResult, domain.RunRecoveryMissingResult, false},
 		{"legacy-repository", "waiting", "repository example: origin differs from the frozen clone URL", "", domain.RunRecoveryRepositoryMismatch, domain.RunRecoveryRepositoryMismatch, false},
 		{"legacy-turns", "waiting", "executor reached max turns", "", domain.RunRecoveryRetryDecision, "", false},
 		{"structured-result", "waiting", "Worker stopped", domain.RunRecoveryMissingResult, domain.RunRecoveryMissingResult, domain.RunRecoveryMissingResult, false},
@@ -167,7 +167,7 @@ func TestPassRejectsAgentNodeHTTP(t *testing.T) {
 		ID: runID, Status: "failed", CreatedAt: now, UpdatedAt: now,
 		WorkflowSnapshot: domain.WorkflowDefinition{
 			ID:    "wf",
-			Nodes: []domain.WorkflowNode{{ID: "agent", Name: "提交工蜂 MR", Type: "agent"}},
+			Nodes: []domain.WorkflowNode{{ID: "agent", Name: "Submit Gongfeng MR", Type: "agent"}},
 		},
 		Nodes: map[string]*domain.NodeRun{"agent": {NodeID: "agent", Status: "failed"}},
 	}); err != nil {

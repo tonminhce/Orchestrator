@@ -47,7 +47,7 @@ func TestMCPServerCredentialsAreMaskedAndSurviveEdits(t *testing.T) {
 	if edited.Headers["X-Gateway-Api-Token"] != domain.MaskedSecretValue || edited.Headers["Authorization"] != "Bearer ${secret:GATEWAY}" {
 		t.Fatalf("listed headers = %v", edited.Headers)
 	}
-	edited.Description = "改了描述"
+	edited.Description = "Updated description"
 	edited.Headers["X-Unknown"] = domain.MaskedSecretValue
 	if rec := requestWithHeaders(t, h, http.MethodPut, "/api/mcp-servers", edited, nil); rec.Code != http.StatusOK {
 		t.Fatalf("re-save = %d %s", rec.Code, rec.Body.String())

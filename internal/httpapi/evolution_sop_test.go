@@ -75,10 +75,10 @@ func TestEvolutionSOPWorkbenchEndpoints(t *testing.T) {
 		t.Fatalf("unexpected policy: %+v", savedPolicy)
 	}
 
-	candBody := env.agent.Prompt + "\n先查看目录摘要再定位文件，减少重复 grep。"
+	candBody := env.agent.Prompt + "\nReview the directory summary before locating files to avoid repeated grep calls."
 	p := domain.EvoProposal{
 		ID: "evp-sop-canary", ProjectID: "evo-p", AssetKind: domain.EvoAssetAgent, AssetID: env.agent.ID,
-		AssetName: env.agent.Name, Title: "精简检索路径减少 Token 与工具调用",
+		AssetName: env.agent.Name, Title: "Streamline search paths to reduce tokens and tool calls",
 		BaseContent: env.agent.Prompt, BaseHash: domain.ContentHash(env.agent.Prompt), BaseVersion: 2,
 		CandidateContent: candBody, Status: domain.EvoProposalCanary,
 		Canary: &domain.EvoCanary{
@@ -164,7 +164,7 @@ func TestEvolutionSOPTracksChatbotAndManualAssetEdits(t *testing.T) {
 	env.router.PUT("/api/agents", cat.agents)
 	updatedAgent := env.agent
 	updatedAgent.ExecutorID = "codebuddy"
-	updatedAgent.Prompt = env.agent.Prompt + "\n先检查测试失败栈，避免重复全局搜索。"
+	updatedAgent.Prompt = env.agent.Prompt + "\nCheck the test failure stack first to avoid repeated global searches."
 	raw, _ := json.Marshal(updatedAgent)
 	req := httptest.NewRequest(http.MethodPut, "/api/agents", strings.NewReader(string(raw)))
 	req.Header.Set("Content-Type", "application/json")
@@ -259,7 +259,7 @@ func TestEvolutionSOPAutoBatchOptimizationTriggersAtBatchSize(t *testing.T) {
 			WorkflowID:       env.wf.ID,
 			WorkflowSnapshot: env.wf,
 			Status:           "succeeded",
-			Input:            `{"ticketId":"TOKEN-01","message":"我想看看包裹送到哪了"}`,
+			Input:            `{"ticketId":"TOKEN-01","message":"I want to check where my package has arrived"}`,
 			ExecutionContext: domain.TelemetryContext{ProjectID: "evo-p"},
 			CreatedAt:        now.Add(time.Duration(i-10) * time.Minute),
 			UpdatedAt:        now.Add(time.Duration(i-10) * time.Minute),
@@ -283,7 +283,7 @@ func TestEvolutionSOPAutoBatchOptimizationTriggersAtBatchSize(t *testing.T) {
 
 	select {
 	case prompt := <-promptSeen:
-		if !strings.Contains(prompt, "减少 Token 消耗") || !strings.Contains(prompt, "438500") {
+		if !strings.Contains(prompt, "Reduce token usage") || !strings.Contains(prompt, "438500") {
 			t.Fatalf("expected improver prompt to include token preference and batch token stats, got: %s", prompt)
 		}
 	case <-time.After(3 * time.Second):
@@ -358,7 +358,7 @@ func TestEvolutionSOPAutoBatchOptInSharedKeyAndViewerIsolation(t *testing.T) {
 	}
 
 	// Add a viewer with a personal API key to ensure automated SOP jobs NEVER borrow a viewer's key.
-	if err := env.store.PutUser(domain.User{StaffID: 3102, LoginName: "evo-viewer", ChineseName: "只读成员"}); err != nil {
+	if err := env.store.PutUser(domain.User{StaffID: 3102, LoginName: "evo-viewer", ChineseName: "Read-only Member"}); err != nil {
 		t.Fatal(err)
 	}
 	viewer, _ := env.store.UserByLoginName("evo-viewer")
@@ -377,7 +377,7 @@ func TestEvolutionSOPAutoBatchOptInSharedKeyAndViewerIsolation(t *testing.T) {
 
 	if err := env.store.PutEvoProposal(domain.EvoProposal{
 		ID: "evp-old-failed", ProjectID: "evo-p", AssetKind: domain.EvoAssetAgent, AssetID: env.agent.ID,
-		AssetName: env.agent.Name, Title: "旧失败提案", Status: domain.EvoProposalFailed, Error: "测试失败原因",
+		AssetName: env.agent.Name, Title: "Old failed proposal", Status: domain.EvoProposalFailed, Error: "Test failure reason",
 		CreatedAt: now.Add(-30 * time.Minute), UpdatedAt: now.Add(-25 * time.Minute),
 	}); err != nil {
 		t.Fatal(err)
@@ -577,7 +577,7 @@ func TestEvolutionRefineSharedCredentialScope(t *testing.T) {
 
 func TestEvolutionSOPPolicyIsolationAndValidation(t *testing.T) {
 	env := newEvoTestEnv(t)
-	if err := env.store.PutProject(domain.Project{ID: "evo-other", Name: "其他项目"}); err != nil {
+	if err := env.store.PutProject(domain.Project{ID: "evo-other", Name: "Other Project"}); err != nil {
 		t.Fatal(err)
 	}
 	// Save a policy for env.wf in evo-p.
@@ -628,8 +628,8 @@ func TestEvolutionSOPSharedAgentIsolation(t *testing.T) {
 
 	// Create a second SOP sharing the exact same agent.
 	wfB := domain.WorkflowDefinition{
-		ID: "evo-wf-b", Name: "另一条共享角色 SOP", ProjectID: "evo-p", SandboxProfileID: repo.TestNativeSandboxID,
-		Nodes: []domain.WorkflowNode{{ID: "code", Name: "开发", Type: "agent", AgentID: env.agent.ID, ExecutorID: "mock", MaxAttempts: 1}},
+		ID: "evo-wf-b", Name: "Another shared-role SOP", ProjectID: "evo-p", SandboxProfileID: repo.TestNativeSandboxID,
+		Nodes: []domain.WorkflowNode{{ID: "code", Name: "Develop", Type: "agent", AgentID: env.agent.ID, ExecutorID: "mock", MaxAttempts: 1}},
 	}
 	if err := env.store.PutWorkflow(wfB); err != nil {
 		t.Fatal(err)
@@ -656,11 +656,11 @@ func TestEvolutionSOPSharedAgentIsolation(t *testing.T) {
 	if err := env.store.PutEvoFinding(findingA); err != nil {
 		t.Fatal(err)
 	}
-	candBody := env.agent.Prompt + "\n仅针对 A 的修改"
+	candBody := env.agent.Prompt + "\nChanges specific to A only"
 	propA := domain.EvoProposal{
 		ID: "evp-wf-a", ProjectID: "evo-p", FindingID: findingA.ID,
 		AssetKind: domain.EvoAssetAgent, AssetID: env.agent.ID, AssetName: env.agent.Name,
-		Title: "SOP A 专属优化", BaseContent: env.agent.Prompt, BaseHash: domain.ContentHash(env.agent.Prompt),
+		Title: "SOP A dedicated optimization", BaseContent: env.agent.Prompt, BaseHash: domain.ContentHash(env.agent.Prompt),
 		CandidateContent: candBody, Status: domain.EvoProposalCanary,
 		Canary: &domain.EvoCanary{Percent: 50, MinRuns: 5, Status: domain.EvoCanaryRunning, StartedAt: now.Add(-20 * time.Minute)},
 	}
@@ -693,8 +693,8 @@ func TestEvolutionSOPDetectionSkipsDisabledWorkflowsHeadOfLine(t *testing.T) {
 	now := time.Now().UTC()
 
 	disabledWF := domain.WorkflowDefinition{
-		ID: "wf-disabled", Name: "未启用检测 SOP", ProjectID: "evo-p", SandboxProfileID: repo.TestNativeSandboxID,
-		Nodes: []domain.WorkflowNode{{ID: "code", Name: "开发", Type: "agent", AgentID: env.agent.ID, ExecutorID: "mock", MaxAttempts: 1}},
+		ID: "wf-disabled", Name: "Detection-disabled SOP", ProjectID: "evo-p", SandboxProfileID: repo.TestNativeSandboxID,
+		Nodes: []domain.WorkflowNode{{ID: "code", Name: "Develop", Type: "agent", AgentID: env.agent.ID, ExecutorID: "mock", MaxAttempts: 1}},
 	}
 	if err := env.store.PutWorkflow(disabledWF); err != nil {
 		t.Fatal(err)
@@ -732,8 +732,8 @@ func TestEvolutionProjectLevelSOPDetectionSkipsExplicitlyDisabledSOP(t *testing.
 	now := time.Now().UTC()
 
 	disabledWF := domain.WorkflowDefinition{
-		ID: "wf-proj-disabled", Name: "显式关闭 SOP", ProjectID: "evo-p", SandboxProfileID: repo.TestNativeSandboxID,
-		Nodes: []domain.WorkflowNode{{ID: "code", Name: "开发", Type: "agent", AgentID: env.agent.ID, ExecutorID: "mock", MaxAttempts: 1}},
+		ID: "wf-proj-disabled", Name: "Explicitly disabled SOP", ProjectID: "evo-p", SandboxProfileID: repo.TestNativeSandboxID,
+		Nodes: []domain.WorkflowNode{{ID: "code", Name: "Develop", Type: "agent", AgentID: env.agent.ID, ExecutorID: "mock", MaxAttempts: 1}},
 	}
 	if err := env.store.PutWorkflow(disabledWF); err != nil {
 		t.Fatal(err)
@@ -790,7 +790,7 @@ func TestEvolutionSOPRollbackHashFallbackPreservesPreRollbackRuns(t *testing.T) 
 		t.Fatal(err)
 	}
 	v1Prompt := env.agent.Prompt
-	v2Prompt := env.agent.Prompt + "\n修改稿 v2"
+	v2Prompt := env.agent.Prompt + "\nRevision v2"
 	v1Hash := domain.ContentHash(v1Prompt)
 	v2Hash := domain.ContentHash(v2Prompt)
 
@@ -809,7 +809,7 @@ func TestEvolutionSOPRollbackHashFallbackPreservesPreRollbackRuns(t *testing.T) 
 	}
 	if _, err := env.store.AppendAssetVersion(domain.AssetVersion{
 		AssetKind: domain.EvoAssetAgent, AssetID: env.agent.ID, Version: 3,
-		Content: v1Prompt, Hash: v1Hash, Source: domain.EvoVersionRollback, Note: "回滚到 v1", CreatedAt: now.Add(-10 * time.Minute),
+		Content: v1Prompt, Hash: v1Hash, Source: domain.EvoVersionRollback, Note: "Rolled back to v1", CreatedAt: now.Add(-10 * time.Minute),
 	}); err != nil {
 		t.Fatal(err)
 	}
@@ -921,7 +921,7 @@ func TestEvolutionSOPInheritedRoleModelFallsBack(t *testing.T) {
 	if err := env.store.PutEvoSOPPolicy(strict); err != nil {
 		t.Fatal(err)
 	}
-	if reason := env.h.diagnoseSOPAutoBlockReason("evo-p", env.wf, strict, domain.EvoBudgetStatus{}, nil, nil, time.Now().UTC()); !strings.Contains(reason, "Codex") || strings.Contains(reason, "尚未配置可用的 AI 模型凭据") {
+	if reason := env.h.diagnoseSOPAutoBlockReason("evo-p", env.wf, strict, domain.EvoBudgetStatus{}, nil, nil, time.Now().UTC()); !strings.Contains(reason, "Codex") || strings.Contains(reason, "no usable AI model credentials") {
 		t.Fatalf("explicit codex policy block reason = %q", reason)
 	}
 	if err := env.store.PutEvoSOPPolicy(policy); err != nil {
@@ -933,7 +933,7 @@ func TestEvolutionSOPInheritedRoleModelFallsBack(t *testing.T) {
 	if _, err := env.store.UpdateUserCredentials(user.ID, repo.UserCredentialUpdate{CodeBuddyAPIKeyClear: true}); err != nil {
 		t.Fatal(err)
 	}
-	if err := env.store.PutUser(domain.User{StaffID: 3109, LoginName: "evo-sponsor", ChineseName: "赞助"}); err != nil {
+	if err := env.store.PutUser(domain.User{StaffID: 3109, LoginName: "evo-sponsor", ChineseName: "Sponsor"}); err != nil {
 		t.Fatal(err)
 	}
 	sponsor, _ := env.store.UserByLoginName("evo-sponsor")
@@ -950,14 +950,14 @@ func TestEvolutionSOPInheritedRoleModelFallsBack(t *testing.T) {
 		t.Fatal("explicit unlisted shared model must stay refused")
 	}
 	resp := requestJSONAuthed[map[string]any](t, env.router, u, http.MethodPost, "/api/evolution/sops/"+env.wf.ID+"/optimize", map[string]any{"projectId": "evo-p"}, http.StatusConflict)
-	if msg, _ := resp["error"].(string); strings.Contains(msg, "共享 CodeBuddy") {
+	if msg, _ := resp["error"].(string); strings.Contains(msg, "shared CodeBuddy") {
 		t.Fatalf("manual optimize refused the inherited model: %q", msg)
 	}
 	t.Setenv("AGENTFLOW_EVOLUTION_AUTO_ALLOW_SHARED_KEY", "false")
 	if _, _, ok := env.h.resolveSOPActorUser(policy, env.wf); ok {
 		t.Fatal("automated jobs must not borrow the shared key without opt-in")
 	}
-	if reason := env.h.diagnoseSOPAutoBlockReason("evo-p", env.wf, policy, domain.EvoBudgetStatus{}, nil, nil, time.Now().UTC()); !strings.Contains(reason, "平台共享 Key") {
+	if reason := env.h.diagnoseSOPAutoBlockReason("evo-p", env.wf, policy, domain.EvoBudgetStatus{}, nil, nil, time.Now().UTC()); !strings.Contains(reason, "platform shared key") {
 		t.Fatalf("no-personal-key block reason = %q", reason)
 	}
 	t.Setenv("AGENTFLOW_EVOLUTION_AUTO_ALLOW_SHARED_KEY", "true")
@@ -979,7 +979,7 @@ func TestEvolutionSOPGrayRoundShowsRolledBack(t *testing.T) {
 		t.Fatal(err)
 	}
 	v1Prompt := env.agent.Prompt
-	v2Prompt := env.agent.Prompt + "\n修改稿 v2"
+	v2Prompt := env.agent.Prompt + "\nRevision v2"
 	for _, r := range []domain.Run{
 		{ID: "rb-ctrl", WorkflowID: wf.ID, WorkflowSnapshot: wf, Status: "succeeded",
 			ExecutionContext: domain.TelemetryContext{ProjectID: "evo-p"},
@@ -1004,7 +1004,7 @@ func TestEvolutionSOPGrayRoundShowsRolledBack(t *testing.T) {
 	}
 	if err := env.store.PutEvoProposal(domain.EvoProposal{
 		ID: "evp-rb", ProjectID: "evo-p", AssetKind: domain.EvoAssetAgent, AssetID: env.agent.ID,
-		AssetName: env.agent.Name, Title: "回滚的灰度", BaseContent: v1Prompt, BaseHash: domain.ContentHash(v1Prompt), BaseVersion: 2,
+		AssetName: env.agent.Name, Title: "Rolled-back canary", BaseContent: v1Prompt, BaseHash: domain.ContentHash(v1Prompt), BaseVersion: 2,
 		CandidateContent: v2Prompt, Status: domain.EvoProposalRolledBack,
 		Canary: &domain.EvoCanary{
 			Percent: 50, MinRuns: 5, Status: domain.EvoCanaryPromoted,

@@ -68,7 +68,7 @@ func TestCodexCLIUsageAccumulatesAndSurvivesFailure(t *testing.T) {
 						if tc.failed {
 							send(`{"method":"turn/completed","params":{"threadId":"usage-thread","turn":{"id":"current-turn","status":"failed","error":{"message":"request failed"}}}}`)
 						} else {
-							send(`{"method":"item/completed","params":{"threadId":"usage-thread","turnId":"current-turn","item":{"id":"answer","type":"agentMessage","text":"检查完成。"}}}`)
+							send(`{"method":"item/completed","params":{"threadId":"usage-thread","turnId":"current-turn","item":{"id":"answer","type":"agentMessage","text":"Check complete."}}}`)
 							send(`{"method":"turn/completed","params":{"threadId":"usage-thread","turn":{"id":"current-turn","status":"completed"}}}`)
 						}
 						return "", nil
@@ -100,8 +100,8 @@ func TestCodeBuddyUsageSnapshotsSurviveErrors(t *testing.T) {
 {"type":"error","error":"failed"}`, failed: true, input: 10},
 		{name: "result_cache_failure", frames: `{"type":"result","is_error":true,"result":"request failed","usage":{"cache_read_input_tokens":40000}}`, failed: true, cache: 40000},
 		{name: "stream_cache_failure", frames: "{\"type\":\"stream_event\",\"event\":{\"type\":\"message_start\",\"message\":{\"id\":\"m1\",\"usage\":{\"cache_read_input_tokens\":40000}}}}\n{\"type\":\"error\",\"error\":\"request failed\"}", failed: true, cache: 40000},
-		{name: "terminal_snapshot", frames: "{\"type\":\"stream_event\",\"event\":{\"type\":\"message_start\",\"message\":{\"id\":\"m1\",\"usage\":{\"input_tokens\":10,\"output_tokens\":1}}}}\n{\"type\":\"stream_event\",\"event\":{\"type\":\"message_delta\",\"usage\":{\"output_tokens\":5}}}\n{\"type\":\"assistant\",\"message\":{\"id\":\"m1\",\"usage\":{\"input_tokens\":10,\"output_tokens\":5}}}\n{\"type\":\"result\",\"result\":\"完成\",\"usage\":{\"input_tokens\":10,\"output_tokens\":5}}", input: 10, output: 5},
-		{name: "missing_terminal_usage", frames: "{\"type\":\"assistant\",\"message\":{\"id\":\"m1\",\"usage\":{\"input_tokens\":10,\"output_tokens\":5}}}\n{\"type\":\"assistant\",\"message\":{\"id\":\"m2\",\"usage\":{\"input_tokens\":20,\"output_tokens\":6}}}\n{\"type\":\"result\",\"result\":\"完成\"}", input: 30, output: 11},
+		{name: "terminal_snapshot", frames: "{\"type\":\"stream_event\",\"event\":{\"type\":\"message_start\",\"message\":{\"id\":\"m1\",\"usage\":{\"input_tokens\":10,\"output_tokens\":1}}}}\n{\"type\":\"stream_event\",\"event\":{\"type\":\"message_delta\",\"usage\":{\"output_tokens\":5}}}\n{\"type\":\"assistant\",\"message\":{\"id\":\"m1\",\"usage\":{\"input_tokens\":10,\"output_tokens\":5}}}\n{\"type\":\"result\",\"result\":\"Done\",\"usage\":{\"input_tokens\":10,\"output_tokens\":5}}", input: 10, output: 5},
+		{name: "missing_terminal_usage", frames: "{\"type\":\"assistant\",\"message\":{\"id\":\"m1\",\"usage\":{\"input_tokens\":10,\"output_tokens\":5}}}\n{\"type\":\"assistant\",\"message\":{\"id\":\"m2\",\"usage\":{\"input_tokens\":20,\"output_tokens\":6}}}\n{\"type\":\"result\",\"result\":\"Done\"}", input: 30, output: 11},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			dir := t.TempDir()
@@ -115,7 +115,7 @@ func TestCodeBuddyUsageSnapshotsSurviveErrors(t *testing.T) {
 			}
 			t.Setenv("AGENTFLOW_CODEBUDDY_BIN", bin)
 			var got []domain.TokenUsage
-			_, _, err := runAssistantCLI(context.Background(), assistantCLIRequest{Prompt: "检查", SessionRoot: dir, OnUsage: func(u domain.TokenUsage) { got = append(got, u) }}, domain.User{ID: 1, CodeBuddyAPIKey: "test"}, nil)
+			_, _, err := runAssistantCLI(context.Background(), assistantCLIRequest{Prompt: "Check", SessionRoot: dir, OnUsage: func(u domain.TokenUsage) { got = append(got, u) }}, domain.User{ID: 1, CodeBuddyAPIKey: "test"}, nil)
 			if (err != nil) != tc.failed {
 				t.Fatalf("err=%v", err)
 			}

@@ -76,8 +76,8 @@ func TestChatBareModelAndMissingCredentials(t *testing.T) {
 		model, wantError string
 	}{
 		{domain.User{}, "", errFeatureCredentials.Error()},
-		{multiple, "flash", "请指定执行器"},
-		{only, "uncatalogued", "请指定执行器"},
+		{multiple, "flash", "executor"},
+		{only, "uncatalogued", "executor"},
 		{only, "codebuddy:flash", "CodeBuddy API Key"},
 	} {
 		model := h.assistantChatRequestModel(assistantRequest{Model: tc.model}, domain.AssistantSession{}, tc.user)

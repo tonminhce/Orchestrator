@@ -36,7 +36,7 @@ func TestEnglishAssistantPromptModesAndScheduledTurn(t *testing.T) {
 }
 
 func TestEnglishDispatchInputPreservesIssueData(t *testing.T) {
-	issue := domain.Issue{ID: "issue-1", Title: "Improve account setup", Description: "Keep the provider label 保存 as entered."}
+	issue := domain.Issue{ID: "issue-1", Title: "Improve account setup", Description: "Keep the provider label \u4fdd\u5b58 as entered."}
 	input, _ := issueRunInput(issue, "The target is two steps.", locale.English)
 	if !strings.Contains(input, issue.Description) || !issue.HasIdentityBlock(input) || !strings.Contains(input, "Platform work item: issue-1") {
 		t.Fatalf("lost the issue data or localized identity: %q", input)
@@ -50,7 +50,7 @@ func TestEnglishAPIErrorPreservesCodeAndPayload(t *testing.T) {
 	r := gin.New()
 	r.Use(requestLanguage())
 	r.GET("/api/error", func(c *gin.Context) {
-		c.JSON(http.StatusNotFound, gin.H{"error": "项目不存在", "code": "project_missing", "label": "示例项目"})
+		c.JSON(http.StatusNotFound, gin.H{"error": "\u9879\u76ee\u4e0d\u5b58\u5728", "code": "project_missing", "label": "\u793a\u4f8b\u9879\u76ee"})
 	})
 	req := httptest.NewRequest(http.MethodGet, "/api/error", nil)
 	req.Header.Set("Accept-Language", "en-US")
@@ -60,13 +60,13 @@ func TestEnglishAPIErrorPreservesCodeAndPayload(t *testing.T) {
 		t.Fatalf("status=%d, language=%s", w.Code, w.Header().Get("Content-Language"))
 	}
 	body := w.Body.String()
-	if strings.Contains(body, "项目不存在") || !strings.Contains(body, "project_missing") || !strings.Contains(body, "示例项目") {
+	if strings.Contains(body, "\u9879\u76ee\u4e0d\u5b58\u5728") || !strings.Contains(body, "project_missing") || !strings.Contains(body, "\u793a\u4f8b\u9879\u76ee") {
 		t.Fatalf("translation did not preserve the response contract: %s", body)
 	}
 }
 
 func TestEnglishAPIErrorKeepsUsefulRecoveryInstructions(t *testing.T) {
-	const unknown = "上游操作返回了未识别的问题"
+	const unknown = "\u4e0a\u6e38\u64cd\u4f5c\u8fd4\u56de\u4e86\u672a\u8bc6\u522b\u7684\u95ee\u9898"
 	tests := []struct {
 		status  int
 		message string
@@ -80,7 +80,7 @@ func TestEnglishAPIErrorKeepsUsefulRecoveryInstructions(t *testing.T) {
 		{http.StatusTooManyRequests, unknown, "Too many requests"},
 		{http.StatusBadGateway, unknown, "service is unavailable"},
 		{http.StatusInternalServerError, unknown, "contact your administrator"},
-		{http.StatusBadRequest, "请先在个人配置中配置 DeepSeek API Key 后再使用 deepseek-flash 模型", "Configure your DeepSeek API Key in personal settings"},
+		{http.StatusBadRequest, "\u8bf7\u5148\u5728\u4e2a\u4eba\u914d\u7f6e\u4e2d\u914d\u7f6e DeepSeek API Key \u540e\u518d\u4f7f\u7528 deepseek-flash \u6a21\u578b", "Configure your DeepSeek API Key in personal settings"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.want, func(t *testing.T) {
@@ -107,7 +107,7 @@ func TestEnglishAPIErrorKeepsUsefulRecoveryInstructions(t *testing.T) {
 }
 
 func TestLocaleLeavesUserDataAndNonJSONBodiesIntact(t *testing.T) {
-	const userText = "保留这段正文"
+	const userText = "\u4fdd\u7559\u8fd9\u6bb5\u6b63\u6587"
 	router := gin.New()
 	router.Use(requestLanguage())
 	router.GET("/api/document", func(c *gin.Context) { c.String(http.StatusConflict, userText) })
@@ -124,13 +124,13 @@ func TestLocaleLeavesUserDataAndNonJSONBodiesIntact(t *testing.T) {
 }
 
 func TestEnglishAssistantFailurePreservesDiagnostics(t *testing.T) {
-	const known = "当前没有进行中的回复"
-	const unknown = "模型服务返回未识别的错误"
+	const known = "There is no reply in progress."
+	const unknown = "\u6a21\u578b\u670d\u52a1\u8fd4\u56de\u672a\u8bc6\u522b\u7684\u9519\u8bef"
 	tests := []struct {
 		code, message, suggestion, wantMessage, wantSuggestion string
 	}{
 		{"EXECUTION_TIMEOUT", unknown, known, "The assistant timed out.", "There is no reply in progress."},
-		{"CLI_EXIT_NONZERO", "CLI 异常退出，未完成本轮回复", unknown, "The CLI exited before completing the reply.", "Download the diagnostics"},
+		{"CLI_EXIT_NONZERO", "The CLI exited before completing the reply.", unknown, "The CLI exited before completing the reply.", "Download the diagnostics"},
 		{"UNRECOGNIZED", unknown, "Retry later.", "See the diagnostic report for details.", "Retry later."},
 		{"DELIVERY_FAILED", "Delivery failed.", "", "Delivery failed.", ""},
 	}

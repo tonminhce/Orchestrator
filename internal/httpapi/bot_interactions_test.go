@@ -58,7 +58,7 @@ func TestBotUsesBoundSenderIdentityAutoModeAndSharedChatContext(t *testing.T) {
 		if user.ID != 43 || user.CodeBuddyAPIKey != "other-key" || user.CodeBuddyInternetEnvironment != "ioa" {
 			t.Fatal("wrong credentials")
 		}
-		if !strings.Contains(prompt, "当前审批模式为「完全权限」") || !strings.Contains(prompt, "发送者 new-wecom-user") || !strings.Contains(prompt, "历史回复") {
+		if !strings.Contains(prompt, "Full access mode.") || !strings.Contains(prompt, "Sender new-wecom-user") || !strings.Contains(prompt, "Historical reply") {
 			t.Fatal("missing shared context or auto mode")
 		}
 		agentToolSessions.mu.Lock()
@@ -72,13 +72,13 @@ func TestBotUsesBoundSenderIdentityAutoModeAndSharedChatContext(t *testing.T) {
 		if session == nil || !session.ExecMode.AutoWrite || session.ExecMode.ConfirmDangerous || session.ExecMode.DeferSOP {
 			t.Fatal("Bot did not reuse full auto assistant")
 		}
-		session.commitFinal(AgentTerminalResult{Kind: AgentTerminalAssistant, Assistant: &assistantReply{Message: "查询完成 other-key"}})
+		session.commitFinal(AgentTerminalResult{Kind: AgentTerminalAssistant, Assistant: &assistantReply{Message: "Query completed other-key"}})
 		return "", context.Canceled
 	}
 	for _, model := range []string{"", assistantDefaultModel, "sender-model"} {
 		bot.Model = model
-		reply, err := h.generateBotReply(context.Background(), bot, domain.BotConversation{SessionID: "session", ChatID: "new-group", ChatType: "group"}, []domain.BotInteraction{{SenderID: "first-member", Content: "历史提问", Reply: "历史回复"}}, domain.BotInteraction{SenderID: "new-wecom-user", Content: "现在有什么进展"})
-		if err != nil || reply != "查询完成 [redacted]" {
+		reply, err := h.generateBotReply(context.Background(), bot, domain.BotConversation{SessionID: "session", ChatID: "new-group", ChatType: "group"}, []domain.BotInteraction{{SenderID: "first-member", Content: "Historical question", Reply: "Historical reply"}}, domain.BotInteraction{SenderID: "new-wecom-user", Content: "What is the current progress"})
+		if err != nil || reply != "Query completed [redacted]" {
 			t.Fatalf("model %q: reply = %q, error = %v", model, reply, err)
 		}
 		if model != "sender-model" && discoveries != 0 {
@@ -101,10 +101,10 @@ func TestBotUsesBoundSenderIdentityAutoModeAndSharedChatContext(t *testing.T) {
 func TestAutoModeStartsRecordTheChat(t *testing.T) {
 	t.Setenv("AGENTFLOW_SESSION_SECRET", "bot-attribution-mcp-session-secret")
 	s, h, bot := botFixture(t)
-	if err := s.PutAgent(domain.AgentDefinition{ID: "dev-agent", Name: "开发"}); err != nil {
+	if err := s.PutAgent(domain.AgentDefinition{ID: "dev-agent", Name: "Developer"}); err != nil {
 		t.Fatal(err)
 	}
-	if err := s.PutWorkflow(domain.WorkflowDefinition{ID: "wf-dev", Name: "研发交付", ProjectID: "p", Status: "published", Nodes: []domain.WorkflowNode{{ID: "n1", Name: "开发", Type: "agent", AgentID: "dev-agent"}}}); err != nil {
+	if err := s.PutWorkflow(domain.WorkflowDefinition{ID: "wf-dev", Name: "R&D Delivery", ProjectID: "p", Status: "published", Nodes: []domain.WorkflowNode{{ID: "n1", Name: "Develop", Type: "agent", AgentID: "dev-agent"}}}); err != nil {
 		t.Fatal(err)
 	}
 	project, _ := s.Project("p")
@@ -115,7 +115,7 @@ func TestAutoModeStartsRecordTheChat(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	item := domain.BotInteraction{ID: "auto-ask", BotID: bot.ID, SenderID: "new-wecom-user", Content: "启动这两个需求"}
+	item := domain.BotInteraction{ID: "auto-ask", BotID: bot.ID, SenderID: "new-wecom-user", Content: "Dispatch these two requirements"}
 	if _, err := s.EnqueueBotInteraction(item, "group", "wr_team"); err != nil {
 		t.Fatal(err)
 	}
@@ -125,7 +125,7 @@ func TestAutoModeStartsRecordTheChat(t *testing.T) {
 	h.generate = func(ctx context.Context, prompt string, user domain.User) (string, error) {
 		session := botTestToolSession(t, user.ID)
 		for _, body := range []string{
-			`{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"agentflow__issues_save","arguments":{"body":{"projectId":"p","title":"MCP 创建的需求"}}}}`,
+			`{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"agentflow__issues_save","arguments":{"body":{"projectId":"p","title":"Requirement created via MCP"}}}}`,
 			`{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"agentflow__issues_dispatch","arguments":{"path":{"id":"by-tool"}}}}`,
 		} {
 			req := httptest.NewRequest(http.MethodPost, "/internal/agent-tools/"+session.Token+"/mcp", strings.NewReader(body))
@@ -141,7 +141,7 @@ func TestAutoModeStartsRecordTheChat(t *testing.T) {
 				t.Fatalf("native MCP write = %d %s", rec.Code, rec.Body.String())
 			}
 		}
-		session.commitFinal(AgentTerminalResult{Kind: AgentTerminalAssistant, Assistant: &assistantReply{Message: "已启动", Drafts: []assistantDraft{{Tool: "issues_dispatch", Path: map[string]any{"id": "by-draft"}}}}})
+		session.commitFinal(AgentTerminalResult{Kind: AgentTerminalAssistant, Assistant: &assistantReply{Message: "Dispatched", Drafts: []assistantDraft{{Tool: "issues_dispatch", Path: map[string]any{"id": "by-draft"}}}}})
 		return "", context.Canceled
 	}
 	if _, err := h.generateBotReply(context.Background(), bot, conv, nil, stored); err != nil {
@@ -178,7 +178,7 @@ func TestAutoModeStartsRecordTheChat(t *testing.T) {
 
 func TestCardActionsAreScopedAndCannotApproveAnotherAttempt(t *testing.T) {
 	s, h, bot := botFixture(t)
-	run := domain.Run{ID: "card-run", Status: "waiting", WorkflowID: "wf", ExecutionContext: domain.TelemetryContext{ProjectID: "p"}, WorkflowSnapshot: domain.WorkflowDefinition{ID: "wf", ProjectID: "p", Nodes: []domain.WorkflowNode{{ID: "gate", Type: "human", Name: "人工确认"}}}, Nodes: map[string]*domain.NodeRun{"gate": {NodeID: "gate", Status: "waiting_approval", Attempt: 1, ReworkCount: 0}}}
+	run := domain.Run{ID: "card-run", Status: "waiting", WorkflowID: "wf", ExecutionContext: domain.TelemetryContext{ProjectID: "p"}, WorkflowSnapshot: domain.WorkflowDefinition{ID: "wf", ProjectID: "p", Nodes: []domain.WorkflowNode{{ID: "gate", Type: "human", Name: "Human Review"}}}, Nodes: map[string]*domain.NodeRun{"gate": {NodeID: "gate", Status: "waiting_approval", Attempt: 1, ReworkCount: 0}}}
 	if err := s.PutRun(run); err != nil {
 		t.Fatal(err)
 	}
@@ -194,7 +194,7 @@ func TestCardActionsAreScopedAndCannotApproveAnotherAttempt(t *testing.T) {
 		t.Fatal("foreign chat used card")
 	}
 	reply, err := h.handleBotCardAction(context.Background(), bot, item, conv)
-	if err != nil || !strings.Contains(reply, "操作已完成") {
+	if err != nil || !strings.Contains(reply, "Action completed") {
 		t.Fatal(reply, err)
 	}
 	updated, _ := s.RunState(run.ID)
@@ -202,7 +202,7 @@ func TestCardActionsAreScopedAndCannotApproveAnotherAttempt(t *testing.T) {
 		t.Fatal("button did not approve")
 	}
 	reply, _ = h.handleBotCardAction(context.Background(), bot, item, conv)
-	if !strings.Contains(reply, "过期") {
+	if !strings.Contains(reply, "expired") {
 		t.Fatal("duplicate card remained actionable")
 	}
 	updated.Status = "waiting"
@@ -237,9 +237,9 @@ func TestBotMissingSubmissionRetriesOnlyTerminalStep(t *testing.T) {
 	h.generate = func(ctx context.Context, prompt string, user domain.User) (string, error) {
 		calls++
 		if calls == 1 {
-			return "请稍等，我正在查询项目的运行记录。", nil
+			return "Hold on, I am querying the project's run records.", nil
 		}
-		if strings.Contains(prompt, "原始查询标记") || !strings.Contains(prompt, "不要重新查询") {
+		if strings.Contains(prompt, "ORIGINAL_QUERY_MARKER") || !strings.Contains(prompt, "Do not repeat queries") {
 			t.Fatal("retry restarted task", prompt)
 		}
 		agentToolSessions.mu.Lock()
@@ -253,11 +253,11 @@ func TestBotMissingSubmissionRetriesOnlyTerminalStep(t *testing.T) {
 		if session == nil || !session.terminalToolsOnly() {
 			t.Fatal("retry permits repeated operations")
 		}
-		session.commitFinal(AgentTerminalResult{Kind: AgentTerminalAssistant, Assistant: &assistantReply{Message: "查询已提交"}})
+		session.commitFinal(AgentTerminalResult{Kind: AgentTerminalAssistant, Assistant: &assistantReply{Message: "Query submitted"}})
 		return "", context.Canceled
 	}
-	reply, err := h.generateBotReply(context.Background(), bot, domain.BotConversation{SessionID: "bot-session", ChatType: "single"}, nil, domain.BotInteraction{SenderID: "new-wecom-user", Content: "原始查询标记"})
-	if err != nil || reply != "查询已提交" || calls != 2 {
+	reply, err := h.generateBotReply(context.Background(), bot, domain.BotConversation{SessionID: "bot-session", ChatType: "single"}, nil, domain.BotInteraction{SenderID: "new-wecom-user", Content: "ORIGINAL_QUERY_MARKER"})
+	if err != nil || reply != "Query submitted" || calls != 2 {
 		t.Fatal(reply, err, calls)
 	}
 }
@@ -269,10 +269,10 @@ func TestBotAcceptsNaturalAnswerWithoutTerminalCall(t *testing.T) {
 	calls := 0
 	h.generate = func(ctx context.Context, prompt string, user domain.User) (string, error) {
 		calls++
-		return "项目当前有 2 个运行中的 LOOP，均在实现节点。", nil
+		return "The project currently has 2 running LOOPs, both in the implementation node.", nil
 	}
-	reply, err := h.generateBotReply(context.Background(), bot, domain.BotConversation{SessionID: "bot-session", ChatType: "single"}, nil, domain.BotInteraction{SenderID: "new-wecom-user", Content: "项目状态"})
-	if err != nil || calls != 1 || !strings.Contains(reply, "2 个运行中的 LOOP") {
+	reply, err := h.generateBotReply(context.Background(), bot, domain.BotConversation{SessionID: "bot-session", ChatType: "single"}, nil, domain.BotInteraction{SenderID: "new-wecom-user", Content: "Project status"})
+	if err != nil || calls != 1 || !strings.Contains(reply, "2 running LOOPs") {
 		t.Fatal(reply, err, calls)
 	}
 }
@@ -298,7 +298,7 @@ func TestBotUnboundAndMissingCredentialsNeverUseOwner(t *testing.T) {
 		t.Fatal("unbound actor reached model")
 		return "", nil
 	}
-	reply, err := h.generateBotReply(context.Background(), bot, domain.BotConversation{}, nil, domain.BotInteraction{SenderID: "unknown", Content: "创建需求"})
+	reply, err := h.generateBotReply(context.Background(), bot, domain.BotConversation{}, nil, domain.BotInteraction{SenderID: "unknown", Content: "Create requirement"})
 	if err != nil || !strings.Contains(reply, "bot-bind.html#request=") {
 		t.Fatal(reply, err)
 	}
@@ -306,8 +306,8 @@ func TestBotUnboundAndMissingCredentialsNeverUseOwner(t *testing.T) {
 		t.Fatal("unbound user used owner")
 	}
 	s.UpdateUserCredentials(43, repo.UserCredentialUpdate{CodeBuddyAPIKeyClear: true})
-	reply, err = h.generateBotReply(context.Background(), bot, domain.BotConversation{}, nil, domain.BotInteraction{SenderID: "new-wecom-user", Content: "创建需求"})
-	if err != nil || !strings.Contains(reply, "你的平台账号尚未配置") {
+	reply, err = h.generateBotReply(context.Background(), bot, domain.BotConversation{}, nil, domain.BotInteraction{SenderID: "new-wecom-user", Content: "Create requirement"})
+	if err != nil || !strings.Contains(reply, "Your platform account needs credentials") {
 		t.Fatal(reply, err)
 	}
 	project, _ := s.Project("p")
@@ -324,7 +324,7 @@ func TestUnboundCardActorCannotMutateRun(t *testing.T) {
 		t.Fatal(err)
 	}
 	reply, err := h.handleBotCardAction(context.Background(), bot, domain.BotInteraction{SenderID: "unknown", Action: "approve"}, domain.BotConversation{})
-	if err != botinteraction.ErrCardActionDeferred || !strings.Contains(reply, "关联你的平台账号") {
+	if err != botinteraction.ErrCardActionDeferred || !strings.Contains(reply, "Link your platform account") {
 		t.Fatal(reply, err)
 	}
 	after, _ := s.RunState(run.ID)

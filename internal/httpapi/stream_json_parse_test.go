@@ -31,7 +31,7 @@ func TestParseStreamJSONObject(t *testing.T) {
 	}{
 		{"plain object", `{"ready":true}`, map[string]any{"ready": true}, true},
 		{"fenced object", "```json\n{\"ready\":false}\n```", map[string]any{"ready": false}, true},
-		{"surrounding prose", `结论如下 {"summary":"s"} 以上`, map[string]any{"summary": "s"}, true},
+		{"surrounding prose", `Conclusion: {"summary":"s"} Done`, map[string]any{"summary": "s"}, true},
 		{"result envelope", `{"type":"result","result":"{\"summary\":\"inner\"}"}`, map[string]any{"summary": "inner"}, true},
 		{"no object", "just text", nil, false},
 		{"reversed braces", "} {", nil, false},

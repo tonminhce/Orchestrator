@@ -16,7 +16,7 @@ func TestEvolutionSingleFeedbackIsVisibleWithoutSeparateDiagnosis(t *testing.T) 
 	if err := env.store.PutEvoFinding(other); err != nil {
 		t.Fatal(err)
 	}
-	const detail = "预期定位第 4 行的测试失败，实际选择第 1 行已恢复错误。"
+	const detail = "Expected to locate the test failure on line 4, but actually selected the recovered error on line 1."
 	post := func() evoFeedbackResponse {
 		return requestJSON[evoFeedbackResponse](t, env.router, http.MethodPost, "/api/runs/"+run.ID+"/feedback", map[string]any{"nodeId": "code", "detail": detail}, http.StatusCreated)
 	}
@@ -55,20 +55,20 @@ func TestEvolutionFeedbackExplainsUnavailableTargets(t *testing.T) {
 		name, want string
 		change     func(*testing.T, *evoTestEnv, *domain.Run)
 	}{
-		{"disabled", "关闭进化", func(t *testing.T, env *evoTestEnv, _ *domain.Run) {
+		{"disabled", "Evolution is disabled", func(t *testing.T, env *evoTestEnv, _ *domain.Run) {
 			if err := env.store.PutEvoPolicy(domain.EvoPolicy{AssetKind: "agent", AssetID: env.agent.ID, Level: domain.EvoLevelOff}); err != nil {
 				t.Fatal(err)
 			}
 		}},
-		{"missing-role", "已保存角色", func(_ *testing.T, _ *evoTestEnv, run *domain.Run) {
+		{"missing-role", "saved role", func(_ *testing.T, _ *evoTestEnv, run *domain.Run) {
 			run.WorkflowSnapshot.Nodes[0].AgentID = "not-stored"
 		}},
-		{"workspace", "工作区对话", func(_ *testing.T, _ *evoTestEnv, run *domain.Run) { run.Kind = domain.RunKindWorkspace }},
-		{"old-run", "检查范围", func(_ *testing.T, _ *evoTestEnv, run *domain.Run) {
+		{"workspace", "workspace chats", func(_ *testing.T, _ *evoTestEnv, run *domain.Run) { run.Kind = domain.RunKindWorkspace }},
+		{"old-run", "inspection window", func(_ *testing.T, _ *evoTestEnv, run *domain.Run) {
 			run.ID += "-old"
 			run.CreatedAt = time.Now().AddDate(0, 0, -30)
 		}},
-		{"old-version", "旧版角色正文", func(t *testing.T, env *evoTestEnv, run *domain.Run) {
+		{"old-version", "older version of the role prompt", func(t *testing.T, env *evoTestEnv, run *domain.Run) {
 			if err := env.store.PutRunAssetPins([]domain.RunAssetPin{{RunID: run.ID, AssetKind: "agent", AssetID: env.agent.ID, Hash: "old-hash"}}); err != nil {
 				t.Fatal(err)
 			}
@@ -81,7 +81,7 @@ func TestEvolutionFeedbackExplainsUnavailableTargets(t *testing.T) {
 			if err := env.store.PutRun(run); err != nil {
 				t.Fatal(err)
 			}
-			result := requestJSON[evoFeedbackResponse](t, env.router, http.MethodPost, "/api/runs/"+run.ID+"/feedback", map[string]any{"detail": "实际输出不符合预期"}, http.StatusCreated)
+			result := requestJSON[evoFeedbackResponse](t, env.router, http.MethodPost, "/api/runs/"+run.ID+"/feedback", map[string]any{"detail": "Actual output did not match expectations"}, http.StatusCreated)
 			if result.FindingID != "" || !strings.Contains(result.Message, tc.want) {
 				t.Fatalf("unavailable target must explain why: %+v", result)
 			}
@@ -102,7 +102,7 @@ func TestEvolutionViewerFeedbackDoesNotGrantProposalPermission(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Setenv("AGENTFLOW_AUTH_REQUIRED", "true")
-	result := requestJSONAuthed[evoFeedbackResponse](t, env.router, env.user, http.MethodPost, "/api/runs/"+run.ID+"/feedback", map[string]any{"detail": "产物缺少验收步骤"}, http.StatusCreated)
+	result := requestJSONAuthed[evoFeedbackResponse](t, env.router, env.user, http.MethodPost, "/api/runs/"+run.ID+"/feedback", map[string]any{"detail": "Deliverable is missing acceptance steps"}, http.StatusCreated)
 	if result.FindingID == "" {
 		t.Fatalf("viewer feedback should be visible: %+v", result)
 	}
@@ -111,12 +111,12 @@ func TestEvolutionViewerFeedbackDoesNotGrantProposalPermission(t *testing.T) {
 
 func TestEvolutionNewFeedbackPreservesCurrentProposalEvidence(t *testing.T) {
 	env := newEvoTestEnv(t)
-	run := env.seedRun(t, "active-feedback", "failed", "failed", "原有失败")
+	run := env.seedRun(t, "active-feedback", "failed", "failed", "Existing failure")
 	diag := requestJSON[struct {
 		Findings []domain.EvoFinding `json:"findings"`
 	}](t, env.router, http.MethodPost, "/api/evolution/diagnose", map[string]any{"projectId": "evo-p"}, http.StatusOK)
 	old := diag.Findings[0]
-	p := domain.EvoProposal{ID: "current-feedback-proposal", ProjectID: "evo-p", FindingID: old.ID, AssetKind: "agent", AssetID: env.agent.ID, Status: domain.EvoProposalPending, BaseContent: env.agent.Prompt, BaseHash: domain.ContentHash(env.agent.Prompt), CandidateContent: env.agent.Prompt + "\n执行自测。"}
+	p := domain.EvoProposal{ID: "current-feedback-proposal", ProjectID: "evo-p", FindingID: old.ID, AssetKind: "agent", AssetID: env.agent.ID, Status: domain.EvoProposalPending, BaseContent: env.agent.Prompt, BaseHash: domain.ContentHash(env.agent.Prompt), CandidateContent: env.agent.Prompt + "\nRun self-tests."}
 	if err := env.store.PutEvoProposal(p); err != nil {
 		t.Fatal(err)
 	}
@@ -124,7 +124,7 @@ func TestEvolutionNewFeedbackPreservesCurrentProposalEvidence(t *testing.T) {
 	if err := env.store.PutEvoFinding(old); err != nil {
 		t.Fatal(err)
 	}
-	result := requestJSON[evoFeedbackResponse](t, env.router, http.MethodPost, "/api/runs/"+run.ID+"/feedback", map[string]any{"detail": "另一个改进：产物需要 reason 解释字段"}, http.StatusCreated)
+	result := requestJSON[evoFeedbackResponse](t, env.router, http.MethodPost, "/api/runs/"+run.ID+"/feedback", map[string]any{"detail": "Another improvement: deliverable needs a reason explanation field"}, http.StatusCreated)
 	if result.FindingID == "" || result.FindingID == old.ID {
 		t.Fatalf("new feedback needs its own problem: %+v", result)
 	}

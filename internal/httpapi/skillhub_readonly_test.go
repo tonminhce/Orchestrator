@@ -22,14 +22,14 @@ func TestSkillHubSkillMetadataIsReadOnly(t *testing.T) {
 	}
 	t.Cleanup(st.Close)
 	h := New(st, engine.New(st, runtime.NewManager(filepath.Join(t.TempDir(), "workspaces"))), tracker.NewService(), "", "")
-	installed := domain.SkillDefinition{ID: "dev-god", Name: "编程大神", Description: "来自市场", ProjectID: "platform",
+	installed := domain.SkillDefinition{ID: "dev-god", Name: "Code Wizard", Description: "From marketplace", ProjectID: "platform",
 		Source: &domain.SkillSource{Provider: "skillhub", Namespace: "ake", Slug: "dev-god", Version: "1.2.4"}}
 	if err := st.PutSkill(installed); err != nil {
 		t.Fatal(err)
 	}
 	for _, edit := range []domain.SkillDefinition{
-		{ID: "dev-god", Name: "改个名", Description: "来自市场", ProjectID: "platform"},
-		{ID: "dev-god", Name: "编程大神", Description: "改描述", ProjectID: "platform"},
+		{ID: "dev-god", Name: "Renamed", Description: "From marketplace", ProjectID: "platform"},
+		{ID: "dev-god", Name: "Code Wizard", Description: "Updated description", ProjectID: "platform"},
 	} {
 		got := requestJSON[map[string]string](t, h, http.MethodPut, "/api/skills", edit, http.StatusConflict)
 		if !strings.Contains(got["error"], "SkillHub") {
@@ -37,18 +37,18 @@ func TestSkillHubSkillMetadataIsReadOnly(t *testing.T) {
 		}
 	}
 	requestJSON[map[string]any](t, h, http.MethodPut, "/api/skills", domain.SkillDefinition{
-		ID: "dev-god", Name: "编程大神", Description: "来自市场", ProjectID: "platform", Shared: true,
+		ID: "dev-god", Name: "Code Wizard", Description: "From marketplace", ProjectID: "platform", Shared: true,
 	}, http.StatusOK)
 	stored, _ := st.Skill("dev-god")
-	if !stored.Shared || stored.Name != "编程大神" || stored.Source == nil || stored.Source.Version != "1.2.4" {
+	if !stored.Shared || stored.Name != "Code Wizard" || stored.Source == nil || stored.Source.Version != "1.2.4" {
 		t.Fatalf("stored = %+v", stored)
 	}
 
-	if err := st.PutSkill(domain.SkillDefinition{ID: "own", Name: "自建", ProjectID: "platform"}); err != nil {
+	if err := st.PutSkill(domain.SkillDefinition{ID: "own", Name: "Custom", ProjectID: "platform"}); err != nil {
 		t.Fatal(err)
 	}
-	requestJSON[map[string]any](t, h, http.MethodPut, "/api/skills", domain.SkillDefinition{ID: "own", Name: "自建 v2", ProjectID: "platform"}, http.StatusOK)
-	if own, _ := st.Skill("own"); own.Name != "自建 v2" {
+	requestJSON[map[string]any](t, h, http.MethodPut, "/api/skills", domain.SkillDefinition{ID: "own", Name: "Custom v2", ProjectID: "platform"}, http.StatusOK)
+	if own, _ := st.Skill("own"); own.Name != "Custom v2" {
 		t.Fatalf("own skill not renamed: %+v", own)
 	}
 }

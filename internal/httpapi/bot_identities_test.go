@@ -99,12 +99,12 @@ func TestBotBindingHTTPRequiresBrowserLoginOriginAndOriginalSender(t *testing.T)
 func TestBotBindingLinkSurvivesNotificationRedaction(t *testing.T) {
 	_, assistant, bot := botFixture(t)
 	h := &botIdentityHandlers{deps: assistant.deps, publicURL: staticPublicURL("http://localhost:33328")}
-	handled, reply, err := h.message(bot, domain.BotInteraction{SenderID: "link-test", Content: "绑定账号"})
+	handled, reply, err := h.message(bot, domain.BotInteraction{SenderID: "link-test", Content: "bind account"})
 	if err != nil || !handled {
 		t.Fatal(err)
 	}
 	rendered := domain.NotificationText(reply, 16000)
-	if strings.Contains(rendered, "[redacted]") || !strings.Contains(rendered, "/bot-bind.html#request=") || !strings.Contains(rendered, ")（15 分钟内有效）") {
+	if strings.Contains(rendered, "[redacted]") || !strings.Contains(rendered, "/bot-bind.html#request=") || !strings.Contains(rendered, ") within 15 minutes.") {
 		t.Fatal("binding URL damaged by reply pipeline", rendered)
 	}
 }
@@ -116,7 +116,7 @@ func TestBotBindingLinkIsBareURLOnPlainTextChannels(t *testing.T) {
 		_, assistant, bot := botFixture(t)
 		bot.Channel = channel
 		h := &botIdentityHandlers{deps: assistant.deps, publicURL: staticPublicURL("https://platform.example/")}
-		handled, reply, err := h.message(bot, domain.BotInteraction{SenderID: "plain-" + channel, Content: "绑定账号"})
+		handled, reply, err := h.message(bot, domain.BotInteraction{SenderID: "plain-" + channel, Content: "bind account"})
 		if err != nil || !handled {
 			t.Fatal(channel, err)
 		}
@@ -151,14 +151,14 @@ func TestBotUnbindOnlyRevokesCurrentSender(t *testing.T) {
 		t.Fatal(err)
 	}
 	handled, reply, err := h.message(bot, domain.BotInteraction{SenderID: "unbound-other", Content: "/unbind"})
-	if !handled || err != nil || !strings.Contains(reply, "尚未绑定") {
+	if !handled || err != nil || !strings.Contains(reply, "not linked") {
 		t.Fatal(reply, err)
 	}
 	if _, err = s.BotUserBinding(bot.BotID, "unbind-test"); err != nil {
 		t.Fatal("other sender revoked binding", err)
 	}
 	handled, reply, err = h.message(bot, domain.BotInteraction{SenderID: "unbind-test", Content: "/unbind"})
-	if !handled || err != nil || !strings.Contains(reply, "已解除") {
+	if !handled || err != nil || !strings.Contains(reply, "Unlinked") {
 		t.Fatal(reply, err)
 	}
 	if _, err = s.BotUserBinding(bot.BotID, "unbind-test"); err == nil {

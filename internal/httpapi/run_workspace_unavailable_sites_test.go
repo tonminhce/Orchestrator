@@ -16,7 +16,7 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-// workspaceUnavailableView is what the panel decodes from the 「工作区不可用」
+// workspaceUnavailableView is what the panel decodes from the "Workspace unavailable"
 // response; every call site of workspaceUnavailablePayload must fill it with
 // its own reason.
 type workspaceUnavailableView struct {
@@ -60,7 +60,7 @@ func TestRunWorkspaceMissingLocalWorkspaceReportsReason(t *testing.T) {
 	}
 	handler := New(store, engine.New(store, runtime.NewManager(filepath.Join(t.TempDir(), "workspaces"))), tracker.NewService(), "", "")
 	info := requestEmptyJSON[workspaceUnavailableView](t, handler, http.MethodGet, "/api/runs/run-local-missing/workspace", http.StatusOK)
-	assertWorkspaceUnavailableView(t, info, "工作区尚未创建或已被清理", "failed")
+	assertWorkspaceUnavailableView(t, info, "Workspace has not been created yet or has been cleaned up", "failed")
 }
 
 // When the runner answers the info request with 404, the panel must show the
@@ -86,7 +86,7 @@ func TestRunWorkspaceRemoteNotFoundReportsRunnerError(t *testing.T) {
 	go func() {
 		defer close(done)
 		for message := range conn.send {
-			hub.resolveWorkspace(conn, message.RequestID, domain.RunnerWorkspaceResponse{Status: http.StatusNotFound, Error: "执行机器上的运行目录不存在"})
+			hub.resolveWorkspace(conn, message.RequestID, domain.RunnerWorkspaceResponse{Status: http.StatusNotFound, Error: "Run directory on the execution machine does not exist"})
 		}
 	}()
 	t.Cleanup(func() {
@@ -108,7 +108,7 @@ func TestRunWorkspaceRemoteNotFoundReportsRunnerError(t *testing.T) {
 	if err := json.Unmarshal(rec.Body.Bytes(), &info); err != nil {
 		t.Fatal(err)
 	}
-	assertWorkspaceUnavailableView(t, info, "执行机器上的运行目录不存在", "succeeded")
+	assertWorkspaceUnavailableView(t, info, "Run directory on the execution machine does not exist", "succeeded")
 
 	// Only the info view degrades to the unavailable payload; other
 	// operations keep the runner's 404 so the panel shows an error.
@@ -121,7 +121,7 @@ func TestRunWorkspaceRemoteNotFoundReportsRunnerError(t *testing.T) {
 	if err := json.Unmarshal(rec.Body.Bytes(), &tree); err != nil {
 		t.Fatal(err)
 	}
-	if tree["error"] != "执行机器上的运行目录不存在" || tree["available"] != nil {
+	if tree["error"] != "Run directory on the execution machine does not exist" || tree["available"] != nil {
 		t.Fatalf("tree body = %v", tree)
 	}
 }

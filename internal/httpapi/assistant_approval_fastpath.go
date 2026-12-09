@@ -38,7 +38,7 @@ func (h *assistantHandlers) evaluateApprovalFastPath(ctx context.Context, user d
 		RiskLevel:         "low",
 		UserAuthorization: "high",
 		Model:             assistantApprovalRuleModel,
-		Rationale:         "项目内简短纯文本评论写入，范围明确且无外链或敏感内容",
+		Rationale:         "Short plain-text project comment with a clear scope and no external links or sensitive content",
 	}, true
 }
 

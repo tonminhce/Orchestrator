@@ -18,7 +18,7 @@ type stubChannel struct{ kind string }
 func (s stubChannel) Kind() string { return s.kind }
 func (s stubChannel) Verify(_ context.Context, _ domain.NotificationBot, cred botinteraction.Credential) (botinteraction.Verification, error) {
 	if cred.Secret != "good" {
-		return botinteraction.Verification{}, errors.New("钉钉拒绝了 Client ID 或 Client Secret（invalid）")
+		return botinteraction.Verification{}, errors.New("DingTalk rejected Client ID or Client Secret (invalid)")
 	}
 	return botinteraction.Verification{}, nil
 }
@@ -37,7 +37,7 @@ func TestDingTalkBotSaveRequiresCorpIdAndVerifiesCredentials(t *testing.T) {
 		return rec.Code, out
 	}
 	base := func() map[string]any {
-		return map[string]any{"projectId": "platform", "name": "钉钉", "channel": "dingtalk", "botId": "ding-app", "secret": "good", "enabled": true, "interactionEnabled": true}
+		return map[string]any{"projectId": "platform", "name": "DingTalk", "channel": "dingtalk", "botId": "ding-app", "secret": "good", "enabled": true, "interactionEnabled": true}
 	}
 	if code, out := create(base()); code != 400 || out["code"] != "tenant_required" {
 		t.Fatalf("missing CorpId = %d %v", code, out)
@@ -76,13 +76,13 @@ func TestDingTalkBotSaveRequiresCorpIdAndVerifiesCredentials(t *testing.T) {
 		t.Fatal(err)
 	}
 	stored, _ = f.s.NotificationBot(id)
-	update := map[string]any{"projectId": "platform", "name": "钉钉", "channel": "dingtalk", "botId": "ding-app", "enabled": true, "interactionEnabled": true, "tenantKey": "other-corp", "configVersion": stored.ConfigVersion}
+	update := map[string]any{"projectId": "platform", "name": "DingTalk", "channel": "dingtalk", "botId": "ding-app", "enabled": true, "interactionEnabled": true, "tenantKey": "other-corp", "configVersion": stored.ConfigVersion}
 	rec := cvBDirectHandlerRequest(t, f, http.MethodPut, "/api/notification-bots/"+id, update, nh.bot, map[string]string{"id": id}, true)
 	if rec.Code != 400 || !strings.Contains(rec.Body.String(), "immutable_field") {
 		t.Fatalf("locked CorpId change = %d %s", rec.Code, rec.Body.String())
 	}
 	update["tenantKey"] = "ding-corp"
-	update["name"] = "钉钉改名"
+	update["name"] = "DingTalk Renamed"
 	rec = cvBDirectHandlerRequest(t, f, http.MethodPut, "/api/notification-bots/"+id, update, nh.bot, map[string]string{"id": id}, true)
 	if rec.Code != 200 {
 		t.Fatalf("rename = %d %s", rec.Code, rec.Body.String())

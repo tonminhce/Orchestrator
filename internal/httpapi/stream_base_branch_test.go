@@ -18,7 +18,7 @@ func TestComposerClarifyCarriesAndValidatesBaseBranch(t *testing.T) {
 	seen := make(chan domain.Issue, 1)
 	setClarifyExecForTest(func(ctx context.Context, issue domain.Issue, request chatClarifyRequest, emit func(string, any)) (any, string, map[string]any, error) {
 		seen <- issue
-		parsed := map[string]any{"summary": "请补充验收标准", "ready": false}
+		parsed := map[string]any{"summary": "Please add acceptance criteria", "ready": false}
 		raw, _ := json.Marshal(parsed)
 		return parsed, string(raw), map[string]any{"analyzed": false}, nil
 	})
@@ -27,7 +27,7 @@ func TestComposerClarifyCarriesAndValidatesBaseBranch(t *testing.T) {
 	if err := st.PutRepository(domain.Repository{ID: "repo-branch", ProjectID: "platform", Name: "Repo", DefaultBranch: "master"}); err != nil {
 		t.Fatal(err)
 	}
-	body, _ := json.Marshal(map[string]any{"projectId": "platform", "repositoryId": "repo-branch", "baseBranch": " feature/continue ", "message": "基于已有功能继续开发"})
+	body, _ := json.Marshal(map[string]any{"projectId": "platform", "repositoryId": "repo-branch", "baseBranch": " feature/continue ", "message": "Continue developing based on existing feature"})
 	req := httptest.NewRequest(http.MethodPost, "/api/chat-clarify", bytes.NewReader(body))
 	req.Header.Set("Content-Type", "application/json")
 	rec := httptest.NewRecorder()
@@ -44,10 +44,10 @@ func TestComposerClarifyCarriesAndValidatesBaseBranch(t *testing.T) {
 		t.Fatal("clarification did not execute")
 	}
 	requestJSON[map[string]any](t, h, http.MethodPost, "/api/chat-clarify", map[string]any{
-		"projectId": "platform", "repositoryId": "repo-branch", "baseBranch": "feature/x~1", "message": "非法分支",
+		"projectId": "platform", "repositoryId": "repo-branch", "baseBranch": "feature/x~1", "message": "Invalid branch",
 	}, http.StatusBadRequest)
 	requestJSON[map[string]any](t, h, http.MethodPost, "/api/chat-clarify", map[string]any{
-		"projectId": "platform", "baseBranch": "feature/continue", "message": "没有仓库",
+		"projectId": "platform", "baseBranch": "feature/continue", "message": "No repository",
 	}, http.StatusBadRequest)
 }
 
@@ -168,18 +168,18 @@ func TestClarifyLocalGitUsesConfiguredMainBranchWithoutToken(t *testing.T) {
 	t.Setenv("AGENTFLOW_CODEBUDDY_BIN", bin)
 	script := `#!/bin/sh
 for arg in "$@"; do printf '%s\n' "$arg"; done >> '` + filepath.Join(cliRoot, "args") + `'
-printf '%s\n' '{"type":"result","result":"{\"summary\":\"已确认需求\",\"ready\":true,\"questions\":[]}"}'
+printf '%s\n' '{"type":"result","result":"{\"summary\":\"Requirement confirmed\",\"ready\":true,\"questions\":[]}"}'
 `
 	if err := os.WriteFile(bin, []byte(script), 0o700); err != nil {
 		t.Fatal(err)
 	}
 	issue := domain.Issue{ProjectID: "platform", RepositoryID: repository.ID, AssigneeUserID: 23,
 		Clarification: domain.ClarificationAssessment{SessionID: "old-session", SessionUserID: 23}}
-	request := chatClarifyRequest{SessionID: "old-session", Message: "继续确认范围"}
+	request := chatClarifyRequest{SessionID: "old-session", Message: "Continue confirming scope"}
 	request.History = append(request.History, struct {
 		Role    string `json:"role"`
 		Content string `json:"content"`
-	}{Role: "user", Content: "继续确认范围"})
+	}{Role: "user", Content: "Continue confirming scope"})
 	if _, _, _, err := h.executeClarify(context.Background(), issue, request, nil); err != nil {
 		t.Fatal(err)
 	}
@@ -226,14 +226,14 @@ func TestClarifyMultiRepositoryBranchesCheckoutSelectedCode(t *testing.T) {
 	script := `#!/bin/sh
 set -e
 cat api/version.txt web/version.txt > '` + filepath.Join(root, "analyzed-code") + `'
-printf '%s\n' '{"type":"result","result":"{\"summary\":\"已确认多仓库需求\",\"ready\":true,\"questions\":[]}"}'
+printf '%s\n' '{"type":"result","result":"{\"summary\":\"Multi-repo requirement confirmed\",\"ready\":true,\"questions\":[]}"}'
 `
 	if err := os.WriteFile(bin, []byte(script), 0o700); err != nil {
 		t.Fatal(err)
 	}
 	h := &streamHandlers{deps: &deps{repo: st}}
 	issue := domain.Issue{ProjectID: "platform", AssigneeUserID: 24, RepositoryIDs: []string{"api", "web"}, RepositoryBranches: branches}
-	if _, _, _, err := h.executeClarify(context.Background(), issue, chatClarifyRequest{Message: "确认前后端需求"}, nil); err != nil {
+	if _, _, _, err := h.executeClarify(context.Background(), issue, chatClarifyRequest{Message: "Confirm frontend/backend requirement"}, nil); err != nil {
 		t.Fatal(err)
 	}
 	content, err := os.ReadFile(filepath.Join(root, "analyzed-code"))

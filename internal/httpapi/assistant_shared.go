@@ -30,15 +30,15 @@ func (h *assistantHandlers) conversationScope(c *gin.Context, id, runID, project
 	if s, ok := h.repo.SharedAssistantSession(id); ok {
 		r, exists := h.repo.RunState(s.RunID)
 		if s.ProjectID == "" || !exists || r.ExecutionContext.ProjectID != s.ProjectID || !h.workbenchProjectAllowed(c, s.ProjectID, userID) {
-			return 0, false, fmt.Errorf("无权访问共享 LOOP 会话")
+			return 0, false, fmt.Errorf("not authorized to access this shared LOOP session")
 		}
 		if (runID != "" && runID != s.RunID) || (projectID != "" && projectID != s.ProjectID) {
-			return 0, false, fmt.Errorf("会话与 LOOP 运行不匹配")
+			return 0, false, fmt.Errorf("session does not match LOOP run")
 		}
 		return s.UserID, true, nil
 	}
 	if runID != "" {
-		return 0, false, fmt.Errorf("请从任务运行打开共享 LOOP 会话")
+		return 0, false, fmt.Errorf("open the shared LOOP session from a task run")
 	}
 	if s, ok := h.repo.ProjectAssistantSession(id); ok {
 		if !h.workbenchProjectAllowed(c, s.ProjectID, userID) {
@@ -49,7 +49,7 @@ func (h *assistantHandlers) conversationScope(c *gin.Context, id, runID, project
 	return userID, false, nil
 }
 
-var errProjectConversationReadOnly = fmt.Errorf("你不是该项目的成员，只能查看这个会话；加入项目后才能继续聊")
+var errProjectConversationReadOnly = fmt.Errorf("You are not a member of this project and can only view this conversation. Join the project to continue chatting")
 
 // conversationReadScope extends conversationScope for viewing: any signed-in
 // user may read an ordinary project conversation by link. Writing, continuing,
@@ -67,21 +67,21 @@ func (h *assistantHandlers) conversationReadScope(c *gin.Context, id string, use
 func (h *assistantHandlers) runConversation(c *gin.Context) {
 	user, ok := h.requestUser(c.Request, true)
 	if !ok {
-		c.JSON(401, gin.H{"error": "请先登录"})
+		c.JSON(401, gin.H{"error": "Please sign in first"})
 		return
 	}
 	r, ok := h.repo.RunState(c.Param("id"))
 	if !ok {
-		c.JSON(404, gin.H{"error": "运行不存在"})
+		c.JSON(404, gin.H{"error": "Run not found"})
 		return
 	}
 	project := r.ExecutionContext.ProjectID
 	if project == "" {
-		c.JSON(403, gin.H{"error": "运行未绑定项目，不能创建共享会话"})
+		c.JSON(403, gin.H{"error": "Run is not bound to a project and cannot create a shared session"})
 		return
 	}
 	if !h.workbenchProjectAllowed(c, project, user.ID) {
-		c.JSON(403, gin.H{"error": "无权访问项目"})
+		c.JSON(403, gin.H{"error": "Not authorized to access this project"})
 		return
 	}
 	title := r.WorkflowSnapshot.Name
@@ -94,7 +94,7 @@ func (h *assistantHandlers) runConversation(c *gin.Context) {
 	}
 	session, err := h.repo.EnsureRunAssistantSession(r.ID, project, title, user.ID, target)
 	if err != nil {
-		c.JSON(500, gin.H{"error": "读取共享会话失败"})
+		c.JSON(500, gin.H{"error": "Failed to load shared session"})
 		return
 	}
 	c.Header("Cache-Control", "no-store")
@@ -120,29 +120,26 @@ func assistantRequestApprovalMode(req assistantRequest) string {
 
 func assistantSystemPromptForRequest(req assistantRequest, mode string) string {
 	if req.sopDesigner() {
-		return req.language.Text(assistantSOPDesignerSystemPrompt, assistantEnglishDesignerSystem)
+		return assistantEnglishDesignerSystem
 	}
-	if req.language == "en" {
-		return withSpaceDeliverable(req, assistantEnglishSystemPrompt(mode))
-	}
-	return withSpaceDeliverable(req, assistantSystemPromptForMode(mode))
+	return withSpaceDeliverable(req, assistantEnglishSystemPrompt(mode))
 }
 
 // Only approval receipts may update a shared transcript. Existing messages and
 // attribution are immutable; the optimistic timestamp prevents stale overwrites.
 func sharedReceiptUpdate(old, next domain.AssistantSession, userID int64, name string) error {
 	if !next.UpdatedAt.Equal(old.UpdatedAt) {
-		return fmt.Errorf("共享会话已更新，请重新打开")
+		return fmt.Errorf("shared session was updated; reopen it")
 	}
 	if len(next.Messages) < len(old.Messages) {
-		return fmt.Errorf("不能删除共享会话消息")
+		return fmt.Errorf("cannot delete messages in a shared session")
 	}
 	for i, m := range old.Messages {
 		n := next.Messages[i]
 		if m.Role == "assistant" && n.Content != m.Content {
 			var a, b map[string]any
 			if json.Unmarshal([]byte(m.Content), &a) != nil || json.Unmarshal([]byte(n.Content), &b) != nil {
-				return fmt.Errorf("不能改写共享会话回复")
+				return fmt.Errorf("cannot rewrite replies in a shared session")
 			}
 			scrub := func(v map[string]any) {
 				ds, _ := v["drafts"].([]any)
@@ -159,23 +156,23 @@ func sharedReceiptUpdate(old, next domain.AssistantSession, userID int64, name s
 			aa, _ := json.Marshal(a)
 			bb, _ := json.Marshal(b)
 			if !bytes.Equal(aa, bb) {
-				return fmt.Errorf("只能记录草稿执行回执")
+				return fmt.Errorf("only draft execution receipts may be recorded")
 			}
 			n.Content = m.Content
 		}
 		aa, _ := json.Marshal(m)
 		bb, _ := json.Marshal(n)
 		if !bytes.Equal(aa, bb) {
-			return fmt.Errorf("不能改写共享会话消息")
+			return fmt.Errorf("cannot rewrite messages in a shared session")
 		}
 	}
 	for i := len(old.Messages); i < len(next.Messages); i++ {
 		m := &next.Messages[i]
 		if m.Role != "user" {
-			return fmt.Errorf("只能追加用户回执")
+			return fmt.Errorf("only user receipts may be appended")
 		}
-		if !bytes.HasPrefix([]byte(m.Content), []byte("已通过 MCP 执行 ")) {
-			return fmt.Errorf("请通过发送接口追加讨论")
+		if !bytes.HasPrefix([]byte(m.Content), []byte("Executed via MCP ")) {
+			return fmt.Errorf("use the send endpoint to append discussion messages")
 		}
 		m.AuthorID = userID
 		m.AuthorName = name
@@ -196,12 +193,12 @@ func (h *assistantHandlers) validateAssistantTriggerHistory(ownerID int64, req a
 			continue
 		}
 		if i >= len(old.Messages) {
-			return fmt.Errorf("不能伪造系统触发标记")
+			return fmt.Errorf("cannot forge system trigger markers")
 		}
 		a, _ := json.Marshal(message)
 		b, _ := json.Marshal(old.Messages[i])
 		if string(a) != string(b) {
-			return fmt.Errorf("不能改写系统触发标记")
+			return fmt.Errorf("cannot rewrite system trigger markers")
 		}
 	}
 	return nil

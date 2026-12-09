@@ -15,8 +15,8 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-// HTTPError 是携带 HTTP 状态码的领域错误。任何领域在返回错误时都可以用它
-// 表达 404/409 等精确状态，respond 会识别并采用。
+// HTTPError is a domain error carrying an HTTP status code. Any domain may
+// return it to express exact statuses such as 404 or 409, which respond honors.
 type HTTPError struct {
 	Status  int
 	Message string
@@ -24,10 +24,11 @@ type HTTPError struct {
 
 func (e HTTPError) Error() string { return e.Message }
 
-// respond 渲染操作结果，是唯一的统一响应入口：
-//   - err == nil → 200 {"ok": true}；
-//   - 否则渲染统一 JSON 错误形态，状态码取 HTTPError 自带值，
-//     apperr.Error 按 Kind 映射，ErrExecutionDisabled → 403，其余 → 400。
+// respond renders an operation result as the single unified response entry:
+//   - err == nil -> 200 {"ok": true};
+//   - otherwise renders the unified JSON error shape, taking the status code from
+//     HTTPError, mapping apperr.Error by Kind, ErrExecutionDisabled -> 403, and
+//     all others -> 400.
 func respond(c *gin.Context, err error) {
 	if err == nil {
 		c.JSON(http.StatusOK, map[string]bool{"ok": true})
@@ -98,7 +99,7 @@ func decodeOptional(c *gin.Context, v any) bool {
 	return false
 }
 
-// ---------- 中间件（原 http 中间件的一一对应） ----------
+// ---------- Middleware (1-to-1 equivalents of original http middleware) ----------
 
 func cors() gin.HandlerFunc {
 	return func(c *gin.Context) {

@@ -41,14 +41,21 @@ func localizeSessionTool(s *AgentToolSession, tool agentToolDescriptor) agentToo
 			tool.Description = "Submit one pending write draft with complete parameters. Check dependencies before deletion and explain what the draft will do. It executes only after confirmation."
 		}
 	}
-	if strings.HasPrefix(tool.Description, "平台写入工具") {
-		_, desc, ok := strings.Cut(tool.Description, "：")
-		if ok {
-			policy := "Authorized platform write. "
-			if s.ExecMode.ReviewWrites {
-				policy = "Platform write subject to independent AI approval. "
+	for _, prefix := range []string{"Platform write tool", "\u5e73\u53f0\u5199\u5165\u5de5\u5177"} {
+		if strings.HasPrefix(tool.Description, prefix) {
+			sep := ":"
+			if prefix != "Platform write tool" {
+				sep = "\uff1a"
 			}
-			tool.Description = policy + desc
+			if _, desc, ok := strings.Cut(tool.Description, sep); ok {
+				desc = strings.TrimSpace(desc)
+				policy := "Authorized platform write. "
+				if s.ExecMode.ReviewWrites {
+					policy = "Platform write subject to independent AI approval. "
+				}
+				tool.Description = policy + desc
+			}
+			break
 		}
 	}
 	if locale.ContainsHan(string(tool.InputSchema)) {

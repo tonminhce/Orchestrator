@@ -72,7 +72,7 @@ func TestAssistantUnlimitedTurnsLive(t *testing.T) {
 		case "initialize":
 			result = map[string]any{"protocolVersion": "2025-06-18", "capabilities": map[string]any{"tools": map[string]any{}}, "serverInfo": map[string]string{"name": "live-counter", "version": "1"}}
 		case "tools/list":
-			result["tools"] = []map[string]any{{"name": "next_step", "description": "只读测试计数器。使用上次结果的 nextToken 串行调用，直到 done=true。", "inputSchema": map[string]any{"type": "object", "properties": map[string]any{"token": map[string]string{"type": "string"}}, "required": []string{"token"}}}}
+			result["tools"] = []map[string]any{{"name": "next_step", "description": "Read-only test counter. Call sequentially using the previous result's nextToken until done=true.", "inputSchema": map[string]any{"type": "object", "properties": map[string]any{"token": map[string]string{"type": "string"}}, "required": []string{"token"}}}}
 		case "tools/call":
 			mu.Lock()
 			if request.Params.Arguments.Token != token || count >= 32 {
@@ -89,7 +89,7 @@ func TestAssistantUnlimitedTurnsLive(t *testing.T) {
 		_ = json.NewEncoder(w).Encode(map[string]any{"jsonrpc": "2.0", "id": request.ID, "result": result})
 	}))
 	t.Cleanup(counter.Close)
-	if err := h.repo.PutMCPServer(domain.MCPServerDefinition{ID: "live-counter", Name: "本地只读计数器", ProjectID: session.ProjectID, Scope: "project", Transport: "http", URL: counter.URL}); err != nil {
+	if err := h.repo.PutMCPServer(domain.MCPServerDefinition{ID: "live-counter", Name: "Local Read-Only Counter", ProjectID: session.ProjectID, Scope: "project", Transport: "http", URL: counter.URL}); err != nil {
 		t.Fatal(err)
 	}
 
@@ -111,7 +111,7 @@ func TestAssistantUnlimitedTurnsLive(t *testing.T) {
 			job, ok := h.repo.AssistantGeneration(actor.ID, session.ID)
 			if ok && job.Status != "running" {
 				if h.generate != nil {
-					if job.Status != "failed" || !strings.Contains(job.Error, "未返回完整回答") {
+					if job.Status != "failed" || !strings.Contains(job.Error, "before returning a complete response") {
 						t.Fatalf("injected failure was not persisted: %s", job.Status)
 					}
 				} else if job.Status != "completed" {
@@ -128,12 +128,12 @@ func TestAssistantUnlimitedTurnsLive(t *testing.T) {
 		return saved
 	}
 
-	session = run("只用自然语言回复 LIVE_REPLY_OK，不调用工具。", false)
+	session = run("Reply only with LIVE_REPLY_OK in natural language without calling any tools.", false)
 	if !strings.Contains(session.Messages[len(session.Messages)-1].Content, "LIVE_REPLY_OK") {
 		t.Fatal("live natural language reply missing")
 	}
 	t.Log("iOA natural language reply persisted in local MySQL")
-	session = run("这是隔离的只读工具测试。请通过项目 MCP 的 next_step 工具完成计数验证。起始 token="+initialToken+"。每次只调用一次 next_step，等它返回后使用新的 nextToken 继续，直到 done=true（共32步）；token只能从工具结果获取，不能并行、不能用代码循环替代工具调用。不要读其他资源。完成后仅回复 LIVE_32_TURNS_OK。", false)
+	session = run("This is an isolated read-only tool test. Complete the counter verification via the project MCP next_step tool. Initial token="+initialToken+". Call next_step once at a time, wait for its response, and continue with the new nextToken until done=true (32 steps total); tokens must come only from tool results, never in parallel and never replaced by a code loop. Do not read other resources. When finished, reply only with LIVE_32_TURNS_OK.", false)
 	mu.Lock()
 	completedSteps := count
 	mu.Unlock()
@@ -143,7 +143,7 @@ func TestAssistantUnlimitedTurnsLive(t *testing.T) {
 	t.Log("32 sequential live MCP calls and final reply completed beyond the old 30-turn cap")
 
 	h.generate = func(context.Context, string, domain.User) (string, error) { return "", errAssistantMissingResult }
-	session = run("只回复 LIVE_RETRY_OK，不调用工具。", false)
+	session = run("Reply only with LIVE_RETRY_OK without calling any tools.", false)
 	failedLength := len(session.Messages)
 	h.generate = nil
 	session = run("", true)

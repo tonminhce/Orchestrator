@@ -11,12 +11,12 @@ import (
 // Scope of the "Bots accept a natural-language final answer" change. Before
 // it, a Bot turn only ended through submit_assistant_reply, which refuses a
 // reply without drafts, so a plain query answer was retried twice and then
-// failed with 助手未提交回复 (three model runs, the user got the generic
+// failed without a reply (three model runs, the user got the generic
 // failure text). The cases below pin what is now accepted and what still
 // goes through the terminal retry, for read-only and legacy auto Bots alike.
 func TestBotNaturalAnswerAcceptanceMatrix(t *testing.T) {
-	const answer = "项目当前有 2 个运行中的 LOOP，均在实现节点。"
-	draftJSON := `{"message":"将创建需求","drafts":[{"type":"issues_save","payload":{"title":"x"}}]}`
+	const answer = "The project currently has 2 running LOOPs, both on the implementation node."
+	draftJSON := `{"message":"Will create requirement","drafts":[{"type":"issues_save","payload":{"title":"x"}}]}`
 	cases := []struct {
 		name      string
 		readOnly  bool
@@ -28,13 +28,13 @@ func TestBotNaturalAnswerAcceptanceMatrix(t *testing.T) {
 	}{
 		{name: "answer accepted on first run (legacy auto)", outputs: []string{answer}, wantCalls: 1, wantReply: answer},
 		{name: "answer accepted on first run (read-only)", readOnly: true, outputs: []string{answer}, wantCalls: 1, wantReply: answer},
-		{name: "progress-only text reruns the terminal step", outputs: []string{"我先查询一下项目状态", answer}, wantCalls: 2, wantReply: answer},
+		{name: "progress-only text reruns the terminal step", outputs: []string{"I'll first query the project status", answer}, wantCalls: 2, wantReply: answer},
 		{name: "empty output reruns the terminal step", outputs: []string{"", answer}, wantCalls: 2, wantReply: answer},
 		{name: "protocol JSON with drafts is not taken as text", outputs: []string{draftJSON, draftJSON, draftJSON}, wantCalls: 3, wantErr: true},
-		{name: "protocol JSON without drafts is not taken as text", outputs: []string{`{"message":"已处理","drafts":[]}`, answer}, wantCalls: 2, wantReply: answer},
+		{name: "protocol JSON without drafts is not taken as text", outputs: []string{`{"message":"Handled","drafts":[]}`, answer}, wantCalls: 2, wantReply: answer},
 		{name: "output of a failed CLI run is never accepted", outputs: []string{answer, answer, answer}, cliErr: errors.New("exit status 1"), wantCalls: 3, wantErr: true},
 		{name: "never answering still fails after three runs", outputs: []string{"", "", ""}, wantCalls: 3, wantErr: true},
-		{name: "credentials in the answer are redacted", outputs: []string{"密钥是 other-key"}, wantCalls: 1, wantReply: "密钥是 [redacted]"},
+		{name: "credentials in the answer are redacted", outputs: []string{"The key is other-key"}, wantCalls: 1, wantReply: "The key is [redacted]"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -51,7 +51,7 @@ func TestBotNaturalAnswerAcceptanceMatrix(t *testing.T) {
 				calls++
 				return out, tc.cliErr
 			}
-			reply, err := h.generateBotReply(context.Background(), bot, domain.BotConversation{SessionID: "bot-session", ChatType: "single"}, nil, domain.BotInteraction{SenderID: "new-wecom-user", Content: "项目状态"})
+			reply, err := h.generateBotReply(context.Background(), bot, domain.BotConversation{SessionID: "bot-session", ChatType: "single"}, nil, domain.BotInteraction{SenderID: "new-wecom-user", Content: "Project status"})
 			if calls != tc.wantCalls || (err != nil) != tc.wantErr {
 				t.Fatalf("calls=%d err=%v reply=%q", calls, err, reply)
 			}

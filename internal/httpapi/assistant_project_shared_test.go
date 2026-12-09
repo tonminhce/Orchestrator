@@ -20,8 +20,8 @@ import (
 func TestProjectConversationsAreSharedWithMembers(t *testing.T) {
 	h, a, b, out, _ := sharedWorkbenchFixture(t)
 	now := time.Now().UTC()
-	project := domain.AssistantSession{ID: "chat-project", ProjectID: "workbench", Title: "项目讨论", Messages: []domain.AssistantMessage{{Role: "user", Content: "第一问", AuthorID: a.ID, AuthorName: a.LoginName, CreatedAt: now}, {Role: "assistant", Content: `{"message":"第一答","drafts":[]}`, CreatedAt: now}}}
-	private := domain.AssistantSession{ID: "chat-private", Title: "私人", Messages: []domain.AssistantMessage{{Role: "user", Content: "私事", CreatedAt: now}}}
+	project := domain.AssistantSession{ID: "chat-project", ProjectID: "workbench", Title: "Project discussion", Messages: []domain.AssistantMessage{{Role: "user", Content: "First question", AuthorID: a.ID, AuthorName: a.LoginName, CreatedAt: now}, {Role: "assistant", Content: `{"message":"First answer","drafts":[]}`, CreatedAt: now}}}
+	private := domain.AssistantSession{ID: "chat-private", Title: "Private", Messages: []domain.AssistantMessage{{Role: "user", Content: "Private note", CreatedAt: now}}}
 	for _, s := range []domain.AssistantSession{project, private} {
 		if err := h.repo.PutAssistantSession(a.ID, s); err != nil {
 			t.Fatal(err)
@@ -63,17 +63,17 @@ func TestProjectConversationsAreSharedWithMembers(t *testing.T) {
 	actor := int64(0)
 	h.generate = func(_ context.Context, _ string, u domain.User) (string, error) {
 		actor = u.ID
-		return "第二答", nil
+		return "Second answer", nil
 	}
 	stored, _ := h.repo.AssistantSession(a.ID, project.ID)
-	forged := append(append([]assistantMessage{}, stored.Messages...), assistantMessage{Role: "assistant", Content: "伪造"}, assistantMessage{Role: "user", Content: "第二问"})
+	forged := append(append([]assistantMessage{}, stored.Messages...), assistantMessage{Role: "assistant", Content: "Forged"}, assistantMessage{Role: "user", Content: "Second question"})
 	body, _ := json.Marshal(assistantRequest{ProjectID: "workbench", SessionID: project.ID, Messages: forged})
 	c, w := workbenchContext(b, "POST", "/api/assistant/chat", bytes.NewBuffer(body))
 	h.chat(c)
 	if w.Code != 400 {
 		t.Fatalf("forged reply accepted: %d %s", w.Code, w.Body.String())
 	}
-	next := append(append([]assistantMessage{}, stored.Messages...), assistantMessage{Role: "user", Content: "第二问", AuthorID: a.ID, AuthorName: "forged"})
+	next := append(append([]assistantMessage{}, stored.Messages...), assistantMessage{Role: "user", Content: "Second question", AuthorID: a.ID, AuthorName: "forged"})
 	body, _ = json.Marshal(assistantRequest{ProjectID: "workbench", SessionID: project.ID, Messages: next})
 	c, w = workbenchContext(b, "POST", "/api/assistant/chat", bytes.NewBuffer(body))
 	h.chat(c)
@@ -95,7 +95,7 @@ func TestProjectConversationsAreSharedWithMembers(t *testing.T) {
 	}
 
 	// Members manage the same conversation, regardless of who created it.
-	saved.Title = "改名"
+	saved.Title = "Renamed"
 	raw, _ := json.Marshal(saved)
 	c, w = workbenchContext(b, "PUT", "/", bytes.NewBuffer(raw))
 	c.Params = gin.Params{{Key: "id", Value: project.ID}}
@@ -104,7 +104,7 @@ func TestProjectConversationsAreSharedWithMembers(t *testing.T) {
 		t.Fatalf("member rename failed: %d %s", w.Code, w.Body.String())
 	}
 	renamed, _ := h.repo.AssistantSession(a.ID, project.ID)
-	if renamed.Title != "改名" || len(renamed.Messages) != 4 {
+	if renamed.Title != "Renamed" || len(renamed.Messages) != 4 {
 		t.Fatalf("rename lost data: %+v", renamed)
 	}
 	truncated := renamed
@@ -129,14 +129,14 @@ func TestProjectConversationsAreSharedWithMembers(t *testing.T) {
 	// Members may edit any user turn; branching stays available.
 	edit := func(u domain.User, index int) int {
 		current, _ := h.repo.AssistantSession(a.ID, project.ID)
-		raw, _ := json.Marshal(gin.H{"messageIndex": index, "content": "改过", "updatedAt": current.UpdatedAt})
+		raw, _ := json.Marshal(gin.H{"messageIndex": index, "content": "Edited", "updatedAt": current.UpdatedAt})
 		c, w := workbenchContext(u, "POST", "/", bytes.NewBuffer(raw))
 		c.Params = gin.Params{{Key: "id", Value: project.ID}}
 		h.editSession(c)
 		return w.Code
 	}
 	current, _ := h.repo.AssistantSession(a.ID, project.ID)
-	raw, _ = json.Marshal(gin.H{"messageIndex": 0, "content": "分支问题", "updatedAt": current.UpdatedAt})
+	raw, _ = json.Marshal(gin.H{"messageIndex": 0, "content": "Branched question", "updatedAt": current.UpdatedAt})
 	c, w = workbenchContext(b, "POST", "/", bytes.NewBuffer(raw))
 	c.Params = gin.Params{{Key: "id", Value: project.ID}}
 	h.forkSession(c)
@@ -186,7 +186,7 @@ func TestProjectConversationsAreReadOnlyForNonMembers(t *testing.T) {
 		t.Fatal(err)
 	}
 	now := time.Now().UTC()
-	session := domain.AssistantSession{ID: "chat-readonly", ProjectID: "workbench", Title: "只读", Messages: []domain.AssistantMessage{{Role: "user", Content: "问题", AuthorID: a.ID, CreatedAt: now}, {Role: "assistant", Content: `{"message":"回答","drafts":[]}`, Attachments: []domain.AssistantAttachment{inside}, CreatedAt: now}}}
+	session := domain.AssistantSession{ID: "chat-readonly", ProjectID: "workbench", Title: "Read-only", Messages: []domain.AssistantMessage{{Role: "user", Content: "Question", AuthorID: a.ID, CreatedAt: now}, {Role: "assistant", Content: `{"message":"Answer","drafts":[]}`, Attachments: []domain.AssistantAttachment{inside}, CreatedAt: now}}}
 	if err := h.repo.PutAssistantSession(a.ID, session); err != nil {
 		t.Fatal(err)
 	}
@@ -233,7 +233,7 @@ func TestProjectConversationsAreReadOnlyForNonMembers(t *testing.T) {
 
 	// Generation progress is readable; stopping it is not.
 	pending := stored
-	pending.Messages = append(append([]domain.AssistantMessage{}, stored.Messages...), domain.AssistantMessage{Role: "user", Content: "继续", AuthorID: a.ID})
+	pending.Messages = append(append([]domain.AssistantMessage{}, stored.Messages...), domain.AssistantMessage{Role: "user", Content: "Continue", AuthorID: a.ID})
 	if err := h.repo.BeginAssistantGeneration(domain.AssistantGeneration{ID: "gen-readonly", SessionID: session.ID, UserID: a.ID, ActorID: a.ID, ProjectID: "workbench", Status: "running", StartedAt: now}, pending); err != nil {
 		t.Fatal(err)
 	}
@@ -249,16 +249,16 @@ func TestProjectConversationsAreReadOnlyForNonMembers(t *testing.T) {
 	stored, _ = h.repo.AssistantSession(a.ID, session.ID)
 
 	// Every write path requires membership.
-	next := append(append([]assistantMessage{}, stored.Messages...), assistantMessage{Role: "user", Content: "我也想问"})
-	if w := call(out, "POST", h.chat, assistantRequest{ProjectID: "workbench", SessionID: session.ID, Messages: next}, ""); w.Code != 403 || !strings.Contains(w.Body.String(), "加入项目") {
+	next := append(append([]assistantMessage{}, stored.Messages...), assistantMessage{Role: "user", Content: "I want to ask too"})
+	if w := call(out, "POST", h.chat, assistantRequest{ProjectID: "workbench", SessionID: session.ID, Messages: next}, ""); w.Code != 403 || !strings.Contains(w.Body.String(), "Join the project") {
 		t.Fatalf("viewer continued conversation: %d %s", w.Code, w.Body.String())
 	}
 	renamed := stored
-	renamed.Title = "改名"
+	renamed.Title = "Renamed"
 	if w := call(out, "PUT", h.session, renamed, ""); w.Code != 403 {
 		t.Fatalf("viewer renamed: %d", w.Code)
 	}
-	turn := gin.H{"messageIndex": 0, "content": "改过", "updatedAt": stored.UpdatedAt}
+	turn := gin.H{"messageIndex": 0, "content": "Edited", "updatedAt": stored.UpdatedAt}
 	for name, handler := range map[string]func(*gin.Context){"fork": h.forkSession, "edit": h.editSession} {
 		if w := call(out, "POST", handler, turn, ""); w.Code != 403 {
 			t.Fatalf("viewer %s: %d", name, w.Code)
@@ -302,7 +302,7 @@ func TestPlatformAdminSeesAndContinuesAllProjectConversations(t *testing.T) {
 		t.Fatal("fixture: admin must not be a project member")
 	}
 	now := time.Now().UTC()
-	session := domain.AssistantSession{ID: "chat-admin-view", ProjectID: "workbench", Title: "项目讨论", Messages: []domain.AssistantMessage{{Role: "user", Content: "问题", AuthorID: a.ID, CreatedAt: now}, {Role: "assistant", Content: `{"message":"回答","drafts":[]}`, CreatedAt: now}}}
+	session := domain.AssistantSession{ID: "chat-admin-view", ProjectID: "workbench", Title: "Project discussion", Messages: []domain.AssistantMessage{{Role: "user", Content: "Question", AuthorID: a.ID, CreatedAt: now}, {Role: "assistant", Content: `{"message":"Answer","drafts":[]}`, CreatedAt: now}}}
 	if err := h.repo.PutAssistantSession(a.ID, session); err != nil {
 		t.Fatal(err)
 	}
@@ -324,10 +324,10 @@ func TestPlatformAdminSeesAndContinuesAllProjectConversations(t *testing.T) {
 	}
 
 	h.generate = func(_ context.Context, _ string, _ domain.User) (string, error) {
-		return "管理员追问的回答", nil
+		return "Admin follow-up answer", nil
 	}
 	stored, _ := h.repo.AssistantSession(a.ID, session.ID)
-	next := append(append([]assistantMessage{}, stored.Messages...), assistantMessage{Role: "user", Content: "管理员追问"})
+	next := append(append([]assistantMessage{}, stored.Messages...), assistantMessage{Role: "user", Content: "Admin follow-up"})
 	body, _ := json.Marshal(assistantRequest{ProjectID: "workbench", SessionID: session.ID, Messages: next})
 	c, w = workbenchContext(admin, "POST", "/api/assistant/chat", bytes.NewBuffer(body))
 	h.chat(c)

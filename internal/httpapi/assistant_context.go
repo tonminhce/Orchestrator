@@ -23,17 +23,17 @@ func (h *assistantHandlers) validateSessionIssue(c *gin.Context, projectID, issu
 		return nil
 	}
 	if projectID == "" || !h.workbenchProjectAllowed(c, projectID, userID) {
-		return fmt.Errorf("请先选择有权限的项目，再关联需求")
+		return fmt.Errorf("select an authorized project before linking a requirement")
 	}
 	if _, ok := h.workbenchIssue(projectID, issueID); !ok {
-		return fmt.Errorf("需求不存在或不属于当前项目")
+		return fmt.Errorf("requirement does not exist or does not belong to the current project")
 	}
 	return nil
 }
 func (h *assistantHandlers) sessionIssue(c *gin.Context) {
 	user, ok := h.requestUser(c.Request, true)
 	if !ok {
-		c.JSON(401, gin.H{"error": "请先登录"})
+		c.JSON(401, gin.H{"error": "sign in first"})
 		return
 	}
 	owner, _, err := h.conversationScope(c, c.Param("id"), "", "", user.ID)
@@ -43,7 +43,7 @@ func (h *assistantHandlers) sessionIssue(c *gin.Context) {
 	}
 	s, ok := h.repo.AssistantSession(owner, c.Param("id"))
 	if !ok {
-		c.JSON(404, gin.H{"error": "会话不存在"})
+		c.JSON(404, gin.H{"error": "conversation not found"})
 		return
 	}
 	var body struct {
@@ -68,16 +68,16 @@ func (h *assistantHandlers) sessionIssue(c *gin.Context) {
 func (h *assistantHandlers) issueConversations(c *gin.Context) {
 	user, ok := h.requestUser(c.Request, true)
 	if !ok {
-		c.JSON(401, gin.H{"error": "请先登录"})
+		c.JSON(401, gin.H{"error": "sign in first"})
 		return
 	}
 	issue, ok := h.repo.Issue(c.Param("id"))
 	if !ok {
-		c.JSON(404, gin.H{"error": "需求不存在"})
+		c.JSON(404, gin.H{"error": "requirement not found"})
 		return
 	}
 	if !h.workbenchProjectAllowed(c, issue.ProjectID, user.ID) {
-		c.JSON(403, gin.H{"error": "无权访问项目"})
+		c.JSON(403, gin.H{"error": "project access denied"})
 		return
 	}
 	c.Set("assistantIssueID", issue.ID)

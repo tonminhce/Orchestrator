@@ -36,11 +36,11 @@ func waitForCompletedGeneration(t *testing.T, h *assistantHandlers, owner int64,
 func TestPersonalChatStampsEachQuestionWithTheServerClock(t *testing.T) {
 	h, u := workbenchFixture(t)
 	h.generate = func(context.Context, string, domain.User) (string, error) {
-		return `{"message":"好的","drafts":[]}`, nil
+		return `{"message":"Okay","drafts":[]}`, nil
 	}
 	before := time.Now().UTC()
 	// A browser clock (or a forged value) must not date the question.
-	c, rec := workbenchContext(u, "POST", "/api/assistant/generations", bytes.NewBufferString(`{"sessionId":"personal-time","messages":[{"role":"user","content":"第一问","createdAt":"2001-01-01T00:00:00Z"}]}`))
+	c, rec := workbenchContext(u, "POST", "/api/assistant/generations", bytes.NewBufferString(`{"sessionId":"personal-time","messages":[{"role":"user","content":"First question","createdAt":"2001-01-01T00:00:00Z"}]}`))
 	h.startGeneration(c)
 	if rec.Code != 202 {
 		t.Fatalf("start: %d %s", rec.Code, rec.Body.String())
@@ -59,7 +59,7 @@ func TestPersonalChatStampsEachQuestionWithTheServerClock(t *testing.T) {
 
 	// The next turn resends the stored transcript; the stamped question must
 	// still match byte for byte, and the new question gets its own time.
-	next := append(append([]domain.AssistantMessage{}, s.Messages...), domain.AssistantMessage{Role: "user", Content: "第二问"})
+	next := append(append([]domain.AssistantMessage{}, s.Messages...), domain.AssistantMessage{Role: "user", Content: "Second question"})
 	body, _ := json.Marshal(map[string]any{"sessionId": "personal-time", "messages": next})
 	c, rec = workbenchContext(u, "POST", "/api/assistant/generations", bytes.NewBuffer(body))
 	h.startGeneration(c)
@@ -128,13 +128,13 @@ func TestAssistantTurnContextStatesBeijingTimeAndProjectSwitching(t *testing.T) 
 	assistantNow = func() time.Time { return time.Date(2026, 11, 1, 6, 16, 0, 0, time.UTC) }
 	t.Cleanup(func() { assistantNow = old })
 	inProject := assistantTurnContext(assistantRequest{ProjectID: "skillhub"})
-	for _, want := range []string{"当前北京时间：2026-11-01 14:16（星期日）", "不要写 UTC", "+08:00", "右上角的项目名称", "不要让用户去输入框上方", "generic-backend-delivery", "不要说「暂不绑定」"} {
+	for _, want := range []string{"2026-11-01 14:16", "+08:00", "top-right corner", "above the input box", "generic-backend-delivery", "unbound"} {
 		if !strings.Contains(inProject, want) {
 			t.Errorf("project context missing %q", want)
 		}
 	}
 	personal := assistantTurnContext(assistantRequest{})
-	for _, want := range []string{"个人对话", "右上角的项目名称", "直接绑定", "当前北京时间"} {
+	for _, want := range []string{"personal conversation", "top-right corner", "binds directly", "2026-11-01 14:16"} {
 		if !strings.Contains(personal, want) {
 			t.Errorf("personal context missing %q", want)
 		}
@@ -144,12 +144,12 @@ func TestAssistantTurnContextStatesBeijingTimeAndProjectSwitching(t *testing.T) 
 
 func TestSystemPromptRecommendsTheGenericSOPs(t *testing.T) {
 	prompt := assistantSystemPromptText()
-	for _, want := range []string{"generic-product-delivery", "generic-frontend-delivery", "generic-backend-delivery", "主动推荐"} {
+	for _, want := range []string{"generic-product-delivery", "generic-frontend-delivery", "generic-backend-delivery", "Proactively recommend"} {
 		if !strings.Contains(prompt, want) {
 			t.Errorf("system prompt missing %q", want)
 		}
 	}
-	if !strings.Contains(prompt, "个人对话与项目对话都可直接打开工作区") || strings.Contains(prompt, "因而没有 workbench_workspace_open") {
+	if !strings.Contains(prompt, "Both personal conversations and project conversations can open a workspace directly") || strings.Contains(prompt, "therefore workbench_workspace_open is unavailable") {
 		t.Error("system prompt must support workspaces in personal conversations")
 	}
 }

@@ -41,15 +41,15 @@ func (h *assistantHandlers) addSOPDesignerRunnerModels(ctx context.Context, user
 func designerModelUnavailable(option assistantEngineOption, hasModels bool) string {
 	switch {
 	case option.ServerMissing && option.ServerInstallable && option.Configured:
-		return "平台执行环境尚未安装该 CLI，可在 AI 工作台安装，或连接支持账号登录的执行机器。"
+		return "This CLI is not installed in the platform execution environment. Install it in AI Workbench or connect a runner with account login enabled."
 	case option.ServerMissing && !option.ServerInstallable && option.Configured:
-		return "平台执行环境未安装该 CLI，请联系管理员或连接支持账号登录的执行机器。"
+		return "This CLI is not installed in the platform execution environment. Contact an administrator or connect a runner with account login enabled."
 	case option.Configured && !hasModels:
-		return "当前凭据未返回具体模型，请测试连接或添加模型。"
+		return "The current credentials returned no models. Test the connection or add a model."
 	case assistantSupportsRunnerLogin(option.ID):
-		return "当前没有已配置个人模型或可用于此项目的本机账号登录。"
+		return "No personal model or local account login is configured for this project."
 	default:
-		return "该 CLI 在编排助手中需要个人 API Key 和模型目录。安装 CLI 后仍需配置凭据。"
+		return "This CLI requires a personal API Key and model catalog in the orchestration assistant. Credentials are still required after installing the CLI."
 	}
 }
 
@@ -59,17 +59,17 @@ func (h *assistantHandlers) addSOPDesignerRunnerOption(ctx context.Context, user
 			continue
 		}
 		if runner.Status != domain.RunnerStatusOnline {
-			option.UnavailableReason = "本机执行机器离线，请启动 Runner 后刷新模型。"
+			option.UnavailableReason = "The local runner is offline. Start the runner and refresh models."
 			continue
 		}
 		if !runner.SupportsCLISettings() || !runner.SupportsConversationCLI() {
-			option.UnavailableReason = "本机执行机器版本过旧，请升级 Runner 后刷新模型。"
+			option.UnavailableReason = "The local runner version is too old. Upgrade the runner and refresh models."
 			continue
 		}
 		if !slices.ContainsFunc(runner.Runtimes, func(item domain.RunnerRuntime) bool {
 			return item.Provider == option.ID && item.Status == domain.RuntimeStatusOnline
 		}) {
-			option.UnavailableReason = "执行机器上的所选 CLI 当前不可用，请检查安装与登录。"
+			option.UnavailableReason = "The selected CLI on the runner is currently unavailable. Check installation and login."
 			continue
 		}
 		saved := runner.LoginModels[option.ID]
@@ -78,7 +78,7 @@ func (h *assistantHandlers) addSOPDesignerRunnerOption(ctx context.Context, user
 		}
 		_, models := runnerLoginModelCatalog(ctx, h.runnerControls, runner, option.ID, saved)
 		if len(models.Models) == 0 {
-			option.UnavailableReason = "本机账号模型不可用。" + models.Error
+			option.UnavailableReason = "Local account models are unavailable. " + models.Error
 			continue
 		}
 		catalog.Models = slices.DeleteFunc(catalog.Models, func(model assistantModel) bool {

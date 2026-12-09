@@ -87,7 +87,7 @@ if [ -f %s ]; then
   printf '{"type":"error","error":"No conversation found with session ID: %%s"}\n' "$sid"
   exit 0
 fi
-printf '%%s\n' '{"type":"result","result":"原生回复"}'
+printf '%%s\n' '{"type":"result","result":"native reply"}'
 `, quote(capture), quote(capture), quote(filepath.Join(dir, "fail")), quote(filepath.Join(dir, "fail")), quote(filepath.Join(dir, "progress-missing")), quote(filepath.Join(dir, "progress-missing")), quote(filepath.Join(dir, "missing")), quote(filepath.Join(dir, "missing")))
 	// "rejected" makes every resume fail the way a provider rejects a
 	// poisoned journal; "rejected-after-tool" fails one resume after a tool
@@ -109,7 +109,7 @@ if [ -n "$resumed" ] && [ -f ` + quote(filepath.Join(dir, "rejected-after-tool")
   exit 1
 fi
 `
-	final := `printf '%s\n' '{"type":"result","result":"原生回复"}'`
+	final := `printf '%s\n' '{"type":"result","result":"native reply"}'`
 	script = strings.Replace(script, final, resumed+final, 1)
 	if err := os.WriteFile(bin, []byte(script), 0o700); err != nil {
 		t.Fatal(err)
@@ -161,10 +161,10 @@ func TestSharedNativeSessionResumesAcrossActorsAndHandlerRestart(t *testing.T) {
 	h, a, b, _, session := sharedWorkbenchFixture(t)
 	t.Setenv("CODEBUDDY_CONFIG_DIR", filepath.Join(t.TempDir(), "operator-state"))
 	_, calls := nativeCLIRecorder(t)
-	session = sendNativeTurn(t, h, a, session, "第一轮独有文本")
+	session = sendNativeTurn(t, h, a, session, "First turn unique text")
 	first := calls()[0]
 	restarted := &assistantHandlers{deps: h.deps}
-	session = sendNativeTurn(t, restarted, b, session, "第二轮独有文本")
+	session = sendNativeTurn(t, restarted, b, session, "Second turn unique text")
 	got := calls()
 	if len(got) != 2 {
 		t.Fatalf("CLI calls %d", len(got))
@@ -182,12 +182,12 @@ func TestSharedNativeSessionResumesAcrossActorsAndHandlerRestart(t *testing.T) {
 	if first.key != a.CodeBuddyAPIKey || second.key != b.CodeBuddyAPIKey || first.mcp == second.mcp {
 		t.Fatal("caller credentials or per-turn MCP binding were reused")
 	}
-	for _, old := range []string{"历史咨询", "第一轮独有文本", "原生回复"} {
+	for _, old := range []string{"Historical consultation", "First turn unique text", "native reply"} {
 		if strings.Contains(second.prompt(), old) {
 			t.Fatalf("old transcript was replayed: %s", old)
 		}
 	}
-	if !strings.Contains(second.prompt(), "第二轮独有文本") || !strings.Contains(second.prompt(), fmt.Sprintf(`"authorId":%d`, b.ID)) {
+	if !strings.Contains(second.prompt(), "Second turn unique text") || !strings.Contains(second.prompt(), fmt.Sprintf(`"authorId":%d`, b.ID)) {
 		t.Fatal("incremental prompt lost caller attribution")
 	}
 	if session.UserID != a.ID || session.Messages[len(session.Messages)-2].AuthorID != b.ID {
@@ -202,13 +202,13 @@ func TestSharedNativeSessionResumesAcrossActorsAndHandlerRestart(t *testing.T) {
 func TestSharedNativeSessionOffersMentionedRolesAsSubagents(t *testing.T) {
 	h, a, b, _, session := sharedWorkbenchFixture(t)
 	_, calls := nativeCLIRecorder(t)
-	session = sendNativeTurn(t, h, a, session, "之前的主会话")
-	role := domain.AgentDefinition{ID: "dev", ProjectID: session.ProjectID, Name: "开发工程师", Prompt: "按 {{input}} 实现"}
+	session = sendNativeTurn(t, h, a, session, "Previous Main Bot turn")
+	role := domain.AgentDefinition{ID: "dev", ProjectID: session.ProjectID, Name: "Software Engineer", Prompt: "Implement per {{input}}"}
 	if err := h.repo.PutAgent(role); err != nil {
 		t.Fatal(err)
 	}
-	session = sendNativeTurn(t, h, b, session, "让开发做这件事", domain.AssistantReference{Type: "agent", ID: role.ID})
-	session = sendNativeTurn(t, h, a, session, "主会话继续")
+	session = sendNativeTurn(t, h, b, session, "Have the developer do this", domain.AssistantReference{Type: "agent", ID: role.ID})
+	session = sendNativeTurn(t, h, a, session, "Main Bot continues")
 	got := calls()
 	if len(got) != 3 {
 		t.Fatalf("CLI calls %d", len(got))
@@ -217,13 +217,13 @@ func TestSharedNativeSessionOffersMentionedRolesAsSubagents(t *testing.T) {
 		t.Fatal("a role mention must stay in the Main Bot session")
 	}
 	agent, err := os.ReadFile(filepath.Join(assistantSharedSessionRoot(session.ID), "home", ".codebuddy", "agents", "role-dev.md"))
-	if err != nil || !strings.Contains(string(agent), "按 （运行时提供） 实现") {
+	if err != nil || !strings.Contains(string(agent), "Implement per ") || strings.Contains(string(agent), "{{input}}") {
 		t.Fatalf("role not offered as subagent: %s %v", agent, err)
 	}
 	if !strings.Contains(got[1].prompt(), "subagent_type=role-dev") {
 		t.Fatal("dispatch hint missing for the mentioned role")
 	}
-	if strings.Contains(got[2].prompt(), "之前的主会话") {
+	if strings.Contains(got[2].prompt(), "Previous Main Bot turn") {
 		t.Fatal("earlier Main Bot messages were replayed")
 	}
 }
@@ -231,9 +231,9 @@ func TestSharedNativeSessionOffersMentionedRolesAsSubagents(t *testing.T) {
 func TestSharedNativeSessionRebuildsEditedHistoryOnce(t *testing.T) {
 	h, a, b, _, session := sharedWorkbenchFixture(t)
 	_, calls := nativeCLIRecorder(t)
-	session = sendNativeTurn(t, h, a, session, "即将被编辑的问题")
+	session = sendNativeTurn(t, h, a, session, "Question to be edited")
 	edited := session.Messages[1]
-	edited.Content = "编辑后的问题"
+	edited.Content = "Edited question"
 	edited.AuthorID = b.ID
 	if err := h.repo.ReplaceAssistantTurn(session, 1, edited); err != nil {
 		t.Fatal(err)
@@ -245,12 +245,12 @@ func TestSharedNativeSessionRebuildsEditedHistoryOnce(t *testing.T) {
 	if newID == "" || newID == got[0].flag("--session-id") || got[1].flag("--resume") != "" {
 		t.Fatal("edited history reused stale native state")
 	}
-	if !strings.Contains(got[1].prompt(), "编辑后的问题") || strings.Contains(got[1].prompt(), "即将被编辑的问题") {
+	if !strings.Contains(got[1].prompt(), "Edited question") || strings.Contains(got[1].prompt(), "Question to be edited") {
 		t.Fatal("rebuild used stale history")
 	}
-	sendNativeTurn(t, h, a, session, "编辑后继续")
+	sendNativeTurn(t, h, a, session, "Continue after edit")
 	got = calls()
-	if got[2].flag("--resume") != newID || strings.Contains(got[2].prompt(), "编辑后的问题") {
+	if got[2].flag("--resume") != newID || strings.Contains(got[2].prompt(), "Edited question") {
 		t.Fatal("edited conversation was rebuilt on every turn")
 	}
 }
@@ -258,15 +258,15 @@ func TestSharedNativeSessionRebuildsEditedHistoryOnce(t *testing.T) {
 func TestSharedNativeBranchHasIndependentContinuableState(t *testing.T) {
 	h, a, b, _, session := sharedWorkbenchFixture(t)
 	_, calls := nativeCLIRecorder(t)
-	session = sendNativeTurn(t, h, a, session, "主会话问题")
+	session = sendNativeTurn(t, h, a, session, "Main session question")
 	branch := domain.AssistantSession{ID: "sop-branch-native-test", Shared: true, UserID: a.ID, RunID: session.RunID, ProjectID: session.ProjectID, ParentSessionID: session.ID, RootSessionID: session.ID, Messages: append([]assistantMessage(nil), session.Messages[:2]...)}
 	if err := h.repo.CreateAssistantSessionBranch(session, branch); err != nil {
 		t.Fatal(err)
 	}
 	branch, _ = h.repo.SharedAssistantSession(branch.ID)
 	branch = sendNativeTurn(t, h, b, branch, "")
-	sendNativeTurn(t, h, a, branch, "分支继续")
-	sendNativeTurn(t, h, b, session, "主会话继续")
+	sendNativeTurn(t, h, a, branch, "Branch continues")
+	sendNativeTurn(t, h, b, session, "Main session continues")
 	got := calls()
 	if len(got) != 4 || got[1].home == got[0].home || got[2].flag("--resume") != got[1].flag("--session-id") || got[3].flag("--resume") != got[0].flag("--session-id") {
 		t.Fatal("branch state was rebuilt repeatedly or overwrote the main session")
@@ -278,12 +278,12 @@ func TestSharedNativeSessionPreservesIdentityAfterInterruptedTurn(t *testing.T) 
 		t.Run(mode, func(t *testing.T) {
 			h, a, b, _, session := sharedWorkbenchFixture(t)
 			dir, calls := nativeCLIRecorder(t)
-			session = sendNativeTurn(t, h, a, session, "恢复时需要的历史")
+			session = sendNativeTurn(t, h, a, session, "History needed for recovery")
 			id := calls()[0].flag("--session-id")
 			if err := os.WriteFile(filepath.Join(dir, mode), nil, 0600); err != nil {
 				t.Fatal(err)
 			}
-			messages := append(append([]assistantMessage(nil), session.Messages...), assistantMessage{Role: "user", Content: "本轮新问题"})
+			messages := append(append([]assistantMessage(nil), session.Messages...), assistantMessage{Role: "user", Content: "New question this turn"})
 			body, _ := json.Marshal(assistantRequest{ProjectID: session.ProjectID, RunID: session.RunID, SessionID: session.ID, Messages: messages})
 			c, w := workbenchContext(b, "POST", "/api/assistant/chat", bytes.NewBuffer(body))
 			h.chat(c)
@@ -313,13 +313,13 @@ func TestSharedNativeSessionRestartsAfterRejectedResume(t *testing.T) {
 		t.Run(mode, func(t *testing.T) {
 			h, a, b, _, session := sharedWorkbenchFixture(t)
 			dir, calls := nativeCLIRecorder(t)
-			session = sendNativeTurn(t, h, a, session, "恢复时需要的历史")
+			session = sendNativeTurn(t, h, a, session, "History needed for recovery")
 			id := calls()[0].flag("--session-id")
 			marker := filepath.Join(dir, mode)
 			if err := os.WriteFile(marker, nil, 0600); err != nil {
 				t.Fatal(err)
 			}
-			session = sendNativeTurn(t, h, b, session, "本轮新问题")
+			session = sendNativeTurn(t, h, b, session, "New question this turn")
 			got := calls()
 			if len(got) != 3 || got[1].flag("--resume") != id {
 				t.Fatalf("turn did not try the existing journal first: calls=%d", len(got))
@@ -328,11 +328,11 @@ func TestSharedNativeSessionRestartsAfterRejectedResume(t *testing.T) {
 			if fresh == "" || fresh == id || got[2].flag("--resume") != "" {
 				t.Fatalf("rejected resume did not restart in a new native session: %q", got[2].args)
 			}
-			if prompt := got[2].prompt(); !strings.Contains(prompt, "恢复时需要的历史") || !strings.Contains(prompt, "本轮新问题") {
+			if prompt := got[2].prompt(); !strings.Contains(prompt, "History needed for recovery") || !strings.Contains(prompt, "New question this turn") {
 				t.Fatal("fresh native session did not receive the full transcript")
 			}
 			_ = os.Remove(marker)
-			sendNativeTurn(t, h, a, session, "下一轮")
+			sendNativeTurn(t, h, a, session, "Next turn")
 			if next := calls()[3]; next.flag("--resume") != fresh {
 				t.Fatalf("next turn did not resume the fresh session: %q", next.args)
 			}
@@ -345,11 +345,11 @@ func TestSharedNativeSessionRestartsAfterRejectedResume(t *testing.T) {
 func TestSharedNativeSessionRestartsRejectedResumeOnlyOnce(t *testing.T) {
 	h, a, b, _, session := sharedWorkbenchFixture(t)
 	dir, calls := nativeCLIRecorder(t)
-	session = sendNativeTurn(t, h, a, session, "第一轮")
+	session = sendNativeTurn(t, h, a, session, "Turn one")
 	if err := os.WriteFile(filepath.Join(dir, "rejected-always"), nil, 0600); err != nil {
 		t.Fatal(err)
 	}
-	messages := append(append([]assistantMessage(nil), session.Messages...), assistantMessage{Role: "user", Content: "第二轮"})
+	messages := append(append([]assistantMessage(nil), session.Messages...), assistantMessage{Role: "user", Content: "Turn two"})
 	body, _ := json.Marshal(assistantRequest{ProjectID: session.ProjectID, RunID: session.RunID, SessionID: session.ID, Messages: messages})
 	c, w := workbenchContext(b, "POST", "/api/assistant/chat", bytes.NewBuffer(body))
 	h.chat(c)
@@ -362,7 +362,7 @@ func TestSharedNativeSessionRestartsRejectedResumeOnlyOnce(t *testing.T) {
 func TestSharedNativeSessionFencesAStaleWriter(t *testing.T) {
 	h, a, b, _, session := sharedWorkbenchFixture(t)
 	_, calls := nativeCLIRecorder(t)
-	session = sendNativeTurn(t, h, a, session, "第一轮")
+	session = sendNativeTurn(t, h, a, session, "Turn one")
 	req := assistantRequest{ProjectID: session.ProjectID, RunID: session.RunID, SessionID: session.ID, Messages: session.Messages}
 	writer, err := openAssistantNativeSession(req, session, a, "")
 	if err != nil {
@@ -376,11 +376,11 @@ func TestSharedNativeSessionFencesAStaleWriter(t *testing.T) {
 	if err := os.Symlink("original", link); err != nil {
 		t.Fatal(err)
 	}
-	messages := append(append([]assistantMessage(nil), session.Messages...), assistantMessage{Role: "user", Content: "不能抢写"})
+	messages := append(append([]assistantMessage(nil), session.Messages...), assistantMessage{Role: "user", Content: "Cannot steal write"})
 	body, _ := json.Marshal(assistantRequest{ProjectID: session.ProjectID, RunID: session.RunID, SessionID: session.ID, Messages: messages})
 	c, w := workbenchContext(b, "POST", "/api/assistant/chat", bytes.NewBuffer(body))
 	(&assistantHandlers{deps: h.deps}).chat(c)
-	if w.Code != 409 || len(calls()) != 1 || !strings.Contains(w.Body.String(), "SHARED_SESSION_BUSY") || !strings.Contains(w.Body.String(), "另一进程中生成") {
+	if w.Code != 409 || len(calls()) != 1 || !strings.Contains(w.Body.String(), "SHARED_SESSION_BUSY") || !strings.Contains(w.Body.String(), "Another request is already running") {
 		t.Fatalf("stale writer was not fenced or reported accurately: %d %s", w.Code, w.Body.String())
 	}
 	if target, err := os.Readlink(link); err != nil || target != "original" {
@@ -391,7 +391,7 @@ func TestSharedNativeSessionFencesAStaleWriter(t *testing.T) {
 func TestSharedNativeSessionContinuesAfterSkillInstallSymlink(t *testing.T) {
 	h, a, b, _, session := sharedWorkbenchFixture(t)
 	_, calls := nativeCLIRecorder(t)
-	session = sendNativeTurn(t, h, a, session, "安装技能")
+	session = sendNativeTurn(t, h, a, session, "Install skill")
 	root := assistantSharedSessionRoot(session.ID)
 	const skillPath = "home/.agents/skills/@publisher/design/SKILL.md"
 	const linkPath = "home/.agents/skills/design"
@@ -405,7 +405,7 @@ func TestSharedNativeSessionContinuesAfterSkillInstallSymlink(t *testing.T) {
 	if err := os.Symlink("@publisher/design", filepath.Join(root, linkPath)); err != nil {
 		t.Fatal(err)
 	}
-	session = sendNativeTurn(t, h, b, session, "继续上次的工作")
+	session = sendNativeTurn(t, h, b, session, "Continue previous work")
 	recorded := calls()
 	if len(recorded) != 2 || recorded[1].flag("--resume") != recorded[0].flag("--session-id") {
 		t.Fatalf("turn did not resume the original native session: %+v", recorded)
@@ -415,7 +415,7 @@ func TestSharedNativeSessionContinuesAfterSkillInstallSymlink(t *testing.T) {
 	}
 	reply := session.Messages[len(session.Messages)-1]
 	for _, event := range reply.Activity {
-		if event.Kind == "status" && strings.Contains(event.Text, linkPath) && strings.Contains(event.Text, "符号链接") {
+		if event.Kind == "status" && strings.Contains(event.Text, linkPath) && strings.Contains(event.Text, "Symlinks") {
 			return
 		}
 	}
@@ -429,12 +429,12 @@ func TestSharedNativeSessionReportsCacheReadFailure(t *testing.T) {
 	if err := os.MkdirAll(filepath.Join(root, "session.json"), 0700); err != nil {
 		t.Fatal(err)
 	}
-	messages := append(session.Messages, assistantMessage{Role: "user", Content: "继续"})
-	body, _ := json.Marshal(assistantRequest{ProjectID: session.ProjectID, RunID: session.RunID, SessionID: session.ID, Messages: messages})
+	messages := append(session.Messages, assistantMessage{Role: "user", Content: "Continue"})
+	body, _ := json.Marshal(assistantRequest{ProjectID: session.ProjectID, SessionID: session.ID, Messages: messages})
 	c, w := workbenchContext(a, "POST", "/api/assistant/chat", bytes.NewBuffer(body))
 	h.chat(c)
 	got := w.Body.String()
-	if w.Code != 500 || len(calls()) > 0 || !strings.Contains(got, "CONVERSATION_STATE_ERROR") || !strings.Contains(got, "读取共享会话缓存") || !strings.Contains(got, "session.json") || !strings.Contains(got, "is a directory") || strings.Contains(got, root) {
+	if w.Code != 500 || len(calls()) > 0 || !strings.Contains(got, "CONVERSATION_STATE_ERROR") || !strings.Contains(got, "read shared session cache") || !strings.Contains(got, "session.json") || !strings.Contains(got, "is a directory") || strings.Contains(got, root) {
 		t.Fatalf("cache read failure lost its specific cause: %d %s", w.Code, got)
 	}
 }
@@ -446,12 +446,12 @@ func TestSharedDirectChatExcludesOtherHandlersAndBackgroundGenerations(t *testin
 		close(entered)
 		select {
 		case <-release:
-			return "完成", nil
+			return "Done", nil
 		case <-ctx.Done():
 			return "", ctx.Err()
 		}
 	}
-	go func() { defer close(done); sendNativeTurn(t, h, a, session, "运行中的消息") }()
+	go func() { defer close(done); sendNativeTurn(t, h, a, session, "Message while running") }()
 	select {
 	case <-entered:
 	case <-time.After(5 * time.Second):
@@ -459,7 +459,7 @@ func TestSharedDirectChatExcludesOtherHandlersAndBackgroundGenerations(t *testin
 	}
 	t.Cleanup(func() { close(release); <-done })
 	pending, _ := h.repo.SharedAssistantSession(session.ID)
-	messages := append(append([]assistantMessage(nil), pending.Messages...), assistantMessage{Role: "user", Content: "不应覆盖的第二轮"})
+	messages := append(append([]assistantMessage(nil), pending.Messages...), assistantMessage{Role: "user", Content: "Turn two that must not overwrite"})
 	body, _ := json.Marshal(assistantRequest{ProjectID: session.ProjectID, RunID: session.RunID, SessionID: session.ID, Messages: messages})
 	other := &assistantHandlers{deps: h.deps, generate: h.generate}
 	for _, background := range []bool{false, true} {
@@ -508,7 +508,7 @@ func sharedNativeMySQLFixture(t *testing.T, keys []string) (*assistantHandlers, 
 	if err := st.PutRun(domain.Run{ID: prefix, ExecutionContext: domain.TelemetryContext{ProjectID: prefix}, Status: "succeeded", Nodes: map[string]*domain.NodeRun{}}); err != nil {
 		t.Fatal(err)
 	}
-	session, err := st.EnsureRunAssistantSession(prefix, prefix, "共享", a.ID)
+	session, err := st.EnsureRunAssistantSession(prefix, prefix, "Shared", a.ID)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -519,8 +519,8 @@ func sharedNativeMySQLFixture(t *testing.T, keys []string) (*assistantHandlers, 
 func TestMySQLSharedNativeSessionResumesAcrossActors(t *testing.T) {
 	h, a, b, session := sharedNativeMySQLFixture(t, []string{"test-only-a", "test-only-b"})
 	_, calls := nativeCLIRecorder(t)
-	session = sendNativeTurn(t, h, a, session, "MySQL 第一轮")
-	sendNativeTurn(t, &assistantHandlers{deps: h.deps}, b, session, "MySQL 第二轮")
+	session = sendNativeTurn(t, h, a, session, "MySQL turn one")
+	sendNativeTurn(t, &assistantHandlers{deps: h.deps}, b, session, "MySQL turn two")
 	got := calls()
 	if len(got) != 2 || got[1].flag("--resume") != got[0].flag("--session-id") || got[1].key != b.CodeBuddyAPIKey {
 		t.Fatal("MySQL-backed shared session did not resume across actors")
@@ -552,7 +552,7 @@ func TestSharedNativeSessionLive(t *testing.T) {
 	config.SetCurrent(endpoints)
 	t.Cleanup(func() { config.SetCurrent(previous) })
 	h.api = api
-	session = sendNativeTurn(t, h, a, session, "请记住一次性测试口令 AZURE-RIVER-7359。只用自然语言回复已记住，不要调用任何工具。")
+	session = sendNativeTurn(t, h, a, session, "Please remember the one-time test passphrase AZURE-RIVER-7359. Reply only 'remembered' in plain text and do not call any tools.")
 	var first, second assistantNativeCheckpoint
 	readCheckpoint := func(out *assistantNativeCheckpoint) {
 		data, err := os.ReadFile(filepath.Join(assistantSharedSessionRoot(session.ID), "session.json"))
@@ -561,7 +561,7 @@ func TestSharedNativeSessionLive(t *testing.T) {
 		}
 	}
 	readCheckpoint(&first)
-	session = sendNativeTurn(t, h, b, session, "上一轮要求记住的一次性测试口令是什么？只回答口令，不调用工具。")
+	session = sendNativeTurn(t, h, b, session, "What was the one-time test passphrase you were asked to remember in the previous turn? Answer with only the passphrase and do not call any tools.")
 	readCheckpoint(&second)
 	if !first.Ready || !second.Ready || first.SessionID != second.SessionID {
 		t.Fatal("live conversation rebuilt its native session")

@@ -106,7 +106,7 @@ func TestClaudeCodeApprovalUsesOnlyConfiguredAuthScheme(t *testing.T) {
 
 func TestRunAssistantApprovalHTTPProtocolsAndDowngrades(t *testing.T) {
 	t.Setenv(approvalEgressAllowCIDRsEnv, "127.0.0.1/32,::1/128")
-	allowJSON := `{"outcome":"allow","risk_level":"low","user_authorization":"high","rationale":"已核对"}`
+	allowJSON := `{"outcome":"allow","risk_level":"low","user_authorization":"high","rationale":"verified"}`
 
 	t.Run("anthropic_messages_with_bearer_fallback_and_thinking_downgrade", func(t *testing.T) {
 		attempts := 0
@@ -307,13 +307,13 @@ func TestResolveApprovalCustomAPITargetAndFallback(t *testing.T) {
 			t.Errorf("side-effect target missing from review request: %s", capturedBody)
 		}
 		w.Header().Set("Content-Type", "application/json")
-		_, _ = w.Write([]byte(`{"choices":[{"message":{"content":` + mustJSON(`{"outcome":"allow","risk_level":"low","user_authorization":"high","rationale":"自定义 API 审查通过"}`) + `}}]}`))
+		_, _ = w.Write([]byte(`{"choices":[{"message":{"content":` + mustJSON(`{"outcome":"allow","risk_level":"low","user_authorization":"high","rationale":"custom API review approved"}`) + `}}]}`))
 	}))
 	defer srv.Close()
 
 	review, err := runAssistantApprovalCustomAPI(context.Background(), assistantApprovalInput{
 		ActorID: 7, ProjectID: "p1", Tool: "mcp_deploy",
-		Messages: []assistantApprovalMessage{{Role: "user", AuthorID: 7, Content: "保存规则 key=sk-custom-api-secret"}},
+		Messages: []assistantApprovalMessage{{Role: "user", AuthorID: 7, Content: "Save rule key=sk-custom-api-secret"}},
 		Arguments: redactApprovalArguments(map[string]any{
 			"target": "prod-cluster",
 			"auth": map[string]any{
@@ -417,13 +417,13 @@ func TestProbeApprovalReviewModelsAllProtocolsAndStoredKey(t *testing.T) {
 	defer otherSrv.Close()
 
 	res = probe(`{"protocol":"chat","baseUrl":"` + otherSrv.URL + `/v1","apiKey":""}`)
-	if !strings.Contains(res.Error, "跨源") || otherHits != 0 {
+	if !strings.Contains(res.Error, "API origin changed") || otherHits != 0 {
 		t.Fatalf("cross-origin probe should block stored key reuse: res=%+v otherHits=%d", res, otherHits)
 	}
 
 	// 6. Switching to official endpoint (empty baseUrl) is also cross-origin vs custom gateway.
 	res = probe(`{"protocol":"chat","baseUrl":"","apiKey":""}`)
-	if !strings.Contains(res.Error, "跨源") || len(res.Models) != 0 {
+	if !strings.Contains(res.Error, "API origin changed") || len(res.Models) != 0 {
 		t.Fatalf("switching from custom gateway to official endpoint must block stored key reuse: %+v", res)
 	}
 
@@ -485,7 +485,7 @@ func TestApprovalHTTPEgressAndRedirectProtection(t *testing.T) {
 			APIKey:   "sk-secret",
 			Model:    "gpt-4.1-mini",
 		}, "policy", "{}")
-		if err == nil || !strings.Contains(err.Error(), "重定向") || targetHits != 0 {
+		if err == nil || !strings.Contains(err.Error(), "redirect") || targetHits != 0 {
 			t.Fatalf("approval HTTP must refuse redirect: err=%v targetHits=%d", err, targetHits)
 		}
 
@@ -496,7 +496,7 @@ func TestApprovalHTTPEgressAndRedirectProtection(t *testing.T) {
 			h.probeApprovalReviewModels(c)
 			var res cliModelProbeResult
 			_ = json.Unmarshal(rec.Body.Bytes(), &res)
-			if !strings.Contains(res.Error, "重定向") || targetHits != 0 {
+			if !strings.Contains(res.Error, "redirect") || targetHits != 0 {
 				t.Fatalf("probe %s must refuse redirect: res=%+v targetHits=%d", proto, res, targetHits)
 			}
 		}
@@ -513,7 +513,7 @@ func TestApprovalHTTPEgressAndRedirectProtection(t *testing.T) {
 
 		input := assistantApprovalInput{
 			ActorID: 1, ProjectID: "p1", Tool: "rules_save",
-			Messages: []assistantApprovalMessage{{Role: "user", AuthorID: 1, Content: "保存规则"}},
+			Messages: []assistantApprovalMessage{{Role: "user", AuthorID: 1, Content: "Save rule"}},
 		}
 
 		// 1. Egress dial block must abort without spawning local CLI.
@@ -581,7 +581,7 @@ func TestApprovalHTTPEgressAndRedirectProtection(t *testing.T) {
 		hProbe.probeApprovalReviewModels(cProbe)
 		var probeRes cliModelProbeResult
 		_ = json.Unmarshal(recProbe.Body.Bytes(), &probeRes)
-		if !strings.Contains(probeRes.Error, "重定向") || targetHits != 0 {
+		if !strings.Contains(probeRes.Error, "redirect") || targetHits != 0 {
 			t.Fatalf("probe on truncated 3xx response must reject redirect before body read: res=%+v targetHits=%d", probeRes, targetHits)
 		}
 
@@ -604,10 +604,10 @@ func TestApprovalHTTPEgressAndRedirectProtection(t *testing.T) {
 		reviewer := h.approvalReviewer(assistantRequest{
 			Model:     "codex:default",
 			ProjectID: "p1",
-			Messages:  []assistantMessage{{Role: "user", AuthorID: u.ID, Content: "保存规则"}},
+			Messages:  []assistantMessage{{Role: "user", AuthorID: u.ID, Content: "Save rule"}},
 		}, u, nil)
-		res := reviewer(withApprovalActionSource(context.Background(), approvalSourceBuiltinPlatform), "rules_save", "保存规则", map[string]any{"body": map[string]any{"id": "r1"}})
-		if res.allows() || res.Outcome != "unavailable" || !strings.Contains(res.Rationale, "出站策略") || cliCalls != 0 {
+		res := reviewer(withApprovalActionSource(context.Background(), approvalSourceBuiltinPlatform), "rules_save", "Save rule", map[string]any{"body": map[string]any{"id": "r1"}})
+		if res.allows() || res.Outcome != "unavailable" || !strings.Contains(res.Rationale, "outbound policy") || cliCalls != 0 {
 			t.Fatalf("egress block in custom API must abort candidate fallback: res=%+v cliCalls=%d", res, cliCalls)
 		}
 
@@ -688,7 +688,7 @@ func TestApprovalHTTPEgressAndRedirectProtection(t *testing.T) {
 				}
 				input := assistantApprovalInput{
 					ActorID: 1, ProjectID: "p1", Tool: "rules_save",
-					Messages: []assistantApprovalMessage{{Role: "user", AuthorID: 1, Content: "保存规则"}},
+					Messages: []assistantApprovalMessage{{Role: "user", AuthorID: 1, Content: "Save rule"}},
 				}
 				_, err := runAssistantApprovalReviewWithEffort(context.Background(), input, user, "codex:gpt-4.1-mini", "low")
 				var policyErr errApprovalPolicyBlocked

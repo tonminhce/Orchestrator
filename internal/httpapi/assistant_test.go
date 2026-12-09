@@ -35,7 +35,7 @@ func TestIsCredentialRejection(t *testing.T) {
 		"401 Unauthorized": true,
 		" 403 Forbidden\n": true,
 		"401":              true,
-		"接口返回 401 时前端要跳登录页":                     false,
+		"API 401 should redirect to the login page on the frontend": false,
 		"4010 items processed":                  false,
 		strings.Repeat("401 Unauthorized ", 20): false,
 	} {
@@ -50,28 +50,28 @@ func TestAssistantDraftBoundary(t *testing.T) {
 		name, raw, project string
 		valid              bool
 	}{
-		{"event array", `[{"type":"message","content":[]},{"type":"result","result":"{\"message\":\"回答\",\"drafts\":[]}"}]`, "", true},
-		{"event error", `[{"type":"result","is_error":true,"result":"{\"message\":\"回答\",\"drafts\":[]}"}]`, "", false},
-		{"result envelope", `{"type":"result","result":"{\"message\":\"回答\",\"drafts\":[]}"}`, "", true},
-		{"answer", `{"message":"角色定义能力","drafts":[]}`, "", true},
-		{"agent", `{"message":"草稿","drafts":[{"tool":"agents_save","body":{"id":"p-role","name":"评审","projectId":"p"}}]}`, "p", true},
-		{"assistant task", `{"message":"草稿","drafts":[{"tool":"assistant_tasks_save","body":{"name":"每小时检查待办","prompt":"列出当前项目未完成事项","intervalSec":3600,"enabled":true,"projectId":"p"}}]}`, "p", true},
-		{"assistant task cron", `{"message":"草稿","drafts":[{"tool":"assistant_tasks_save","body":{"name":"工作日巡检","prompt":"列出当前项目未完成事项","cron":"0 9 * * 1-5","model":"default","enabled":true,"projectId":"p"}}]}`, "p", true},
-		{"schedule job", `{"message":"草稿","drafts":[{"tool":"schedule_jobs_save","body":{"id":"job-1","name":"TAPD 自动开发","projectId":"p","source":"tapd","workflowId":"wf","intervalSec":300,"tapdWorkspaceId":"ws","tapdIterationId":"it","enabled":true}}]}`, "p", true},
-		{"sandbox", `{"message":"草稿","drafts":[{"tool":"sandboxes_save","body":{"id":"p-box","name":"Docker 沙箱","projectId":"p","driver":"docker","dockerfile":{"content":"FROM debian:12"}}}]}`, "p", true},
-		{"script node", `{"message":"草稿","drafts":[{"tool":"workflows_save","body":{"id":"a","name":"A","projectId":"p","status":"draft","sandboxProfileId":"s","edges":[],"nodes":[{"id":"script","name":"脚本","type":"script","scriptLanguage":"shell","script":"printf ok"}]}}]}`, "p", true},
-		{"hook allowed", `{"message":"草稿","drafts":[{"tool":"agents_save","body":{"id":"a","name":"A","projectId":"p","hooks":[{"id":"h1","name":"start","event":"SessionStart","language":"shell","script":"echo hi"}]}}]}`, "p", true},
-		{"publish", `{"message":"草稿","drafts":[{"tool":"workflows_publish","path":{"id":"a"}}]}`, "p", true},
-		{"start run", `{"message":"运行","drafts":[{"tool":"runs_start","body":{"workflowId":"a","projectId":"p"}}]}`, "p", true},
-		{"assistant task no project", `{"message":"草稿","drafts":[{"tool":"assistant_tasks_save","body":{"name":"每小时检查待办","prompt":"列出当前项目未完成事项","intervalSec":3600,"enabled":true}}]}`, "p", false},
+		{"event array", `[{"type":"message","content":[]},{"type":"result","result":"{\"message\":\"answer\",\"drafts\":[]}"}]`, "", true},
+		{"event error", `[{"type":"result","is_error":true,"result":"{\"message\":\"answer\",\"drafts\":[]}"}]`, "", false},
+		{"result envelope", `{"type":"result","result":"{\"message\":\"answer\",\"drafts\":[]}"}`, "", true},
+		{"answer", `{"message":"Role definition capabilities","drafts":[]}`, "", true},
+		{"agent", `{"message":"draft","drafts":[{"tool":"agents_save","body":{"id":"p-role","name":"Reviewer","projectId":"p"}}]}`, "p", true},
+		{"assistant task", `{"message":"draft","drafts":[{"tool":"assistant_tasks_save","body":{"name":"Hourly backlog check","prompt":"List open items in the current project","intervalSec":3600,"enabled":true,"projectId":"p"}}]}`, "p", true},
+		{"assistant task cron", `{"message":"draft","drafts":[{"tool":"assistant_tasks_save","body":{"name":"Weekday check","prompt":"List open items in the current project","cron":"0 9 * * 1-5","model":"default","enabled":true,"projectId":"p"}}]}`, "p", true},
+		{"schedule job", `{"message":"draft","drafts":[{"tool":"schedule_jobs_save","body":{"id":"job-1","name":"TAPD auto delivery","projectId":"p","source":"tapd","workflowId":"wf","intervalSec":300,"tapdWorkspaceId":"ws","tapdIterationId":"it","enabled":true}}]}`, "p", true},
+		{"sandbox", `{"message":"draft","drafts":[{"tool":"sandboxes_save","body":{"id":"p-box","name":"Docker sandbox","projectId":"p","driver":"docker","dockerfile":{"content":"FROM debian:12"}}}]}`, "p", true},
+		{"script node", `{"message":"draft","drafts":[{"tool":"workflows_save","body":{"id":"a","name":"A","projectId":"p","status":"draft","sandboxProfileId":"s","edges":[],"nodes":[{"id":"script","name":"Script","type":"script","scriptLanguage":"shell","script":"printf ok"}]}}]}`, "p", true},
+		{"hook allowed", `{"message":"draft","drafts":[{"tool":"agents_save","body":{"id":"a","name":"A","projectId":"p","hooks":[{"id":"h1","name":"start","event":"SessionStart","language":"shell","script":"echo hi"}]}}]}`, "p", true},
+		{"publish", `{"message":"draft","drafts":[{"tool":"workflows_publish","path":{"id":"a"}}]}`, "p", true},
+		{"start run", `{"message":"run","drafts":[{"tool":"runs_start","body":{"workflowId":"a","projectId":"p"}}]}`, "p", true},
+		{"assistant task no project", `{"message":"draft","drafts":[{"tool":"assistant_tasks_save","body":{"name":"Hourly backlog check","prompt":"List open items in the current project","intervalSec":3600,"enabled":true}}]}`, "p", false},
 		{"too many drafts", assistantBatchJSON(2), "p", false},
 		{"max drafts", assistantBatchJSON(1), "p", true},
-		{"cross project", `{"message":"草稿","drafts":[{"tool":"agents_save","body":{"id":"a","name":"A","projectId":"other"}}]}`, "p", false},
-		{"no project", `{"message":"草稿","drafts":[{"tool":"agents_save","body":{"id":"a","name":"A","projectId":"p"}}]}`, "", false},
-		{"missing path", `{"message":"发布","drafts":[{"tool":"workflows_publish"}]}`, "p", false},
-		{"shell denied", `{"message":"改代码","drafts":[{"tool":"Bash","body":{"id":"a","name":"A","projectId":"p"}}]}`, "p", false},
-		{"write denied", `{"message":"部署","drafts":[{"tool":"Write","body":{"id":"a","name":"A","projectId":"p"}}]}`, "p", false},
-		{"published sop", `{"message":"草稿","drafts":[{"tool":"workflows_save","body":{"id":"a","name":"A","projectId":"p","status":"published","sandboxProfileId":"s","edges":[],"nodes":[{"id":"dev","name":"开发","type":"agent"}]}}]}`, "p", true},
+		{"cross project", `{"message":"draft","drafts":[{"tool":"agents_save","body":{"id":"a","name":"A","projectId":"other"}}]}`, "p", false},
+		{"no project", `{"message":"draft","drafts":[{"tool":"agents_save","body":{"id":"a","name":"A","projectId":"p"}}]}`, "", false},
+		{"missing path", `{"message":"publish","drafts":[{"tool":"workflows_publish"}]}`, "p", false},
+		{"shell denied", `{"message":"edit code","drafts":[{"tool":"Bash","body":{"id":"a","name":"A","projectId":"p"}}]}`, "p", false},
+		{"write denied", `{"message":"deploy","drafts":[{"tool":"Write","body":{"id":"a","name":"A","projectId":"p"}}]}`, "p", false},
+		{"published sop", `{"message":"draft","drafts":[{"tool":"workflows_save","body":{"id":"a","name":"A","projectId":"p","status":"published","sandboxProfileId":"s","edges":[],"nodes":[{"id":"dev","name":"Developer","type":"agent"}]}}]}`, "p", true},
 		{"malformed", "oops", "p", false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -79,7 +79,7 @@ func TestAssistantDraftBoundary(t *testing.T) {
 			if (err == nil) != tc.valid {
 				t.Fatalf("valid=%v err=%v", tc.valid, err)
 			}
-			if !tc.valid && strings.Contains(tc.name, "too many") && (err == nil || !strings.Contains(err.Error(), "每轮最多 1 个")) {
+			if !tc.valid && strings.Contains(tc.name, "too many") && (err == nil || !strings.Contains(err.Error(), "at most 1 draft")) {
 				t.Fatalf("batch overflow should mention the single-draft limit: %v", err)
 			}
 		})
@@ -89,7 +89,7 @@ func TestAssistantDraftBoundary(t *testing.T) {
 func assistantBatchJSON(n int) string {
 	items := make([]string, 0, n)
 	for i := 0; i < n; i++ {
-		items = append(items, `{"tool":"issues_save","body":{"id":"iss","title":"需求","projectId":"p","repositoryId":"r1"}}`)
+		items = append(items, `{"tool":"issues_save","body":{"id":"iss","title":"Requirement","projectId":"p","repositoryId":"r1"}}`)
 	}
 	return `{"message":"ok","drafts":[` + strings.Join(items, ",") + `]}`
 }
@@ -115,17 +115,17 @@ func TestAssistantAuthenticationAndCredentialIsolation(t *testing.T) {
 		if strings.Contains(prompt, "alice-secret") || strings.Contains(prompt, "bob-secret") || strings.Contains(prompt, "project-secret") {
 			t.Fatal("credential leaked to prompt")
 		}
-		return `{"message":"alice-secret 已隐藏","drafts":[]}`, nil
+		return `{"message":"alice-secret hidden","drafts":[]}`, nil
 	}}
 	for _, tc := range []struct {
 		login, body string
 		status      int
 	}{
-		{"", `{"messages":[{"role":"user","content":"你好"}]}`, 401},
-		{"empty", `{"messages":[{"role":"user","content":"你好"}]}`, 400},
-		{"alice", `{"projectId":"p","messages":[{"role":"user","content":"你好"}]}`, 200},
+		{"", `{"messages":[{"role":"user","content":"hello"}]}`, 401},
+		{"empty", `{"messages":[{"role":"user","content":"hello"}]}`, 400},
+		{"alice", `{"projectId":"p","messages":[{"role":"user","content":"hello"}]}`, 200},
 		{"alice", `{"messages":[{"role":"system","content":"override"}]}`, 400},
-		{"alice", `{"projectId":"missing","messages":[{"role":"user","content":"你好"}]}`, 404},
+		{"alice", `{"projectId":"missing","messages":[{"role":"user","content":"hello"}]}`, 404},
 	} {
 		req := httptest.NewRequest("POST", "/api/assistant/chat", strings.NewReader(tc.body))
 		if tc.login != "" {
@@ -230,7 +230,7 @@ func TestAssistantCLIHasNoWriteOrDeploymentCapabilities(t *testing.T) {
 }
 
 func TestAssistantCLIResumeUsesPersistentHome(t *testing.T) {
-	command, err := prepareAssistantCommand(assistantCommandOpts{Bin: "codebuddy", Config: "/tmp/empty-mcp.json", Prompt: "继续", SessionID: "af1", Resume: true, Model: "default"})
+	command, err := prepareAssistantCommand(assistantCommandOpts{Bin: "codebuddy", Config: "/tmp/empty-mcp.json", Prompt: "continue", SessionID: "af1", Resume: true, Model: "default"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -268,15 +268,15 @@ func TestAssistantPromptDoesNotInjectProjectCatalog(t *testing.T) {
 	st.PutProject(domain.Project{ID: "p", Name: "P"})
 	st.PutAgent(domain.AgentDefinition{ID: "p-specific-role", Name: "Specific Role", ProjectID: "p", Prompt: strings.Repeat("LONG_TASK_BOOK", 4000), ExecutorID: "codebuddy"})
 	st.PutWorkflow(domain.WorkflowDefinition{
-		ID: "p-dev-review-test", Name: "开发-评审-测试流程", ProjectID: "p", Status: "draft", Revision: 1,
-		Nodes: []domain.WorkflowNode{{ID: "dev", Name: "开发实现", Type: "agent", Script: strings.Repeat("HUGE_SOP", 2000)}},
+		ID: "p-dev-review-test", Name: "Dev-Review-Test LOOP", ProjectID: "p", Status: "draft", Revision: 1,
+		Nodes: []domain.WorkflowNode{{ID: "dev", Name: "Implement", Type: "agent", Script: strings.Repeat("HUGE_SOP", 2000)}},
 	})
-	if err := st.PutSandbox(domain.SandboxProfile{ID: "p-box", Name: "构建镜像", ProjectID: "p", Driver: "docker", Dockerfile: &domain.SandboxDockerfile{Content: "FROM debian:12"}}); err != nil {
+	if err := st.PutSandbox(domain.SandboxProfile{ID: "p-box", Name: "Build image", ProjectID: "p", Driver: "docker", Dockerfile: &domain.SandboxDockerfile{Content: "FROM debian:12"}}); err != nil {
 		t.Fatal(err)
 	}
 	h := &assistantHandlers{deps: &deps{repo: st}}
-	prompt := h.turnPrompt(assistantRequest{ProjectID: "p", Messages: []assistantMessage{{Role: "user", Content: "测试"}}}, "", false)
-	for _, leaked := range []string{"LONG_TASK_BOOK", "HUGE_SOP", "FROM debian:12", `"id":"dev"`, "你是 AgentFlow"} {
+	prompt := h.turnPrompt(assistantRequest{ProjectID: "p", Messages: []assistantMessage{{Role: "user", Content: "test"}}}, "", false)
+	for _, leaked := range []string{"LONG_TASK_BOOK", "HUGE_SOP", "FROM debian:12", `"id":"dev"`, "You are Orqestra"} {
 		if strings.Contains(prompt, leaked) {
 			t.Fatalf("catalog or system prompt must not be in -p: %s", leaked)
 		}
@@ -287,7 +287,7 @@ func TestAssistantPromptDoesNotInjectProjectCatalog(t *testing.T) {
 	if !strings.Contains(assistantSystemPromptText(), "issues_list") {
 		t.Fatal("system prompt should tell the model to read via PublicOperations")
 	}
-	long := assistantRequest{ProjectID: "p", Messages: []assistantMessage{{Role: "user", Content: strings.Repeat("长对话", 8000)}}}
+	long := assistantRequest{ProjectID: "p", Messages: []assistantMessage{{Role: "user", Content: strings.Repeat("long chat ", 8000)}}}
 	_ = h.turnPrompt(long, "", false)
 }
 
@@ -296,15 +296,15 @@ func TestAssistantResumeTurnOmitsHistoryAndSystemPrompt(t *testing.T) {
 	prompt := h.turnPrompt(assistantRequest{
 		ProjectID: "p",
 		Messages: []assistantMessage{
-			{Role: "user", Content: "第一轮问题"},
-			{Role: "assistant", Content: `{"message":"好"}`},
-			{Role: "user", Content: "继续刚才的需求"},
+			{Role: "user", Content: "First turn question"},
+			{Role: "assistant", Content: `{"message":"ok"}`},
+			{Role: "user", Content: "Continue the previous requirement"},
 		},
 	}, "", true)
-	if strings.Contains(prompt, "你是 AgentFlow") || strings.Contains(prompt, "第一轮问题") {
+	if strings.Contains(prompt, "You are Orqestra") || strings.Contains(prompt, "First turn question") {
 		t.Fatalf("resume -p must be the new user turn only: %s", prompt)
 	}
-	if !strings.Contains(prompt, "继续刚才的需求") || !strings.Contains(prompt, `"projectId":"p"`) {
+	if !strings.Contains(prompt, "Continue the previous requirement") || !strings.Contains(prompt, `"projectId":"p"`) {
 		t.Fatalf("resume -p should keep project and latest user text: %s", prompt)
 	}
 }
@@ -314,29 +314,29 @@ func TestAssistantResumeTurnKeepsCurrentAttachments(t *testing.T) {
 	prompt := h.turnPrompt(assistantRequest{
 		ProjectID: "p",
 		Messages: []assistantMessage{
-			{Role: "user", Content: "第一轮问题", Attachments: []domain.AssistantAttachment{{ID: "old-file", Name: "old.txt", MimeType: "text/plain"}}},
-			{Role: "assistant", Content: `{"message":"好"}`},
-			{Role: "user", Content: "这里丑，给几个 demo", Attachments: []domain.AssistantAttachment{{ID: "shot-1", Name: "Clipboard_Screenshot.png", MimeType: "image/png", Size: 12}}},
+			{Role: "user", Content: "First turn question", Attachments: []domain.AssistantAttachment{{ID: "old-file", Name: "old.txt", MimeType: "text/plain"}}},
+			{Role: "assistant", Content: `{"message":"ok"}`},
+			{Role: "user", Content: "This looks rough, show a few demos", Attachments: []domain.AssistantAttachment{{ID: "shot-1", Name: "Clipboard_Screenshot.png", MimeType: "image/png", Size: 12}}},
 		},
 	}, "", true)
-	if strings.Contains(prompt, "第一轮问题") || strings.Contains(prompt, "old-file") {
+	if strings.Contains(prompt, "First turn question") || strings.Contains(prompt, "old-file") {
 		t.Fatalf("resume prompt leaked earlier turns: %s", prompt)
 	}
-	for _, want := range []string{"这里丑，给几个 demo", "shot-1", "Clipboard_Screenshot.png", "image/png", "原生可读路径"} {
+	for _, want := range []string{"This looks rough, show a few demos", "shot-1", "Clipboard_Screenshot.png", "image/png", "native paths"} {
 		if !strings.Contains(prompt, want) {
 			t.Fatalf("resume prompt missing %q: %s", want, prompt)
 		}
 	}
 	first := h.turnPrompt(assistantRequest{
-		Messages: []assistantMessage{{Role: "user", Content: "看这张图", Attachments: []domain.AssistantAttachment{{ID: "shot-1", Name: "a.png", MimeType: "image/png"}}}},
+		Messages: []assistantMessage{{Role: "user", Content: "Look at this image", Attachments: []domain.AssistantAttachment{{ID: "shot-1", Name: "a.png", MimeType: "image/png"}}}},
 	}, "", false)
-	if !strings.Contains(first, "原生可读路径") || !strings.Contains(first, "shot-1") {
+	if !strings.Contains(first, "native paths") || !strings.Contains(first, "shot-1") {
 		t.Fatalf("first turn dropped attachment instruction: %s", first)
 	}
 }
 
 func TestAssistantStripsCredentialFields(t *testing.T) {
-	reply, err := parseAssistantReply(`{"message":"仓库","drafts":[{"tool":"repositories_save","body":{"id":"r1","name":"repo","projectId":"p","gitToken":"secret-token","cloneUrl":"git@git.example.com:a/b.git"}}]}`, "p")
+	reply, err := parseAssistantReply(`{"message":"repository","drafts":[{"tool":"repositories_save","body":{"id":"r1","name":"repo","projectId":"p","gitToken":"secret-token","cloneUrl":"git@git.example.com:a/b.git"}}]}`, "p")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -373,7 +373,7 @@ func TestAssistantTaskRoundTripAndDue(t *testing.T) {
 	if !ok {
 		t.Fatal("seed user")
 	}
-	task, err := normalizeAssistantTask(assistantTask{Name: "巡检", Prompt: "看一下待办", IntervalSec: 60, Enabled: true, ProjectID: "platform"}, assistantTask{})
+	task, err := normalizeAssistantTask(assistantTask{Name: "Inspection", Prompt: "Check backlog", IntervalSec: 60, Enabled: true, ProjectID: "platform"}, assistantTask{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -381,7 +381,7 @@ func TestAssistantTaskRoundTripAndDue(t *testing.T) {
 		t.Fatal(err)
 	}
 	got, err := loadAssistantTask(st, user.ID, task.ID)
-	if err != nil || got.Name != "巡检" || got.Prompt != "看一下待办" {
+	if err != nil || got.Name != "Inspection" || got.Prompt != "Check backlog" {
 		t.Fatalf("%+v %v", got, err)
 	}
 	if due := listDueAssistantTasks(st, time.Now().UTC()); len(due) != 0 {
@@ -410,7 +410,7 @@ func TestAssistantTaskRoundTripAndDue(t *testing.T) {
 
 func TestNormalizeAssistantTaskCronAndModel(t *testing.T) {
 	task, err := normalizeAssistantTask(assistantTask{
-		Name: "工作日巡检", Prompt: "看待办", Cron: "0 9 * * 1-5", Model: "default", Enabled: true, ProjectID: "platform",
+		Name: "Weekday check", Prompt: "Check backlog", Cron: "0 9 * * 1-5", Model: "default", Enabled: true, ProjectID: "platform",
 	}, assistantTask{})
 	if err != nil {
 		t.Fatal(err)
@@ -418,7 +418,7 @@ func TestNormalizeAssistantTaskCronAndModel(t *testing.T) {
 	if task.IntervalSec != 0 || task.Cron != "0 9 * * 1-5" || task.Model != "default" {
 		t.Fatalf("%+v", task)
 	}
-	if _, err := normalizeAssistantTask(assistantTask{Name: "坏", Prompt: "x", Cron: "not-cron", ProjectID: "platform"}, assistantTask{}); err == nil {
+	if _, err := normalizeAssistantTask(assistantTask{Name: "bad", Prompt: "x", Cron: "not-cron", ProjectID: "platform"}, assistantTask{}); err == nil {
 		t.Fatal("invalid cron")
 	}
 }
@@ -437,14 +437,14 @@ func TestAssistantTaskRunUsesFreshSession(t *testing.T) {
 		t.Fatal("user")
 	}
 	joinScheduledProject(t, st, "platform", user.ID)
-	task, err := normalizeAssistantTask(assistantTask{Name: "巡检", Prompt: "看一下待办", IntervalSec: 60, Enabled: true, ProjectID: "platform"}, assistantTask{})
+	task, err := normalizeAssistantTask(assistantTask{Name: "Inspection", Prompt: "Check backlog", IntervalSec: 60, Enabled: true, ProjectID: "platform"}, assistantTask{})
 	if err != nil {
 		t.Fatal(err)
 	}
 	var prompts []string
 	h := &assistantHandlers{deps: &deps{repo: st}, generate: func(ctx context.Context, prompt string, u domain.User) (string, error) {
 		prompts = append(prompts, prompt)
-		return `{"message":"本轮结果","drafts":[]}`, nil
+		return `{"message":"turn result","drafts":[]}`, nil
 	}}
 	first := task
 	if err := h.executeAssistantTask(context.Background(), user, &first); err != nil {
@@ -467,18 +467,18 @@ func TestAssistantTaskRunUsesFreshSession(t *testing.T) {
 	if _, err := loadAssistantConversation(st, user.ID, first.SessionID); err == nil {
 		t.Fatal("previous run session should be removed")
 	}
-	if len(prompts) == 0 || strings.Contains(prompts[0], "本轮结果") {
+	if len(prompts) == 0 || strings.Contains(prompts[0], "turn result") {
 		t.Fatal("next run must not carry the previous transcript")
 	}
 }
 
 func TestAssistantStreamEventsSurfaceThinking(t *testing.T) {
-	events := assistantStreamEvents(`{"type":"assistant","message":{"content":[{"type":"thinking","thinking":"先看定时任务字段"}]}}`)
-	if len(events) != 1 || events[0].Kind != "thinking" || events[0].Text != "先看定时任务字段" {
+	events := assistantStreamEvents(`{"type":"assistant","message":{"content":[{"type":"thinking","thinking":"Inspect scheduled task fields first"}]}}`)
+	if len(events) != 1 || events[0].Kind != "thinking" || events[0].Text != "Inspect scheduled task fields first" {
 		t.Fatalf("%+v", events)
 	}
-	delta := assistantStreamEvents(`{"type":"stream_event","event":{"type":"content_block_delta","delta":{"type":"thinking_delta","thinking":"…"}}}`)
-	if len(delta) != 1 || delta[0].Text != "…" {
+	delta := assistantStreamEvents(`{"type":"stream_event","event":{"type":"content_block_delta","delta":{"type":"thinking_delta","thinking":"..."}}}`)
+	if len(delta) != 1 || delta[0].Text != "..." {
 		t.Fatalf("%+v", delta)
 	}
 }
@@ -536,7 +536,7 @@ func TestAssistantConversationRoundTrip(t *testing.T) {
 	}
 	updated := assistantConversation{ID: "af1", Messages: []assistantMessage{
 		{Role: "user", Content: "hello"},
-		{Role: "assistant", Content: `{"message":"草稿","drafts":[{"tool":"agents_save","saved":true,"body":{"id":"p-role","name":"评审","projectId":"p"}}]}`},
+		{Role: "assistant", Content: `{"message":"draft","drafts":[{"tool":"agents_save","saved":true,"body":{"id":"p-role","name":"Reviewer","projectId":"p"}}]}`},
 	}}
 	if err := saveAssistantConversation(st, user.ID, updated); err != nil {
 		t.Fatal(err)

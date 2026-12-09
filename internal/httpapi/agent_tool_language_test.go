@@ -12,10 +12,10 @@ import (
 )
 
 func TestEnglishSessionToolsDescribeTheActualApprovalPolicy(t *testing.T) {
-	reply := agentToolDescriptor{Name: submitAssistantReplyTool, Description: "提交待确认草稿"}
+	reply := agentToolDescriptor{Name: submitAssistantReplyTool, Description: "Submit pending confirmation draft"}
 	write := agentToolDescriptor{
 		Name:        "agentflow__issues_save",
-		Description: "平台写入工具（已授权直接执行）：Save a requirement.",
+		Description: "Platform write tool (authorized for direct execution): Save a requirement.",
 	}
 	for _, tt := range []struct {
 		mode        string
@@ -47,24 +47,24 @@ func TestEnglishSessionToolsDescribeTheActualApprovalPolicy(t *testing.T) {
 func TestEnglishSessionToolSchemaPreservesArgumentNamesAndValues(t *testing.T) {
 	const original = `{
 		"type":"object",
-		"required":["人工验收"],
+		"required":["\u4eba\u5de5\u9a8c\u6536"],
 		"properties":{
-			"人工验收":{"type":"string","description":"人工验收","enum":["人工验收","开发实现"],"default":"人工验收"},
-			"options":{"anyOf":[{"type":"array","description":"交付汇总"},{"type":"boolean","description":"调用方自定义说明"}]}
+			"\u4eba\u5de5\u9a8c\u6536":{"type":"string","description":"\u4eba\u5de5\u9a8c\u6536","enum":["\u4eba\u5de5\u9a8c\u6536","\u5f00\u53d1\u5b9e\u73b0"],"default":"\u4eba\u5de5\u9a8c\u6536"},
+			"options":{"anyOf":[{"type":"array","description":"\u4ea4\u4ed8\u6c47\u603b"},{"type":"boolean","description":"\u8c03\u7528\u65b9\u81ea\u5b9a\u4e49\u8bf4\u660e"}]}
 		}
 	}`
-	const translated = `{
+	const expected = `{
 		"type":"object",
-		"required":["人工验收"],
+		"required":["\u4eba\u5de5\u9a8c\u6536"],
 		"properties":{
-			"人工验收":{"type":"string","description":"Human acceptance","enum":["人工验收","开发实现"],"default":"人工验收"},
-			"options":{"anyOf":[{"type":"array","description":"Summarize delivery"},{"type":"boolean","description":"调用方自定义说明"}]}
+			"\u4eba\u5de5\u9a8c\u6536":{"type":"string","description":"\u4eba\u5de5\u9a8c\u6536","enum":["\u4eba\u5de5\u9a8c\u6536","\u5f00\u53d1\u5b9e\u73b0"],"default":"\u4eba\u5de5\u9a8c\u6536"},
+			"options":{"anyOf":[{"type":"array","description":"\u4ea4\u4ed8\u6c47\u603b"},{"type":"boolean","description":"\u8c03\u7528\u65b9\u81ea\u5b9a\u4e49\u8bf4\u660e"}]}
 		}
 	}`
 	session := &AgentToolSession{ctx: locale.WithContext(context.Background(), locale.English)}
 	tool := agentToolDescriptor{
 		Name:        submitClarificationTool,
-		Description: "提交澄清结果",
+		Description: "Submit clarification results",
 		InputSchema: json.RawMessage(original),
 	}
 	got := localizeSessionTool(session, tool)
@@ -75,11 +75,11 @@ func TestEnglishSessionToolSchemaPreservesArgumentNamesAndValues(t *testing.T) {
 	if err := json.Unmarshal(got.InputSchema, &gotSchema); err != nil {
 		t.Fatal(err)
 	}
-	if err := json.Unmarshal([]byte(translated), &wantSchema); err != nil {
+	if err := json.Unmarshal([]byte(expected), &wantSchema); err != nil {
 		t.Fatal(err)
 	}
 	if !reflect.DeepEqual(gotSchema, wantSchema) {
-		t.Errorf("localized schema = %s, want %s", got.InputSchema, translated)
+		t.Errorf("localized schema = %s, want %s", got.InputSchema, expected)
 	}
 
 	// The same cached descriptor can be served to a legacy client or belong
@@ -103,8 +103,8 @@ func TestAgentToolHandoffErrorUsesTurnLanguage(t *testing.T) {
 		requestLanguage locale.Language
 		instruction     string
 	}{
-		{locale.English, locale.Chinese, "Reply only “Okay.” and end this phase"},
-		{locale.Chinese, locale.English, "只回复一句「好的。」并结束本阶段"},
+		{locale.English, locale.Chinese, `Reply only "Okay." and end this phase`},
+		{locale.Chinese, locale.English, `Reply only "Okay." and end this phase`},
 	} {
 		t.Run(string(tt.turnLanguage), func(t *testing.T) {
 			session := &AgentToolSession{ctx: locale.WithContext(context.Background(), tt.turnLanguage), Token: "test-turn"}

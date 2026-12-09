@@ -34,20 +34,20 @@ type cliInstallResponse struct {
 	runtime.CLIInstallProgress
 }
 
-var cliInstallHTTPFailure = regexp.MustCompile(`安装脚本下载失败（HTTP ([0-9]+)）`)
+var cliInstallHTTPFailure = regexp.MustCompile(`\x{5b89}\x{88c5}\x{811a}\x{672c}\x{4e0b}\x{8f7d}\x{5931}\x{8d25}\x{ff08}HTTP ([0-9]+)\x{ff09}`)
 
 var englishCLIInstallDetails = strings.NewReplacer(
-	"安装脚本下载必须使用 HTTPS", "The installation script must be downloaded over HTTPS",
-	"服务器上没有 bash，无法安装", "The server needs bash to install this CLI",
-	"服务器上没有 npm，无法安装", "The server needs npm to install this CLI",
-	"没有配置 CLI 安装目录", "No CLI installation directory is configured",
-	"无法确定安装用户的主目录", "Could not locate the installer user's home directory",
-	"准备安装目录失败：", "Could not prepare the installation directory: ",
-	"下载官方安装脚本失败：", "Could not download the official installation script: ",
-	"安装后没有找到可执行文件 ", "Executable not found after installation: ",
-	"启用安装结果失败：", "Could not activate the installation: ",
-	"等待安装超时或已取消：", "Waiting for installation timed out or was canceled: ",
-	"安装超时或已取消", "Installation timed out or was canceled",
+	"\u5b89\u88c5\u811a\u672c\u4e0b\u8f7d\u5fc5\u987b\u4f7f\u7528 HTTPS", "The installation script must be downloaded over HTTPS",
+	"\u670d\u52a1\u5668\u4e0a\u6ca1\u6709 bash\uff0c\u65e0\u6cd5\u5b89\u88c5", "The server needs bash to install this CLI",
+	"\u670d\u52a1\u5668\u4e0a\u6ca1\u6709 npm\uff0c\u65e0\u6cd5\u5b89\u88c5", "The server needs npm to install this CLI",
+	"\u6ca1\u6709\u914d\u7f6e CLI \u5b89\u88c5\u76ee\u5f55", "No CLI installation directory is configured",
+	"\u65e0\u6cd5\u786e\u5b9a\u5b89\u88c5\u7528\u6237\u7684\u4e3b\u76ee\u5f55", "Could not locate the installer user's home directory",
+	"\u51c6\u5907\u5b89\u88c5\u76ee\u5f55\u5931\u8d25\uff1a", "Could not prepare the installation directory: ",
+	"\u4e0b\u8f7d\u5b98\u65b9\u5b89\u88c5\u811a\u672c\u5931\u8d25\uff1a", "Could not download the official installation script: ",
+	"\u5b89\u88c5\u540e\u6ca1\u6709\u627e\u5230\u53ef\u6267\u884c\u6587\u4ef6 ", "Executable not found after installation: ",
+	"\u542f\u7528\u5b89\u88c5\u7ed3\u679c\u5931\u8d25\uff1a", "Could not activate the installation: ",
+	"\u7b49\u5f85\u5b89\u88c5\u8d85\u65f6\u6216\u5df2\u53d6\u6d88\uff1a", "Waiting for installation timed out or was canceled: ",
+	"\u5b89\u88c5\u8d85\u65f6\u6216\u5df2\u53d6\u6d88", "Installation timed out or was canceled",
 )
 
 // The same server install may be viewed by clients using different languages.
@@ -56,13 +56,13 @@ func (state cliInstallResponse) localized(lang locale.Language) cliInstallRespon
 		return state
 	}
 	message := state.Error
-	if tail, ok := strings.CutPrefix(message, "安装 "); ok {
-		if engine, cause, ok := strings.Cut(tail, " 失败："); ok {
+	if tail, ok := strings.CutPrefix(message, "\u5b89\u88c5 "); ok {
+		if engine, cause, ok := strings.Cut(tail, " \u5931\u8d25\uff1a"); ok {
 			message = "Could not install " + engine + ": " + cause
 		}
 	}
-	if tail, ok := strings.CutPrefix(message, "安装结束后，会话仍无法找到 "); ok {
-		message = "The executable is still unavailable after installation: " + strings.TrimSuffix(tail, " 可执行文件")
+	if tail, ok := strings.CutPrefix(message, "\u5b89\u88c5\u7ed3\u675f\u540e\uff0c\u4f1a\u8bdd\u4ecd\u65e0\u6cd5\u627e\u5230 "); ok {
+		message = "The executable is still unavailable after installation: " + strings.TrimSuffix(tail, " \u53ef\u6267\u884c\u6587\u4ef6")
 	}
 	message = englishCLIInstallDetails.Replace(message)
 	message = cliInstallHTTPFailure.ReplaceAllString(message, "Could not download the installation script (HTTP $1)")
@@ -84,7 +84,7 @@ var (
 func (h *assistantHandlers) installCLI(c *gin.Context) {
 	lang := locale.Request(c.Request)
 	if _, ok := h.requestUser(c.Request, true); !ok {
-		c.JSON(http.StatusUnauthorized, gin.H{"error": lang.Text("请先登录后再安装 CLI", "Sign in to install a CLI.")})
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "Sign in to install a CLI."})
 		return
 	}
 	var body struct {
@@ -95,7 +95,7 @@ func (h *assistantHandlers) installCLI(c *gin.Context) {
 	}
 	engine := assistantInstallEngine(body.Engine)
 	if !runtime.OnDemandInstallable(engine) {
-		c.JSON(http.StatusBadRequest, gin.H{"error": lang.Text("这个 CLI 不能从对话里安装", "This CLI cannot be installed from a conversation.")})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "This CLI cannot be installed from a conversation."})
 		return
 	}
 	c.Header("Cache-Control", "private, no-store")
@@ -133,12 +133,12 @@ func (h *assistantHandlers) installCLI(c *gin.Context) {
 func (h *assistantHandlers) cliInstallStatus(c *gin.Context) {
 	lang := locale.Request(c.Request)
 	if _, ok := h.requestUser(c.Request, true); !ok {
-		c.JSON(http.StatusUnauthorized, gin.H{"error": lang.Text("请先登录后再安装 CLI", "Sign in to check CLI installation status.")})
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "Sign in to check CLI installation status."})
 		return
 	}
 	engine := assistantInstallEngine(c.Query("engine"))
 	if !runtime.OnDemandInstallable(engine) && engine != runtime.AgentCLIZCode {
-		c.JSON(http.StatusBadRequest, gin.H{"error": lang.Text("这个 CLI 不能从对话里安装", "This CLI cannot be installed from a conversation.")})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "This CLI cannot be installed from a conversation."})
 		return
 	}
 	c.Header("Cache-Control", "private, no-store")
@@ -201,7 +201,7 @@ func (h *assistantHandlers) runCLIInstall(engine string, job *cliInstallJob) {
 	if err == nil {
 		job.report(runtime.CLIInstallProgress{Phase: runtime.CLIInstallVerifying})
 		if _, resolveErr := resolveAssistantEngineBin(engine); resolveErr != nil {
-			err = fmt.Errorf("安装结束后，会话仍无法找到 %s 可执行文件", assistantEngineLabel(engine))
+			err = fmt.Errorf("The %s executable is still unavailable after installation", assistantEngineLabel(engine))
 		}
 	}
 	if err != nil {
@@ -247,7 +247,7 @@ func (h *assistantHandlers) noteCLIInstalled(engine string) {
 }
 
 func assistantCLIInstalledNotice(engine string) string {
-	return assistantEngineLabel(engine) + " 已安装，请重新发送。"
+	return assistantEngineLabel(engine) + " is installed. Please resend your message."
 }
 
 func assistantInstallEngine(id string) string {

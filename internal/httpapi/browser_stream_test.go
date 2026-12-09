@@ -146,12 +146,12 @@ func TestBrowserStreamPushesFramesAndRunsCommands(t *testing.T) {
 	if err := watcher.WriteJSON(domain.BrowserRequest{Operation: "navigate", URL: page.URL + "/outsider"}); err != nil {
 		t.Fatal(err)
 	}
-	if msg, _ := next(watcher, func(m *browserStreamMessage) bool { return m.Type == "error" }); !strings.Contains(msg.Error, "无权") {
+	if msg, _ := next(watcher, func(m *browserStreamMessage) bool { return m.Type == "error" }); !strings.Contains(msg.Error, "no permission") {
 		t.Fatalf("outsider control: %+v", msg)
 	}
 }
 
-// 停用 ends a browser stream that was opened before the account was disabled.
+// Disabling ends a browser stream that was opened before the account was disabled.
 func TestBrowserStreamClosesWhenAccountDisabled(t *testing.T) {
 	old := browserStreamAccountCheck
 	browserStreamAccountCheck = 20 * time.Millisecond

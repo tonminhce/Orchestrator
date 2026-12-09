@@ -26,32 +26,32 @@ func TestPublishSharedSchedulePreviewListsTransitiveAutoSharesAndBlockers(t *tes
 	if err := s.PutProject(domain.Project{ID: "proj-pub", Name: "Publish Project"}); err != nil {
 		t.Fatal(err)
 	}
-	if err := s.PutRule(domain.RuleDefinition{ID: "rule-priv", Name: "私有规则", ProjectID: "proj-pub"}); err != nil {
+	if err := s.PutRule(domain.RuleDefinition{ID: "rule-priv", Name: "Private rule", ProjectID: "proj-pub"}); err != nil {
 		t.Fatal(err)
 	}
-	if err := s.PutSkill(domain.SkillDefinition{ID: "skill-from-role", Name: "角色绑定技能", ProjectID: "proj-pub"}); err != nil {
+	if err := s.PutSkill(domain.SkillDefinition{ID: "skill-from-role", Name: "Role-bound skill", ProjectID: "proj-pub"}); err != nil {
 		t.Fatal(err)
 	}
-	if err := s.PutSkill(domain.SkillDefinition{ID: "skill-already", Name: "已共享技能", ProjectID: "proj-pub", Shared: true}); err != nil {
+	if err := s.PutSkill(domain.SkillDefinition{ID: "skill-already", Name: "Already shared skill", ProjectID: "proj-pub", Shared: true}); err != nil {
 		t.Fatal(err)
 	}
 	if err := s.PutAgent(domain.AgentDefinition{
-		ID: "role-priv", Name: "私有角色", ProjectID: "proj-pub",
+		ID: "role-priv", Name: "Private role", ProjectID: "proj-pub",
 		Rules: []string{"rule-priv"}, Skills: []string{"skill-from-role"},
 	}); err != nil {
 		t.Fatal(err)
 	}
-	if err := s.PutSandbox(domain.SandboxProfile{ID: "sb-priv", Name: "私有沙箱", Driver: "native", ProjectID: "proj-pub", Shared: false}); err != nil {
+	if err := s.PutSandbox(domain.SandboxProfile{ID: "sb-priv", Name: "Private sandbox", Driver: "native", ProjectID: "proj-pub", Shared: false}); err != nil {
 		t.Fatal(err)
 	}
 	if err := s.PutWorkflow(domain.WorkflowDefinition{
-		ID: "wf-auto", Name: "自动沙箱流程", ProjectID: "proj-pub", AutoSelectSandbox: true,
+		ID: "wf-auto", Name: "Auto-sandbox workflow", ProjectID: "proj-pub", AutoSelectSandbox: true,
 		Nodes: []domain.WorkflowNode{{ID: "n1", Type: "agent", AgentID: "role-priv"}},
 	}); err != nil {
 		t.Fatal(err)
 	}
 	if err := s.PutWorkflow(domain.WorkflowDefinition{
-		ID: "wf-priv-sb", Name: "私有沙箱流程", ProjectID: "proj-pub", SandboxProfileID: "sb-priv",
+		ID: "wf-priv-sb", Name: "Private-sandbox workflow", ProjectID: "proj-pub", SandboxProfileID: "sb-priv",
 		Nodes: []domain.WorkflowNode{{ID: "n1", Type: "agent", AgentID: "role-priv"}},
 	}); err != nil {
 		t.Fatal(err)
@@ -59,8 +59,8 @@ func TestPublishSharedSchedulePreviewListsTransitiveAutoSharesAndBlockers(t *tes
 
 	// Case 1: Transitive private SOP -> private role -> private rule + private skill; read-only (must NOT mutate Shared).
 	jobAuto := domain.ScheduleJob{
-		ID: "job-pub-auto", ProjectID: "proj-pub", Name: "自动共享预检", SkipDispatch: true,
-		AssistantPrompt: "巡检", IntervalSec: 3600,
+		ID: "job-pub-auto", ProjectID: "proj-pub", Name: "Auto-share precheck", SkipDispatch: true,
+		AssistantPrompt: "Inspection", IntervalSec: 3600,
 		References: []domain.AssistantReference{
 			{Type: "sop", ID: "wf-auto"},
 			{Type: "skill", ID: "skill-already"},
@@ -104,8 +104,8 @@ func TestPublishSharedSchedulePreviewListsTransitiveAutoSharesAndBlockers(t *tes
 
 	// Case 2: Unshared sandbox + unsupported issue reference reported upfront as blockers.
 	jobBlocked := domain.ScheduleJob{
-		ID: "job-pub-blocked", ProjectID: "proj-pub", Name: "阻塞预检", SkipDispatch: true,
-		AssistantPrompt: "巡检", IntervalSec: 3600,
+		ID: "job-pub-blocked", ProjectID: "proj-pub", Name: "Blocked precheck", SkipDispatch: true,
+		AssistantPrompt: "Inspection", IntervalSec: 3600,
 		References: []domain.AssistantReference{
 			{Type: "sop", ID: "wf-priv-sb"},
 			{Type: "issue", ID: "iss-1"},
@@ -128,10 +128,10 @@ func TestPublishSharedSchedulePreviewListsTransitiveAutoSharesAndBlockers(t *tes
 	}
 	var sawSandbox, sawIssue bool
 	for _, b := range blocked.Blockers {
-		if b.Type == "sandbox" && strings.Contains(b.Message, "私有沙箱") {
+		if b.Type == "sandbox" && strings.Contains(b.Message, "Private sandbox") {
 			sawSandbox = true
 		}
-		if b.Type == "issue" && strings.Contains(b.Message, "不支持") {
+		if b.Type == "issue" && strings.Contains(b.Message, "not supported") {
 			sawIssue = true
 		}
 	}

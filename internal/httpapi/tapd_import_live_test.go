@@ -67,7 +67,7 @@ func TestLiveImportTAPDStoryWithExplicitCredentials(t *testing.T) {
 	if issue.Source != "tapd" || issue.ExternalRef == nil || issue.ExternalRef.ExternalID != "1010000000100000555" {
 		t.Fatalf("imported issue identity: id=%s source=%s ref=%+v", issue.ID, issue.Source, issue.ExternalRef)
 	}
-	if !strings.Contains(issue.Title, "国际站") {
+	if !strings.Contains(issue.Title, "\u56fd\u9645\u7ad9") {
 		t.Fatalf("imported title %q does not match the TAPD story", issue.Title)
 	}
 
@@ -185,7 +185,7 @@ func TestMySQLImportTAPDAndSanitizeClarifyOptions(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(issue.Title, "国际站") {
+	if !strings.Contains(issue.Title, "\u56fd\u9645\u7ad9") {
 		t.Fatalf("title=%q", issue.Title)
 	}
 	if strings.TrimSpace(issue.Description) == "" {
@@ -195,14 +195,14 @@ func TestMySQLImportTAPDAndSanitizeClarifyOptions(t *testing.T) {
 	h := &streamHandlers{deps: &deps{repo: st, sync: svc}}
 	dump := `{"type":"conversation_record","id":"tapd-chat","payload":{"comments":[{"body":"DescribeDomainLastPackageInfo"}]}}`
 	parsed := map[string]any{
-		"summary": "国际站取回绑定套餐应对齐国内站",
+		"summary": "International site reclaimed bound plan should align with domestic site",
 		"questions": []any{
 			map[string]any{
 				"id":       "q1",
-				"question": "取回时套餐如何处理？",
+				"question": "How should the plan be handled when reclaimed?",
 				"options": []any{
-					"付费套餐取回后自动解绑为免费版",
-					map[string]any{"label": "保持现有付费套餐不能取回"},
+					"Unbind paid plan back to free tier automatically on reclaim",
+					map[string]any{"label": "Keep existing paid plan and disallow reclaim"},
 					dump,
 				},
 			},
@@ -216,7 +216,7 @@ func TestMySQLImportTAPDAndSanitizeClarifyOptions(t *testing.T) {
 	if len(stored.Clarification.Questions) != 1 {
 		t.Fatalf("questions=%+v", stored.Clarification.Questions)
 	}
-	wantOpts := []string{"付费套餐取回后自动解绑为免费版", "保持现有付费套餐不能取回"}
+	wantOpts := []string{"Unbind paid plan back to free tier automatically on reclaim", "Keep existing paid plan and disallow reclaim"}
 	if got := stored.Clarification.Questions[0].Options; len(got) != 2 || got[0] != wantOpts[0] || got[1] != wantOpts[1] {
 		t.Fatalf("options=%v", got)
 	}
@@ -241,7 +241,7 @@ func TestMySQLImportTAPDAndSanitizeClarifyOptions(t *testing.T) {
 	if opts := got.Clarification.Questions[0].Options; len(opts) != 2 || opts[0] != wantOpts[0] || opts[1] != wantOpts[1] {
 		t.Fatalf("reloaded options=%v", opts)
 	}
-	if !strings.Contains(got.Description, "国际站") && !strings.Contains(got.Description, "套餐") {
+	if !strings.Contains(got.Description, "\u56fd\u9645\u7ad9") && !strings.Contains(got.Description, "\u5957\u9910") {
 		t.Fatalf("reloaded description missing TAPD body: %q", got.Description)
 	}
 }
@@ -264,7 +264,7 @@ func TestSeedLocalClarifyPreview(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { st.Close() })
-	if err := st.PutUser(domain.User{LoginName: "example-maintainer", ChineseName: "示例用户"}); err != nil {
+	if err := st.PutUser(domain.User{LoginName: "example-maintainer", ChineseName: "Example User"}); err != nil {
 		t.Fatal(err)
 	}
 	user, ok := st.UserByLoginName("example-maintainer")
@@ -294,10 +294,10 @@ func TestSeedLocalClarifyPreview(t *testing.T) {
 	h := &streamHandlers{deps: &deps{repo: st, sync: svc}}
 	dump := `{"type":"conversation_record","id":"tapd-chat","payload":{"comments":[{"body":"DescribeDomainLastPackageInfo"}]}}`
 	if _, err := h.persistClarifyOutcome(issue.ID, map[string]any{
-		"summary": "国际站取回绑定套餐应对齐国内站",
+		"summary": "International site reclaimed bound plan should align with domestic site",
 		"questions": []any{map[string]any{
-			"id": "q1", "question": "取回时套餐如何处理？",
-			"options": []any{"付费套餐取回后自动解绑为免费版", map[string]any{"label": "保持现有付费套餐不能取回"}, dump},
+			"id": "q1", "question": "How should the plan be handled when reclaimed?",
+			"options": []any{"Unbind paid plan back to free tier automatically on reclaim", map[string]any{"label": "Keep existing paid plan and disallow reclaim"}, dump},
 		}},
 		"ready": false,
 	}, ""); err != nil {

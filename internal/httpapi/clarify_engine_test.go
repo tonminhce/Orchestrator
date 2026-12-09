@@ -23,7 +23,7 @@ func TestChatClarifyRejectsInvalidModel(t *testing.T) {
 	t.Cleanup(func() { setClarifyExecForTest(nil) })
 
 	_, h := clarifyTestServer(t)
-	body, _ := json.Marshal(map[string]any{"projectId": "platform", "message": "加个徽章", "model": "codex:"})
+	body, _ := json.Marshal(map[string]any{"projectId": "platform", "message": "Add a badge", "model": "codex:"})
 	req := httptest.NewRequest(http.MethodPost, "/api/chat-clarify", bytes.NewReader(body))
 	req.Header.Set("Content-Type", "application/json")
 	rec := httptest.NewRecorder()
@@ -31,7 +31,7 @@ func TestChatClarifyRejectsInvalidModel(t *testing.T) {
 	if rec.Code != http.StatusBadRequest {
 		t.Fatalf("status = %d, want 400: %s", rec.Code, rec.Body.String())
 	}
-	if !strings.Contains(rec.Body.String(), "请选择有效的 CLI 模型") {
+	if !strings.Contains(rec.Body.String(), "select a valid CLI model") {
 		t.Fatalf("error does not explain invalid model: %s", rec.Body.String())
 	}
 	if called {

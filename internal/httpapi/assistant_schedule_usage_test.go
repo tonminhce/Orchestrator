@@ -20,7 +20,7 @@ func TestScheduledNativeUsageReproduction(t *testing.T) {
 	}
 	bin := filepath.Join(t.TempDir(), "codex")
 	t.Setenv("AGENTFLOW_CODEX_BIN", bin)
-	job := domain.ScheduleJob{ID: "native-usage-job", ProjectID: "workbench", OwnerUserID: user.ID, RunAsUserID: user.ID, Name: "inspect", SkipDispatch: true, AssistantPrompt: "检查文件", AssistantModel: "codex:gpt-5.5", Enabled: true, SessionMode: domain.ScheduleSessionFixed}
+	job := domain.ScheduleJob{ID: "native-usage-job", ProjectID: "workbench", OwnerUserID: user.ID, RunAsUserID: user.ID, Name: "inspect", SkipDispatch: true, AssistantPrompt: "Inspect files", AssistantModel: "codex:gpt-5.5", Enabled: true, SessionMode: domain.ScheduleSessionFixed}
 	if err := h.repo.PutScheduleJob(job); err != nil {
 		t.Fatal(err)
 	}
@@ -38,7 +38,7 @@ func TestScheduledNativeUsageReproduction(t *testing.T) {
 		{name: "codex_fixed_failed", events: `{"method":"thread/tokenUsage/updated","params":{"threadId":"native-thread","turnId":"native-turn","tokenUsage":{"last":{"inputTokens":100000,"cachedInputTokens":40000,"outputTokens":10000,"totalTokens":110000},"total":{"inputTokens":220000,"cachedInputTokens":80000,"outputTokens":30000,"totalTokens":250000}}}}`, failed: true, total: 110000, cost: 4.34},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			end := `{"method":"item/completed","params":{"threadId":"native-thread","turnId":"native-turn","item":{"type":"agentMessage","id":"answer","text":"检查结果正常。"}}}
+			end := `{"method":"item/completed","params":{"threadId":"native-thread","turnId":"native-turn","item":{"type":"agentMessage","id":"answer","text":"Inspection result is normal."}}}
 {"method":"turn/completed","params":{"threadId":"native-thread","turn":{"id":"native-turn","status":"completed"}}}`
 			if tc.failed {
 				end = `{"method":"turn/completed","params":{"threadId":"native-thread","turn":{"id":"native-turn","status":"failed","error":{"message":"request failed"}}}}`

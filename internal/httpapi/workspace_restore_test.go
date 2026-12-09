@@ -39,7 +39,7 @@ func TestQueuedActivationLeavesWorkspaceArchivedUntilAdmission(t *testing.T) {
 			if action == "resume" {
 				run.Status = "waiting"
 				run.Nodes["work"].Status = "waiting_approval"
-				run.Nodes["work"].Activity = "已由用户暂停，继续后脚本将从头执行"
+				run.Nodes["work"].Activity = "Paused by user; resuming will re-run the script from the start"
 				if err := a.repo.DB.Table("runs").Where("id = ?", run.ID).Update("pause_requested", true).Error; err != nil {
 					t.Fatal(err)
 				}
@@ -166,7 +166,7 @@ func TestRetryAsyncRestoreSurvivesDisconnectAndReusesBackgroundOperation(t *test
 	router := gin.New()
 	router.POST("/api/runs/:id/retry", h.run)
 	router.GET("/api/runs/:id/workspace/restore", h.workspaceRestoreStatus)
-	decision := `{"nodeId":"work","reason":"重跑","expected":{"status":"failed","attempt":1,"reworkCount":0}}`
+	decision := `{"nodeId":"work","reason":"rerun","expected":{"status":"failed","attempt":1,"reworkCount":0}}`
 	request, response := workbenchContext(owner, "POST", "/api/runs/shared-run/retry", bytes.NewBufferString(decision))
 	request.Request.Header.Set("Prefer", "respond-async")
 	ctx, cancel := context.WithCancel(request.Request.Context())
@@ -611,9 +611,9 @@ func TestSharedRunnerWorkspaceRestoreRequiresConnectedRunner(t *testing.T) {
 
 	checkOffline := func() {
 		for _, id := range []string{parent.ID, child.ID} {
-			checkInfo(id, false, false, "当前离线")
+			checkInfo(id, false, false, "offline")
 			response := request(id, http.MethodPost, "/restore")
-			if response.Code != http.StatusConflict || !strings.Contains(response.Body.String(), "当前离线") {
+			if response.Code != http.StatusConflict || !strings.Contains(response.Body.String(), "offline") {
 				t.Errorf("%s restore must report offline: %d %s", id, response.Code, response.Body)
 			}
 		}
@@ -625,6 +625,6 @@ func TestSharedRunnerWorkspaceRestoreRequiresConnectedRunner(t *testing.T) {
 	checkOffline()
 	connect(domain.RunnerWorkspaceResponse{Status: http.StatusNotFound, Error: "workspace directory missing"})
 	for _, id := range []string{parent.ID, child.ID} {
-		checkInfo(id, false, true, "工作区已回收")
+		checkInfo(id, false, true, "reclaimed")
 	}
 }

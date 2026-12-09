@@ -10,10 +10,10 @@ import (
 )
 
 func TestApplyClarificationSubmissionDraftAndFinal(t *testing.T) {
-	issue := domain.Issue{ID: "i", ProjectID: "p", Kind: "requirement", Description: "原始描述"}
+	issue := domain.Issue{ID: "i", ProjectID: "p", Kind: "requirement", Description: "Original description"}
 
-	draft, err := applyClarificationSubmission(issue, clarificationSubmission{Summary: " 草稿 "})
-	if err != nil || draft.Clarification.Status != "in_progress" || draft.Clarification.Summary != "草稿" || draft.Description != "原始描述" {
+	draft, err := applyClarificationSubmission(issue, clarificationSubmission{Summary: " Draft "})
+	if err != nil || draft.Clarification.Status != "in_progress" || draft.Clarification.Summary != "Draft" || draft.Description != "Original description" {
 		t.Fatalf("draft should only record progress: %+v %v", draft.Clarification, err)
 	}
 
@@ -23,7 +23,7 @@ func TestApplyClarificationSubmissionDraftAndFinal(t *testing.T) {
 		t.Fatalf("final submission without summary should be rejected, got %v", err)
 	}
 
-	final, err := applyClarificationSubmission(issue, clarificationSubmission{Summary: "结论", Ready: true})
+	final, err := applyClarificationSubmission(issue, clarificationSubmission{Summary: "Conclusion", Ready: true})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -31,7 +31,7 @@ func TestApplyClarificationSubmissionDraftAndFinal(t *testing.T) {
 	if a.Status != domain.ClarificationReady || a.WriteBackStatus != "pending" || a.WriteBackFingerprint == "" {
 		t.Fatalf("final submission state: %+v", a)
 	}
-	if !strings.Contains(final.Description, "结论") || !strings.HasPrefix(final.Description, "原始描述") {
+	if !strings.Contains(final.Description, "Conclusion") || !strings.HasPrefix(final.Description, "Original description") {
 		t.Fatalf("summary should be appended to the description: %q", final.Description)
 	}
 
@@ -49,17 +49,17 @@ func TestApplyClarificationSubmissionDraftAndFinal(t *testing.T) {
 
 func TestApplyClarificationSubmissionBugsFinish(t *testing.T) {
 	bug := domain.Issue{ID: "b", Kind: "issue"}
-	out, err := applyClarificationSubmission(bug, clarificationSubmission{Summary: "复现步骤", Ready: true})
+	out, err := applyClarificationSubmission(bug, clarificationSubmission{Summary: "Repro steps", Ready: true})
 	if err != nil || out.Clarification.Status != domain.ClarificationReady || out.Clarification.Gated {
 		t.Fatalf("bug-style items pass without gating: %+v %v", out.Clarification, err)
 	}
 }
 
 func TestMergeIssueEditKeepsStoredFieldsAndAuditLog(t *testing.T) {
-	existing := domain.Issue{ID: "i", ProjectID: "p", Title: "旧标题", WorkflowID: "wf", BaseBranch: "main",
+	existing := domain.Issue{ID: "i", ProjectID: "p", Title: "Old title", WorkflowID: "wf", BaseBranch: "main",
 		Operations: []domain.IssueOperation{{Action: "create"}}}
-	merged := mergeIssueEdit(domain.Issue{ID: "i", Title: "新标题", Operations: []domain.IssueOperation{{Action: "forged"}}}, existing)
-	if merged.Title != "新标题" || merged.ProjectID != "p" || merged.WorkflowID != "wf" || merged.BaseBranch != "main" {
+	merged := mergeIssueEdit(domain.Issue{ID: "i", Title: "New title", Operations: []domain.IssueOperation{{Action: "forged"}}}, existing)
+	if merged.Title != "New title" || merged.ProjectID != "p" || merged.WorkflowID != "wf" || merged.BaseBranch != "main" {
 		t.Fatalf("merge: %+v", merged)
 	}
 	if len(merged.Operations) != 1 || merged.Operations[0].Action != "create" {

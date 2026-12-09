@@ -59,9 +59,9 @@ func TestScheduleJobsRequireProjectAccess(t *testing.T) {
 	}
 	server := New(st, engine.New(st, runtime.NewManager(filepath.Join(t.TempDir(), "workspaces"))), tracker.NewService(), "", "")
 	aiJob := func(id, project, prompt string) map[string]any {
-		return map[string]any{"id": id, "projectId": project, "name": "巡检", "skipDispatch": true, "assistantPrompt": prompt, "intervalSec": 3600}
+		return map[string]any{"id": id, "projectId": project, "name": "Inspection", "skipDispatch": true, "assistantPrompt": prompt, "intervalSec": 3600}
 	}
-	if err := st.PutScheduleJob(domain.ScheduleJob{ID: "victim-job", ProjectID: "sched-victim", Name: "巡检", SkipDispatch: true, AssistantPrompt: "owner prompt", IntervalSec: 3600, OwnerUserID: owner.ID}); err != nil {
+	if err := st.PutScheduleJob(domain.ScheduleJob{ID: "victim-job", ProjectID: "sched-victim", Name: "Inspection", SkipDispatch: true, AssistantPrompt: "owner prompt", IntervalSec: 3600, OwnerUserID: owner.ID}); err != nil {
 		t.Fatal(err)
 	}
 
@@ -113,7 +113,7 @@ func TestScheduleJobsRequireProjectAccess(t *testing.T) {
 
 	// A job whose project record is gone stays with its stored owner, and the
 	// request can never pick whose key a job runs with.
-	if err := st.PutScheduleJob(domain.ScheduleJob{ID: "orphan-job", ProjectID: "sched-gone", Name: "孤儿", SkipDispatch: true, AssistantPrompt: "orphan prompt", IntervalSec: 3600, OwnerUserID: member.ID}); err != nil {
+	if err := st.PutScheduleJob(domain.ScheduleJob{ID: "orphan-job", ProjectID: "sched-gone", Name: "Orphan", SkipDispatch: true, AssistantPrompt: "orphan prompt", IntervalSec: 3600, OwnerUserID: member.ID}); err != nil {
 		t.Fatal(err)
 	}
 	orphan := aiJob("orphan-job", "sched-gone", "orphan edit")

@@ -76,7 +76,7 @@ func TestAssistantSessionMessageSearchKeepsConversationVisibility(t *testing.T) 
 	memberProject, privateProject := prefix+"member", prefix+"private"
 	putSessionListProject(t, h, domain.Project{ID: memberProject, OwnerID: owner.ID, Members: []domain.ProjectMember{{UserID: viewer.ID, Role: "member"}}})
 	putSessionListProject(t, h, domain.Project{ID: privateProject, OwnerID: owner.ID})
-	needle := prefix + "部署验收"
+	needle := prefix + "deployment-acceptance"
 	for _, item := range []struct {
 		id      string
 		project string
@@ -85,7 +85,7 @@ func TestAssistantSessionMessageSearchKeepsConversationVisibility(t *testing.T) 
 		{"visible", memberProject, domain.AssistantMessage{Role: "assistant", Content: fmt.Sprintf(`{"message":%q}`, needle)}},
 		{"private", privateProject, domain.AssistantMessage{Role: "user", Content: needle}},
 		{"personal", "", domain.AssistantMessage{Role: "user", Content: needle}},
-		{"draft", memberProject, domain.AssistantMessage{Role: "assistant", Content: fmt.Sprintf(`{"message":"无匹配","drafts":[{"note":%q}]}`, needle)}},
+		{"draft", memberProject, domain.AssistantMessage{Role: "assistant", Content: fmt.Sprintf(`{"message":"No match","drafts":[{"note":%q}]}`, needle)}},
 		{"internal", memberProject, domain.AssistantMessage{Role: "system", Content: needle}},
 	} {
 		putSessionListConversation(t, h, owner.ID, domain.AssistantSession{

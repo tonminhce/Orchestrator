@@ -72,10 +72,10 @@ func TestClipRunTextUTF8AndKnowledgeMarker(t *testing.T) {
 	if got := clipRunText("hello", 5); got != "hello" {
 		t.Fatalf("exact len got %q", got)
 	}
-	if got := clipRunText("你好世界", 4); got != "你好世界" {
+	if got := clipRunText("\u4f60\u597d\u4e16\u754c", 4); got != "\u4f60\u597d\u4e16\u754c" {
 		t.Fatalf("utf8 exact rune count got %q", got)
 	}
-	if got := clipRunText("你好世界!", 3); got != "你好世…" {
+	if got := clipRunText("\u4f60\u597d\u4e16\u754c!", 3); got != "\u4f60\u597d\u4e16\u2026" {
 		t.Fatalf("utf8 clip got %q", got)
 	}
 	if got := clipRunText("prefix [[knowledge:12345]] suffix", 20); got != "prefix…" {

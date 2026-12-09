@@ -46,13 +46,13 @@ func TestRunnerNameOwnerCanRenameAndKeepNameAfterRenewal(t *testing.T) {
 		t.Fatalf("disconnect before offline edit: %d %s", rec.Code, rec.Body)
 	}
 	path := "/api/runners/" + runnerID + "/name"
-	for _, name := range []string{"   ", "two\nlines", strings.Repeat("机", 121)} {
+	for _, name := range []string{"   ", "two\nlines", strings.Repeat("é", 121)} {
 		if rec := cvBRequest(t, f, http.MethodPut, path, map[string]string{"name": name}, true); rec.Code != http.StatusBadRequest {
 			t.Fatalf("invalid name %q: %d %s", name, rec.Code, rec.Body)
 		}
 	}
 	verifyList(runnerID, "updated-host")
-	const displayName = "构建机器 🖥️"
+	const displayName = "Build machine 🖥️"
 	for _, name := range []string{"  " + displayName + "  ", displayName} {
 		rec := cvBRequest(t, f, http.MethodPut, path, map[string]string{"name": name}, true)
 		var renamed struct{ Name string }

@@ -199,19 +199,19 @@ func TestClarifyMCPInstructionsAndOwnership(t *testing.T) {
 	}
 	h := &streamHandlers{deps: &deps{repo: st}}
 	tapd := domain.Issue{ID: "tapd-i", ProjectID: projectID, Source: "tapd", Description: "https://wiki.example.com/pages/12345", ExternalRef: &domain.ExternalRef{Source: "tapd", ExternalID: "9", ExternalType: "bug", ExternalURL: "https://tapd.example.com/ws/bugtrace/bugs/view?bug_id=9"}}
-	text := h.clarifyMCPInstructions(locale.Chinese, tapd, worker, false)
-	if !strings.Contains(text, "bugs_get") || strings.Contains(text, "docid=") || !strings.Contains(text, "其他已安装") {
+	text := h.clarifyMCPInstructions(locale.English, tapd, worker, false)
+	if !strings.Contains(text, "bugs_get") || strings.Contains(text, "docid=") || !strings.Contains(text, "other installed") {
 		t.Fatalf("tapd instructions=%s", text)
 	}
-	if resumed := h.clarifyMCPInstructions(locale.Chinese, tapd, worker, true); !strings.Contains(resumed, "不要再重拉") {
+	if resumed := h.clarifyMCPInstructions(locale.English, tapd, worker, true); !strings.Contains(resumed, "already in the conversation") {
 		t.Fatalf("resumed instructions=%s", resumed)
 	}
 	gf := domain.Issue{ID: "gf-i", ProjectID: projectID, Source: "gongfeng", RepositoryID: "cva-mcp-r", ExternalRef: &domain.ExternalRef{Source: "gongfeng", ExternalID: "12", ExternalIID: 12, ExternalType: "issue"}}
-	if text := h.clarifyMCPInstructions(locale.Chinese, gf, worker, false); !strings.Contains(text, "group/repo") || !strings.Contains(text, "issue_iid=12") {
+	if text := h.clarifyMCPInstructions(locale.English, gf, worker, false); !strings.Contains(text, "group/repo") || !strings.Contains(text, "issue_iid=12") {
 		t.Fatalf("gf instructions=%s", text)
 	}
 	draft := domain.Issue{ProjectID: projectID, Description: "draft"}
-	if text := h.clarifyMCPInstructions(locale.Chinese, draft, worker, false); !strings.Contains(text, "尚未建单") {
+	if text := h.clarifyMCPInstructions(locale.English, draft, worker, false); !strings.Contains(text, "no filed source work item") {
 		t.Fatalf("draft instructions=%s", text)
 	}
 	if got := h.clarifyMCPUser(domain.Issue{ProjectID: projectID}, worker); got.ID != owner.ID {

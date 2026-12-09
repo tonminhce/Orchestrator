@@ -66,7 +66,7 @@ func TestPrepareClarifyCommandSubmitOnlyDisallowsRead(t *testing.T) {
 }
 
 func TestPrepareClarifyCommandResumeUsesResumeFlag(t *testing.T) {
-	command, err := prepareClarifyCommand("codebuddy", clarifyDefaultModel, "继续", "clarify-test", "af1", true)
+	command, err := prepareClarifyCommand("codebuddy", clarifyDefaultModel, "continue", "clarify-test", "af1", true)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -177,12 +177,12 @@ func TestClarifyMCPRejectsWrites(t *testing.T) {
 }
 
 func TestHydrateClarifyIssueFromDraftText(t *testing.T) {
-	tapd := domain.Issue{Title: "x", Description: "见 https://tapd.example.com/tapd_fe/10000000/story/detail/1010000000100000555"}
+	tapd := domain.Issue{Title: "x", Description: "See https://tapd.example.com/tapd_fe/10000000/story/detail/1010000000100000555"}
 	hydrateClarifyIssueFromText(&tapd)
 	if tapd.Source != "tapd" || tapd.ExternalRef == nil || tapd.ExternalRef.ExternalID != "1010000000100000555" {
 		t.Fatalf("tapd hydrate=%+v ref=%+v", tapd.Source, tapd.ExternalRef)
 	}
-	gf := domain.Issue{Title: "x", Description: "见 https://git.example.com/gslb/gslbweb/-/issues/18"}
+	gf := domain.Issue{Title: "x", Description: "See https://git.example.com/gslb/gslbweb/-/issues/18"}
 	hydrateClarifyIssueFromText(&gf)
 	if gf.Source != "gongfeng" || gf.ExternalRef == nil || gf.ExternalRef.ExternalIID != 18 {
 		t.Fatalf("gongfeng hydrate=%+v ref=%+v", gf.Source, gf.ExternalRef)
@@ -210,12 +210,12 @@ func TestClarifyMCPInstructionsRequireTAPDComments(t *testing.T) {
 	}
 	h := &streamHandlers{deps: &deps{repo: st}}
 	issue := domain.Issue{
-		ProjectID: "platform", Source: "tapd", Title: "读评论",
-		Description: "方案见 https://wiki.example.com/pages/viewpage.action?pageId=999001",
+		ProjectID: "platform", Source: "tapd", Title: "Read comments",
+		Description: "See design at https://wiki.example.com/pages/viewpage.action?pageId=999001",
 		ExternalRef: &domain.ExternalRef{Source: "tapd", ExternalID: "1010000000100000555", ExternalType: "story", ExternalURL: "https://tapd.example.com/tapd_fe/10000000/story/detail/1010000000100000555"},
 	}
-	prompt := h.clarifyMCPInstructions(locale.Chinese, issue, user, false)
-	for _, want := range []string{"submit_clarification", "tapd__proxy_execute_tool", "comments_get", "stories_get", "Wiki（id=mcp-wiki-project-platform", "其他已安装的 HTTP MCP"} {
+	prompt := h.clarifyMCPInstructions(locale.English, issue, user, false)
+	for _, want := range []string{"submit_clarification", "tapd__proxy_execute_tool", "comments_get", "stories_get", "Wiki (id=mcp-wiki-project-platform", "other installed HTTP MCP"} {
 		if !strings.Contains(prompt, want) {
 			t.Fatalf("prompt missing %q:\n%s", want, prompt)
 		}
@@ -226,31 +226,31 @@ func TestClarifyMCPInstructionsRequireTAPDComments(t *testing.T) {
 	if strings.Contains(prompt, "mcpCalls") {
 		t.Fatalf("clarify instructions still mention mcpCalls:\n%s", prompt)
 	}
-	empty := h.clarifyMCPInstructions(locale.Chinese, domain.Issue{ProjectID: "platform", Source: "local", Title: "x"}, user, false)
+	empty := h.clarifyMCPInstructions(locale.English, domain.Issue{ProjectID: "platform", Source: "local", Title: "x"}, user, false)
 	if strings.Contains(empty, "comments_get") {
 		t.Fatalf("local issue should not require TAPD comments:\n%s", empty)
 	}
-	draft := domain.Issue{ProjectID: "platform", Title: "新建", Description: "参考 https://tapd.example.com/tapd_fe/10000000/story/detail/1010000000100000555"}
+	draft := domain.Issue{ProjectID: "platform", Title: "New", Description: "Reference https://tapd.example.com/tapd_fe/10000000/story/detail/1010000000100000555"}
 	hydrateClarifyIssueFromText(&draft)
-	draftPrompt := h.clarifyMCPInstructions(locale.Chinese, draft, user, false)
+	draftPrompt := h.clarifyMCPInstructions(locale.English, draft, user, false)
 	for _, want := range []string{"stories_get", "comments_get", "1010000000100000555"} {
 		if !strings.Contains(draftPrompt, want) {
 			t.Fatalf("draft with TAPD URL missing %q:\n%s", want, draftPrompt)
 		}
 	}
-	plainDraft := h.clarifyMCPInstructions(locale.Chinese, domain.Issue{ProjectID: "platform", Title: "纯新建"}, user, false)
-	if !strings.Contains(plainDraft, "尚未建单的需求草稿") || strings.Contains(plainDraft, "先静默读取原单和评论") {
+	plainDraft := h.clarifyMCPInstructions(locale.English, domain.Issue{ProjectID: "platform", Title: "Plain new draft"}, user, false)
+	if !strings.Contains(plainDraft, "no filed source work item") || strings.Contains(plainDraft, "Read it silently before asking questions") {
 		t.Fatalf("plain draft should not force TAPD fetch:\n%s", plainDraft)
 	}
-	resumed := h.clarifyMCPInstructions(locale.Chinese, issue, user, true)
-	if strings.Contains(resumed, "先静默读取原单和评论") {
+	resumed := h.clarifyMCPInstructions(locale.English, issue, user, true)
+	if strings.Contains(resumed, "Read it silently before asking questions") {
 		t.Fatalf("resumed clarify should not re-read TAPD:\n%s", resumed)
 	}
-	if !strings.Contains(resumed, "不要再重拉原单和评论") {
+	if !strings.Contains(resumed, "Use the analysis already in the conversation") {
 		t.Fatalf("resumed clarify missing skip hint:\n%s", resumed)
 	}
-	native := h.clarifyMCPInstructions(locale.Chinese, issue, user, false)
-	if strings.Contains(native, "mcpCalls") || strings.Contains(native, "不要输出 JSON") || strings.Contains(native, `{"tool_name"`) {
+	native := h.clarifyMCPInstructions(locale.English, issue, user, false)
+	if strings.Contains(native, "mcpCalls") || strings.Contains(native, "Do not output JSON") || strings.Contains(native, `{"tool_name"`) {
 		t.Fatalf("native MCP instructions still mention JSON protocol:\n%s", native)
 	}
 	if !strings.Contains(native, "submit_clarification") || !strings.Contains(native, "tapd__proxy_execute_tool") {
@@ -273,7 +273,7 @@ func TestClarifyMCPInstructionsReadTAPDTask(t *testing.T) {
 		ExternalURL: "https://tapd.example.com/tapd_fe/10000000/task/detail/1010000000100001332",
 	}}
 	h := &streamHandlers{deps: &deps{repo: st}}
-	prompt := h.clarifyMCPInstructions(locale.Chinese, issue, user, false)
+	prompt := h.clarifyMCPInstructions(locale.English, issue, user, false)
 	for _, want := range []string{"tool_name=tasks_get", "tool_args.entry_type=task", "tool_args.entry_id=1010000000100001332", "tool_args.workspace_id=10000000"} {
 		if !strings.Contains(prompt, want) {
 			t.Fatalf("task prompt missing %q: %s", want, prompt)
@@ -368,7 +368,7 @@ func TestDispatchClarifyMCPCallReadOnlyTAPD(t *testing.T) {
 	}
 	if _, err := h.dispatchClarifyMCPCall(asst, user, "platform", assistantMCPCall{
 		Server: "tapd-p", Tool: "comments_create", Arguments: map[string]any{"description": "nope"},
-	}, nil); err == nil || !strings.Contains(err.Error(), "只读") {
+	}, nil); err == nil || !strings.Contains(err.Error(), "read-only") {
 		t.Fatalf("write should be rejected: %v", err)
 	}
 }

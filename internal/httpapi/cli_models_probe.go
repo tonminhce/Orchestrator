@@ -33,7 +33,7 @@ type cliModelProbeResult struct {
 
 const assistantAnthropicAPIBase = "https://api.anthropic.com"
 
-// probeCLIModels backs 「获取可用模型」 for a personal model catalog.
+// probeCLIModels backs "Fetch available models" for a personal model catalog.
 // The form's unsaved credential and connection settings win over the stored ones
 // so a user can probe before saving; nothing is stored. Like
 // verifyGitToken it answers 200 with a structured result.
@@ -45,7 +45,7 @@ func (h *usersHandlers) probeCLIModels(c *gin.Context) {
 	}
 	current, ok := h.requestUser(c.Request, false)
 	if !ok || current.ID != id {
-		c.JSON(http.StatusForbidden, cliModelProbeResult{Error: "只能使用当前登录用户的凭据获取模型"})
+		c.JSON(http.StatusForbidden, cliModelProbeResult{Error: "only the signed-in user's credentials can be used to fetch models"})
 		return
 	}
 	var req struct {
@@ -65,7 +65,7 @@ func (h *usersHandlers) probeCLIModels(c *gin.Context) {
 	}
 	engine := strings.TrimSpace(req.Engine)
 	if engine != assistantEngineCodeBuddy && !slices.Contains(assistantCLIEngines(), engine) {
-		c.JSON(http.StatusBadRequest, cliModelProbeResult{Error: "不支持的 CLI：" + engine})
+		c.JSON(http.StatusBadRequest, cliModelProbeResult{Error: "unsupported CLI: " + engine})
 		return
 	}
 	if req.BaseURL != nil && !validCLIBaseURL(*req.BaseURL) {
@@ -102,7 +102,7 @@ func (h *usersHandlers) probeCLIModels(c *gin.Context) {
 		var ok bool
 		environment, ok = domain.NormalizeCodeBuddyInternetEnvironment(*req.Environment)
 		if !ok {
-			c.JSON(http.StatusBadRequest, cliModelProbeResult{Error: "请选择有效的 CodeBuddy 网络环境"})
+			c.JSON(http.StatusBadRequest, cliModelProbeResult{Error: "select a valid CodeBuddy network environment"})
 			return
 		}
 	}
@@ -124,7 +124,7 @@ func (h *usersHandlers) probeCLIModels(c *gin.Context) {
 				c.JSON(http.StatusOK, cliModelProbeResult{Error: err.Error()})
 				return
 			}
-			c.JSON(http.StatusOK, cliModelProbeResult{Error: "CodeBuddy CLI 没有返回模型，请检查 CLI 和个人凭据"})
+			c.JSON(http.StatusOK, cliModelProbeResult{Error: "CodeBuddy CLI returned no models; check the CLI and personal credentials"})
 			return
 		}
 		source := "official"
@@ -140,7 +140,7 @@ func (h *usersHandlers) probeCLIModels(c *gin.Context) {
 	}
 	if engine == runtime.AgentCLIPi && runtime.IsPiQoderProtocol(protocol) {
 		if apiKey == "" {
-			c.JSON(http.StatusOK, cliModelProbeResult{Error: "请先填写 " + assistantEngineLabel(engine) + " API Key"})
+			c.JSON(http.StatusOK, cliModelProbeResult{Error: "enter your " + assistantEngineLabel(engine) + " API Key first"})
 			return
 		}
 		ctx, cancel := context.WithTimeout(c.Request.Context(), 10*time.Second)
@@ -153,7 +153,7 @@ func (h *usersHandlers) probeCLIModels(c *gin.Context) {
 		return
 	}
 	if apiKey == "" {
-		c.JSON(http.StatusOK, cliModelProbeResult{Error: "请先填写 " + assistantEngineLabel(engine) + " API Key"})
+		c.JSON(http.StatusOK, cliModelProbeResult{Error: "enter your " + assistantEngineLabel(engine) + " API Key first"})
 		return
 	}
 	ctx, cancel := context.WithTimeout(c.Request.Context(), 10*time.Second)
@@ -184,7 +184,7 @@ func (h *usersHandlers) probeCLIModels(c *gin.Context) {
 	} else if baseURL != "" {
 		models, err = assistantEngineDiscover(ctx, engine, anthropic, apiKey, baseURL)
 	} else {
-		c.JSON(http.StatusOK, cliModelProbeResult{Error: "请先在个人配置中填写模型服务的 Base URL"})
+		c.JSON(http.StatusOK, cliModelProbeResult{Error: "enter the model service Base URL in personal settings first"})
 		return
 	}
 	if err != nil {
@@ -192,11 +192,11 @@ func (h *usersHandlers) probeCLIModels(c *gin.Context) {
 			c.JSON(http.StatusOK, cliModelProbeResult{Code: "credential_rejected", Error: runtime.CodeBuddyCredentialRejectionMessage(runtime.CodeBuddyCredential{BaseURL: baseURL}, status)})
 			return
 		}
-		c.JSON(http.StatusOK, cliModelProbeResult{Error: "获取模型列表失败：" + err.Error()})
+		c.JSON(http.StatusOK, cliModelProbeResult{Error: "failed to fetch model list: " + err.Error()})
 		return
 	}
 	if len(models) == 0 {
-		c.JSON(http.StatusOK, cliModelProbeResult{Connected: true, Error: "服务没有返回可用模型，可以手动添加模型"})
+		c.JSON(http.StatusOK, cliModelProbeResult{Connected: true, Error: "the service returned no available models; you can add models manually"})
 		return
 	}
 	c.JSON(http.StatusOK, cliModelProbeResult{Models: cliModelsWithEfforts(engine, cliModelsOf(models), configuredBaseURL), Source: source, Connected: true})
@@ -204,7 +204,7 @@ func (h *usersHandlers) probeCLIModels(c *gin.Context) {
 
 func probeOfficialCodeBuddyConnection(ctx context.Context, userID int64, environment, apiKey string) cliModelProbeResult {
 	if apiKey == "" {
-		return cliModelProbeResult{Error: "请先填写 CodeBuddy API Key"}
+		return cliModelProbeResult{Error: "enter your CodeBuddy API Key first"}
 	}
 	ctx, cancel := context.WithTimeout(ctx, runnerRuntimeTestTimeout)
 	defer cancel()
@@ -219,9 +219,9 @@ func probeOfficialCodeBuddyConnection(ctx context.Context, userID int64, environ
 	case errors.Is(err, errAssistantCLIMissing):
 		return cliModelProbeResult{Error: err.Error()}
 	case ctx.Err() != nil:
-		return cliModelProbeResult{Error: "CodeBuddy 连接测试超时，请检查网络后重试"}
+		return cliModelProbeResult{Error: "CodeBuddy connection test timed out; check your network and try again"}
 	default:
-		return cliModelProbeResult{Error: "无法验证 CodeBuddy 连接，请检查 CLI、网络和密钥后重试"}
+		return cliModelProbeResult{Error: "could not verify CodeBuddy connection; check the CLI, network, and API key and try again"}
 	}
 }
 
@@ -249,10 +249,10 @@ func discoverGeminiModelsWithClient(ctx context.Context, client *http.Client, ke
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode >= 300 && resp.StatusCode < 400 {
-		return nil, fmt.Errorf("Gemini 模型接口返回重定向 HTTP %d，已拒绝跟随跳转", resp.StatusCode)
+		return nil, fmt.Errorf("Gemini models endpoint returned redirect HTTP %d; redirects are not followed", resp.StatusCode)
 	}
 	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("Gemini 模型接口返回 HTTP %d", resp.StatusCode)
+		return nil, fmt.Errorf("Gemini models endpoint returned HTTP %d", resp.StatusCode)
 	}
 	var payload struct {
 		Models []struct {
@@ -281,7 +281,7 @@ func discoverGeminiModelsWithClient(ctx context.Context, client *http.Client, ke
 // the models a key may use depend on its account plan.
 func (h *usersHandlers) probeCursorModels(c *gin.Context, apiKey string) {
 	if apiKey == "" {
-		c.JSON(http.StatusOK, cliModelProbeResult{Error: "请先填写 " + assistantEngineLabel(runtime.AgentCLICursor) + " API Key"})
+		c.JSON(http.StatusOK, cliModelProbeResult{Error: "enter your " + assistantEngineLabel(runtime.AgentCLICursor) + " API Key first"})
 		return
 	}
 	ctx, cancel := context.WithTimeout(c.Request.Context(), 30*time.Second)
@@ -292,11 +292,11 @@ func (h *usersHandlers) probeCursorModels(c *gin.Context, apiKey string) {
 		return
 	}
 	if err != nil {
-		c.JSON(http.StatusOK, cliModelProbeResult{Error: "获取模型列表失败：" + err.Error()})
+		c.JSON(http.StatusOK, cliModelProbeResult{Error: "failed to fetch model list: " + err.Error()})
 		return
 	}
 	if len(models) == 0 {
-		c.JSON(http.StatusOK, cliModelProbeResult{Error: "Cursor CLI 没有返回可用模型，可以手动添加模型"})
+		c.JSON(http.StatusOK, cliModelProbeResult{Error: "Cursor CLI returned no available models; you can add models manually"})
 		return
 	}
 	c.JSON(http.StatusOK, cliModelProbeResult{Models: cliModelsWithEfforts(runtime.AgentCLICursor, models, ""), Source: "official"})
@@ -327,12 +327,12 @@ func cursorAgentModels(ctx context.Context, apiKey string) ([]domain.CLIModel, e
 	out, err := cmd.CombinedOutput()
 	if err != nil {
 		if ctx.Err() != nil {
-			return nil, errors.New("Cursor CLI 响应超时")
+			return nil, errors.New("Cursor CLI timed out")
 		}
 		if strings.Contains(strings.ToLower(string(out)), "unauthorized") || strings.Contains(string(out), "401") {
 			return nil, assistantCredentialError{engine: runtime.AgentCLICursor}
 		}
-		return nil, fmt.Errorf("cursor-agent models 退出：%v", err)
+		return nil, fmt.Errorf("cursor-agent models exited: %v", err)
 	}
 	return cursorModelFamilies(parseCursorModels(string(out))), nil
 }
@@ -393,7 +393,7 @@ func probePiQoderModels(ctx context.Context, protocol, apiKey string) cliModelPr
 	payload, _ := json.Marshal(map[string]string{"personal_token": strings.TrimSpace(apiKey)})
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, endpoint, strings.NewReader(string(payload)))
 	if err != nil {
-		return cliModelProbeResult{Error: "校验 Qoder PAT 失败：" + err.Error()}
+		return cliModelProbeResult{Error: "failed to verify Qoder PAT: " + err.Error()}
 	}
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Accept", "application/json")
@@ -406,24 +406,24 @@ func probePiQoderModels(ctx context.Context, protocol, apiKey string) cliModelPr
 	}
 	resp, err := client.Do(req)
 	if err != nil {
-		return cliModelProbeResult{Error: "无法连接 Qoder 认证服务：" + err.Error()}
+		return cliModelProbeResult{Error: "failed to connect to Qoder auth service: " + err.Error()}
 	}
 	body, err := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
 	resp.Body.Close()
 	if err != nil {
-		return cliModelProbeResult{Error: "读取 Qoder 响应失败：" + err.Error()}
+		return cliModelProbeResult{Error: "failed to read Qoder response: " + err.Error()}
 	}
 	if resp.StatusCode == http.StatusUnauthorized || resp.StatusCode == http.StatusForbidden {
-		return cliModelProbeResult{Error: fmt.Sprintf("Qoder PAT 校验失败（HTTP %d）", resp.StatusCode)}
+		return cliModelProbeResult{Error: fmt.Sprintf("Qoder PAT verification failed (HTTP %d)", resp.StatusCode)}
 	}
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		return cliModelProbeResult{Error: fmt.Sprintf("Qoder 认证服务返回 HTTP %d", resp.StatusCode)}
+		return cliModelProbeResult{Error: fmt.Sprintf("Qoder auth service returned HTTP %d", resp.StatusCode)}
 	}
 	var parsed struct {
 		Token string `json:"token"`
 	}
 	if err := json.Unmarshal(body, &parsed); err != nil || strings.TrimSpace(parsed.Token) == "" {
-		return cliModelProbeResult{Error: "Qoder PAT 校验未返回有效会话令牌"}
+		return cliModelProbeResult{Error: "Qoder PAT verification did not return a valid session token"}
 	}
 	return cliModelProbeResult{
 		Models:    cliModelsWithEfforts(runtime.AgentCLIPi, runtime.PiQoderModels(protocol), ""),

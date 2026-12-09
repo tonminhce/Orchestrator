@@ -12,17 +12,15 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"agentflow/internal/domain"
-	"agentflow/internal/locale"
 	"agentflow/internal/runtime"
 )
 
 // preferences handles GET/PUT /api/assistant/preferences: the signed-in
 // user's Main Bot settings.
 func (h *assistantHandlers) preferences(c *gin.Context) {
-	lang := locale.Request(c.Request)
 	user, ok := h.requestUser(c.Request, true)
 	if !ok || user.ID <= 0 {
-		c.JSON(401, gin.H{"error": lang.Text("请先登录", "Sign in first.")})
+		c.JSON(401, gin.H{"error": "Sign in first."})
 		return
 	}
 	if c.Request.Method == "GET" {
@@ -34,12 +32,12 @@ func (h *assistantHandlers) preferences(c *gin.Context) {
 		WorkspaceDriver *string `json:"workspaceDriver"`
 	}
 	if err := c.ShouldBindJSON(&request); err != nil {
-		c.JSON(400, gin.H{"error": lang.Text("设置格式不正确", "Invalid settings format.")})
+		c.JSON(400, gin.H{"error": "Invalid settings format."})
 		return
 	}
 	body := request.AssistantPreferences
 	if utf8.RuneCountInString(body.Instructions) > domain.AssistantPreferencesInstructionsMax {
-		c.JSON(400, gin.H{"error": fmt.Sprintf(lang.Text("自定义规则最多 %d 字", "Custom instructions cannot exceed %d characters."), domain.AssistantPreferencesInstructionsMax)})
+		c.JSON(400, gin.H{"error": fmt.Sprintf("Custom instructions cannot exceed %d characters.", domain.AssistantPreferencesInstructionsMax)})
 		return
 	}
 	existing := h.repo.AssistantPreferences(user.ID)
@@ -47,31 +45,31 @@ func (h *assistantHandlers) preferences(c *gin.Context) {
 	if request.WorkspaceDriver != nil {
 		body.WorkspaceDriver = strings.TrimSpace(*request.WorkspaceDriver)
 		if !domain.ValidAssistantWorkspaceDriver(body.WorkspaceDriver) {
-			c.JSON(400, gin.H{"error": lang.Text("对话工作区倾向只能是 docker、native 或留空", "Workspace preference must be docker, native, or empty.")})
+			c.JSON(400, gin.H{"error": "Workspace preference must be docker, native, or empty."})
 			return
 		}
 	}
-	normalized, err := normalizeAndValidateAssistantPreferences(body, existing, lang)
+	normalized, err := normalizeAndValidateAssistantPreferences(body, existing)
 	if err != nil {
 		c.JSON(400, gin.H{"error": err.Error()})
 		return
 	}
 	saved, err := h.repo.PutAssistantPreferences(user.ID, normalized)
 	if err != nil {
-		c.JSON(500, gin.H{"error": lang.Text("保存设置失败，请重试", "Could not save settings. Try again.")})
+		c.JSON(500, gin.H{"error": "Could not save settings. Try again."})
 		return
 	}
 	c.JSON(200, saved.Sanitized())
 }
 
-// probeApprovalReviewModels backs 「获取可用模型」 in the "帮我批准审查模型 →
-// 自定义 API 和模型" settings panel. Unsaved form fields override stored ones
-// so the user can fetch models before saving; nothing is persisted.
+// probeApprovalReviewModels backs "Fetch available models" in the "AI Approval
+// review model -> Custom API and model" settings panel. Unsaved form fields
+// override stored ones so the user can fetch models before saving; nothing is
+// persisted.
 func (h *assistantHandlers) probeApprovalReviewModels(c *gin.Context) {
-	lang := locale.Request(c.Request)
 	user, ok := h.requestUser(c.Request, true)
 	if !ok || user.ID <= 0 {
-		c.JSON(http.StatusUnauthorized, cliModelProbeResult{Error: lang.Text("请先登录", "Sign in first.")})
+		c.JSON(http.StatusUnauthorized, cliModelProbeResult{Error: "Sign in first."})
 		return
 	}
 	var req struct {
@@ -87,7 +85,7 @@ func (h *assistantHandlers) probeApprovalReviewModels(c *gin.Context) {
 	switch protocol {
 	case runtime.AgentCLIProtocolChat, runtime.AgentCLIProtocolResponses, runtime.AgentCLIProtocolMessages, runtime.AgentCLIProtocolGemini:
 	default:
-		c.JSON(http.StatusOK, cliModelProbeResult{Error: lang.Text("请选择支持的接口协议（Chat Completions / Responses / Messages / Gemini）", "Select a supported API protocol (Chat Completions, Responses, Messages, or Gemini).")})
+		c.JSON(http.StatusOK, cliModelProbeResult{Error: "Select a supported API protocol (Chat Completions, Responses, Messages, or Gemini)."})
 		return
 	}
 	var existingAPI *domain.ApprovalReviewAPIConfig
@@ -102,7 +100,7 @@ func (h *assistantHandlers) probeApprovalReviewModels(c *gin.Context) {
 		baseURL = strings.TrimSpace(*req.BaseURL)
 	}
 	if baseURL != "" {
-		if err := validateApprovalReviewBaseURL(baseURL, lang); err != nil {
+		if err := validateApprovalReviewBaseURL(baseURL); err != nil {
 			c.JSON(http.StatusOK, cliModelProbeResult{Error: err.Error()})
 			return
 		}
@@ -112,23 +110,23 @@ func (h *assistantHandlers) probeApprovalReviewModels(c *gin.Context) {
 		if approvalReviewSameOrigin(existingAPI.Protocol, existingAPI.BaseURL, protocol, baseURL) {
 			apiKey = strings.TrimSpace(existingAPI.APIKey)
 		} else {
-			c.JSON(http.StatusOK, cliModelProbeResult{Error: lang.Text("API 地址已跨源变更，请重新填写自定义审查 API Key", "API origin changed. Re-enter the custom review API key.")})
+			c.JSON(http.StatusOK, cliModelProbeResult{Error: "API origin changed. Re-enter the custom review API key."})
 			return
 		}
 	}
 	if apiKey == "" {
-		c.JSON(http.StatusOK, cliModelProbeResult{Error: lang.Text("请先填写自定义审查 API Key", "Enter the custom review API key first.")})
+		c.JSON(http.StatusOK, cliModelProbeResult{Error: "Enter the custom review API key first."})
 		return
 	}
 	ctx, cancel := context.WithTimeout(c.Request.Context(), 10*time.Second)
 	defer cancel()
 	models, err := discoverApprovalReviewAPIModels(ctx, protocol, apiKey, baseURL)
 	if err != nil {
-		c.JSON(http.StatusOK, cliModelProbeResult{Error: lang.Text("获取模型列表失败：", "Could not load models: ") + err.Error()})
+		c.JSON(http.StatusOK, cliModelProbeResult{Error: "Could not load models: " + err.Error()})
 		return
 	}
 	if len(models) == 0 {
-		c.JSON(http.StatusOK, cliModelProbeResult{Error: lang.Text("服务没有返回可用模型，可以手动填写模型 ID", "The provider returned no models. You can enter a model ID manually.")})
+		c.JSON(http.StatusOK, cliModelProbeResult{Error: "The provider returned no models. You can enter a model ID manually."})
 		return
 	}
 	c.JSON(http.StatusOK, cliModelProbeResult{Models: cliModelsOf(models), Source: "remote"})
@@ -174,11 +172,7 @@ func approvalReviewSameOrigin(protoA, baseA, protoB, baseB string) bool {
 	return originA != "" && originA == originB
 }
 
-func normalizeAndValidateAssistantPreferences(body, existing domain.AssistantPreferences, languages ...locale.Language) (domain.AssistantPreferences, error) {
-	var lang locale.Language
-	if len(languages) > 0 {
-		lang = languages[0]
-	}
+func normalizeAndValidateAssistantPreferences(body, existing domain.AssistantPreferences) (domain.AssistantPreferences, error) {
 	out := body
 	rawMode := strings.TrimSpace(body.ApprovalReviewMode)
 	modeExplicit := rawMode != ""
@@ -198,18 +192,18 @@ func normalizeAndValidateAssistantPreferences(body, existing domain.AssistantPre
 	switch mode {
 	case domain.ApprovalReviewModeFollow, domain.ApprovalReviewModeCLI, domain.ApprovalReviewModeAPI:
 	default:
-		return out, fmt.Errorf("%s", lang.Text("审查模式不受支持", "Unsupported review mode."))
+		return out, fmt.Errorf("%s", "Unsupported review mode.")
 	}
 	out.ApprovalReviewMode = mode
 
 	if strings.TrimSpace(body.ApprovalReviewModel) != "" {
-		reviewModel, err := validateApprovalReviewModel(body.ApprovalReviewModel, lang)
+		reviewModel, err := validateApprovalReviewModel(body.ApprovalReviewModel)
 		if err != nil {
 			return out, err
 		}
 		out.ApprovalReviewModel = reviewModel
 	} else if modeExplicit && mode == domain.ApprovalReviewModeCLI {
-		return out, fmt.Errorf("%s", lang.Text("请选择或填写自定义审查模型 ID", "Select or enter a custom review model ID."))
+		return out, fmt.Errorf("%s", "Select or enter a custom review model ID.")
 	} else {
 		out.ApprovalReviewModel = existing.ApprovalReviewModel
 	}
@@ -243,87 +237,71 @@ func normalizeAndValidateAssistantPreferences(body, existing domain.AssistantPre
 	}
 
 	if mode == domain.ApprovalReviewModeAPI {
-		if err := validateApprovalReviewAPIShape(out.ApprovalReviewAPI, lang); err != nil {
+		if err := validateApprovalReviewAPIShape(out.ApprovalReviewAPI); err != nil {
 			return out, err
 		}
 		if originChangedWithoutKey {
-			return out, fmt.Errorf("%s", lang.Text("API 地址已跨源变更，请重新填写自定义审查 API Key", "API origin changed. Re-enter the custom review API key."))
+			return out, fmt.Errorf("%s", "API origin changed. Re-enter the custom review API key.")
 		}
-		if err := validateApprovalReviewAPIKey(out.ApprovalReviewAPI, lang); err != nil {
+		if err := validateApprovalReviewAPIKey(out.ApprovalReviewAPI); err != nil {
 			return out, err
 		}
 	} else if out.ApprovalReviewAPI != nil && out.ApprovalReviewAPI.BaseURL != "" {
-		if err := validateApprovalReviewBaseURL(out.ApprovalReviewAPI.BaseURL, lang); err != nil {
+		if err := validateApprovalReviewBaseURL(out.ApprovalReviewAPI.BaseURL); err != nil {
 			return out, err
 		}
 	}
 	return out, nil
 }
 
-func validateApprovalReviewAPIShape(cfg *domain.ApprovalReviewAPIConfig, languages ...locale.Language) error {
-	var lang locale.Language
-	if len(languages) > 0 {
-		lang = languages[0]
-	}
+func validateApprovalReviewAPIShape(cfg *domain.ApprovalReviewAPIConfig) error {
 	if cfg == nil {
-		return fmt.Errorf("%s", lang.Text("请填写自定义审查 API 配置", "Enter the custom review API settings."))
+		return fmt.Errorf("%s", "Enter the custom review API settings.")
 	}
 	switch cfg.Protocol {
 	case runtime.AgentCLIProtocolChat, runtime.AgentCLIProtocolResponses, runtime.AgentCLIProtocolMessages, runtime.AgentCLIProtocolGemini:
 	default:
-		return fmt.Errorf("%s", lang.Text("请选择支持的接口协议（Chat Completions / Responses / Messages / Gemini）", "Select a supported API protocol (Chat Completions, Responses, Messages, or Gemini)."))
+		return fmt.Errorf("%s", "Select a supported API protocol (Chat Completions, Responses, Messages, or Gemini).")
 	}
 	if cfg.BaseURL != "" {
-		if err := validateApprovalReviewBaseURL(cfg.BaseURL, lang); err != nil {
+		if err := validateApprovalReviewBaseURL(cfg.BaseURL); err != nil {
 			return err
 		}
 	}
 	if cfg.Model == "" {
-		return fmt.Errorf("%s", lang.Text("请填写自定义审查模型 ID", "Enter the custom review model ID."))
+		return fmt.Errorf("%s", "Enter the custom review model ID.")
 	}
 	if len(cfg.Model) > 160 || !assistantValidEngineModel(cfg.Model) {
-		return fmt.Errorf("%s", lang.Text("自定义审查模型 ID 格式不正确", "Invalid custom review model ID."))
+		return fmt.Errorf("%s", "Invalid custom review model ID.")
 	}
 	return nil
 }
 
-func validateApprovalReviewAPIKey(cfg *domain.ApprovalReviewAPIConfig, languages ...locale.Language) error {
-	var lang locale.Language
-	if len(languages) > 0 {
-		lang = languages[0]
-	}
+func validateApprovalReviewAPIKey(cfg *domain.ApprovalReviewAPIConfig) error {
 	if cfg == nil || cfg.APIKey == "" {
-		return fmt.Errorf("%s", lang.Text("请填写自定义审查 API Key", "Enter the custom review API key."))
+		return fmt.Errorf("%s", "Enter the custom review API key.")
 	}
 	if len(cfg.APIKey) > 512 || strings.ContainsAny(cfg.APIKey, "\r\n") {
-		return fmt.Errorf("%s", lang.Text("自定义审查 API Key 格式不正确", "Invalid custom review API key format."))
+		return fmt.Errorf("%s", "Invalid custom review API key format.")
 	}
 	return nil
 }
 
-func validateApprovalReviewBaseURL(raw string, languages ...locale.Language) error {
-	var lang locale.Language
-	if len(languages) > 0 {
-		lang = languages[0]
-	}
+func validateApprovalReviewBaseURL(raw string) error {
 	if len(raw) > 512 || strings.ContainsAny(raw, " \t\r\n") {
-		return fmt.Errorf("%s", lang.Text("Base URL 格式不正确", "Invalid Base URL format."))
+		return fmt.Errorf("%s", "Invalid Base URL format.")
 	}
 	u, err := url.Parse(raw)
 	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Hostname() == "" || u.User != nil {
-		return fmt.Errorf("%s", lang.Text("Base URL 必须以 https:// 开头", "Base URL must start with https://."))
+		return fmt.Errorf("%s", "Base URL must start with https://.")
 	}
 	if u.Scheme == "http" && len(approvalAllowedEgressPrefixes()) == 0 {
-		return fmt.Errorf(lang.Text("自定义审查 Base URL 仅支持 https://（如需通过 http:// 访问内网网关，请配置 %s）", "Custom review Base URL requires https:// (to allow an internal http:// gateway, configure %s)."), approvalEgressAllowCIDRsEnv)
+		return fmt.Errorf("Custom review Base URL requires https:// (to allow an internal http:// gateway, configure %s).", approvalEgressAllowCIDRsEnv)
 	}
 	return nil
 }
 
-func validateApprovalReviewModel(raw string, languages ...locale.Language) (string, error) {
-	var lang locale.Language
-	if len(languages) > 0 {
-		lang = languages[0]
-	}
+func validateApprovalReviewModel(raw string) (string, error) {
 	value := strings.TrimSpace(raw)
 	if value == "" {
 		return "", nil
@@ -331,18 +309,18 @@ func validateApprovalReviewModel(raw string, languages ...locale.Language) (stri
 	if rest, ok := strings.CutPrefix(value, assistantEngineCodeBuddy+":"); ok {
 		value = strings.TrimSpace(rest)
 		if value == "" {
-			return "", fmt.Errorf("%s", lang.Text("审查模型 ID 不能为空", "Review model ID cannot be empty."))
+			return "", fmt.Errorf("%s", "Review model ID cannot be empty.")
 		}
 	}
 	if len(value) > 160 {
-		return "", fmt.Errorf("%s", lang.Text("审查模型 ID 过长", "Review model ID is too long."))
+		return "", fmt.Errorf("%s", "Review model ID is too long.")
 	}
 	if strings.Contains(value, ":") && !assistantModelHasEnginePrefix(value) {
-		return "", fmt.Errorf("%s", lang.Text("审查模型 CLI 前缀不受支持，请从已配置模型选择或使用 <CLI>:<模型ID> 格式", "Unsupported CLI prefix for review model. Choose a configured model or use <CLI>:<model-id>."))
+		return "", fmt.Errorf("%s", "Unsupported CLI prefix for review model. Choose a configured model or use <CLI>:<model-id>.")
 	}
 	_, modelID := assistantModelEngine(value)
 	if !assistantValidEngineModel(modelID) {
-		return "", fmt.Errorf("%s", lang.Text("审查模型 ID 格式不正确", "Invalid review model ID."))
+		return "", fmt.Errorf("%s", "Invalid review model ID.")
 	}
 	return value, nil
 }

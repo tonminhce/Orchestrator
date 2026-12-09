@@ -44,7 +44,7 @@ func TestScheduledAssistantDeadline(t *testing.T) {
 				if remaining := time.Until(deadline); !ok || remaining > tc.want || remaining < tc.want-10*time.Second {
 					t.Errorf("scheduled generation deadline = %s remaining, want %s", remaining, tc.want)
 				}
-				return "定时巡检已完成", nil
+				return "Scheduled inspection completed", nil
 			}}
 			if _, err := h.prepareScheduleJob(domain.ScheduleJob{OwnerUserID: user.ID, AssistantPrompt: "inspect", TimeoutMinutes: tc.minutes}); err != nil || !called {
 				t.Fatalf("generation did not complete: called=%v err=%v", called, err)
@@ -71,7 +71,7 @@ func TestScheduledAssistantStopsAtDeadline(t *testing.T) {
 	default:
 		t.Fatal("deadline elapsed before the turn started")
 	}
-	if task.LastStatus != "error" || task.LastError != "定时任务执行超时" || task.SessionID == "" {
+	if task.LastStatus != "error" || task.LastError != "The scheduled task timed out." || task.SessionID == "" {
 		t.Fatalf("unexpected task outcome: %+v", task)
 	}
 	generation, ok := h.repo.PeekAssistantGeneration(user.ID, task.SessionID)
@@ -89,9 +89,9 @@ func TestScheduledAssistantRecoveredDraftDoesNotDispatchRun(t *testing.T) {
 	h.engine = engine.New(h.repo, runtime.NewManager(t.TempDir()))
 	h.api = New(h.repo, h.engine, tracker.NewService(), "", "")
 	h.generate = func(context.Context, string, domain.User) (string, error) {
-		return `{"message":"启动并等待","drafts":[{"tool":"runs_start","body":{"workflowId":"wf"}}]}`, nil
+		return `{"message":"Start and wait","drafts":[{"tool":"runs_start","body":{"workflowId":"wf"}}]}`, nil
 	}
-	task := assistantTask{ProjectID: "workbench", Name: "Wait for LOOP", Prompt: "启动 LOOP 并等待终态"}
+	task := assistantTask{ProjectID: "workbench", Name: "Wait for LOOP", Prompt: "Start the LOOP and wait for terminal state"}
 	err := h.executeAssistantTask(context.Background(), user, &task)
 	if err == nil || !strings.Contains(err.Error(), "agentflow__runs_start") || task.LastStatus != "error" {
 		t.Fatalf("scheduled draft fallback: status=%q err=%v", task.LastStatus, err)
@@ -126,10 +126,10 @@ func TestScheduledAssistantAutoWritesWithoutConfirmation(t *testing.T) {
 			called := false
 			h.generate = func(ctx context.Context, prompt string, u domain.User) (string, error) {
 				called = true
-				if !strings.Contains(prompt, "当前审批模式为「完全权限」") {
+				if !strings.Contains(prompt, "Use the same authorized tools as full-access chat") {
 					t.Fatal("scheduled prompt must explicitly enable auto execution")
 				}
-				for _, forbidden := range []string{"当前审批模式为「每次确认」", "平台写入工具不可直接调用", "供用户确认", "每轮 1 个"} {
+				for _, forbidden := range []string{"Use drafts for writes", "never call platform write tools", "pending confirmation", "1 draft per turn"} {
 					if strings.Contains(prompt, forbidden) {
 						t.Fatalf("scheduled prompt contains confirmation instruction %q", forbidden)
 					}
@@ -138,7 +138,7 @@ func TestScheduledAssistantAutoWritesWithoutConfirmation(t *testing.T) {
 				if mode != assistantExecModeForApproval(AssistantApprovalAuto) {
 					t.Fatalf("unexpected scheduled gateway mode: %+v", mode)
 				}
-				if strings.Contains(prompt, "不要调用 issues_dispatch") || strings.Contains(prompt, "不要写进 AI 定时任务") {
+				if strings.Contains(prompt, "Do not call issues_dispatch") || strings.Contains(prompt, "Use a separate trigger schedule") {
 					t.Fatal("scheduled prompts must allow LOOP execution")
 				}
 				if _, err := h.callAssistantPlatform(ctx, u, "platform", assistantMCPCall{
@@ -151,14 +151,14 @@ func TestScheduledAssistantAutoWritesWithoutConfirmation(t *testing.T) {
 						t.Fatalf("full-access scheduled task must allow %s", name)
 					}
 				}
-				return "已完成写入", nil
+				return "Write completed", nil
 			}
 			if scheduleJob {
-				if _, err := h.prepareScheduleJob(domain.ScheduleJob{ProjectID: "platform", OwnerUserID: user.ID, AssistantPrompt: "将需求标记为 ignored"}); err != nil {
+				if _, err := h.prepareScheduleJob(domain.ScheduleJob{ProjectID: "platform", OwnerUserID: user.ID, AssistantPrompt: "Mark the requirement as ignored"}); err != nil {
 					t.Fatal(err)
 				}
 			} else {
-				task := assistantTask{ProjectID: "platform", Prompt: "将需求标记为 ignored"}
+				task := assistantTask{ProjectID: "platform", Prompt: "Mark the requirement as ignored"}
 				if err := h.executeAssistantTask(context.Background(), user, &task); err != nil {
 					t.Fatal(err)
 				}
@@ -179,7 +179,7 @@ func TestScheduledUsageStaysPerExecution(t *testing.T) {
 	bin := filepath.Join(t.TempDir(), "codebuddy")
 	counter := filepath.Join(t.TempDir(), "calls")
 	t.Setenv("AGENTFLOW_CODEBUDDY_BIN", bin)
-	job := domain.ScheduleJob{ID: "usage-job", ProjectID: "workbench", OwnerUserID: user.ID, RunAsUserID: user.ID, Name: "巡检", SkipDispatch: true, AssistantPrompt: "检查文件", Enabled: true, SessionMode: domain.ScheduleSessionFixed}
+	job := domain.ScheduleJob{ID: "usage-job", ProjectID: "workbench", OwnerUserID: user.ID, RunAsUserID: user.ID, Name: "Inspection", SkipDispatch: true, AssistantPrompt: "Check files", Enabled: true, SessionMode: domain.ScheduleSessionFixed}
 	if err := h.repo.PutScheduleJob(job); err != nil {
 		t.Fatal(err)
 	}
@@ -192,10 +192,10 @@ func TestScheduledUsageStaysPerExecution(t *testing.T) {
 		failed        bool
 		unreported    bool
 	}{
-		{name: "first", message: "检查结果正常，没有问题。", input: 10},
-		{name: "fixed_second", message: "检查结果正常，没有问题。", input: 10},
-		{name: "failed_retries", message: "我先查看一下文件。", input: 30, failed: true},
-		{name: "unreported", message: "检查结果正常，没有问题。", unreported: true},
+		{name: "first", message: "Inspection results look normal; no issues found.", input: 10},
+		{name: "fixed_second", message: "Inspection results look normal; no issues found.", input: 10},
+		{name: "failed_retries", message: "Let me first check the files.", input: 30, failed: true},
+		{name: "unreported", message: "Inspection results look normal; no issues found.", unreported: true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			// Legacy CodeBuddy reports session totals, even when a new

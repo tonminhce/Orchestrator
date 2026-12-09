@@ -143,11 +143,11 @@ func TestExternalMCPWriteWaitsForSpeaker(t *testing.T) {
 		result string
 	}{
 		{"allow", domain.AssistantModePlatform, "upstream success"},
-		{"deny", domain.AssistantModeWorkspace, "用户拒绝"},
-		{"cancel", domain.AssistantModeWorkspace, "审批已失效"},
-		{"timeout", domain.AssistantModePlatform, "审批已失效"},
-		{"handoff", domain.AssistantModePlatform, "审批已失效"},
-		{"stop", domain.AssistantModePlatform, "审批已失效"},
+		{"deny", domain.AssistantModeWorkspace, "User denied"},
+		{"cancel", domain.AssistantModeWorkspace, "approval has expired"},
+		{"timeout", domain.AssistantModePlatform, "approval has expired"},
+		{"handoff", domain.AssistantModePlatform, "approval has expired"},
+		{"stop", domain.AssistantModePlatform, "approval has expired"},
 	} {
 		t.Run(tc.action, func(t *testing.T) {
 			h, owner, speaker, _, conv := sharedWorkbenchFixture(t)
@@ -283,7 +283,7 @@ func TestRunnerWebsocketCancelsExternalMCPApproval(t *testing.T) {
 	send(request)
 	var response runnerControlMessage
 	if err := ws.ReadJSON(&response); err != nil || response.ToolResponse == nil ||
-		!strings.Contains(string(response.ToolResponse.Body), "升级执行机器") {
+		!strings.Contains(string(response.ToolResponse.Body), "Upgrade the runner") {
 		t.Fatalf("old Runner accepted an approval it cannot cancel: %+v %v", response, err)
 	}
 

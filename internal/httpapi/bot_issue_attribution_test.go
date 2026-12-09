@@ -58,11 +58,11 @@ func TestIssueOperationNamesWeComSenderOnAutoWrite(t *testing.T) {
 	h.api = New(s, h.engine, tracker.NewService(), "", "")
 	h.generate = func(ctx context.Context, prompt string, user domain.User) (string, error) {
 		session := botTestToolSession(t, user.ID)
-		body, _ := json.Marshal(map[string]any{"projectId": "p", "title": "自动写入的需求"})
-		session.commitFinal(AgentTerminalResult{Kind: AgentTerminalAssistant, Assistant: &assistantReply{Message: "已创建。", Drafts: []assistantDraft{{Tool: "issues_save", Body: body}}}})
+		body, _ := json.Marshal(map[string]any{"projectId": "p", "title": "Auto-written requirement"})
+		session.commitFinal(AgentTerminalResult{Kind: AgentTerminalAssistant, Assistant: &assistantReply{Message: "Created.", Drafts: []assistantDraft{{Tool: "issues_save", Body: body}}}})
 		return "", nil
 	}
-	if _, err := h.generateBotReply(context.Background(), bot, domain.BotConversation{SessionID: "bot-session", ChatType: "single"}, nil, domain.BotInteraction{ID: "turn-auto", SenderID: "new-wecom-user", Content: "帮我建个需求"}); err != nil {
+	if _, err := h.generateBotReply(context.Background(), bot, domain.BotConversation{SessionID: "bot-session", ChatType: "single"}, nil, domain.BotInteraction{ID: "turn-auto", SenderID: "new-wecom-user", Content: "Create a requirement for me"}); err != nil {
 		t.Fatal(err)
 	}
 	op := latestIssueOperation(t, s, "create")
@@ -89,16 +89,16 @@ func TestIssueOperationNamesDingTalkSender(t *testing.T) {
 	h.api = New(s, h.engine, tracker.NewService(), "", "")
 	h.generate = func(ctx context.Context, prompt string, user domain.User) (string, error) {
 		session := botTestToolSession(t, user.ID)
-		body, _ := json.Marshal(map[string]any{"projectId": "p", "title": "钉钉发起的需求"})
-		session.commitFinal(AgentTerminalResult{Kind: AgentTerminalAssistant, Assistant: &assistantReply{Message: "已创建。", Drafts: []assistantDraft{{Tool: "issues_save", Body: body}}}})
+		body, _ := json.Marshal(map[string]any{"projectId": "p", "title": "Requirement from DingTalk"})
+		session.commitFinal(AgentTerminalResult{Kind: AgentTerminalAssistant, Assistant: &assistantReply{Message: "Created.", Drafts: []assistantDraft{{Tool: "issues_save", Body: body}}}})
 		return "", nil
 	}
-	item := domain.BotInteraction{ID: "turn-ding", SenderID: "staff-1", SenderName: "张三", Content: "帮我建个需求"}
+	item := domain.BotInteraction{ID: "turn-ding", SenderID: "staff-1", SenderName: "Alice Zhang", Content: "Create a requirement for me"}
 	if _, err := h.generateBotReply(context.Background(), bot, domain.BotConversation{SessionID: "bot-session", ChatType: "single"}, nil, item); err != nil {
 		t.Fatal(err)
 	}
 	op := latestIssueOperation(t, s, "create")
-	if op.ActorChannel != domain.BotChannelDingTalk || op.ActorSender != "staff-1" || op.ActorSenderName != "张三" {
+	if op.ActorChannel != domain.BotChannelDingTalk || op.ActorSender != "staff-1" || op.ActorSenderName != "Alice Zhang" {
 		t.Fatalf("chat attribution = %q %q %q", op.ActorChannel, op.ActorSender, op.ActorSenderName)
 	}
 }
@@ -109,7 +109,7 @@ func TestIssueAuditTrailIsServerOwnedOnPlatformCreate(t *testing.T) {
 	s, h, _ := botFixture(t)
 	member, _ := s.User(43)
 	api := New(s, h.engine, tracker.NewService(), "", "")
-	draft := domain.Issue{ID: "i-platform", ProjectID: "p", Title: "平台页面创建", Operations: []domain.IssueOperation{{Action: "update"}}}
+	draft := domain.Issue{ID: "i-platform", ProjectID: "p", Title: "Created from platform page", Operations: []domain.IssueOperation{{Action: "update"}}}
 	body, err := json.Marshal(draft)
 	if err != nil {
 		t.Fatal(err)
@@ -140,15 +140,15 @@ func TestBotChatActorContext(t *testing.T) {
 	if _, ok := botChatActorFrom(context.Background()); ok {
 		t.Fatal("bare context reported a chat actor")
 	}
-	if _, ok := botChatActorFrom(withBotChatActor(context.Background(), domain.BotChannelWeCom, "  ", "张三")); ok {
+	if _, ok := botChatActorFrom(withBotChatActor(context.Background(), domain.BotChannelWeCom, "  ", "Alice Zhang")); ok {
 		t.Fatal("empty sender reported a chat actor")
 	}
 	actor, ok := botChatActorFrom(withBotChatActor(context.Background(), "", "wangxx", ""))
 	if !ok || actor.Channel != domain.BotChannelWeCom || actor.SenderID != "wangxx" {
 		t.Fatalf("actor = %+v ok=%t", actor, ok)
 	}
-	named, ok := botChatActorFrom(withBotChatActor(context.Background(), domain.BotChannelDingTalk, "  staff-1  ", "  张三  "))
-	if !ok || named.Channel != domain.BotChannelDingTalk || named.SenderID != "staff-1" || named.SenderName != "张三" {
+	named, ok := botChatActorFrom(withBotChatActor(context.Background(), domain.BotChannelDingTalk, "  staff-1  ", "  Alice Zhang  "))
+	if !ok || named.Channel != domain.BotChannelDingTalk || named.SenderID != "staff-1" || named.SenderName != "Alice Zhang" {
 		t.Fatalf("named actor = %+v ok=%t", named, ok)
 	}
 }
@@ -167,21 +167,21 @@ func TestBotSenderNameIsCachedOnTheBinding(t *testing.T) {
 	if name := h.botSenderName(bot, "staff-1", ""); name != "" {
 		t.Fatalf("unseen sender already named %q", name)
 	}
-	if name := h.botSenderName(bot, "staff-1", " 张三 "); name != "张三" {
+	if name := h.botSenderName(bot, "staff-1", " Alice Zhang "); name != "Alice Zhang" {
 		t.Fatalf("reported name = %q", name)
 	}
 	// A later card click carries no name and must still resolve it.
-	if name := h.botSenderName(bot, "staff-1", ""); name != "张三" {
+	if name := h.botSenderName(bot, "staff-1", ""); name != "Alice Zhang" {
 		t.Fatalf("cached name = %q", name)
 	}
-	if binding, err := s.BotUserBinding(bot.IdentityScope(), "staff-1"); err != nil || binding.SenderName != "张三" {
+	if binding, err := s.BotUserBinding(bot.IdentityScope(), "staff-1"); err != nil || binding.SenderName != "Alice Zhang" {
 		t.Fatalf("binding = %+v err=%v", binding, err)
 	}
 	// An empty report never clears what is already known.
 	if err := s.NoteBotSenderName(bot.IdentityScope(), "staff-1", "  "); err != nil {
 		t.Fatal(err)
 	}
-	if binding, _ := s.BotUserBinding(bot.IdentityScope(), "staff-1"); binding.SenderName != "张三" {
+	if binding, _ := s.BotUserBinding(bot.IdentityScope(), "staff-1"); binding.SenderName != "Alice Zhang" {
 		t.Fatalf("name cleared by an empty report: %q", binding.SenderName)
 	}
 	// Unbinding drops the cached name with the rest of the identity.

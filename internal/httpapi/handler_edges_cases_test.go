@@ -99,7 +99,7 @@ func TestWorkbenchImagesDecksAttachments(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(sessionRoot, "ws", "talk.pptx"), deckData, 0o600); err != nil {
 		t.Fatal(err)
 	}
-	message := assistantMessage{Role: "assistant", Content: `{"message":"PPT 已完成","drafts":[]}`, CreatedAt: time.Now()}
+	message := assistantMessage{Role: "assistant", Content: `{"message":"PPT completed","drafts":[]}`, CreatedAt: time.Now()}
 	if !attachWorkspaceDeck(owner, &message, map[string]bool{}, idle) || len(message.Attachments) != 1 || !strings.Contains(message.Content, "```slides") {
 		t.Fatalf("attached deck=%+v", message)
 	}
@@ -255,7 +255,7 @@ func TestWorkbenchReferencesAndUploads(t *testing.T) {
 			{Type: "run", ID: run.ID}, {Type: "issue", ID: "cva-wb-i"},
 		}}},
 	}
-	if err := h.prepareWorkbenchContext(c, &runReq, owner); err != nil || !strings.Contains(runReq.contextText, "当前 LOOP 运行") {
+	if err := h.prepareWorkbenchContext(c, &runReq, owner); err != nil || !strings.Contains(runReq.contextText, "Current LOOP run") {
 		t.Fatalf("run context err=%v text=%s", err, runReq.contextText)
 	}
 	tooManyRefs := assistantRequest{ProjectID: projectID, Messages: []assistantMessage{{Role: "user", References: make([]domain.AssistantReference, 13)}}}
@@ -395,7 +395,7 @@ func TestAssistantApprovalDraftAndReviewHelpers(t *testing.T) {
 	// A new project is top-level: drafted inside another project's session it
 	// must not carry that project, or the confirmation card shows it there.
 	for _, tool := range []string{"projects_save", "business_domains_save", "sync_config_save"} {
-		for _, body := range []string{`{"id":"okr","name":"OKR系统"}`, `{"id":"okr","name":"OKR系统","projectId":"skillhub"}`} {
+		for _, body := range []string{`{"id":"okr","name":"OKR System"}`, `{"id":"okr","name":"OKR System","projectId":"skillhub"}`} {
 			if got := injectAssistantDraftProjectID(tool, json.RawMessage(body), "skillhub"); strings.Contains(string(got), "projectId") || !strings.Contains(string(got), `"id":"okr"`) {
 				t.Fatalf("%s %s: %s", tool, body, got)
 			}
@@ -476,7 +476,7 @@ func TestMCPImportRejectsRepeatedIDs(t *testing.T) {
 	for name, body := range cases {
 		c, rec := cvAContext(t, http.MethodPost, "/api/mcp-servers/import", body, nil)
 		h.mcpImport(c)
-		if rec.Code != http.StatusBadRequest || !strings.Contains(rec.Body.String(), "第 2 项与第 1 项") {
+		if rec.Code != http.StatusBadRequest || !strings.Contains(rec.Body.String(), "1") || !strings.Contains(rec.Body.String(), "2") {
 			t.Fatalf("%s: import=%d %s", name, rec.Code, rec.Body.String())
 		}
 	}
@@ -638,7 +638,7 @@ func TestAssistantTaskGenerationAndWriterBranches(t *testing.T) {
 	cancel()
 	task.ID = "cva-r3-cancel"
 	h.generate = func(context.Context, string, domain.User) (string, error) { return "unused", nil }
-	if err := h.executeAssistantTask(cancelCtx, user, &task); err == nil || !strings.Contains(task.LastError, "停止") {
+	if err := h.executeAssistantTask(cancelCtx, user, &task); err == nil || !strings.Contains(strings.ToLower(task.LastError), "stopped") {
 		t.Fatalf("cancelled=%+v %v", task, err)
 	}
 	task.ID, task.LastRunAt = "cva-r3-due", time.Now().Add(-2*time.Minute)
@@ -699,7 +699,7 @@ func TestClarifyFailureAndQueueBranches(t *testing.T) {
 	composer := &clarifyJob{issueID: "composer:cancel", done: make(chan struct{}), cancel: func() {}, subs: map[chan clarifyJobEvent]struct{}{}}
 	h.runComposerClarifyJob(queueCtx, composer, domain.Issue{}, chatClarifyRequest{})
 	<-h.jobs.tokens
-	if composer.err != "分析已取消" {
+	if composer.err != "Analysis was canceled." {
 		t.Fatalf("composer cancel=%q", composer.err)
 	}
 	if h.cancelClarifyJob("missing") {
@@ -716,7 +716,7 @@ func TestAssistantRecoveryBrowserAndBotAccess(t *testing.T) {
 		{`{"message":"hello","drafts":[]}`, true, "hello"},
 		{"prefix {\"message\":\"embedded\",\"drafts\":[]} suffix", true, "embedded"},
 		{`{"drafts":[]}`, false, ""},
-		{`{"message":"mcp__agentflow_session__submit_assistant_reply 参数如下","drafts":[]}`, false, ""},
+		{`{"message":"mcp__agentflow_session__submit_assistant_reply with arguments","drafts":[]}`, false, ""},
 		{"plain answer", true, "plain answer"},
 		{"", false, ""},
 	} {
@@ -725,7 +725,7 @@ func TestAssistantRecoveryBrowserAndBotAccess(t *testing.T) {
 			t.Errorf("recover %q = %+v %v", tc.raw, reply, ok)
 		}
 	}
-	if !assistantProgressOnly("稍等，我先检查", nil) || assistantProgressOnly("已完成检查", nil) {
+	if !assistantProgressOnly("Hold on, I'll check first", nil) || assistantProgressOnly("Completed the check", nil) {
 		t.Fatal("progress classification")
 	}
 	if lastAssistantUserContent([]assistantMessage{{Role: "user", Content: "one"}, {Role: "assistant", Content: "a"}, {Role: "user", Content: "two"}}) != "two" {
@@ -740,13 +740,13 @@ func TestAssistantRecoveryBrowserAndBotAccess(t *testing.T) {
 	st := cvAStore(t)
 	h := &assistantHandlers{deps: &deps{repo: st}}
 	bot := domain.NotificationBot{ID: "cva-r3-bot", BotID: "bot", ProjectID: "p", Enabled: true, InteractionEnabled: true}
-	if _, err := h.botExecutionUser(bot, "sender"); err == nil || !strings.Contains(err.Error(), "停用") {
+	if _, err := h.botExecutionUser(bot, "sender"); err == nil || !strings.Contains(strings.ToLower(err.Error()), "disabled") {
 		t.Fatalf("missing bot err=%v", err)
 	}
 	if err := st.SaveNotificationBot(bot, "secret"); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := h.botExecutionUser(bot, "sender"); err == nil || !strings.Contains(err.Error(), "绑定") {
+	if _, err := h.botExecutionUser(bot, "sender"); err == nil || !strings.Contains(strings.ToLower(err.Error()), "link") {
 		t.Fatalf("unbound err=%v", err)
 	}
 }

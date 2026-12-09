@@ -22,9 +22,9 @@ func TestRoomDispatchesGenericTemplate(t *testing.T) {
 	}
 	t.Cleanup(func() { s.Close() })
 	if err := s.PutGenericTemplate(repo.GenericTemplate{Workflow: domain.WorkflowDefinition{
-		ID: "room-generic", Name: "通用确认", Version: 1, Status: "published", Generic: true,
+		ID: "room-generic", Name: "General Confirmation", Version: 1, Status: "published", Generic: true,
 		SandboxProfileID: "test-native",
-		Nodes:            []domain.WorkflowNode{{ID: "approval", Name: "人工确认", Type: "approval", MaxAttempts: 1}},
+		Nodes:            []domain.WorkflowNode{{ID: "approval", Name: "Manual Confirmation", Type: "approval", MaxAttempts: 1}},
 	}}); err != nil {
 		t.Fatal(err)
 	}
@@ -32,11 +32,11 @@ func TestRoomDispatchesGenericTemplate(t *testing.T) {
 	h := New(s, e, tracker.NewService(), "", "")
 	owner, _ := s.User(1)
 	room := requestJSONAuthed[domain.ChatRoomView](t, h, owner, http.MethodPost, "/api/rooms", map[string]any{
-		"projectId": "platform", "name": "通用模板群",
+		"projectId": "platform", "name": "Generic Template Room",
 	}, http.StatusCreated)
 
 	got := requestJSONAuthed[roomIssueResult](t, h, owner, http.MethodPost, "/api/rooms/"+room.ID+"/issues", map[string]any{
-		"title": "用通用模板跑", "workflowId": "room-generic",
+		"title": "Run with generic template", "workflowId": "room-generic",
 	}, http.StatusCreated)
 	if got.Issue.WorkflowID != "room-generic" || got.Message.WorkflowID != "room-generic" {
 		t.Fatalf("generic template should be accepted as the dispatch target: %+v", got)
@@ -56,16 +56,16 @@ func TestRoomCreatesIssueAndDispatchesSOP(t *testing.T) {
 	}
 	t.Cleanup(func() { s.Close() })
 	if err := s.PutWorkflow(domain.WorkflowDefinition{
-		ID: "room-sop", Name: "群聊交付", Version: 1, ProjectID: "platform", Status: "published",
+		ID: "room-sop", Name: "Chat Delivery", Version: 1, ProjectID: "platform", Status: "published",
 		SandboxProfileID: "test-native",
-		Nodes:            []domain.WorkflowNode{{ID: "approval", Name: "人工确认", Type: "approval", MaxAttempts: 1}},
+		Nodes:            []domain.WorkflowNode{{ID: "approval", Name: "Manual Confirmation", Type: "approval", MaxAttempts: 1}},
 	}); err != nil {
 		t.Fatal(err)
 	}
 	if err := s.PutWorkflow(domain.WorkflowDefinition{
-		ID: "room-sop-2", Name: "群聊评审", Version: 1, ProjectID: "platform", Status: "published",
+		ID: "room-sop-2", Name: "Chat Review", Version: 1, ProjectID: "platform", Status: "published",
 		SandboxProfileID: "test-native",
-		Nodes:            []domain.WorkflowNode{{ID: "review", Name: "人工评审", Type: "approval", MaxAttempts: 1}},
+		Nodes:            []domain.WorkflowNode{{ID: "review", Name: "Manual Review", Type: "approval", MaxAttempts: 1}},
 	}); err != nil {
 		t.Fatal(err)
 	}
@@ -74,31 +74,31 @@ func TestRoomCreatesIssueAndDispatchesSOP(t *testing.T) {
 	owner, _ := s.User(1)
 
 	room := requestJSONAuthed[domain.ChatRoomView](t, h, owner, http.MethodPost, "/api/rooms", map[string]any{
-		"projectId": "platform", "name": "体验空间",
+		"projectId": "platform", "name": "Experience Space",
 	}, http.StatusCreated)
-	if room.ID == "" || room.ProjectID != "platform" || room.Name != "体验空间" || len(room.Members) == 0 {
+	if room.ID == "" || room.ProjectID != "platform" || room.Name != "Experience Space" || len(room.Members) == 0 {
 		t.Fatalf("unexpected room: %+v", room)
 	}
 
 	msg := requestJSONAuthed[domain.ChatMessage](t, h, owner, http.MethodPost, "/api/rooms/"+room.ID+"/messages", map[string]any{
-		"body": "这条需求今天要排进去",
+		"body": "This requirement needs to be scheduled today",
 	}, http.StatusCreated)
 	if msg.Kind != "text" || msg.Author == "" || msg.Body == "" || msg.CreatedAt.IsZero() {
 		t.Fatalf("unexpected message: %+v", msg)
 	}
 
 	renamed := requestJSONAuthed[domain.ChatRoomView](t, h, owner, http.MethodPatch, "/api/rooms/"+room.ID, map[string]any{
-		"name": "值班群",
+		"name": "On-call Room",
 	}, http.StatusOK)
-	if renamed.Name != "值班群" || renamed.ID != room.ID {
+	if renamed.Name != "On-call Room" || renamed.ID != room.ID {
 		t.Fatalf("rename: %+v", renamed)
 	}
 	requestJSONAuthed[map[string]any](t, h, owner, http.MethodPost, "/api/rooms/"+room.ID+"/issues", map[string]any{
-		"title": "交给审查角色", "description": "先看方案", "agentId": "reviewer",
+		"title": "Assign to reviewer role", "description": "Review the proposal first", "agentId": "reviewer",
 	}, http.StatusBadRequest)
 
 	dispatched := requestJSONAuthed[roomIssueResult](t, h, owner, http.MethodPost, "/api/rooms/"+room.ID+"/issues", map[string]any{
-		"title": "按 LOOP 交付", "description": "走群聊派单", "workflowId": "room-sop", "agentId": "developer",
+		"title": "Deliver by LOOP", "description": "Dispatch from chat room", "workflowId": "room-sop", "agentId": "developer",
 	}, http.StatusCreated)
 	if dispatched.Task == nil || dispatched.Task.RunID == "" || dispatched.Task.IssueID != dispatched.Issue.ID {
 		t.Fatalf("sop dispatch: %+v", dispatched)
@@ -145,9 +145,9 @@ func TestRoomCreatesIssueAndDispatchesSOP(t *testing.T) {
 		"runId": "run-not-from-room", "nodeId": "approval", "action": "approve",
 	}, http.StatusForbidden)
 	decision := requestJSONAuthed[domain.ChatMessage](t, h, owner, http.MethodPost, "/api/rooms/"+room.ID+"/decisions", map[string]any{
-		"runId": dispatched.Task.RunID, "nodeId": "approval", "action": "approve", "reason": "方案可以",
+		"runId": dispatched.Task.RunID, "nodeId": "approval", "action": "approve", "reason": "Proposal looks good",
 	}, http.StatusOK)
-	if decision.Kind != domain.ChatKindDecision || decision.NodeName != "人工确认" {
+	if decision.Kind != domain.ChatKindDecision || decision.NodeName != "Manual Confirmation" {
 		t.Fatalf("decision: %+v", decision)
 	}
 	var final []domain.ChatMessage
@@ -197,7 +197,7 @@ func TestRoomCreatesIssueAndDispatchesSOP(t *testing.T) {
 	}
 
 	multi := requestJSONAuthed[roomIssueResult](t, h, owner, http.MethodPost, "/api/rooms/"+room.ID+"/issues", map[string]any{
-		"title": "两条流程并行", "workflowIds": []string{"room-sop", "room-sop-2"},
+		"title": "Two parallel workflows", "workflowIds": []string{"room-sop", "room-sop-2"},
 	}, http.StatusCreated)
 	if len(multi.Messages) != 2 || len(multi.Tasks) != 2 || multi.Messages[1].Lane != 1 || multi.Message.TargetType != "multi" {
 		t.Fatalf("multi-LOOP dispatch: %+v", multi)
@@ -207,17 +207,17 @@ func TestRoomCreatesIssueAndDispatchesSOP(t *testing.T) {
 		t.Cleanup(func() { _ = e.Cancel(runID) })
 	}
 	requestJSONAuthed[map[string]any](t, h, owner, http.MethodPost, "/api/rooms/"+room.ID+"/issues", map[string]any{
-		"title": "没有派发目标",
+		"title": "No dispatch target",
 	}, http.StatusBadRequest)
 	requestJSONAuthed[map[string]any](t, h, owner, http.MethodPost, "/api/rooms/"+room.ID+"/issues", map[string]any{
-		"title": "别的项目角色", "agentId": "missing-role",
+		"title": "Role from another project", "agentId": "missing-role",
 	}, http.StatusBadRequest)
 
 	if err := s.PutProject(domain.Project{ID: "closed", Name: "Closed", OwnerID: owner.ID}); err != nil {
 		t.Fatal(err)
 	}
 	closed := requestJSONAuthed[domain.ChatRoomView](t, h, owner, http.MethodPost, "/api/rooms", map[string]any{
-		"projectId": "closed", "name": "封闭群",
+		"projectId": "closed", "name": "Closed Room",
 	}, http.StatusCreated)
 	if err := s.PutUser(domain.User{LoginName: "room-outsider"}); err != nil {
 		t.Fatal(err)

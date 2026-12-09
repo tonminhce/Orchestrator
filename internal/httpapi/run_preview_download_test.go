@@ -33,7 +33,7 @@ func previewDownloadFixture(t *testing.T, store *repo.Store) (http.Handler, doma
 		ID: "run-preview-download", Status: "succeeded", WorkspaceCleanedAt: time.Now().UTC(),
 		WorkflowID: "preview-download-sop", Nodes: map[string]*domain.NodeRun{},
 		WorkflowSnapshot: domain.WorkflowDefinition{
-			ID: "preview-download-sop", Name: "前端静态站点交付", Version: 1,
+			ID: "preview-download-sop", Name: "Frontend static site delivery", Version: 1,
 			Preview: &domain.PreviewContract{Enabled: true, Kind: domain.PreviewKindStatic, SourcePath: "dist"},
 		},
 	}

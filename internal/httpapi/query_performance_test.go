@@ -61,7 +61,7 @@ func TestRunViewProjectionPreservesHTTPClipping(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer s.Close()
-	for _, text := range []string{"", "short", strings.Repeat("x", 2500), strings.Repeat("x", 10000), strings.Repeat("中文测试", 3000)} {
+	for _, text := range []string{"", "short", strings.Repeat("x", 2500), strings.Repeat("x", 10000), strings.Repeat("\u4e2d\u6587\u6d4b\u8bd5", 3000)} {
 		run := domain.Run{ID: "detail-query", Status: "succeeded", Nodes: map[string]*domain.NodeRun{"n": {NodeID: "n", Output: text, Error: text, Feedback: text, Activity: text, SessionID: "session"}}}
 		if err := s.PutRun(run); err != nil {
 			t.Fatal(err)
@@ -87,7 +87,7 @@ func TestFailedRunViewKeepsTheLastScriptOutput(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer store.Close()
-	output := "first line\n" + strings.Repeat("编译🙂\n", 1100) + "ERROR: missing <currency>"
+	output := "first line\n" + strings.Repeat("\u7f16\u8bd1🙂\n", 1100) + "ERROR: missing <currency>"
 	run := domain.Run{ID: "failed-script-tail", Status: "failed", Nodes: map[string]*domain.NodeRun{
 		"build": {NodeID: "build", Status: "failed", Error: "exit status 17", Output: output},
 	}}

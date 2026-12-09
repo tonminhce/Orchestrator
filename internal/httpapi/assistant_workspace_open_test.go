@@ -117,7 +117,7 @@ func TestConversationWorkspaceOpensBindsAndIsReused(t *testing.T) {
 	if err := h.repo.PutRepository(domain.Repository{ID: "repo-api", ProjectID: "workbench", Name: "api", LocalPath: gitRepo(t), DefaultBranch: "main"}); err != nil {
 		t.Fatal(err)
 	}
-	if err := h.repo.PutAssistantSession(owner.ID, domain.AssistantSession{ID: "chat-1", ProjectID: "workbench", Messages: []domain.AssistantMessage{{Role: "user", Content: "改一下 README"}}}); err != nil {
+	if err := h.repo.PutAssistantSession(owner.ID, domain.AssistantSession{ID: "chat-1", ProjectID: "workbench", Messages: []domain.AssistantMessage{{Role: "user", Content: "Update README"}}}); err != nil {
 		t.Fatal(err)
 	}
 	en := engine.New(h.repo, runtime.NewManager(t.TempDir()))
@@ -161,7 +161,7 @@ func TestConversationWorkspaceOpensBindsAndIsReused(t *testing.T) {
 		t.Fatalf("second open must reuse: %s %v", raw, err)
 	}
 	// Saving the turn without the field keeps the binding.
-	if err = h.repo.PutAssistantSession(owner.ID, domain.AssistantSession{ID: "chat-1", ProjectID: "workbench", Messages: []domain.AssistantMessage{{Role: "user", Content: "改一下 README"}, {Role: "assistant", Content: "{}"}}}); err != nil {
+	if err = h.repo.PutAssistantSession(owner.ID, domain.AssistantSession{ID: "chat-1", ProjectID: "workbench", Messages: []domain.AssistantMessage{{Role: "user", Content: "Update README"}, {Role: "assistant", Content: "{}"}}}); err != nil {
 		t.Fatal(err)
 	}
 	if saved, _ := h.repo.AssistantSession(owner.ID, "chat-1"); saved.WorkspaceRunID != opened.RunID {
@@ -285,7 +285,7 @@ func TestDeletingConversationRemovesItsWorkspace(t *testing.T) {
 	gateway.api = New(h.repo, en, tracker.NewService(), "", "")
 	open := func(chat string) string {
 		t.Helper()
-		if err := h.repo.PutAssistantSession(owner.ID, domain.AssistantSession{ID: chat, ProjectID: "workbench", Messages: []domain.AssistantMessage{{Role: "user", Content: "改一下 README"}}}); err != nil {
+		if err := h.repo.PutAssistantSession(owner.ID, domain.AssistantSession{ID: chat, ProjectID: "workbench", Messages: []domain.AssistantMessage{{Role: "user", Content: "Update README"}}}); err != nil {
 			t.Fatal(err)
 		}
 		s := &AgentToolSession{Mode: AgentToolAssistant, ProjectID: "workbench", UserID: owner.ID, User: owner, ChatSessionID: chat, ChatOwnerID: owner.ID}

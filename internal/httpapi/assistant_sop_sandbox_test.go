@@ -62,7 +62,7 @@ printf '{"type":"result","result":"{\\"sandboxProfileId\\":\\"%s\\"}"}\n' "$id"
 	e.ConfigureExecution("api-only", "test", 30*time.Second, false)
 	api := New(store, e, tracker.NewService(), "", "")
 	wf := requestJSON[domain.WorkflowDefinition](t, api, http.MethodPut, "/api/workflows", domain.WorkflowDefinition{
-		ID: "shared-auto", Name: "共享验证流程", ProjectID: "platform", Shared: true, AutoSelectSandbox: true,
+		ID: "shared-auto", Name: "Shared validation workflow", ProjectID: "platform", Shared: true, AutoSelectSandbox: true,
 		Nodes: []domain.WorkflowNode{{ID: "check", Name: "Check", Type: "script", ScriptLanguage: "shell", Script: "true"}},
 	}, http.StatusOK)
 	if !wf.AutoSelectSandbox || wf.SandboxProfileID != "" {
@@ -88,7 +88,7 @@ printf '{"type":"result","result":"{\\"sandboxProfileId\\":\\"%s\\"}"}\n' "$id"
 			run.WorkflowSnapshot.SandboxSnapshot.Dockerfile.Content != "FROM "+project.image {
 			t.Fatalf("project %s selected %q, want %q", project.id, run.WorkflowSnapshot.SandboxProfileID, want)
 		}
-		if len(run.Events) != 1 || run.Events[0].Type != domain.RunEventSandboxSelected || run.Events[0].Message != "Agent 选择沙箱 "+want {
+		if len(run.Events) != 1 || run.Events[0].Type != domain.RunEventSandboxSelected || run.Events[0].Message != "Agent selected sandbox "+want {
 			t.Fatalf("run detail events = %+v", run.Events)
 		}
 		stream, ok := store.RunStreamView(run.ID)

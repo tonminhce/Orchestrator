@@ -163,8 +163,8 @@ func structuredAssistantFailure(ctx context.Context, attempts []domain.Assistant
 				}
 				candidate.Code, candidate.Phase = "PROVIDER_HTTP_ERROR", "provider"
 				candidate.StatusCode = e.StatusCode
-				candidate.Message = fmt.Sprintf("模型服务返回 HTTP %d", e.StatusCode)
-				candidate.Suggestion = "请展开诊断查看服务返回的错误，并核对模型和 API 地址。"
+				candidate.Message = fmt.Sprintf("Model service returned HTTP %d", e.StatusCode)
+				candidate.Suggestion = "Expand diagnostics to inspect the error returned by the service, and verify the model and API base URL."
 			}
 			if !assistantFailureGeneric(candidate.Code) {
 				return candidate, true
@@ -181,7 +181,7 @@ func (d *assistantDiagnosticsCollector) failureForMessage(message string) *domai
 	d.mu.Lock()
 	defer d.mu.Unlock()
 	if d.report.Failure == nil || d.report.Failure.Message != message {
-		d.report.Failure = &domain.AssistantFailure{Code: "GENERATION_FAILED", Phase: "orchestration", Message: message, Suggestion: "下载诊断信息交给管理员排查；重试前请检查已执行的操作。"}
+		d.report.Failure = &domain.AssistantFailure{Code: "GENERATION_FAILED", Phase: "orchestration", Message: message, Suggestion: "Download the diagnostics for your administrator. Check the operations already performed before retrying."}
 	}
 	f := *d.report.Failure
 	return &f
@@ -287,7 +287,7 @@ func (a *assistantDiagnosticAttempt) finish(err error) {
 		attempt.FinishedAt = &now
 		attempt.Status = "completed"
 		if errors.Is(err, context.Canceled) && a.d.replyCommitted {
-			a.d.appendTimelineLocked(domain.AssistantDiagnosticEvent{At: now, Source: "platform", Kind: "cli.completed", AttemptID: a.id, Phase: attempt.Phase, Message: "回复已提交，平台结束 CLI 进程"})
+			a.d.appendTimelineLocked(domain.AssistantDiagnosticEvent{At: now, Source: "platform", Kind: "cli.completed", AttemptID: a.id, Phase: attempt.Phase, Message: "The reply was submitted and the platform stopped the CLI process."})
 			return
 		}
 		if err != nil {
@@ -511,7 +511,7 @@ func englishDiagnosticTimeline(timeline []domain.AssistantDiagnosticEvent) []dom
 			event.Message = "CLI connected to the Orqestra session MCP gateway."
 		case "mcp.tools_listed":
 			var count, elapsedMS int
-			if n, err := fmt.Sscanf(event.Message, "平台网关返回 %d 个工具（耗时 %dms）", &count, &elapsedMS); n == 2 && err == nil {
+			if n, err := fmt.Sscanf(event.Message, "\u5e73\u53f0\u7f51\u5173\u8fd4\u56de %d \u4e2a\u5de5\u5177\uff08\u8017\u65f6 %dms\uff09", &count, &elapsedMS); n == 2 && err == nil {
 				event.Message = fmt.Sprintf("The gateway returned %d tools in %d ms.", count, elapsedMS)
 			}
 		default:
@@ -524,7 +524,7 @@ func englishDiagnosticTimeline(timeline []domain.AssistantDiagnosticEvent) []dom
 func (h *assistantHandlers) generationDiagnostics(c *gin.Context) {
 	user, ok := h.requestUser(c.Request, true)
 	if !ok {
-		c.JSON(401, gin.H{"error": "请先登录"})
+		c.JSON(401, gin.H{"error": "Please sign in first"})
 		return
 	}
 	// Like attachments outside the transcript, error excerpts require project
@@ -537,7 +537,7 @@ func (h *assistantHandlers) generationDiagnostics(c *gin.Context) {
 	id := c.Param("generationId")
 	report, ok := h.repo.AssistantDiagnostics(ownerID, c.Param("id"), id)
 	if !ok {
-		c.JSON(404, gin.H{"error": "该轮次没有可用的诊断记录"})
+		c.JSON(404, gin.H{"error": "No diagnostics are available for this reply."})
 		return
 	}
 	if value, live := assistantLiveGenerations.Load(id); live {

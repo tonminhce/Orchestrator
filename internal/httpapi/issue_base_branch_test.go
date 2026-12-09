@@ -18,7 +18,7 @@ import (
 )
 
 func TestNormalizeIssueBaseBranch(t *testing.T) {
-	for _, branch := range []string{"", "feature/continue-work", "release/2026.10", "修复/套餐", "origin/valid-branch", "@"} {
+	for _, branch := range []string{"", "feature/continue-work", "release/2026.10", "fix/package-plan", "origin/valid-branch", "@"} {
 		got, err := normalizeIssueBaseBranch("  " + branch + "  ")
 		if err != nil || got != branch {
 			t.Errorf("branch %q: got %q, %v", branch, got, err)
@@ -43,7 +43,7 @@ func TestIssueBaseBranchCreateEditAndDefault(t *testing.T) {
 	}
 	h := New(st, engine.New(st, runtime.NewManager(filepath.Join(t.TempDir(), "workspaces"))), tracker.NewService(), "", "")
 	created := requestJSON[domain.Issue](t, h, http.MethodPost, "/api/issues", map[string]any{
-		"projectId": "platform", "title": "继续已有开发", "repositoryId": repository.ID, "baseBranch": " feature/continue-work ",
+		"projectId": "platform", "title": "Continue existing work", "repositoryId": repository.ID, "baseBranch": " feature/continue-work ",
 	}, http.StatusOK)
 	if created.BaseBranch != "feature/continue-work" {
 		t.Fatalf("custom base branch not persisted: %+v", created)
@@ -51,14 +51,14 @@ func TestIssueBaseBranchCreateEditAndDefault(t *testing.T) {
 	if _, err := st.PatchIssue(created.ID, func(issue *domain.Issue) error {
 		issue.Clarification.SessionID = "original-branch-session"
 		issue.Clarification.SessionUserID = 42
-		issue.Clarification.Summary = "保留业务范围"
-		issue.Clarification.History = []domain.ClarificationMessage{{Role: "user", Content: "保留业务回答"}}
+		issue.Clarification.Summary = "Preserve business scope"
+		issue.Clarification.History = []domain.ClarificationMessage{{Role: "user", Content: "Preserve business answers"}}
 		return nil
 	}); err != nil {
 		t.Fatal(err)
 	}
 	edited := requestJSON[domain.Issue](t, h, http.MethodPut, "/api/issues", map[string]any{
-		"id": created.ID, "title": "继续已有开发并补充测试",
+		"id": created.ID, "title": "Continue existing work and add tests",
 	}, http.StatusOK)
 	if edited.BaseBranch != created.BaseBranch || edited.Clarification.SessionID != "original-branch-session" {
 		t.Fatalf("omitted baseBranch must preserve existing selection: %+v", edited)
@@ -69,17 +69,17 @@ func TestIssueBaseBranchCreateEditAndDefault(t *testing.T) {
 	if reset.BaseBranch != "" {
 		t.Fatalf("explicit blank must restore dynamic default: %+v", reset)
 	}
-	if reset.Clarification.SessionID != "" || reset.Clarification.SessionUserID != 0 || reset.Clarification.Summary != "保留业务范围" || len(reset.Clarification.History) != 1 {
+	if reset.Clarification.SessionID != "" || reset.Clarification.SessionUserID != 0 || reset.Clarification.Summary != "Preserve business scope" || len(reset.Clarification.History) != 1 {
 		t.Fatalf("branch changes must discard the code session and preserve business answers: %+v", reset.Clarification)
 	}
-	if len(reset.Operations) == 0 || !strings.Contains(reset.Operations[len(reset.Operations)-1].Detail, "继续开发分支 feature/continue-work → 自动新建") {
+	if len(reset.Operations) == 0 || !strings.Contains(reset.Operations[len(reset.Operations)-1].Detail, "Continue a branch feature/continue-work → Auto-created") {
 		t.Fatalf("base branch change missing from audit log: %+v", reset.Operations)
 	}
 	requestJSON[map[string]any](t, h, http.MethodPost, "/api/issues", map[string]any{
-		"projectId": "platform", "title": "非法基线", "repositoryId": repository.ID, "baseBranch": "feature/foo~1",
+		"projectId": "platform", "title": "Invalid baseline", "repositoryId": repository.ID, "baseBranch": "feature/foo~1",
 	}, http.StatusBadRequest)
 	requestJSON[map[string]any](t, h, http.MethodPost, "/api/issues", map[string]any{
-		"projectId": "platform", "title": "没有仓库", "baseBranch": "feature/continue-work",
+		"projectId": "platform", "title": "No repository", "baseBranch": "feature/continue-work",
 	}, http.StatusBadRequest)
 }
 
@@ -99,7 +99,7 @@ func TestIssueBaseBranchRejectsMultiRepoCustomAndKeepsLegacyDefault(t *testing.T
 	}
 	h := &issuesHandlers{deps: &deps{repo: st}}
 	issue := domain.Issue{ProjectID: "platform", RepositoryIDs: []string{"branch-primary", "branch-secondary"}, BaseBranch: "feature/continue-work"}
-	if err := h.bindIssueRepositories(&issue); err == nil || !strings.Contains(err.Error(), "仅支持单个") {
+	if err := h.bindIssueRepositories(&issue); err == nil || !strings.Contains(err.Error(), "single repository") {
 		t.Fatalf("multi-repo custom branch must not be ignored: %v", err)
 	}
 	issue.BaseBranch = "main"
@@ -129,7 +129,7 @@ func TestImportTAPDBaseBranchSelectionAndReimport(t *testing.T) {
 		t.Fatal(err)
 	}
 	repoID := putPlatformImportRepo(t, st)
-	h := newTAPDImportHandler(t, st, t.TempDir(), `{"data":[{"id":"1010000000100001332","name":"继续已有分支开发","status":"open"}]}`)
+	h := newTAPDImportHandler(t, st, t.TempDir(), `{"data":[{"id":"1010000000100001332","name":"Continue existing branch development","status":"open"}]}`)
 	payload := map[string]any{"projectId": "platform", "repositoryId": repoID,
 		"url": "https://tapd.example.com/tapd_fe/10000000/story/detail/1010000000100001332", "baseBranch": "--invalid"}
 	requestJSON[map[string]any](t, h, http.MethodPost, "/api/issues/import-tapd", payload, http.StatusBadRequest)
@@ -148,7 +148,7 @@ func TestImportTAPDBaseBranchSelectionAndReimport(t *testing.T) {
 	if _, err := st.PatchIssue(imported.ID, func(issue *domain.Issue) error {
 		issue.Clarification.SessionID = "imported-branch-session"
 		issue.Clarification.SessionUserID = owner.ID
-		issue.Clarification.Summary = "保留导入回答"
+		issue.Clarification.Summary = "Preserve imported answers"
 		return nil
 	}); err != nil {
 		t.Fatal(err)
@@ -163,7 +163,7 @@ func TestImportTAPDBaseBranchSelectionAndReimport(t *testing.T) {
 	if changed.BaseBranch != "release/2026" {
 		t.Fatalf("reimport must apply an explicit changed selection: %+v", changed)
 	}
-	if changed.Clarification.SessionID != "" || changed.Clarification.SessionUserID != 0 || changed.Clarification.Summary != "保留导入回答" {
+	if changed.Clarification.SessionID != "" || changed.Clarification.SessionUserID != 0 || changed.Clarification.Summary != "Preserve imported answers" {
 		t.Fatalf("reimported branch changes must invalidate the code session only: %+v", changed.Clarification)
 	}
 	payload["baseBranch"] = ""
@@ -244,14 +244,14 @@ func TestIssueRepositoryChangeInvalidatesClarifySession(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	issue := domain.Issue{ID: "repo-switch", ProjectID: "platform", Title: "更换分析仓库", RepositoryID: "original-repo", BaseBranch: "feature/continue",
-		Clarification: domain.ClarificationAssessment{SessionID: "original-repo-session", SessionUserID: 42, Summary: "保留回答"}}
+	issue := domain.Issue{ID: "repo-switch", ProjectID: "platform", Title: "Switch analysis repository", RepositoryID: "original-repo", BaseBranch: "feature/continue",
+		Clarification: domain.ClarificationAssessment{SessionID: "original-repo-session", SessionUserID: 42, Summary: "Preserve answers"}}
 	if err := st.PutIssue(issue); err != nil {
 		t.Fatal(err)
 	}
 	h := New(st, engine.New(st, runtime.NewManager(filepath.Join(t.TempDir(), "workspaces"))), tracker.NewService(), "", "")
 	updated := requestJSON[domain.Issue](t, h, http.MethodPut, "/api/issues", map[string]any{"id": issue.ID, "repositoryId": "new-repo"}, http.StatusOK)
-	if updated.BaseBranch != issue.BaseBranch || updated.Clarification.SessionID != "" || updated.Clarification.SessionUserID != 0 || updated.Clarification.Summary != "保留回答" {
+	if updated.BaseBranch != issue.BaseBranch || updated.Clarification.SessionID != "" || updated.Clarification.SessionUserID != 0 || updated.Clarification.Summary != "Preserve answers" {
 		t.Fatalf("repository changes must invalidate the old code session: %+v", updated)
 	}
 }
@@ -277,9 +277,9 @@ func TestImportTAPDRejectsInvalidLinksBeforeMCP(t *testing.T) {
 	}
 	h := New(st, engine.New(st, runtime.NewManager(filepath.Join(t.TempDir(), "workspaces"))), tracker.NewService(), "", "")
 	for _, tc := range []struct{ text, errorPart string }{
-		{"只有标题，没有链接", "无法识别"},
+		{"Title only, no link", "unrecognized"},
 		{"https://example.test/tapd_fe/10000000/story/detail/1010000000100001332", "www.tapd.cn"},
-		{"【两个工作项】\nhttps://tapd.example.com/tapd_fe/10000000/story/detail/1010000000100001332\nhttps://tapd.example.com/tapd_fe/10000000/task/detail/1010000000100001443", "多个不同"},
+		{"[Two work items]\nhttps://tapd.example.com/tapd_fe/10000000/story/detail/1010000000100001332\nhttps://tapd.example.com/tapd_fe/10000000/task/detail/1010000000100001443", "multiple different"},
 	} {
 		response := requestJSON[map[string]string](t, h, http.MethodPost, "/api/issues/import-tapd", map[string]any{
 			"projectId": "platform", "repositoryId": repoID, "url": tc.text,
@@ -309,7 +309,7 @@ func TestDispatchEmptyBaseBranchUsesCurrentConfiguredMainBranch(t *testing.T) {
 	eng := engine.New(st, runtime.NewManager(filepath.Join(t.TempDir(), "workspaces")))
 	h := New(st, eng, tracker.NewService(), "", "")
 	issue := requestJSON[domain.Issue](t, h, http.MethodPost, "/api/issues", map[string]any{
-		"projectId": "platform", "title": "沿用项目仓库主分支", "kind": "issue", "repositoryId": repository.ID, "baseBranch": "", "workflowId": "configured-main-flow",
+		"projectId": "platform", "title": "Follow project repo main branch", "kind": "issue", "repositoryId": repository.ID, "baseBranch": "", "workflowId": "configured-main-flow",
 	}, http.StatusOK)
 	if issue.BaseBranch != "" {
 		t.Fatalf("blank baseline must remain dynamic: %+v", issue)
@@ -342,17 +342,17 @@ func TestIssueRejectsExplicitSharedWorkBranchesAndNormalizesLegacyEdits(t *testi
 	h := New(st, engine.New(st, runtime.NewManager(filepath.Join(t.TempDir(), "workspaces"))), tracker.NewService(), "", "")
 	for _, branch := range []string{repository.DefaultBranch, repository.IntegrateBranch, "master", "main"} {
 		response := requestJSON[map[string]string](t, h, http.MethodPost, "/api/issues", map[string]any{
-			"projectId": "platform", "title": "不可直接处理共享分支", "repositoryId": repository.ID, "baseBranch": branch,
+			"projectId": "platform", "title": "Cannot work directly on shared branch", "repositoryId": repository.ID, "baseBranch": branch,
 		}, http.StatusBadRequest)
-		if !strings.Contains(response["error"], "共享分支") {
+		if !strings.Contains(response["error"], "shared branch") {
 			t.Fatalf("shared branch must produce an actionable validation error: %+v", response)
 		}
 	}
-	legacy := domain.Issue{ID: "legacy-default-branch", ProjectID: "platform", Title: "旧默认分支记录", RepositoryID: repository.ID, BaseBranch: repository.DefaultBranch}
+	legacy := domain.Issue{ID: "legacy-default-branch", ProjectID: "platform", Title: "Legacy default branch record", RepositoryID: repository.ID, BaseBranch: repository.DefaultBranch}
 	if err := st.PutIssue(legacy); err != nil {
 		t.Fatal(err)
 	}
-	updated := requestJSON[domain.Issue](t, h, http.MethodPut, "/api/issues", map[string]any{"id": legacy.ID, "title": "仅修改标题"}, http.StatusOK)
+	updated := requestJSON[domain.Issue](t, h, http.MethodPut, "/api/issues", map[string]any{"id": legacy.ID, "title": "Update title only"}, http.StatusOK)
 	if updated.BaseBranch != "" {
 		t.Fatalf("partial edit must normalize the legacy default baseline: %+v", updated)
 	}
@@ -372,7 +372,7 @@ func TestDispatchLegacyDefaultBranchCreatesNewWorkBranchWithoutChangingRecord(t 
 	if err := st.PutWorkflow(domain.WorkflowDefinition{ID: "legacy-main-flow", Name: "Legacy main", SandboxProfileID: "test-native", Nodes: []domain.WorkflowNode{{ID: "approval", Name: "Approval", Type: "approval"}}}); err != nil {
 		t.Fatal(err)
 	}
-	issue := domain.Issue{ID: "legacy-main", ProjectID: "platform", Title: "历史主分支", Kind: "issue", RepositoryID: repository.ID, BaseBranch: repository.DefaultBranch, WorkflowID: "legacy-main-flow"}
+	issue := domain.Issue{ID: "legacy-main", ProjectID: "platform", Title: "Historical main branch", Kind: "issue", RepositoryID: repository.ID, BaseBranch: repository.DefaultBranch, WorkflowID: "legacy-main-flow"}
 	if err := st.PutIssue(issue); err != nil {
 		t.Fatal(err)
 	}
@@ -403,22 +403,22 @@ func TestIssueSaveEchoingLegacySharedBranchNormalizes(t *testing.T) {
 	}
 	h := New(st, engine.New(st, runtime.NewManager(filepath.Join(t.TempDir(), "workspaces"))), tracker.NewService(), "", "")
 	for _, legacyBranch := range []string{"develop", "master"} {
-		legacy := domain.Issue{ID: "echo-legacy-" + legacyBranch, ProjectID: "platform", Title: "旧记录", RepositoryID: repository.ID, BaseBranch: legacyBranch}
+		legacy := domain.Issue{ID: "echo-legacy-" + legacyBranch, ProjectID: "platform", Title: "Legacy record", RepositoryID: repository.ID, BaseBranch: legacyBranch}
 		if err := st.PutIssue(legacy); err != nil {
 			t.Fatal(err)
 		}
 		updated := requestJSON[domain.Issue](t, h, http.MethodPut, "/api/issues", map[string]any{
-			"id": legacy.ID, "projectId": "platform", "title": "AI 更新标题", "repositoryId": repository.ID, "baseBranch": legacyBranch,
+			"id": legacy.ID, "projectId": "platform", "title": "AI updated title", "repositoryId": repository.ID, "baseBranch": legacyBranch,
 		}, http.StatusOK)
-		if updated.BaseBranch != "" || updated.Title != "AI 更新标题" {
+		if updated.BaseBranch != "" || updated.Title != "AI updated title" {
 			t.Fatalf("echoing the stored legacy branch %q must normalize instead of failing: %+v", legacyBranch, updated)
 		}
 	}
-	feature := domain.Issue{ID: "echo-feature", ProjectID: "platform", Title: "功能分支", RepositoryID: repository.ID, BaseBranch: "feature/keep"}
+	feature := domain.Issue{ID: "echo-feature", ProjectID: "platform", Title: "Feature branch", RepositoryID: repository.ID, BaseBranch: "feature/keep"}
 	if err := st.PutIssue(feature); err != nil {
 		t.Fatal(err)
 	}
-	kept := requestJSON[domain.Issue](t, h, http.MethodPut, "/api/issues", map[string]any{"id": feature.ID, "title": "改标题", "baseBranch": "feature/keep"}, http.StatusOK)
+	kept := requestJSON[domain.Issue](t, h, http.MethodPut, "/api/issues", map[string]any{"id": feature.ID, "title": "Edit title", "baseBranch": "feature/keep"}, http.StatusOK)
 	if kept.BaseBranch != "feature/keep" {
 		t.Fatalf("echoing a valid work branch must keep it: %+v", kept)
 	}
@@ -426,7 +426,7 @@ func TestIssueSaveEchoingLegacySharedBranchNormalizes(t *testing.T) {
 }
 
 func TestAssistantIssueDraftRewritesGenericMainBranch(t *testing.T) {
-	draft := assistantDraft{Tool: "issues_save", Body: json.RawMessage(`{"projectId":"platform","title":"新需求","repositoryIds":["a","b"],"baseBranch":"master","repositoryBranches":{"a":"main","b":"feature/keep"}}`)}
+	draft := assistantDraft{Tool: "issues_save", Body: json.RawMessage(`{"projectId":"platform","title":"New requirement","repositoryIds":["a","b"],"baseBranch":"master","repositoryBranches":{"a":"main","b":"feature/keep"}}`)}
 	if err := validateAssistantDraft(&draft, "platform"); err != nil {
 		t.Fatal(err)
 	}
@@ -438,7 +438,7 @@ func TestAssistantIssueDraftRewritesGenericMainBranch(t *testing.T) {
 	if body["baseBranch"] != "" || len(branches) != 1 || branches["b"] != "feature/keep" {
 		t.Fatalf("generic main branch names must mean auto-create from configured main: %s", draft.Body)
 	}
-	other := assistantDraft{Tool: "issues_save", Body: json.RawMessage(`{"projectId":"platform","title":"继续","baseBranch":"feature/x"}`)}
+	other := assistantDraft{Tool: "issues_save", Body: json.RawMessage(`{"projectId":"platform","title":"Continue","baseBranch":"feature/x"}`)}
 	if err := validateAssistantDraft(&other, "platform"); err != nil || !strings.Contains(string(other.Body), "feature/x") {
 		t.Fatalf("feature branches must be untouched: %s %v", other.Body, err)
 	}

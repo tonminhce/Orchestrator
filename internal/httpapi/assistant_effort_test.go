@@ -19,7 +19,7 @@ func TestAssistantEffortReachesNativeCLIAndPersists(t *testing.T) {
 	_, calls := nativeCLIRecorder(t)
 	// calls counts conversation turns; keep model discovery off the fake CLI.
 	stubCLIModelDiscovery(t)
-	messages := []assistantMessage{{Role: "user", Content: "回答一个简单问题"}}
+	messages := []assistantMessage{{Role: "user", Content: "Answer a simple question"}}
 	for _, effort := range []string{"max", "high", ""} {
 		body, _ := json.Marshal(assistantRequest{SessionID: "effort-native", Model: assistantChatDefaultModel, Effort: effort, Messages: messages})
 		c, rec := workbenchContext(user, "POST", "/api/assistant/chat", bytes.NewBuffer(body))
@@ -35,13 +35,13 @@ func TestAssistantEffortReachesNativeCLIAndPersists(t *testing.T) {
 		if !ok || saved.Effort != effort {
 			t.Fatalf("effort was not saved: %+v", saved)
 		}
-		messages = append(saved.Messages, assistantMessage{Role: "user", Content: "继续"})
+		messages = append(saved.Messages, assistantMessage{Role: "user", Content: "Continue"})
 	}
 	if got := calls(); got[1].flag("--resume") == "" {
 		t.Fatal("effort change lost conversation continuation")
 	}
 	// An unsupported effort must fail before any native invocation or persistence.
-	body, _ := json.Marshal(assistantRequest{ProjectID: "workbench", SessionID: "effort-invalid", Model: "hy4-preview-ioa", Effort: "max", Messages: []assistantMessage{{Role: "user", Content: "你好"}}})
+	body, _ := json.Marshal(assistantRequest{ProjectID: "workbench", SessionID: "effort-invalid", Model: "hy4-preview-ioa", Effort: "max", Messages: []assistantMessage{{Role: "user", Content: "Hello"}}})
 	c, rec := workbenchContext(user, "POST", "/api/assistant/generations", bytes.NewBuffer(body))
 	h.startGeneration(c)
 	if rec.Code != 400 || len(calls()) != 3 {
@@ -111,11 +111,11 @@ func TestAssistantEffortSessionRenameAfterCatalogChange(t *testing.T) {
 
 	body, _ := json.Marshal(assistantRequest{
 		SessionID: sessionID, Model: model, Effort: "low",
-		Messages: []assistantMessage{{Role: "user", Content: "继续"}},
+		Messages: []assistantMessage{{Role: "user", Content: "Continue"}},
 	})
 	c, rec := workbenchContext(user, http.MethodPost, "/api/assistant/generations", bytes.NewBuffer(body))
 	h.startGeneration(c)
-	if rec.Code != http.StatusBadRequest || !strings.Contains(rec.Body.String(), "仅支持默认思考强度") {
+	if rec.Code != http.StatusBadRequest || !strings.Contains(rec.Body.String(), "only supports the default reasoning effort") {
 		t.Fatalf("generation with historical effort returned %d: %s", rec.Code, rec.Body)
 	}
 }

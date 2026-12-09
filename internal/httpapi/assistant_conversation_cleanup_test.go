@@ -22,7 +22,7 @@ func TestDeletingConversationSettlesItsRequirements(t *testing.T) {
 	h, owner := workbenchFixture(t)
 	h.deps.engine = engine.New(h.repo, runtime.NewManager(t.TempDir()))
 	const chat = "chat-multi"
-	if err := h.repo.PutAssistantSession(owner.ID, domain.AssistantSession{ID: chat, ProjectID: "workbench", Messages: []domain.AssistantMessage{{Role: "user", Content: "做几个需求"}}}); err != nil {
+	if err := h.repo.PutAssistantSession(owner.ID, domain.AssistantSession{ID: chat, ProjectID: "workbench", Messages: []domain.AssistantMessage{{Role: "user", Content: "Create a few requirements"}}}); err != nil {
 		t.Fatal(err)
 	}
 	issue := func(id string, edit func(*domain.Issue)) {
@@ -136,19 +136,19 @@ func TestIssueSaveKeepsConversationSessionServerOwned(t *testing.T) {
 	h.deps.engine = engine.New(h.repo, runtime.NewManager(t.TempDir()))
 	api := New(h.repo, h.deps.engine, tracker.NewService(), "", "")
 	created := requestJSON[domain.Issue](t, api, http.MethodPost, "/api/issues", map[string]any{
-		"projectId": "workbench", "title": "手工需求", "conversationSessionId": "chat-forged",
+		"projectId": "workbench", "title": "Manual requirement", "conversationSessionId": "chat-forged",
 	}, http.StatusOK)
 	if stored, _ := h.repo.Issue(created.ID); stored.ConversationSessionID != "" {
 		t.Fatalf("new issue conversation = %q, want none", stored.ConversationSessionID)
 	}
-	if err := h.repo.PutIssue(domain.Issue{ID: "issue-chat", ProjectID: "workbench", Title: "对话需求", Kind: "requirement", Source: "local", Status: "in_progress", ConversationSessionID: "chat-own"}); err != nil {
+	if err := h.repo.PutIssue(domain.Issue{ID: "issue-chat", ProjectID: "workbench", Title: "Chat requirement", Kind: "requirement", Source: "local", Status: "in_progress", ConversationSessionID: "chat-own"}); err != nil {
 		t.Fatal(err)
 	}
 	for _, forged := range []string{"chat-forged", ""} {
 		requestJSON[domain.Issue](t, api, http.MethodPut, "/api/issues", map[string]any{
-			"id": "issue-chat", "title": "改了标题", "conversationSessionId": forged,
+			"id": "issue-chat", "title": "Updated title", "conversationSessionId": forged,
 		}, http.StatusOK)
-		if stored, _ := h.repo.Issue("issue-chat"); stored.ConversationSessionID != "chat-own" || stored.Title != "改了标题" {
+		if stored, _ := h.repo.Issue("issue-chat"); stored.ConversationSessionID != "chat-own" || stored.Title != "Updated title" {
 			t.Fatalf("after saving %q: conversation = %q title = %q", forged, stored.ConversationSessionID, stored.Title)
 		}
 	}

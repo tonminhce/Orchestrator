@@ -33,7 +33,7 @@ type issueListPage struct {
 	HasMore bool                `json:"hasMore"`
 }
 
-// issuesHandlers 依赖 tasks（列表/详情触发任务状态同步）与 stream（发起 clarify）。
+// issuesHandlers depends on tasks (to sync task statuses on list/detail) and stream (to start clarify).
 type issuesHandlers struct {
 	*deps
 	tasks  *tasksHandlers
@@ -67,7 +67,7 @@ func (h issuesHandlers) importTAPD(c *gin.Context) {
 	}
 	ids := tapdImportRepositoryIDs(req.RepositoryID, req.RepositoryIDs)
 	if len(ids) == 0 {
-		c.JSON(http.StatusBadRequest, map[string]string{"error": "请至少选择一个代码仓库"})
+		c.JSON(http.StatusBadRequest, map[string]string{"error": "Select at least one repository"})
 		return
 	}
 	probe := domain.Issue{ProjectID: req.ProjectID, RepositoryIDs: ids, RepositoryID: ids[0], RepositoryBranches: req.RepositoryBranches}
@@ -79,7 +79,7 @@ func (h issuesHandlers) importTAPD(c *gin.Context) {
 		return
 	}
 	if h.sync == nil {
-		c.JSON(http.StatusBadRequest, map[string]string{"error": "TAPD 同步未配置"})
+		c.JSON(http.StatusBadRequest, map[string]string{"error": "TAPD sync is not configured"})
 		return
 	}
 	h.configureSync(h.repo.SyncConfig())
@@ -205,7 +205,7 @@ func (h issuesHandlers) issues(c *gin.Context) {
 		}
 		limit, err := parseIssueListInt(c.Query("limit"), issueListDefaultLimit)
 		if err != nil {
-			c.JSON(400, gin.H{"error": "limit 必须是整数"})
+			c.JSON(400, gin.H{"error": "limit must be an integer"})
 			return
 		}
 		if limit < 1 {
@@ -218,7 +218,7 @@ func (h issuesHandlers) issues(c *gin.Context) {
 		if raw, exists := c.GetQuery("offset"); exists && strings.TrimSpace(raw) != "" {
 			offset, err = parseIssueListInt(raw, 0)
 			if err != nil || offset < 0 {
-				c.JSON(400, gin.H{"error": "offset 必须是非负整数"})
+				c.JSON(400, gin.H{"error": "offset must be a non-negative integer"})
 				return
 			}
 		}
@@ -263,7 +263,7 @@ func (h issuesHandlers) issues(c *gin.Context) {
 			v.ConversationSessionID = existing.ConversationSessionID
 		}
 		if !v.Clarification.StartedAt.IsZero() && v.Clarification.StartedAt.After(time.Now().UTC().Add(time.Minute)) {
-			c.JSON(http.StatusBadRequest, map[string]string{"error": "澄清开始时间不能晚于当前时间"})
+			c.JSON(http.StatusBadRequest, map[string]string{"error": "clarification start time cannot be later than the current time"})
 			return
 		}
 		if req.TapdID != nil {
@@ -280,7 +280,7 @@ func (h issuesHandlers) issues(c *gin.Context) {
 			return
 		}
 		if len(files) > 0 && (v.ID != "" || (req.SyncTarget != "" && !strings.EqualFold(req.SyncTarget, "local"))) {
-			c.JSON(http.StatusBadRequest, gin.H{"error": "图片只能随新需求一起保存到平台"})
+			c.JSON(http.StatusBadRequest, gin.H{"error": "images can only be saved to the platform together with a new requirement"})
 			return
 		}
 		// Clients such as the AI assistant echo a fetched issue back. Resending
@@ -363,7 +363,7 @@ func (h issuesHandlers) issues(c *gin.Context) {
 				}
 				stored, _ := h.repo.Issue(created.ID)
 				if stored.ID != "" {
-					h.recordIssueOperation(c, &stored, "create", "创建需求")
+					h.recordIssueOperation(c, &stored, "create", "Created requirement")
 					if err := h.repo.PutIssue(stored); err != nil {
 						respond(c, err)
 						return
@@ -379,7 +379,7 @@ func (h issuesHandlers) issues(c *gin.Context) {
 				v.Source = "local"
 				v.ExternalRef = nil
 			default:
-				c.JSON(400, map[string]string{"error": "syncTarget 只能是 local、gongfeng 或 tapd"})
+				c.JSON(400, map[string]string{"error": "syncTarget must be local, gongfeng, or tapd"})
 				return
 			}
 		}
@@ -387,7 +387,7 @@ func (h issuesHandlers) issues(c *gin.Context) {
 			v.ID = fmt.Sprintf("issue-%d", time.Now().UnixNano())
 		}
 		if !found {
-			h.recordIssueOperation(c, &v, "create", "创建需求")
+			h.recordIssueOperation(c, &v, "create", "Created requirement")
 		} else if detail, changes := issueChangeDetail(existing, v); len(changes) != 0 {
 			h.recordIssueOperation(c, &v, "update", detail, changes...)
 		}
@@ -475,11 +475,11 @@ func validateManualTapdID(v domain.Issue, syncTarget string) error {
 		return nil
 	}
 	if v.ExternalRef != nil || strings.EqualFold(v.Source, "tapd") || strings.EqualFold(v.Source, "gongfeng") || strings.EqualFold(syncTarget, "tapd") || strings.EqualFold(syncTarget, "gongfeng") {
-		return HTTPError{Status: http.StatusBadRequest, Message: "手动 TAPD ID 仅用于平台需求；同步单请使用原始外部 ID"}
+		return HTTPError{Status: http.StatusBadRequest, Message: "manual TAPD ID is only for platform requirements; synced items must use their original external ID"}
 	}
 	for _, digit := range v.TapdID {
 		if digit < '0' || digit > '9' {
-			return HTTPError{Status: http.StatusBadRequest, Message: "TAPD ID 只能包含数字"}
+			return HTTPError{Status: http.StatusBadRequest, Message: "TAPD ID may only contain digits"}
 		}
 	}
 	return nil
@@ -606,24 +606,24 @@ func (h issuesHandlers) appendStoredOperation(c *gin.Context, issueID, action, d
 func issueStatusName(status string) string {
 	switch status {
 	case "backlog":
-		return "待规划"
+		return "Backlog"
 	case "todo":
-		return "待处理"
+		return "To do"
 	case "in_progress":
-		return "进行中"
+		return "In progress"
 	case "in_review":
-		return "评审中"
+		return "In review"
 	case "done":
-		return "已完成"
+		return "Done"
 	case "closed":
-		return "已关闭"
+		return "Closed"
 	case "blocked":
-		return "已阻塞"
+		return "Blocked"
 	case "cancelled":
-		return "已取消"
+		return "Cancelled"
 	default:
 		if strings.TrimSpace(status) == "" {
-			return "未设置"
+			return "Unset"
 		}
 		return status
 	}
@@ -637,59 +637,59 @@ func issueChangeDetail(before, after domain.Issue) (string, []domain.IssueFieldC
 			return
 		}
 		changes = append(changes, issueFieldChange(label, from, to))
-		if label == "描述" {
+		if label == "Description" {
 			from, to = issueDescriptionChanges(from, to)
 		}
 		if from == "" {
-			from = "未设置"
+			from = "Unset"
 		}
 		if to == "" {
-			to = "清除"
+			to = "Cleared"
 		}
 		parts = append(parts, fmt.Sprintf("%s %s → %s", label, clipRunText(from, 240), clipRunText(to, 240)))
 	}
 	assignee := func(issue domain.Issue) string {
 		if issue.AssigneeUserID > 0 {
-			return "用户 " + strconv.FormatInt(issue.AssigneeUserID, 10)
+			return "User " + strconv.FormatInt(issue.AssigneeUserID, 10)
 		}
 		return issue.AssigneeID
 	}
 	branch := func(name string) string {
 		if name == "" {
-			return "自动新建"
+			return "Auto-created"
 		}
 		return name
 	}
 	if before.Status != after.Status && after.Status != "" {
-		change("状态", issueStatusName(before.Status), issueStatusName(after.Status))
+		change("Status", issueStatusName(before.Status), issueStatusName(after.Status))
 	}
-	change("标题", strings.TrimSpace(before.Title), strings.TrimSpace(after.Title))
-	change("描述", strings.TrimSpace(before.Description), strings.TrimSpace(after.Description))
-	change("责任人", assignee(before), assignee(after))
-	change("关联 LOOP", before.WorkflowID, after.WorkflowID)
-	change("统计关联 TAPD ID", before.TapdID, after.TapdID)
-	change("继续开发分支", branch(before.BaseBranch), branch(after.BaseBranch))
+	change("Title", strings.TrimSpace(before.Title), strings.TrimSpace(after.Title))
+	change("Description", strings.TrimSpace(before.Description), strings.TrimSpace(after.Description))
+	change("Assignee", assignee(before), assignee(after))
+	change("Linked LOOP", before.WorkflowID, after.WorkflowID)
+	change("Reporting TAPD ID", before.TapdID, after.TapdID)
+	change("Continue a branch", branch(before.BaseBranch), branch(after.BaseBranch))
 	if !slices.Equal(before.RepositoryIDs, after.RepositoryIDs) || before.RepositoryID != after.RepositoryID {
-		change("代码仓库", strings.Join(issueAuditRepositoryIDs(before), "、"), strings.Join(issueAuditRepositoryIDs(after), "、"))
+		change("Repositories", strings.Join(issueAuditRepositoryIDs(before), ", "), strings.Join(issueAuditRepositoryIDs(after), ", "))
 	}
 	if !maps.Equal(before.RepositoryBranches, after.RepositoryBranches) {
 		branches := make(map[string]string)
 		maps.Copy(branches, before.RepositoryBranches)
 		maps.Copy(branches, after.RepositoryBranches)
 		for _, repository := range slices.Sorted(maps.Keys(branches)) {
-			change("工作分支（"+repository+"）", branch(before.RepositoryBranches[repository]), branch(after.RepositoryBranches[repository]))
+			change("Work branch ("+repository+")", branch(before.RepositoryBranches[repository]), branch(after.RepositoryBranches[repository]))
 		}
 	}
-	change("优先级", before.Priority, after.Priority)
-	change("项目", before.ProjectID, after.ProjectID)
+	change("Priority", before.Priority, after.Priority)
+	change("Project", before.ProjectID, after.ProjectID)
 	if before.AutomationState != after.AutomationState {
 		state := func(value string) string {
 			if value == "ignored" {
-				return "不参与"
+				return "Excluded"
 			}
-			return "参与"
+			return "Included"
 		}
-		change("定时 LOOP", state(before.AutomationState), state(after.AutomationState))
+		change("Scheduled LOOP", state(before.AutomationState), state(after.AutomationState))
 	}
 	return strings.Join(parts, "\n"), changes
 }
@@ -740,7 +740,7 @@ func issueDescriptionChanges(before, after string) (string, string) {
 	quote := func(runes []rune) string {
 		changed := runes[prefix : len(runes)-suffix]
 		if len(changed) == 0 {
-			return "空"
+			return "empty"
 		}
 		value := string(changed[:min(len(changed), 180)])
 		if len(changed) > 180 {
@@ -751,8 +751,9 @@ func issueDescriptionChanges(before, after string) (string, string) {
 	return quote(oldRunes), quote(newRunes)
 }
 
-// promoteClarifiedIssueTodo 澄清完成后，把尚未进入业务流转的需求归入「待处理」（todo）。
-// 已在执行链路中的状态（todo/in_progress/in_review/blocked/done/closed 等）不做降级改写。
+// promoteClarifiedIssueTodo moves a requirement that has not entered the execution
+// flow into "todo" once clarification finishes. Statuses already in the execution
+// pipeline (todo/in_progress/in_review/blocked/done/closed, etc.) are not downgraded.
 func promoteClarifiedIssueTodo(issue *domain.Issue) {
 	switch strings.ToLower(strings.TrimSpace(issue.Status)) {
 	case "", "backlog":
@@ -761,19 +762,20 @@ func promoteClarifiedIssueTodo(issue *domain.Issue) {
 }
 
 const (
-	clarificationHeading        = "## Orqestra 澄清结论"
-	legacyLoopForgeHeading      = "## LoopForge 澄清结论"
-	legacyClarificationHeading  = "## AgentFlow 澄清结论"
+	clarificationHeading        = "## Orqestra clarification conclusion"
+	legacyOrqestraHeading       = "## Orqestra \u6f84\u6e05\u7ed3\u8bba"
+	legacyLoopForgeHeading      = "## LoopForge \u6f84\u6e05\u7ed3\u8bba"
+	legacyClarificationHeading  = "## AgentFlow \u6f84\u6e05\u7ed3\u8bba"
 	englishClarificationHeading = "## Orqestra clarification conclusion"
 	legacyEnglishHeading        = "## LoopForge clarification conclusion"
 )
 
-func appendClarificationDescription(lang locale.Language, description, summary string) string {
+func appendClarificationDescription(_ locale.Language, description, summary string) string {
 	summary = strings.TrimSpace(summary)
 	if summary == "" {
 		return description
 	}
-	block := lang.Text(clarificationHeading, englishClarificationHeading) + "\n\n" + summary
+	block := englishClarificationHeading + "\n\n" + summary
 	desc, _ := splitClarificationDescription(description)
 	desc = strings.TrimRight(desc, " \t\r\n")
 	if desc == "" {
@@ -788,7 +790,7 @@ func splitClarificationDescription(description string) (body, summary string) {
 	offset := 0
 	for line := range strings.SplitAfterSeq(description, "\n") {
 		heading := strings.TrimRight(line, " \t\r\n")
-		if heading == clarificationHeading || heading == legacyLoopForgeHeading || heading == legacyClarificationHeading || heading == englishClarificationHeading || heading == legacyEnglishHeading {
+		if heading == legacyOrqestraHeading || heading == legacyLoopForgeHeading || heading == legacyClarificationHeading || heading == englishClarificationHeading || heading == legacyEnglishHeading {
 			return strings.TrimRight(description[:offset], " \t\r\n"), strings.TrimSpace(description[offset+len(line):])
 		}
 		offset += len(line)
@@ -797,15 +799,13 @@ func splitClarificationDescription(description string) (body, summary string) {
 }
 
 func clarificationComment(issue domain.Issue, summary string) string {
-	lang := locale.Language(issue.Clarification.Language)
-	source := lang.Text("工作项", "work item")
+	source := "work item"
 	if issue.Source == "gongfeng" {
-		source = lang.Text("工蜂 Issue", "Gongfeng issue")
+		source = "Gongfeng issue"
 	} else if issue.Source == "tapd" {
-		source = lang.Text("TAPD 需求", "TAPD requirement")
+		source = "TAPD requirement"
 	}
-	return fmt.Sprintf(lang.Text("%s\n\n%s\n\n---\n来源：%s `%s`，由 Orqestra 基于当前描述和用户回答生成。",
-		"%s\n\n%s\n\n---\nOrqestra generated this conclusion for %s `%s` from the current description and answers."), lang.Text(clarificationHeading, englishClarificationHeading), strings.TrimSpace(summary), source, issue.ID)
+	return fmt.Sprintf("%s\n\n%s\n\n---\nOrqestra generated this conclusion for %s `%s` from the current description and answers.", englishClarificationHeading, strings.TrimSpace(summary), source, issue.ID)
 }
 
 func (h issuesHandlers) bindIssueRepositories(v *domain.Issue) error {
@@ -979,15 +979,15 @@ func normalizeSOPBindings(store *repo.Store, projectID string, in []domain.Issue
 	bindings := domain.NormalizeSOPBindings(in)
 	for i, binding := range bindings {
 		if !knownWorkflow(store, binding.WorkflowID) {
-			return nil, fmt.Errorf("LOOP %s 不存在", binding.WorkflowID)
+			return nil, fmt.Errorf("LOOP %s does not exist", binding.WorkflowID)
 		}
 		if binding.AssigneeUserID > 0 {
 			if _, ok := store.User(binding.AssigneeUserID); !ok {
-				return nil, fmt.Errorf("步骤责任人必须是有效用户")
+				return nil, fmt.Errorf("step assignee must be a valid user")
 			}
 		}
 		if wf, ok := store.Workflow(binding.WorkflowID); ok && strings.TrimSpace(wf.ProjectID) != "" && wf.ProjectID != projectID && !wf.Shared && !wf.Generic {
-			return nil, fmt.Errorf("LOOP %s 不属于当前项目", binding.WorkflowID)
+			return nil, fmt.Errorf("LOOP %s does not belong to the current project", binding.WorkflowID)
 		}
 		bindings[i] = binding
 	}
@@ -1062,7 +1062,7 @@ func (h issuesHandlers) createIssueOnTracker(v domain.Issue, target string) (dom
 	switch target {
 	case "gongfeng":
 		if v.RepositoryID == "" {
-			return v, fmt.Errorf("同步到工蜂 Issue 需要先绑定代码仓库")
+			return v, fmt.Errorf("bind a repository before syncing to a Gongfeng issue")
 		}
 		return h.sync.CreateGongfengIssue(h.repo, v)
 	case "tapd":

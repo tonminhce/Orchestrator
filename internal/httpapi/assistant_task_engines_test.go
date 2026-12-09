@@ -76,12 +76,12 @@ func TestScheduledTaskRunsOnTaskCLI(t *testing.T) {
 	_ = st.PutUser(domain.User{LoginName: "codex-only", CodexAPIKey: "codex-secret"})
 	user, _ := st.UserByLoginName("codex-only")
 	h := &assistantHandlers{deps: &deps{repo: st}}
-	task := assistantTask{ID: "cli-job", Name: "巡检", Prompt: "检查", ProjectID: "cli-project", Model: "codex:gpt-6-sol", IntervalSec: 60, Enabled: true}
-	h.generate = func(context.Context, string, domain.User) (string, error) { return "完成 codex-secret", nil }
+	task := assistantTask{ID: "cli-job", Name: "Inspection", Prompt: "Check", ProjectID: "cli-project", Model: "codex:gpt-6-sol", IntervalSec: 60, Enabled: true}
+	h.generate = func(context.Context, string, domain.User) (string, error) { return "Done codex-secret", nil }
 	if err := h.executeAssistantTask(context.Background(), user, &task); err != nil {
 		t.Fatalf("codex task = %v %+v", err, task)
 	}
-	if task.Model != "codex:gpt-6-sol" || strings.Contains(task.LastMessage, "codex-secret") || strings.Contains(task.LastMessage, "[redacted]完") {
+	if task.Model != "codex:gpt-6-sol" || strings.Contains(task.LastMessage, "codex-secret") || !strings.Contains(task.LastMessage, "[redacted]") {
 		t.Fatalf("codex task result = %+v", task)
 	}
 	session, _ := st.AssistantSession(user.ID, task.SessionID)
@@ -129,9 +129,9 @@ func TestScheduledTaskWritesProjectSkills(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, skill := range []domain.SkillDefinition{
-		{ID: "repo-reader", Name: "repo-reader", ProjectID: "workbench", Description: "读取仓库", Content: "# repo-reader\n读取仓库内容"},
-		{ID: "golang-defect-scanner", Name: "golang静态扫描", ProjectID: "other", Shared: true, Content: "# scan\n扫描"},
-		{ID: "private-scanner", Name: "私有扫描", ProjectID: "other", Content: "# private\n不可见"},
+		{ID: "repo-reader", Name: "repo-reader", ProjectID: "workbench", Description: "Read repo", Content: "# repo-reader\nRead repository content"},
+		{ID: "golang-defect-scanner", Name: "golang static scan", ProjectID: "other", Shared: true, Content: "# scan\nScan"},
+		{ID: "private-scanner", Name: "Private scan", ProjectID: "other", Content: "# private\nHidden"},
 	} {
 		if err := h.repo.PutSkill(skill); err != nil {
 			t.Fatal(err)
@@ -146,7 +146,7 @@ printf '{"type":"result","result":"skills: %s"}\n' "$skills"
 		t.Fatal(err)
 	}
 	t.Setenv("AGENTFLOW_CODEBUDDY_BIN", bin)
-	task := assistantTask{ID: "skill-job", Name: "skill", ProjectID: "workbench", Prompt: "加载 skill"}
+	task := assistantTask{ID: "skill-job", Name: "skill", ProjectID: "workbench", Prompt: "Load skill"}
 	if err := h.executeAssistantTask(context.Background(), user, &task); err != nil {
 		t.Fatalf("run = %v %+v", err, task)
 	}
@@ -175,11 +175,11 @@ func joinScheduledProject(t *testing.T, st *repo.Store, projectID string, userID
 func TestScheduledTaskRunsAsChatTurn(t *testing.T) {
 	st := cvAStore(t)
 	_ = st.PutProject(domain.Project{ID: "turn-project", Name: "Turn"})
-	_ = st.PutIssue(domain.Issue{ID: "turn-issue", ProjectID: "turn-project", Title: "最新需求标题", Description: "需求详情", Status: "todo"})
+	_ = st.PutIssue(domain.Issue{ID: "turn-issue", ProjectID: "turn-project", Title: "Latest requirement title", Description: "Requirement details", Status: "todo"})
 	_ = st.PutUser(domain.User{LoginName: "turn-user", CodeBuddyAPIKey: "secret"})
 	user, _ := st.UserByLoginName("turn-user")
 	h := &assistantHandlers{deps: &deps{repo: st}}
-	task := assistantTask{ID: "turn-job", Name: "巡检", Prompt: "检查", ProjectID: "turn-project", IntervalSec: 60, Enabled: true, References: []domain.AssistantReference{{Type: "issue", ID: "turn-issue", Name: "客户端伪造名称"}}}
+	task := assistantTask{ID: "turn-job", Name: "Inspection", Prompt: "Check", ProjectID: "turn-project", IntervalSec: 60, Enabled: true, References: []domain.AssistantReference{{Type: "issue", ID: "turn-issue", Name: "Spoofed client name"}}}
 
 	var during domain.AssistantGeneration
 	live := false
@@ -188,7 +188,7 @@ func TestScheduledTaskRunsAsChatTurn(t *testing.T) {
 		generatedPrompt = prompt
 		during, _ = st.AssistantGeneration(user.ID, task.SessionID)
 		_, live = assistantLiveGenerations.Load(during.ID)
-		return "巡检完成\n\n```notification\n{\"title\":\"T\",\"summary\":\"S\",\"body\":\"B\"}\n```", nil
+		return "Inspection complete\n\n```notification\n{\"title\":\"T\",\"summary\":\"S\",\"body\":\"B\"}\n```", nil
 	}
 	if err := h.executeAssistantTask(context.Background(), user, &task); err != nil {
 		t.Fatalf("run = %v %+v", err, task)
@@ -200,20 +200,20 @@ func TestScheduledTaskRunsAsChatTurn(t *testing.T) {
 	if done.ID != during.ID || done.Status != "completed" {
 		t.Fatalf("generation after run = %+v", done)
 	}
-	if task.LastStatus != "ok" || task.LastMessage != "巡检完成" || !strings.Contains(task.NotificationResult, "```notification") {
+	if task.LastStatus != "ok" || task.LastMessage != "Inspection complete" || !strings.Contains(task.NotificationResult, "```notification") {
 		t.Fatalf("task result = %+v", task)
 	}
-	if !strings.Contains(generatedPrompt, "最新需求标题") || strings.Contains(generatedPrompt, "客户端伪造名称") {
+	if !strings.Contains(generatedPrompt, "Latest requirement title") || strings.Contains(generatedPrompt, "Spoofed client name") {
 		t.Fatalf("scheduled reference context = %q", generatedPrompt)
 	}
 	session, _ := st.AssistantSession(user.ID, task.SessionID)
-	if session.Source != domain.AssistantSourceScheduled || session.TaskID != task.ID || session.Title != "定时 · 巡检" {
+	if session.Source != domain.AssistantSourceScheduled || session.TaskID != task.ID || session.Title != "Scheduled · Inspection" {
 		t.Fatalf("scheduled session metadata = source %q task %q title %q", session.Source, session.TaskID, session.Title)
 	}
 	if n := len(session.Messages); n != 2 || session.Messages[1].Model == "" || strings.Contains(session.Messages[1].Content, "```notification") {
 		t.Fatalf("stored transcript = %+v", session.Messages)
 	}
-	if len(session.Messages[0].References) != 1 || session.Messages[0].References[0].Name != "最新需求标题" {
+	if len(session.Messages[0].References) != 1 || session.Messages[0].References[0].Name != "Latest requirement title" {
 		t.Fatalf("resolved scheduled references = %+v", session.Messages[0].References)
 	}
 
@@ -233,7 +233,7 @@ func TestScheduledTaskStopFromPage(t *testing.T) {
 	_ = st.PutUser(domain.User{LoginName: "stop-user", CodeBuddyAPIKey: "secret"})
 	user, _ := st.UserByLoginName("stop-user")
 	h := &assistantHandlers{deps: &deps{repo: st}}
-	task := assistantTask{ID: "stop-job", Name: "巡检", Prompt: "检查", ProjectID: "stop-project", IntervalSec: 60, Enabled: true}
+	task := assistantTask{ID: "stop-job", Name: "Inspection", Prompt: "Check", ProjectID: "stop-project", IntervalSec: 60, Enabled: true}
 	h.generate = func(ctx context.Context, _ string, _ domain.User) (string, error) {
 		g, _ := st.AssistantGeneration(user.ID, task.SessionID)
 		if err := st.CancelAssistantGeneration(user.ID, task.SessionID, g.ID); err != nil {

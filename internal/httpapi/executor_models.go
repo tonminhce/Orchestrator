@@ -106,16 +106,16 @@ var builtinExecutorModels = func() map[string][]builtinExecutorModel {
 }()
 
 var effortOptionLabels = map[string]string{
-	"none":      "关闭 none",
-	"thinking":  "开启 thinking",
-	"minimal":   "最低 minimal",
-	"low":       "低 low",
-	"medium":    "中 medium",
-	"high":      "高 high",
-	"xhigh":     "超高 xhigh",
-	"max":       "最大 max",
-	"ultra":     "极致 ultra",
-	"ultracode": "极致 ultracode",
+	"none":      "Off (none)",
+	"thinking":  "Thinking",
+	"minimal":   "Minimal",
+	"low":       "Low",
+	"medium":    "Medium",
+	"high":      "High",
+	"xhigh":     "Extra high (xhigh)",
+	"max":       "Max",
+	"ultra":     "Ultra",
+	"ultracode": "Ultracode",
 }
 
 func effortOptions(levels []string) []executorEffortOption {

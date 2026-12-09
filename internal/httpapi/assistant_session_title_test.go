@@ -31,7 +31,7 @@ func TestRenameAssistantSessionDuringGeneration(t *testing.T) {
 		close(entered)
 		select {
 		case <-release:
-			return `{"message":"生成完成","drafts":[]}`, nil
+			return `{"message":"Generation complete","drafts":[]}`, nil
 		case <-ctx.Done():
 			return "", ctx.Err()
 		case <-turnCtx.Done():
@@ -41,12 +41,12 @@ func TestRenameAssistantSessionDuringGeneration(t *testing.T) {
 
 	const id = "running-title"
 	if err := h.repo.PutAssistantSession(owner.ID, domain.AssistantSession{
-		ID: id, ProjectID: "workbench", Title: "之前手动设置的名称", TitleEdited: true,
+		ID: id, ProjectID: "workbench", Title: "Previously set manual title", TitleEdited: true,
 	}); err != nil {
 		t.Fatal(err)
 	}
 	c, rec := workbenchContext(owner, "POST", "/api/assistant/generations", bytes.NewBufferString(
-		`{"sessionId":"running-title","projectId":"workbench","messages":[{"role":"user","content":"生成期间请求改名"}]}`,
+		`{"sessionId":"running-title","projectId":"workbench","messages":[{"role":"user","content":"Rename requested during generation"}]}`,
 	))
 	h.startGeneration(c)
 	if rec.Code != 202 {
@@ -59,7 +59,7 @@ func TestRenameAssistantSessionDuringGeneration(t *testing.T) {
 	}
 
 	before, _ := h.repo.AssistantSession(owner.ID, id)
-	title := strings.Repeat("会话", 30)
+	title := strings.Repeat("chat", 15)
 	code, response := callRenameSession(h, peer, id, "  "+title+"  ")
 	if code != 200 {
 		t.Fatalf("rename: %d %s", code, response)
@@ -98,8 +98,8 @@ func TestRenameAssistantSessionDuringGeneration(t *testing.T) {
 func TestRenameAssistantSessionPermissionsAndValidation(t *testing.T) {
 	h, owner, peer, outsider, flowRun := sharedWorkbenchFixture(t)
 	for _, session := range []domain.AssistantSession{
-		{ID: "private-title", Title: "私有会话"},
-		{ID: "project-title", Title: "项目会话", ProjectID: "workbench"},
+		{ID: "private-title", Title: "Private chat"},
+		{ID: "project-title", Title: "Project chat", ProjectID: "workbench"},
 	} {
 		if err := h.repo.PutAssistantSession(owner.ID, session); err != nil {
 			t.Fatal(err)
@@ -118,14 +118,14 @@ func TestRenameAssistantSessionPermissionsAndValidation(t *testing.T) {
 		code  int
 	}{
 		{"private owner", owner, "private-title", strings.Repeat("🙂", 128), 200},
-		{"private outsider", peer, "private-title", "改名", 404},
-		{"project member", peer, "project-title", "项目新名称", 200},
-		{"project outsider", outsider, "project-title", "改名", 403},
-		{"legacy run owner outside the project", outsider, "old-run-title", "改名", 403},
-		{"shared flow run", owner, flowRun.ID, "改名", 403},
-		{"missing conversation", owner, "missing-title", "改名", 404},
-		{"blank title", owner, "private-title", " \t　", 400},
-		{"long title", owner, "private-title", strings.Repeat("会", 129), 400},
+		{"private outsider", peer, "private-title", "rename", 404},
+		{"project member", peer, "project-title", "New project title", 200},
+		{"project outsider", outsider, "project-title", "rename", 403},
+		{"legacy run owner outside the project", outsider, "old-run-title", "rename", 403},
+		{"shared flow run", owner, flowRun.ID, "rename", 403},
+		{"missing conversation", owner, "missing-title", "rename", 404},
+		{"blank title", owner, "private-title", " \t\u3000", 400},
+		{"long title", owner, "private-title", strings.Repeat("a", 129), 400},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			if code, response := callRenameSession(h, tc.user, tc.id, tc.title); code != tc.code {
@@ -147,10 +147,10 @@ func TestScheduledNotificationReplyKeepsLongManualTitle(t *testing.T) {
 		t.Fatal(err)
 	}
 	owner, _ := s.UserByLoginName("rename-owner")
-	if err := s.PutProject(domain.Project{ID: "rename-project", Name: "项目", OwnerID: owner.ID}); err != nil {
+	if err := s.PutProject(domain.Project{ID: "rename-project", Name: "Project", OwnerID: owner.ID}); err != nil {
 		t.Fatal(err)
 	}
-	task := assistantTask{ID: "rename-task", ProjectID: "rename-project", Name: "巡检", Prompt: "巡检服务", IntervalSec: 3600}
+	task := assistantTask{ID: "rename-task", ProjectID: "rename-project", Name: "Patrol", Prompt: "Check service", IntervalSec: 3600}
 	if err := s.PutAssistantTask(owner.ID, task); err != nil {
 		t.Fatal(err)
 	}
@@ -164,11 +164,11 @@ func TestScheduledNotificationReplyKeepsLongManualTitle(t *testing.T) {
 		t.Fatal("scheduled conversation not found")
 		return domain.AssistantSession{}
 	}
-	const reply = "巡检完成\n```notification\n{\"title\":\"巡检\",\"summary\":\"一切正常\"}\n```"
+	const reply = "Patrol complete\n```notification\n{\"title\":\"Patrol\",\"summary\":\"All systems normal\"}\n```"
 	h := &assistantHandlers{deps: &deps{repo: s}}
 
 	// Renamed while the scheduled turn is running.
-	duringRun := strings.Repeat("巡检", 25)
+	duringRun := strings.Repeat("b", 50)
 	h.generate = func(context.Context, string, domain.User) (string, error) {
 		session := scheduledSession()
 		if err := s.SetAssistantSessionTitle(owner.ID, session.ID, session.ProjectID, duringRun); err != nil {
@@ -183,7 +183,7 @@ func TestScheduledNotificationReplyKeepsLongManualTitle(t *testing.T) {
 	}
 
 	// Renamed before the next run continues the pinned conversation.
-	beforeRun := strings.Repeat("续接", 30)
+	beforeRun := strings.Repeat("c", 60)
 	if err := s.SetAssistantSessionTitle(owner.ID, session.ID, session.ProjectID, beforeRun); err != nil {
 		t.Fatal(err)
 	}
@@ -204,15 +204,15 @@ func TestProjectBindingKeepsTitleRenamedElsewhere(t *testing.T) {
 	h, owner, _, _, _ := sharedWorkbenchFixture(t)
 	const id = "bind-title"
 	if err := h.repo.PutAssistantSession(owner.ID, domain.AssistantSession{
-		ID: id, Title: "旧名字", TitleGenerated: true, Messages: []domain.AssistantMessage{{Role: "user", Content: "问题"}},
+		ID: id, Title: "Old title", TitleGenerated: true, Messages: []domain.AssistantMessage{{Role: "user", Content: "Question"}},
 	}); err != nil {
 		t.Fatal(err)
 	}
-	if code, response := callRenameSession(h, owner, id, "另一台设备的新名字"); code != 200 {
+	if code, response := callRenameSession(h, owner, id, "New title from another device"); code != 200 {
 		t.Fatalf("rename: %d %s", code, response)
 	}
 	c, rec := workbenchContext(owner, "PUT", "/api/assistant/sessions/"+id, bytes.NewBufferString(
-		`{"id":"bind-title","projectId":"workbench","messages":[{"role":"user","content":"问题"}]}`,
+		`{"id":"bind-title","projectId":"workbench","messages":[{"role":"user","content":"Question"}]}`,
 	))
 	c.Params = gin.Params{{Key: "id", Value: id}}
 	h.session(c)
@@ -220,7 +220,7 @@ func TestProjectBindingKeepsTitleRenamedElsewhere(t *testing.T) {
 		t.Fatalf("bind: %d %s", rec.Code, rec.Body.String())
 	}
 	saved, _ := h.repo.AssistantSession(owner.ID, id)
-	if saved.ProjectID != "workbench" || saved.Title != "另一台设备的新名字" || !saved.TitleEdited || saved.TitleGenerated {
+	if saved.ProjectID != "workbench" || saved.Title != "New title from another device" || !saved.TitleEdited || saved.TitleGenerated {
 		t.Fatalf("bound session = %+v", saved)
 	}
 }

@@ -36,13 +36,13 @@ func TestProjectDeleteArchivesAndRestores(t *testing.T) {
 		users[login], _ = s.UserByLoginName(login)
 	}
 	admin, owner, member := users["pd-admin"], users["pd-owner"], users["pd-member"]
-	if err := s.PutProject(domain.Project{ID: "okr-system", Name: "OKR系统", OwnerID: owner.ID, Members: []domain.ProjectMember{{UserID: member.ID}}}); err != nil {
+	if err := s.PutProject(domain.Project{ID: "okr-system", Name: "OKR System", OwnerID: owner.ID, Members: []domain.ProjectMember{{UserID: member.ID}}}); err != nil {
 		t.Fatal(err)
 	}
-	if err := s.PutProject(domain.Project{ID: "keep", Name: "保留", OwnerID: owner.ID}); err != nil {
+	if err := s.PutProject(domain.Project{ID: "keep", Name: "Keep", OwnerID: owner.ID}); err != nil {
 		t.Fatal(err)
 	}
-	if err := s.PutIssue(domain.Issue{ID: "okr-1", ProjectID: "okr-system", Title: "初始化", Status: "open"}); err != nil {
+	if err := s.PutIssue(domain.Issue{ID: "okr-1", ProjectID: "okr-system", Title: "Initialize", Status: "open"}); err != nil {
 		t.Fatal(err)
 	}
 	h := New(s, engine.New(s, runtime.NewManager(filepath.Join(t.TempDir(), "workspaces"))), tracker.NewService(), "", "")
@@ -62,18 +62,18 @@ func TestProjectDeleteArchivesAndRestores(t *testing.T) {
 	if err := s.PutRun(run); err != nil {
 		t.Fatal(err)
 	}
-	if err := s.PutScheduleJob(domain.ScheduleJob{ID: "okr-job", Name: "每日同步", Enabled: true, ProjectID: "okr-system", Cron: "0 9 * * *"}); err != nil {
+	if err := s.PutScheduleJob(domain.ScheduleJob{ID: "okr-job", Name: "Daily Sync", Enabled: true, ProjectID: "okr-system", Cron: "0 9 * * *"}); err != nil {
 		t.Fatal(err)
 	}
 	blocked := requestJSONAuthed[map[string]string](t, h, owner, http.MethodDelete, "/api/projects/okr-system", nil, 409)
-	if !strings.Contains(blocked["error"], "1 个未结束的运行") || !strings.Contains(blocked["error"], "「每日同步」") {
+	if !strings.Contains(blocked["error"], "1 active run(s)") || !strings.Contains(blocked["error"], "\"Daily Sync\"") {
 		t.Fatalf("blockers not explained: %v", blocked)
 	}
 	run.Status = "succeeded"
 	if err := s.PutRun(run); err != nil {
 		t.Fatal(err)
 	}
-	if err := s.PutScheduleJob(domain.ScheduleJob{ID: "okr-job", Name: "每日同步", Enabled: false, ProjectID: "okr-system", Cron: "0 9 * * *"}); err != nil {
+	if err := s.PutScheduleJob(domain.ScheduleJob{ID: "okr-job", Name: "Daily Sync", Enabled: false, ProjectID: "okr-system", Cron: "0 9 * * *"}); err != nil {
 		t.Fatal(err)
 	}
 
@@ -89,19 +89,19 @@ func TestProjectDeleteArchivesAndRestores(t *testing.T) {
 		t.Fatal("deleting a project removed its requirements")
 	}
 	// The id stays taken: re-creating or editing it must not silently restore.
-	conflict := requestJSONAuthed[map[string]string](t, h, owner, http.MethodPut, "/api/projects", domain.Project{ID: "okr-system", Name: "OKR系统2"}, 409)
-	if !strings.Contains(conflict["error"], "已删除") {
+	conflict := requestJSONAuthed[map[string]string](t, h, owner, http.MethodPut, "/api/projects", domain.Project{ID: "okr-system", Name: "OKR System 2"}, 409)
+	if !strings.Contains(conflict["error"], "is deleted") {
 		t.Fatalf("conflict = %v", conflict)
 	}
 	// A client cannot archive or unarchive through the save body either.
-	saved := requestJSONAuthed[domain.Project](t, h, owner, http.MethodPut, "/api/projects", map[string]any{"id": "keep", "name": "保留", "archivedAt": "2026-01-01T00:00:00Z"}, 200)
+	saved := requestJSONAuthed[domain.Project](t, h, owner, http.MethodPut, "/api/projects", map[string]any{"id": "keep", "name": "Keep", "archivedAt": "2026-01-01T00:00:00Z"}, 200)
 	if saved.ArchivedAt != nil {
 		t.Fatal("save body archived a project")
 	}
 
 	requestJSONAuthed[map[string]any](t, h, member, http.MethodPost, "/api/projects/okr-system/restore", nil, 403)
 	restored := requestJSONAuthed[domain.Project](t, h, admin, http.MethodPost, "/api/projects/okr-system/restore", nil, 200)
-	if restored.ArchivedAt != nil || restored.Name != "OKR系统" || len(restored.Members) != 1 {
+	if restored.ArchivedAt != nil || restored.Name != "OKR System" || len(restored.Members) != 1 {
 		t.Fatalf("restore lost data: %+v", restored)
 	}
 	if ids := listed(); !strings.Contains(strings.Join(ids, ","), "okr-system") {
@@ -113,12 +113,12 @@ func TestProjectDeleteArchivesAndRestores(t *testing.T) {
 
 func TestAssistantTurnContextNamesTheChatProject(t *testing.T) {
 	inProject := assistantTurnContext(assistantRequest{ProjectID: "skillhub"})
-	for _, want := range []string{"本对话属于项目 skillhub", "不要说没有选中项目", "不归属当前项目", "projects_delete", "提供完整仓库地址", "repositories_save"} {
+	for _, want := range []string{"This conversation belongs to project skillhub", "do not say no project is selected", "belonging to the current project", "projects_delete", "provide the full repository URL", "repositories_save"} {
 		if !strings.Contains(inProject, want) {
 			t.Errorf("project chat context missing %q", want)
 		}
 	}
-	if global := assistantTurnContext(assistantRequest{}); !strings.Contains(global, "没有绑定项目") || strings.Contains(global, "本对话属于项目") {
+	if global := assistantTurnContext(assistantRequest{}); !strings.Contains(global, "is not bound to a project") || strings.Contains(global, "This conversation belongs to project") {
 		t.Errorf("global chat context = %q", global)
 	}
 }

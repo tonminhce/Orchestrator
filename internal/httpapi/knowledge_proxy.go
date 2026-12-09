@@ -53,7 +53,7 @@ func (l *knowledgeActivityLog) add(item knowledgeActivity) {
 	}
 }
 
-// 路由: Any(knowledge.ProxyPath, api.know.proxyMCP)
+// Route: Any(knowledge.ProxyPath, api.know.proxyMCP)
 //
 // Stateless Streamable HTTP MCP for SOP/Runner agents. Verifies the signed
 // afkb1. proxy token, checks running node ownership & attempt liveness, and
@@ -67,13 +67,13 @@ func (h *knowledgeHandlers) proxyMCP(c *gin.Context) {
 		return
 	}
 	if strings.TrimSpace(claims.RunID) == "" || strings.TrimSpace(claims.NodeID) == "" {
-		c.JSON(http.StatusForbidden, gin.H{"error": "节点执行身份已失效"})
+		c.JSON(http.StatusForbidden, gin.H{"error": "node execution identity has expired"})
 		return
 	}
 	run, ok := h.repo.RunState(claims.RunID)
 	nr := run.Nodes[claims.NodeID]
 	if !ok || nr == nil || nr.Status != "running" || nr.Attempt != claims.Attempt || run.ExecutionContext.ProjectID != claims.ProjectID || run.ExecutionContext.ResponsibleUserID != claims.UserID {
-		c.JSON(http.StatusForbidden, gin.H{"error": "节点执行身份已失效"})
+		c.JSON(http.StatusForbidden, gin.H{"error": "node execution identity has expired"})
 		return
 	}
 	if c.Request.Method != http.MethodPost {
@@ -110,9 +110,9 @@ func (h *knowledgeHandlers) handleProxyRPC(ctx context.Context, claims knowledge
 	switch request.Method {
 	case "initialize":
 		connName, connType := knowledgeServerMeta(h.deps, claims.UserID, claims.Ref.ConnectorID)
-		instructions := "用户为当前任务绑定的只读知识连接器（" + connName + "）。请先检索与读取原文再下结论，采用事实时在引用处紧跟输出直接支撑该句事实的 [[knowledge:<id>]] 标记（勿放入反引号，不漏标不多标）。"
+		instructions := "Read-only knowledge connector bound by the user for this task (" + connName + "). Search and read the original documents before drawing conclusions, and immediately append the supporting [[knowledge:<id>]] marker at each cited claim (do not place it inside backticks; do not omit or over-cite)."
 		if domain.IsNativeRESTConnectorType(connType) {
-			instructions = "个人知识连接器（" + connName + " · " + connType + "，只读）。先 list_knowledge_bases 或 search_knowledge 检索，再用 read_document 读原文；采用结论时在引用处紧跟输出直接支撑该句事实的 [[knowledge:<id>]] 标记（勿放入反引号，不漏标不多标）。"
+			instructions = "Personal knowledge connector (" + connName + " · " + connType + ", read-only). Search first with list_knowledge_bases or search_knowledge, then read original content with read_document; when citing a conclusion, immediately append the supporting [[knowledge:<id>]] marker at the citation (do not place it inside backticks; do not omit or over-cite)."
 		}
 		return reply(map[string]any{
 			"protocolVersion": agentToolProtocolVersion(request.Params),
@@ -162,7 +162,7 @@ func (h *knowledgeHandlers) handleProxyRPC(ctx context.Context, claims knowledge
 		}
 		name := strings.TrimSpace(params.Name)
 		if exec.ToolMayWrite(ctx, claims.UserID, *claims.Ref, name) {
-			return reply(mcpToolTextResult("SOP 无人值守运行未开放只读工具外的写入操作（"+name+"），请走知识沉淀审核队列", true))
+			return reply(mcpToolTextResult("Unattended SOP runs only allow read-only knowledge tools; write operations ("+name+") must go through the knowledge curation review queue", true))
 		}
 		started := time.Now()
 		var priorReads []domain.KnowledgeRead
@@ -191,13 +191,13 @@ func (h *knowledgeHandlers) handleProxyRPC(ctx context.Context, claims knowledge
 		if claims.RunID != "" && claims.NodeID != "" && h.engine != nil {
 			h.engine.RecordKnowledgeRead(claims.RunID, claims.NodeID, read)
 			attrs := map[string]any{
-				"knowledgeReadId":            read.ID,
-				"origin":                     domain.KnowledgeCallOriginModelTool,
+				"knowledgeReadId":           read.ID,
+				"origin":                    domain.KnowledgeCallOriginModelTool,
 				"orqestra.knowledge.origin": domain.KnowledgeCallOriginModelTool,
-				"attempt":                    claims.Attempt,
-				"ok":                         err == nil,
-				"hits":                       hits,
-				"latencyMs":                  activity.LatencyMS,
+				"attempt":                   claims.Attempt,
+				"ok":                        err == nil,
+				"hits":                      hits,
+				"latencyMs":                 activity.LatencyMS,
 			}
 			if read.Query != "" {
 				attrs["query"] = read.Query

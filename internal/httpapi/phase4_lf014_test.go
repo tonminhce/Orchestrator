@@ -145,7 +145,7 @@ func TestPhase4LF014EliminatesFullHistoryRunsAndIssuesScans(t *testing.T) {
 	if delta > 5 {
 		t.Fatalf("workflowDeleteWarnings executed %d SELECTs across 200+ runs and 100+ issues; want <= 5", delta)
 	}
-	if len(warnings) != 2 || !strings.Contains(warnings[0], "还有 1 个进行中的运行") || !strings.Contains(warnings[1], "2 个未关闭的 Issue 绑定（open-bound-2、open-bound-1）") {
+	if len(warnings) != 2 || !strings.Contains(warnings[0], "1 active run(s)") || !strings.Contains(warnings[1], "2 open Requirement(s) (open-bound-2, open-bound-1)") {
 		t.Fatalf("unexpected warnings = %#v", warnings)
 	}
 

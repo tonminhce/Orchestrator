@@ -39,22 +39,22 @@ func (h *assistantHandlers) claimDirectSharedGeneration(ctx context.Context, req
 			case <-ticker.C:
 				current, ok := h.repo.PeekAssistantGeneration(ownerID, req.SessionID)
 				if !ok || current.ID != g.ID {
-					diagnostics.terminate("GENERATION_SUPERSEDED", "当前生成记录已被替换或移除", actor)
+					diagnostics.terminate("GENERATION_SUPERSEDED", "The current generation record was replaced or removed", actor)
 					cancel()
 					return
 				}
 				if current.Status != "running" {
-					diagnostics.terminate("GENERATION_STATUS_CHANGED", "生成状态已变更为 "+current.Status, actor)
+					diagnostics.terminate("GENERATION_STATUS_CHANGED", "Generation status changed to "+current.Status, actor)
 					cancel()
 					return
 				}
 				if current.CancelRequested {
-					diagnostics.terminate("USER_CANCELLED", "用户主动停止了本轮生成", actor)
+					diagnostics.terminate("USER_CANCELLED", "The user stopped this generation turn", actor)
 					cancel()
 					return
 				}
 				if err := h.tickRunningGeneration(g, 0, &lastVersion, &lastCheckpoint, diagnostics); err != nil {
-					diagnostics.terminate("CHECKPOINT_FAILED", "保存生成检查点失败："+err.Error(), actor)
+					diagnostics.terminate("CHECKPOINT_FAILED", "Failed to save generation checkpoint: "+err.Error(), actor)
 					cancel()
 					return
 				}

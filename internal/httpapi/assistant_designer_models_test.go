@@ -47,7 +47,7 @@ func TestSOPDesignerUsesOwnerRunnerModelAndExecutesTurn(t *testing.T) {
 			started <- &op
 		case "poll":
 			result.Done, result.Sequence = true, 1
-			result.Events = []domain.TelemetryEvent{{Name: "process.stdout", Message: `{"type":"result","result":"{\"message\":\"流程已分析\",\"drafts\":[]}"}`}}
+			result.Events = []domain.TelemetryEvent{{Name: "process.stdout", Message: `{"type":"result","result":"{\"message\":\"LOOP analyzed\",\"drafts\":[]}"}`}}
 		case "stop":
 			result.Done = true
 		}
@@ -68,7 +68,7 @@ func TestSOPDesignerUsesOwnerRunnerModelAndExecutesTurn(t *testing.T) {
 			}
 			target = option.ExecutionTarget
 		case "pi":
-			if option.Configured || !strings.Contains(option.UnavailableReason, "个人 API Key") {
+			if option.Configured || !strings.Contains(option.UnavailableReason, "personal API Key") {
 				t.Fatalf("installation alone was reported as usable: %#v", option)
 			}
 		}
@@ -84,7 +84,7 @@ func TestSOPDesignerUsesOwnerRunnerModelAndExecutesTurn(t *testing.T) {
 	}
 	const session = "designer-owner-test"
 	payload, _ := json.Marshal(assistantRequest{Surface: assistantSurfaceSOPDesigner, ProjectID: "workbench", SessionID: session,
-		Model: model, ExecutionTarget: target, Messages: []assistantMessage{{Role: "user", Content: "设计验收流程"}}})
+		Model: model, ExecutionTarget: target, Messages: []assistantMessage{{Role: "user", Content: "Design an acceptance LOOP"}}})
 	c, response := workbenchContext(owner, http.MethodPost, "/api/assistant/generations", bytes.NewBuffer(payload))
 	h.startGeneration(c)
 	if response.Code != http.StatusAccepted {

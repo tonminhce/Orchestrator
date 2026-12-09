@@ -23,9 +23,9 @@ func TestScheduledJobMarksEveryExecutionConversation(t *testing.T) {
 	}
 	user, _ := st.UserByLoginName("schedule-source")
 	h := &assistantHandlers{deps: &deps{repo: st}, generate: func(context.Context, string, domain.User) (string, error) {
-		return "巡检完成", nil
+		return "Inspection complete", nil
 	}}
-	job := domain.ScheduleJob{ID: "job-daily", Name: "每日巡检", OwnerUserID: user.ID, AssistantPrompt: "检查仓库"}
+	job := domain.ScheduleJob{ID: "job-daily", Name: "Daily inspection", OwnerUserID: user.ID, AssistantPrompt: "Check repositories"}
 	for i := 0; i < 2; i++ {
 		if _, err := h.prepareScheduleJob(job); err != nil {
 			t.Fatal(err)
@@ -60,8 +60,8 @@ func TestSavingScheduledConversationKeepsItsSource(t *testing.T) {
 	now := time.Now().UTC()
 	if err := st.PutAssistantSession(user.ID, domain.AssistantSession{
 		ID: "scheduled-chat", Source: domain.AssistantSourceScheduled, TaskID: "job-1",
-		Title: "定时 · 巡检", CreatedAt: now, UpdatedAt: now,
-		Messages: []domain.AssistantMessage{{Role: "user", Content: "第一次"}},
+		Title: "Scheduled · Inspection", CreatedAt: now, UpdatedAt: now,
+		Messages: []domain.AssistantMessage{{Role: "user", Content: "First message"}},
 	}); err != nil {
 		t.Fatal(err)
 	}
@@ -70,7 +70,7 @@ func TestSavingScheduledConversationKeepsItsSource(t *testing.T) {
 		t.Fatal("scheduled session missing")
 	}
 	item.Source = ""
-	item.Messages = append(item.Messages, domain.AssistantMessage{Role: "user", Content: "继续聊"})
+	item.Messages = append(item.Messages, domain.AssistantMessage{Role: "user", Content: "Continue chatting"})
 	if err := saveAssistantConversation(st, user.ID, item); err != nil {
 		t.Fatal(err)
 	}
@@ -95,10 +95,10 @@ func TestDeleteScheduledSessionsForTaskRemovesOnlyThatTask(t *testing.T) {
 	user, _ := st.UserByLoginName("delete-source")
 	now := time.Now().UTC()
 	for _, item := range []domain.AssistantSession{
-		{ID: "job-1-a", Source: domain.AssistantSourceScheduled, TaskID: "job-1", Title: "定时 · A", CreatedAt: now, UpdatedAt: now},
-		{ID: "job-1-b", Source: domain.AssistantSourceScheduled, TaskID: "job-1", Title: "定时 · B", CreatedAt: now, UpdatedAt: now},
-		{ID: "job-2-a", Source: domain.AssistantSourceScheduled, TaskID: "job-2", Title: "定时 · C", CreatedAt: now, UpdatedAt: now},
-		{ID: "chat-a", Source: domain.AssistantSourceChat, Title: "普通对话", CreatedAt: now, UpdatedAt: now},
+		{ID: "job-1-a", Source: domain.AssistantSourceScheduled, TaskID: "job-1", Title: "Scheduled · A", CreatedAt: now, UpdatedAt: now},
+		{ID: "job-1-b", Source: domain.AssistantSourceScheduled, TaskID: "job-1", Title: "Scheduled · B", CreatedAt: now, UpdatedAt: now},
+		{ID: "job-2-a", Source: domain.AssistantSourceScheduled, TaskID: "job-2", Title: "Scheduled · C", CreatedAt: now, UpdatedAt: now},
+		{ID: "chat-a", Source: domain.AssistantSourceChat, Title: "Regular chat", CreatedAt: now, UpdatedAt: now},
 	} {
 		if err := st.PutAssistantSession(user.ID, item); err != nil {
 			t.Fatal(err)
@@ -139,11 +139,11 @@ func TestPruneScheduledSessionsKeepsLatestAndLeavesSOPAlone(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	put("scheduled-new", domain.AssistantSourceScheduled, "job-1", "定时 · 巡检", now.Add(-time.Hour), false, "")
-	put("scheduled-old", domain.AssistantSourceScheduled, "job-1", "定时 · 巡检", now.Add(-4*24*time.Hour), false, "")
-	put("legacy-new", domain.AssistantSourceScheduled, "", "定时 · 旧任务", now.Add(-4*24*time.Hour), false, "")
-	put("legacy-old", domain.AssistantSourceScheduled, "", "定时 · 旧任务", now.Add(-5*24*time.Hour), false, "")
-	put("chat-old", domain.AssistantSourceChat, "", "普通对话", now.Add(-10*24*time.Hour), false, "")
+	put("scheduled-new", domain.AssistantSourceScheduled, "job-1", "Scheduled · Inspection", now.Add(-time.Hour), false, "")
+	put("scheduled-old", domain.AssistantSourceScheduled, "job-1", "Scheduled · Inspection", now.Add(-4*24*time.Hour), false, "")
+	put("legacy-new", domain.AssistantSourceScheduled, "", "Scheduled · Legacy task", now.Add(-4*24*time.Hour), false, "")
+	put("legacy-old", domain.AssistantSourceScheduled, "", "Scheduled · Legacy task", now.Add(-5*24*time.Hour), false, "")
+	put("chat-old", domain.AssistantSourceChat, "", "Regular chat", now.Add(-10*24*time.Hour), false, "")
 	put("sop-old", domain.AssistantSourceSOP, "", "LOOP", now.Add(-10*24*time.Hour), true, "run-1")
 
 	h := &assistantHandlers{deps: &deps{repo: st}}

@@ -151,7 +151,7 @@ func TestClarifySessionOutputError(t *testing.T) {
 	}{
 		{"missing resume", `{"type":"result","is_error":true,"result":"No conversation found with session ID: old-session"}`, true},
 		{"error event", `{"type":"error","error":{"name":"SessionNotFoundError"}}`, true},
-		{"valid result", `{"type":"result","is_error":false,"result":"已完成"}`, false},
+		{"valid result", `{"type":"result","is_error":false,"result":"Completed"}`, false},
 		{"quoted error in analysis", `{"type":"assistant","message":{"content":[{"type":"text","text":"SessionNotFoundError"}]}}`, false},
 		{"unrelated warning", `{"type":"result","is_error":true,"result":"max turns reached"}`, false},
 	} {
@@ -173,7 +173,7 @@ func TestRunClarifyTurnDetectsMissingSessionWithZeroExitCode(t *testing.T) {
 	h := &streamHandlers{}
 	_, _, _, err := h.runClarifyTurn(context.Background(), root, bin, "default", "continue", "test", "old-session", root, true,
 		runtime.RunCredentials{CodeBuddy: runtime.CodeBuddyCredential{APIKey: "test-key"}}, func(string, any) {}, clarifyTurnOpts{Native: true})
-	if err == nil || !strings.Contains(err.Error(), "澄清会话不存在") {
+	if err == nil || !strings.Contains(err.Error(), "clarification session not found") {
 		t.Fatalf("zero-exit missing session must trigger fallback: %v", err)
 	}
 }
@@ -219,16 +219,16 @@ for arg in "$@"; do
   exit 0
  fi
 done
-printf '%s\n' '{"type":"result","result":"{\"summary\":\"已确认需求\",\"ready\":true,\"questions\":[]}"}'
+printf '%s\n' '{"type":"result","result":"{\"summary\":\"Requirement confirmed\",\"ready\":true,\"questions\":[]}"}'
 `
 			if err := os.WriteFile(bin, []byte(script), 0o700); err != nil {
 				t.Fatal(err)
 			}
-			request := chatClarifyRequest{Message: "保留最近90天", SessionID: "old-session"}
+			request := chatClarifyRequest{Message: "Keep last 90 days", SessionID: "old-session"}
 			request.History = append(request.History, struct {
 				Role    string `json:"role"`
 				Content string `json:"content"`
-			}{Role: "user", Content: "保留最近90天"})
+			}{Role: "user", Content: "Keep last 90 days"})
 			h := &streamHandlers{deps: &deps{repo: s}}
 			parsed, _, info, err := h.executeClarify(context.Background(), issue, request, nil)
 			if err != nil {
@@ -255,7 +255,7 @@ printf '%s\n' '{"type":"result","result":"{\"summary\":\"已确认需求\",\"rea
 			if strings.Contains(fresh, "--resume\n") || !strings.Contains(fresh, "--session-id\n") || strings.Contains(fresh, "old-session\n") {
 				t.Fatalf("did not start a new session: %s", fresh)
 			}
-			if !strings.Contains(fresh, "保留最近90天") || !strings.Contains(fresh, "## 对话") {
+			if !strings.Contains(fresh, "Keep last 90 days") || !strings.Contains(fresh, "## Conversation") {
 				t.Fatalf("new session lost history: %s", fresh)
 			}
 			stored, _ := s.Issue(issue.ID)

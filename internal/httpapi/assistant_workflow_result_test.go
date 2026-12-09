@@ -17,14 +17,14 @@ import (
 
 func TestToolResultRedactionKeepsTheBody(t *testing.T) {
 	const secret = "wf-tool-secret-9f3a"
-	body := strings.Repeat("节", 20000) + " " + secret
+	body := strings.Repeat("s", 20000) + " " + secret
 	got := redactAgentToolResult(body, domain.User{CodeBuddyAPIKey: secret})
 	if utf8.RuneCountInString(got) < 20000 || strings.Contains(got, secret) || !strings.Contains(got, "[redacted]") {
 		t.Fatalf("redacted result runes=%d", utf8.RuneCountInString(got))
 	}
 	for _, mode := range []string{"", AssistantApprovalAuto, AssistantApprovalAssisted} {
 		prompt := assistantSystemPromptForMode(mode)
-		if !strings.Contains(prompt, "读取完整定义再改") || !strings.Contains(prompt, "未提交的节点会被删除") {
+		if !strings.Contains(prompt, "read its full definition") || !strings.Contains(prompt, "omitted nodes will be deleted") {
 			t.Fatalf("mode %q prompt missing the workflow document rule", mode)
 		}
 	}
@@ -45,12 +45,12 @@ func TestWorkflowGetReturnsFullDefinition(t *testing.T) {
 	user.CodeBuddyAPIKey = secret
 	script := strings.Repeat("env-prep phpstan\n", 800)
 	wf := domain.WorkflowDefinition{
-		ID: "wf-large", Name: "大 LOOP", ProjectID: "platform", SandboxProfileID: "test-native",
+		ID: "wf-large", Name: "Large LOOP", ProjectID: "platform", SandboxProfileID: "test-native",
 		Nodes: []domain.WorkflowNode{
-			{ID: "zg-index", Name: "索引", Type: "script", ScriptLanguage: "shell", Script: script},
-			{ID: "design", Name: "设计", Type: "script", ScriptLanguage: "shell", Script: script},
-			{ID: "env-prep", Name: "环境", Type: "script", ScriptLanguage: "shell", Script: script},
-			{ID: "close", Name: "收尾", Type: "script", ScriptLanguage: "shell", Script: strings.Repeat("close-node\n", 400) + marker + " " + secret},
+			{ID: "zg-index", Name: "Index", Type: "script", ScriptLanguage: "shell", Script: script},
+			{ID: "design", Name: "Design", Type: "script", ScriptLanguage: "shell", Script: script},
+			{ID: "env-prep", Name: "Environment", Type: "script", ScriptLanguage: "shell", Script: script},
+			{ID: "close", Name: "Close", Type: "script", ScriptLanguage: "shell", Script: strings.Repeat("close-node\n", 400) + marker + " " + secret},
 		},
 		Edges: []domain.WorkflowEdge{
 			{ID: "e1", Source: "zg-index", Target: "design", When: "success"},
@@ -90,7 +90,7 @@ func TestWorkflowGetReturnsFullDefinition(t *testing.T) {
 	if !ok {
 		t.Fatal("stored workflow missing")
 	}
-	stored.Name = "大 LOOP 第二版"
+	stored.Name = "Large LOOP v2"
 	if err := st.PutWorkflow(stored); err != nil {
 		t.Fatal(err)
 	}

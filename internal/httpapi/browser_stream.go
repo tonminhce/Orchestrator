@@ -36,7 +36,7 @@ const (
 )
 
 // browserStreamAccountCheck is how often an open stream re-reads its viewer:
-// the handshake alone would let a 停用 account keep watching and driving the
+// the handshake alone would let a disabled account keep watching and driving the
 // browser for as long as the socket stays up.
 var browserStreamAccountCheck = browserStreamRunRefresh
 
@@ -66,12 +66,12 @@ type browserStream struct {
 func (h *browserHandlers) stream(c *gin.Context) {
 	run, ok := h.repo.RunState(c.Param("id"))
 	if !ok {
-		c.JSON(404, gin.H{"error": "运行不存在"})
+		c.JSON(404, gin.H{"error": "Run not found"})
 		return
 	}
 	user, ok := h.requestUser(c.Request, true)
 	if !ok {
-		c.JSON(401, gin.H{"error": "请先登录"})
+		c.JSON(401, gin.H{"error": "sign in first"})
 		return
 	}
 	control := h.canControl(c.Request, run, user.ID)
@@ -147,7 +147,7 @@ func (s *browserStream) execute(ctx context.Context, cancel context.CancelFunc, 
 			}
 		}
 		if !control {
-			if s.send(browserStreamMessage{Type: "error", Error: "无权操作该任务的浏览器"}) != nil {
+			if s.send(browserStreamMessage{Type: "error", Error: "no permission to control the browser for this task"}) != nil {
 				cancel()
 			}
 			continue
@@ -166,7 +166,7 @@ func (s *browserStream) execute(ctx context.Context, cancel context.CancelFunc, 
 			// An unchanged state is not re-sent, so a failed start must answer.
 			var state domain.BrowserState
 			_ = json.Unmarshal(payload, &state)
-			opErr = firstNonEmpty(state.Reason, "Agent 浏览器未能启动")
+			opErr = firstNonEmpty(state.Reason, "Agent browser failed to start")
 		}
 		if opErr != "" && s.send(browserStreamMessage{Type: "error", Error: opErr}) != nil {
 			cancel()
@@ -296,7 +296,7 @@ func (s *browserStream) ping(ctx context.Context, cancel context.CancelFunc) {
 	}
 }
 
-// watchAccount closes the stream once its viewer's account is 停用.
+// watchAccount closes the stream once its viewer's account is disabled.
 func (s *browserStream) watchAccount(ctx context.Context, cancel context.CancelFunc, login string) {
 	ticker := time.NewTicker(browserStreamAccountCheck)
 	defer ticker.Stop()

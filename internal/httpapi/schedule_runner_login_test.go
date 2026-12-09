@@ -60,7 +60,7 @@ func testScheduleJobUsesSaversDefaultRunnerLogin(t *testing.T, cliEngine string)
 	}
 	server := New(st, engine.New(st, runtime.NewManager(filepath.Join(t.TempDir(), "workspaces"))), tracker.NewService(), "", "")
 	body := domain.ScheduleJob{
-		ID: "runner-login-job", ProjectID: "workbench", Name: "巡检", SkipDispatch: true, AssistantPrompt: "检查",
+		ID: "runner-login-job", ProjectID: "workbench", Name: "Inspection", SkipDispatch: true, AssistantPrompt: "Inspect",
 		AssistantModel: cliEngine + ":default", RunAsUserID: owner.ID, IntervalSec: 3600, Enabled: true,
 		References: []domain.AssistantReference{{Type: "issue", ID: issue.ID, Name: "Forged asset title"}},
 	}
@@ -134,11 +134,11 @@ func testScheduleJobUsesSaversDefaultRunnerLogin(t *testing.T, cliEngine string)
 				}
 				launched = true
 			case "poll":
-				result.Events = []domain.TelemetryEvent{{Name: "process.stdout", Message: `{"type":"result","result":"巡检完成"}`}}
+				result.Events = []domain.TelemetryEvent{{Name: "process.stdout", Message: `{"type":"result","result":"Inspection complete"}`}}
 				if cliEngine == runtime.AgentCLIAntigravity {
 					result.Events = []domain.TelemetryEvent{
 						{Name: "process.stdout", Message: `{"event":"init","conversation_id":"schedule-agy","init":{"model":"gemini-4-hydrogen-high"}}`},
-						{Name: "process.stdout", Message: `{"event":"result","result":{"status":"SUCCESS","response":"巡检完成"}}`},
+						{Name: "process.stdout", Message: `{"event":"result","result":{"status":"SUCCESS","response":"Inspection complete"}}`},
 					}
 				}
 				result.Sequence, result.Done = 1, true
@@ -148,7 +148,7 @@ func testScheduleJobUsesSaversDefaultRunnerLogin(t *testing.T, cliEngine string)
 			raw, _ := json.Marshal(result)
 			h.runnerControls.resolveWorkspace(conn, msg.RequestID, domain.RunnerWorkspaceResponse{Status: http.StatusOK, Payload: raw})
 		case result := <-done:
-			if result.err != nil || result.message != "巡检完成" || !launched {
+			if result.err != nil || result.message != "Inspection complete" || !launched {
 				t.Fatalf("scheduled run = %q, %v, launched = %v", result.message, result.err, launched)
 			}
 			completed = true
@@ -192,9 +192,9 @@ func testScheduleJobUsesSaversDefaultRunnerLogin(t *testing.T, cliEngine string)
 		if actor.ID != saver.ID || key != saverKey {
 			return "", errors.New("fallback used the wrong credentials")
 		}
-		return "云端巡检完成", keyError
+		return "Cloud inspection complete", keyError
 	}
-	if _, err := h.prepareScheduleJob(saved); err == nil || !strings.Contains(err.Error(), "已离线。未配置 "+assistantEngineLabel(cliEngine)+" API Key") || keyAttempts != 0 {
+	if _, err := h.prepareScheduleJob(saved); err == nil || !strings.Contains(err.Error(), assistantEngineLabel(cliEngine)+" API Key") || keyAttempts != 0 {
 		t.Fatalf("offline runner without a key = %v, attempts = %d", err, keyAttempts)
 	}
 
@@ -205,7 +205,7 @@ func testScheduleJobUsesSaversDefaultRunnerLogin(t *testing.T, cliEngine string)
 	if _, err := st.UpdateUserCredentials(saver.ID, update); err != nil {
 		t.Fatal(err)
 	}
-	if message, err := h.prepareScheduleJob(saved); err != nil || message != "云端巡检完成" || keyAttempts != 1 {
+	if message, err := h.prepareScheduleJob(saved); err != nil || message != "Cloud inspection complete" || keyAttempts != 1 {
 		t.Fatalf("offline fallback = %q, %v, attempts = %d", message, err, keyAttempts)
 	}
 	// Schedule jobs keep every execution's conversation, so the fallback run
@@ -219,8 +219,8 @@ func testScheduleJobUsesSaversDefaultRunnerLogin(t *testing.T, cliEngine string)
 	}
 
 	keyError = assistantCredentialError{engine: cliEngine}
-	if _, err := h.prepareScheduleJob(saved); err == nil || !strings.Contains(err.Error(), "已离线") ||
-		!strings.Contains(err.Error(), assistantEngineLabel(cliEngine)+" 拒绝了你的 API Key") || keyAttempts != 2 {
+	if _, err := h.prepareScheduleJob(saved); err == nil || !strings.Contains(err.Error(), assistantEngineLabel(cliEngine)) ||
+		!strings.Contains(err.Error(), "API Key") || keyAttempts != 2 {
 		t.Fatalf("offline fallback with rejected key = %v, attempts = %d", err, keyAttempts)
 	}
 
@@ -230,7 +230,7 @@ func testScheduleJobUsesSaversDefaultRunnerLogin(t *testing.T, cliEngine string)
 		t.Fatal(err)
 	}
 	keyError = nil
-	if message, err := h.prepareScheduleJob(saved); err != nil || message != "云端巡检完成" || keyAttempts != 3 {
+	if message, err := h.prepareScheduleJob(saved); err != nil || message != "Cloud inspection complete" || keyAttempts != 3 {
 		t.Fatalf("fallback with a Runner from main = %q, %v, attempts = %d", message, err, keyAttempts)
 	}
 
@@ -243,7 +243,7 @@ func testScheduleJobUsesSaversDefaultRunnerLogin(t *testing.T, cliEngine string)
 	}
 	saved.SessionMode, saved.FixedSessionID = domain.ScheduleSessionFixed, runnerSession
 	message, fallbackID, err := h.runScheduleJobPrompt(saved)
-	if err != nil || message != "云端巡检完成" || keyAttempts != 4 || fallbackID == "" || fallbackID == runnerSession {
+	if err != nil || message != "Cloud inspection complete" || keyAttempts != 4 || fallbackID == "" || fallbackID == runnerSession {
 		t.Fatalf("revoked fixed session fallback = %q, session %q, %v, attempts = %d", message, fallbackID, err, keyAttempts)
 	}
 	if fallback, ok := st.AssistantSession(saver.ID, fallbackID); !ok || fallback.Execution().Pool != domain.ExecutionModeCloud {

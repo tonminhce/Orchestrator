@@ -47,7 +47,7 @@ func TestIssueRunInputClarificationStatus(t *testing.T) {
 }
 
 func TestIssueRunInputCarriesConversationClarification(t *testing.T) {
-	const agreed = "问：限流按用户还是按 IP？\n答：按用户，每分钟 10 次"
+	const agreed = "Q: Should rate limiting be per user or per IP?\nA: Per user, 10 requests per minute"
 	for _, tt := range []struct {
 		name, status, summary, want string
 	}{
@@ -104,7 +104,7 @@ func TestConversationClarificationReachesDownstreamNodes(t *testing.T) {
 	echoPromptsOnRunner(t, st, eng, issue.ProjectID, role.ExecutorID)
 	requestJSON[map[string]any](t, h, http.MethodPost, "/api/issues/"+issue.ID+"/dispatch",
 		map[string]any{"clarification": strings.Repeat("x", maxDispatchClarificationBytes+1)}, http.StatusBadRequest)
-	const answer = "问：限流按用户还是按 IP？\n答：按用户，每分钟 10 次"
+	const answer = "Q: Should rate limiting be per user or per IP?\nA: Per user, 10 requests per minute"
 	task := requestJSON[domain.Task](t, h, http.MethodPost, "/api/issues/"+issue.ID+"/dispatch",
 		map[string]any{"clarification": answer}, http.StatusCreated)
 	run := waitRunStatus(t, st, task.RunID, "succeeded")

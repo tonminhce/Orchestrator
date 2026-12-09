@@ -64,7 +64,7 @@ func TestAuthCurrent_NoCookie(t *testing.T) {
 		t.Fatalf("unmarshal json: %v", err)
 	}
 
-	if !body.User.IsGuest || body.User.ChineseName != "访客" {
+	if !body.User.IsGuest || body.User.ChineseName != "Guest" {
 		t.Errorf("expected guest user, got %+v", body.User)
 	}
 }
@@ -90,8 +90,8 @@ func TestAuthFlow_Success(t *testing.T) {
 			Data: &auth.IOAAuthData{
 				StaffId:     54321,
 				LoginName:   "alexzhao",
-				ChineseName: "赵小龙",
-				DeptName:    "研发一部",
+				ChineseName: "Alex Zhao",
+				DeptName:    "R&D Dept 1",
 			},
 		}
 		_ = json.NewEncoder(w).Encode(resp)
@@ -126,20 +126,20 @@ func TestAuthFlow_Success(t *testing.T) {
 	if err := json.Unmarshal(rec.Body.Bytes(), &exchangeBody); err != nil {
 		t.Fatalf("unmarshal json: %v", err)
 	}
-	if exchangeBody.User.IsGuest || exchangeBody.User.ChineseName != "赵小龙" || exchangeBody.User.LoginName != "alexzhao" {
+	if exchangeBody.User.IsGuest || exchangeBody.User.ChineseName != "Alex Zhao" || exchangeBody.User.LoginName != "alexzhao" {
 		t.Errorf("unexpected user from exchange: %+v", exchangeBody.User)
 	}
 
-	// 验证用户已被持久化至 users 表（store）
+	// Verify the user was persisted into the users table (store).
 	storedUser, ok := st.UserByLoginName("alexzhao")
 	if !ok {
 		t.Fatalf("expected user alexzhao to be persisted in store")
 	}
-	if storedUser.ChineseName != "赵小龙" || storedUser.StaffID != 54321 {
+	if storedUser.ChineseName != "Alex Zhao" || storedUser.StaffID != 54321 {
 		t.Errorf("unexpected persisted user: %+v", storedUser)
 	}
 
-	// 验证 /api/users 列表包含该用户
+	// Verify /api/users includes the user.
 	usersReq := httptest.NewRequest(http.MethodGet, "/api/users", nil)
 	usersRec := httptest.NewRecorder()
 	handler.ServeHTTP(usersRec, usersReq)
@@ -185,7 +185,7 @@ func TestAuthFlow_Success(t *testing.T) {
 	if err := json.Unmarshal(curRec.Body.Bytes(), &curBody); err != nil {
 		t.Fatalf("unmarshal json: %v", err)
 	}
-	if curBody.User.IsGuest || curBody.User.ChineseName != "赵小龙" {
+	if curBody.User.IsGuest || curBody.User.ChineseName != "Alex Zhao" {
 		t.Errorf("unexpected current user: %+v", curBody.User)
 	}
 
@@ -236,7 +236,7 @@ func TestAuthCurrent_TamperedCookie(t *testing.T) {
 		t.Fatalf("unmarshal json: %v", err)
 	}
 
-	if !body.User.IsGuest || body.User.ChineseName != "访客" {
+	if !body.User.IsGuest || body.User.ChineseName != "Guest" {
 		t.Errorf("expected graceful fallback to guest user on tampered cookie, got %+v", body.User)
 	}
 }
@@ -249,7 +249,7 @@ func TestAuthCurrent_GatewayHeader(t *testing.T) {
 	})
 	handler, st := newTestAuthServer(t, authClient)
 
-	// 1. 模拟认证网关透传 Staffname 和 Staffid 请求头
+	// 1. Simulate Staffname and Staffid headers forwarded by the auth gateway.
 	req := httptest.NewRequest(http.MethodGet, "/api/auth/current", nil)
 	req.RemoteAddr = "127.0.0.1:12345"
 	req.Header.Set("Staffname", "example-maintainer")
@@ -274,7 +274,7 @@ func TestAuthCurrent_GatewayHeader(t *testing.T) {
 		t.Errorf("unexpected gateway user: %+v", body.User)
 	}
 
-	// 验证用户已被自动持久化到数据库 users 表
+	// Verify the user was automatically persisted into the users table.
 	u, ok := st.UserByLoginName("example-maintainer")
 	if !ok {
 		t.Fatalf("expected gateway user to be saved into store")
@@ -283,7 +283,7 @@ func TestAuthCurrent_GatewayHeader(t *testing.T) {
 		t.Errorf("expected staffId 88888 in store, got %d", u.StaffID)
 	}
 
-	// 验证已自动签发会话 Cookie
+	// Verify the session cookie was automatically issued.
 	cookies := rec.Result().Cookies()
 	var authCookie *http.Cookie
 	for _, c := range cookies {
@@ -296,7 +296,7 @@ func TestAuthCurrent_GatewayHeader(t *testing.T) {
 		t.Fatalf("expected agentflow_user cookie to be set for gateway request")
 	}
 
-	// 2. 验证小写 Header (staffname) 兼容性
+	// 2. Verify lowercase header (staffname) compatibility.
 	req2 := httptest.NewRequest(http.MethodGet, "/api/auth/current", nil)
 	req2.RemoteAddr = "127.0.0.1:12346"
 	req2.Header.Set("staffname", "loweruser")
@@ -381,7 +381,7 @@ func TestAuthCurrent_FallbackWithLoginURL(t *testing.T) {
 		t.Fatalf("unmarshal json: %v", err)
 	}
 
-	if !body.User.IsGuest || body.User.ChineseName != "访客" {
+	if !body.User.IsGuest || body.User.ChineseName != "Guest" {
 		t.Errorf("expected guest user, got %+v", body.User)
 	}
 	if body.LoginURL == "" {
@@ -399,13 +399,13 @@ func TestAuthCurrent_CookieUserMissingInStore_AutoPersist(t *testing.T) {
 	})
 	handler, st := newTestAuthServer(t, authClient)
 
-	// 构造已登录的合法 Cookie，但此时 store 中没有该用户
+	// Construct a valid signed cookie while the store does not yet have this user.
 	cookieUser := &auth.User{
 		StaffID:     667788,
 		LoginName:   "cookie_only_user",
-		ChineseName: "临时会话员",
+		ChineseName: "Temporary Session User",
 		DeptID:      999,
-		DeptName:    "云架构部",
+		DeptName:    "Cloud Architecture",
 		IsGuest:     false,
 		AuthTime:    time.Now().UTC(),
 	}
@@ -414,12 +414,12 @@ func TestAuthCurrent_CookieUserMissingInStore_AutoPersist(t *testing.T) {
 		t.Fatalf("sign user failed: %v", err)
 	}
 
-	// 确认调用前 store 中没有此用户
+	// Confirm the user does not exist in the store before the request.
 	if _, ok := st.UserByLoginName("cookie_only_user"); ok {
 		t.Fatalf("expected user to NOT exist in store before request")
 	}
 
-	// 发起 /api/auth/current 请求
+	// Send a GET /api/auth/current request.
 	req := httptest.NewRequest(http.MethodGet, "/api/auth/current", nil)
 	req.AddCookie(&http.Cookie{
 		Name:  "agentflow_user",
@@ -446,12 +446,12 @@ func TestAuthCurrent_CookieUserMissingInStore_AutoPersist(t *testing.T) {
 		t.Errorf("expected user ID > 0 after auto-persist, got %d", body.User.ID)
 	}
 
-	// 验证 store 中已被自动补齐写表
+	// Verify the user was automatically backfilled into the store.
 	persisted, ok := st.UserByLoginName("cookie_only_user")
 	if !ok {
 		t.Fatalf("expected cookie_only_user to be persisted into store")
 	}
-	if persisted.ID != body.User.ID || persisted.ChineseName != "临时会话员" {
+	if persisted.ID != body.User.ID || persisted.ChineseName != "Temporary Session User" {
 		t.Errorf("unexpected persisted user data: %+v", persisted)
 	}
 }
@@ -487,7 +487,7 @@ func TestAuthPhoto_Success(t *testing.T) {
 
 	handler, _ := newTestAuthServer(t, authClient)
 
-	// 1. 测试路径参数形式 GET /api/auth/photo/100/zhangsan.png
+	// 1. Test path-parameter form GET /api/auth/photo/100/zhangsan.png.
 	req := httptest.NewRequest(http.MethodGet, "/api/auth/photo/100/zhangsan.png", nil)
 	rec := httptest.NewRecorder()
 	handler.ServeHTTP(rec, req)
@@ -505,7 +505,7 @@ func TestAuthPhoto_Success(t *testing.T) {
 		t.Errorf("expected fake png body, got %s", rec.Body.String())
 	}
 
-	// 2. 测试查询参数形式 GET /api/auth/photo?username=zhangsan&spec=100
+	// 2. Test query-parameter form GET /api/auth/photo?username=zhangsan&spec=100.
 	reqQuery := httptest.NewRequest(http.MethodGet, "/api/auth/photo?username=zhangsan&spec=100", nil)
 	recQuery := httptest.NewRecorder()
 	handler.ServeHTTP(recQuery, reqQuery)
@@ -514,7 +514,7 @@ func TestAuthPhoto_Success(t *testing.T) {
 		t.Fatalf("expected 200 for query params, got %d", recQuery.Code)
 	}
 
-	// 3. 测试 404
+	// 3. Test 404.
 	req404 := httptest.NewRequest(http.MethodGet, "/api/auth/photo/100/nonexistent.png", nil)
 	rec404 := httptest.NewRecorder()
 	handler.ServeHTTP(rec404, req404)
@@ -523,7 +523,7 @@ func TestAuthPhoto_Success(t *testing.T) {
 		t.Fatalf("expected 404, got %d", rec404.Code)
 	}
 
-	// 4. 测试缺少 username
+	// 4. Test missing username.
 	reqBad := httptest.NewRequest(http.MethodGet, "/api/auth/photo", nil)
 	recBad := httptest.NewRecorder()
 	handler.ServeHTTP(recBad, reqBad)
@@ -542,13 +542,13 @@ func TestAuthCurrent_IncludesAvatarURL(t *testing.T) {
 	_ = st.PutUser(domain.User{
 		ID:          1,
 		LoginName:   "alex",
-		ChineseName: "亚历克斯",
+		ChineseName: "Alex",
 	})
 
 	user := &auth.User{
 		ID:          1,
 		LoginName:   "alex",
-		ChineseName: "亚历克斯",
+		ChineseName: "Alex",
 		IsGuest:     false,
 	}
 	token, err := authClient.SignUser(user)

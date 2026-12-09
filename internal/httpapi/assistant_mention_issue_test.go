@@ -15,7 +15,7 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-// "创建并去对话澄清" opens a new conversation whose first message @-mentions
+// "Create and clarify in chat" opens a new conversation whose first message @-mentions
 // the requirement. The browser saves the empty conversation first, so the
 // turn links the mentioned issue to it while starting; that link must not be
 // mistaken for a concurrent rebinding and reject the turn. The link does not
@@ -33,7 +33,7 @@ func TestFirstTurnMentioningAnIssueLinksItAndStarts(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			h, u := workbenchFixture(t)
 			h.generate = func(context.Context, string, domain.User) (string, error) {
-				return `{"message":"好的","drafts":[]}`, nil
+				return `{"message":"Okay","drafts":[]}`, nil
 			}
 			issue := tc.issue
 			issue.ID, issue.ProjectID, issue.Title = "clarify-issue", "workbench", "test1"
@@ -68,9 +68,9 @@ func TestFirstTurnMentioningAnIssueLinksItAndStarts(t *testing.T) {
 func TestConversationContinuesAfterLinkedIssueIsDeleted(t *testing.T) {
 	h, u := workbenchFixture(t)
 	h.generate = func(context.Context, string, domain.User) (string, error) {
-		return `{"message":"好的","drafts":[]}`, nil
+		return `{"message":"Okay","drafts":[]}`, nil
 	}
-	issue := domain.Issue{ID: "linked-issue", ProjectID: "workbench", Title: "待讨论需求", Status: "backlog"}
+	issue := domain.Issue{ID: "linked-issue", ProjectID: "workbench", Title: "Requirement to discuss", Status: "backlog"}
 	if err := h.repo.PutIssue(issue); err != nil {
 		t.Fatal(err)
 	}
@@ -88,7 +88,7 @@ func TestConversationContinuesAfterLinkedIssueIsDeleted(t *testing.T) {
 		h.startGeneration(c)
 		return rec
 	}
-	rec := send([]domain.AssistantMessage{{Role: "user", Content: "看看这个需求"}})
+	rec := send([]domain.AssistantMessage{{Role: "user", Content: "Check this requirement"}})
 	if rec.Code != http.StatusAccepted || !strings.Contains(rec.Body.String(), `"issueUnavailable":false`) {
 		t.Fatalf("send with available issue: %d %s", rec.Code, rec.Body.String())
 	}
@@ -103,7 +103,7 @@ func TestConversationContinuesAfterLinkedIssueIsDeleted(t *testing.T) {
 	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), `"issueUnavailable":true`) {
 		t.Fatalf("reopen after deletion: %d %s", rec.Code, rec.Body.String())
 	}
-	rec = send(append(first.Messages, domain.AssistantMessage{Role: "user", Content: "继续"}))
+	rec = send(append(first.Messages, domain.AssistantMessage{Role: "user", Content: "Continue"}))
 	if rec.Code != http.StatusAccepted || !strings.Contains(rec.Body.String(), `"issueUnavailable":true`) {
 		t.Fatalf("continue after deletion: %d %s", rec.Code, rec.Body.String())
 	}
@@ -112,10 +112,10 @@ func TestConversationContinuesAfterLinkedIssueIsDeleted(t *testing.T) {
 		t.Fatalf("continuation changed association or history: issue %q, messages %d", continued.IssueID, len(continued.Messages))
 	}
 	rec = send(append(continued.Messages, domain.AssistantMessage{
-		Role: "user", Content: "@待讨论需求 派发",
+		Role: "user", Content: "@Requirement to discuss dispatch",
 		References: []domain.AssistantReference{{Type: "issue", ID: issue.ID}},
 	}))
-	if rec.Code != http.StatusForbidden || !strings.Contains(rec.Body.String(), "移除引用后可继续发送") {
+	if rec.Code != http.StatusForbidden || !strings.Contains(rec.Body.String(), "Remove the reference") {
 		t.Fatalf("explicit reference to deleted issue: %d %s", rec.Code, rec.Body.String())
 	}
 }
@@ -148,7 +148,7 @@ func TestIssueReferenceAndTurnContextIncludeBoundSOPAndDeliveryMode(t *testing.T
 	if err := h.repo.PutWorkflow(domain.WorkflowDefinition{
 		ID:        "wf-fe",
 		ProjectID: "workbench",
-		Name:      "前端交付",
+		Name:      "Frontend delivery",
 		Status:    "published",
 	}); err != nil {
 		t.Fatal(err)
@@ -156,7 +156,7 @@ func TestIssueReferenceAndTurnContextIncludeBoundSOPAndDeliveryMode(t *testing.T
 	if err := h.repo.PutWorkflow(domain.WorkflowDefinition{
 		ID:        "wf-be",
 		ProjectID: "workbench",
-		Name:      "后端交付",
+		Name:      "Backend delivery",
 		Status:    "published",
 	}); err != nil {
 		t.Fatal(err)
@@ -165,7 +165,7 @@ func TestIssueReferenceAndTurnContextIncludeBoundSOPAndDeliveryMode(t *testing.T
 		{
 			ID:         "issue-single-sop",
 			ProjectID:  "workbench",
-			Title:      "列表导出 CSV",
+			Title:      "Export list CSV",
 			Status:     "backlog",
 			WorkflowID: "wf-fe",
 			BaseBranch: "release/v1",
@@ -173,7 +173,7 @@ func TestIssueReferenceAndTurnContextIncludeBoundSOPAndDeliveryMode(t *testing.T
 		{
 			ID:        "issue-chain-sop",
 			ProjectID: "workbench",
-			Title:     "全栈报表",
+			Title:     "Full-stack report",
 			Status:    "backlog",
 			SOPBindings: []domain.IssueSOPBinding{
 				{WorkflowID: "wf-fe", Order: 1},
@@ -183,7 +183,7 @@ func TestIssueReferenceAndTurnContextIncludeBoundSOPAndDeliveryMode(t *testing.T
 		{
 			ID:        "issue-no-sop",
 			ProjectID: "workbench",
-			Title:     "直接改样式",
+			Title:     "Edit styles directly",
 			Status:    "backlog",
 			SOPMode:   domain.IssueSOPNone,
 		},
@@ -202,7 +202,7 @@ func TestIssueReferenceAndTurnContextIncludeBoundSOPAndDeliveryMode(t *testing.T
 		ProjectID: "workbench",
 		Messages: []assistantMessage{{
 			Role:       "user",
-			Content:    "@列表导出 CSV",
+			Content:    "@Export list CSV",
 			References: []domain.AssistantReference{{Type: "issue", ID: "issue-single-sop"}},
 		}},
 	}
@@ -211,10 +211,10 @@ func TestIssueReferenceAndTurnContextIncludeBoundSOPAndDeliveryMode(t *testing.T
 	}
 	for _, want := range []string{
 		`"workflowId":"wf-fe"`,
-		`"boundSops":[{"name":"前端交付","workflowId":"wf-fe"}]`,
+		`"boundSops":[{"name":"Frontend delivery","workflowId":"wf-fe"}]`,
 		`"baseBranch":"release/v1"`,
-		"已绑定 LOOP：前端交付（wf-fe）",
-		"不要再反问用户「直接改代码还是走 LOOP」",
+		"bound LOOPs: Frontend delivery (wf-fe)",
+		"A bound LOOP is the selected delivery method.",
 	} {
 		if !strings.Contains(req.contextText, want) {
 			t.Fatalf("single-SOP context missing %q:\n%s", want, req.contextText)
@@ -225,14 +225,14 @@ func TestIssueReferenceAndTurnContextIncludeBoundSOPAndDeliveryMode(t *testing.T
 	followUp := assistantRequest{
 		SessionID: "sop-context-chat",
 		ProjectID: "workbench",
-		Messages:  []assistantMessage{{Role: "user", Content: "补充一下导出字段"}},
+		Messages:  []assistantMessage{{Role: "user", Content: "Add export fields"}},
 	}
 	if err := h.prepareWorkbenchContext(c, &followUp, u); err != nil {
 		t.Fatal(err)
 	}
 	for _, want := range []string{
-		`"boundSops":[{"name":"前端交付","workflowId":"wf-fe"}]`,
-		"已绑定 LOOP：前端交付（wf-fe）",
+		`"boundSops":[{"name":"Frontend delivery","workflowId":"wf-fe"}]`,
+		"bound LOOPs: Frontend delivery (wf-fe)",
 	} {
 		if !strings.Contains(followUp.contextText, want) {
 			t.Fatalf("follow-up context missing %q:\n%s", want, followUp.contextText)
@@ -244,14 +244,14 @@ func TestIssueReferenceAndTurnContextIncludeBoundSOPAndDeliveryMode(t *testing.T
 		ProjectID: "workbench",
 		Messages: []assistantMessage{{
 			Role:       "user",
-			Content:    "@全栈报表",
+			Content:    "@Full-stack report",
 			References: []domain.AssistantReference{{Type: "issue", ID: "issue-chain-sop"}},
 		}},
 	}
 	if err := h.prepareWorkbenchContext(c, &chainReq, u); err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(chainReq.contextText, "已绑定 LOOP：前端交付（wf-fe） → 后端交付（wf-be）") {
+	if !strings.Contains(chainReq.contextText, "bound LOOPs: Frontend delivery (wf-fe) → Backend delivery (wf-be)") {
 		t.Fatalf("chain SOP context missing bound chain:\n%s", chainReq.contextText)
 	}
 
@@ -260,14 +260,14 @@ func TestIssueReferenceAndTurnContextIncludeBoundSOPAndDeliveryMode(t *testing.T
 		ProjectID: "workbench",
 		Messages: []assistantMessage{{
 			Role:       "user",
-			Content:    "@直接改样式",
+			Content:    "@Edit styles directly",
 			References: []domain.AssistantReference{{Type: "issue", ID: "issue-no-sop"}},
 		}},
 	}
 	if err := h.prepareWorkbenchContext(c, &noSOPReq, u); err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(noSOPReq.contextText, `"sopMode":"none"`) || strings.Contains(noSOPReq.contextText, `"boundSops"`) || !strings.Contains(noSOPReq.contextText, "交付方式：不使用 LOOP") {
+	if !strings.Contains(noSOPReq.contextText, `"sopMode":"none"`) || strings.Contains(noSOPReq.contextText, `"boundSops"`) || !strings.Contains(noSOPReq.contextText, "delivery method: implement directly in the conversation workspace") {
 		t.Fatalf("no-SOP context unexpected:\n%s", noSOPReq.contextText)
 	}
 }

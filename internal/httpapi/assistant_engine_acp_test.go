@@ -15,7 +15,7 @@ import (
 )
 
 func TestAssistantACPConversationInput(t *testing.T) {
-	prompt := strings.Repeat("完整的对话内容 λ\n", 12_000)
+	prompt := strings.Repeat("Complete conversation content λ\n", 12_000)
 	for _, resume := range []string{"", "old-session"} {
 		name := "new"
 		if resume != "" {

@@ -32,13 +32,13 @@ func TestAssistantLooksUpScheduleExecutionByTrace(t *testing.T) {
 		if err := st.PutProject(domain.Project{ID: p, Name: p, OwnerID: user.ID}); err != nil {
 			t.Fatal(err)
 		}
-		if err := st.PutScheduleJob(domain.ScheduleJob{ID: p + "-job", ProjectID: p, Name: "巡检", SkipDispatch: true, AssistantPrompt: "p", IntervalSec: 3600, OwnerUserID: user.ID}); err != nil {
+		if err := st.PutScheduleJob(domain.ScheduleJob{ID: p + "-job", ProjectID: p, Name: "Inspection", SkipDispatch: true, AssistantPrompt: "p", IntervalSec: 3600, OwnerUserID: user.ID}); err != nil {
 			t.Fatal(err)
 		}
 	}
 	const trace = "8a2f553171ae877bf374a6b79fd6d890"
 	for _, e := range []domain.ScheduleJobExecution{
-		{JobID: "proj-trace-job", JobName: "巡检", ProjectID: "proj-trace", TraceID: trace, Status: "failed", Error: "CodeBuddy key expired", StartedAt: time.Now().UTC()},
+		{JobID: "proj-trace-job", JobName: "Inspection", ProjectID: "proj-trace", TraceID: trace, Status: "failed", Error: "CodeBuddy key expired", StartedAt: time.Now().UTC()},
 		{JobID: "proj-trace-job", ProjectID: "proj-trace", TraceID: "other-trace", Status: "success", StartedAt: time.Now().UTC()},
 	} {
 		if err := st.PutScheduleJobExecution(e); err != nil {
@@ -88,7 +88,7 @@ func TestScheduleJobExecutionsFollowJobAccess(t *testing.T) {
 	if err := st.PutProject(domain.Project{ID: "exec-proj", Name: "Exec", OwnerID: owner.ID, Members: []domain.ProjectMember{{UserID: viewer.ID, Role: "viewer"}}}); err != nil {
 		t.Fatal(err)
 	}
-	if err := st.PutScheduleJob(domain.ScheduleJob{ID: "exec-job", ProjectID: "exec-proj", Name: "巡检", SkipDispatch: true, AssistantPrompt: "p", IntervalSec: 3600, OwnerUserID: owner.ID}); err != nil {
+	if err := st.PutScheduleJob(domain.ScheduleJob{ID: "exec-job", ProjectID: "exec-proj", Name: "Inspection", SkipDispatch: true, AssistantPrompt: "p", IntervalSec: 3600, OwnerUserID: owner.ID}); err != nil {
 		t.Fatal(err)
 	}
 	started := time.Now().UTC().Add(-time.Minute)
@@ -165,7 +165,7 @@ func TestScheduleJobExecutionsMarkCleanedUpConversations(t *testing.T) {
 	if err := st.PutProject(domain.Project{ID: "gone-proj", Name: "Gone", OwnerID: owner.ID}); err != nil {
 		t.Fatal(err)
 	}
-	if err := st.PutScheduleJob(domain.ScheduleJob{ID: "gone-job", ProjectID: "gone-proj", Name: "巡检", SkipDispatch: true, AssistantPrompt: "p", IntervalSec: 3600, OwnerUserID: owner.ID}); err != nil {
+	if err := st.PutScheduleJob(domain.ScheduleJob{ID: "gone-job", ProjectID: "gone-proj", Name: "Inspection", SkipDispatch: true, AssistantPrompt: "p", IntervalSec: 3600, OwnerUserID: owner.ID}); err != nil {
 		t.Fatal(err)
 	}
 	if err := st.PutAssistantSession(owner.ID, domain.AssistantSession{ID: "chat-kept", ProjectID: "gone-proj", Messages: []domain.AssistantMessage{{Role: "user", Content: "p"}}}); err != nil {

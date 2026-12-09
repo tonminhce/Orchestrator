@@ -154,7 +154,7 @@ func TestSOPWorkBranchNamingRequiresSelectedModelOnSharedCodeBuddyKey(t *testing
 		Execution: domain.TelemetryContext{ResponsibleUserID: 1, ProjectID: "platform"},
 		Executor:  domain.AssistantDefaults{Executor: "codebuddy", Model: "hy4std"},
 	})
-	if err == nil || !strings.Contains(err.Error(), "所选模型未在平台共享 CodeBuddy Key 中启用") {
+	if err == nil || !strings.Contains(err.Error(), "selected model is not enabled in the platform shared CodeBuddy key") {
 		t.Fatalf("expected rejection of the selected model, got %v", err)
 	}
 }

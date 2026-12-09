@@ -18,7 +18,7 @@ const runnerRuntimeTestTimeout = 30 * time.Second
 func (h *runnersHandlers) runnerRuntimeTest(c *gin.Context) {
 	current, authenticated := h.requestUser(c.Request, true)
 	if !authenticated {
-		c.JSON(http.StatusUnauthorized, gin.H{"error": "请先登录后测试执行机器"})
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "sign in before testing an execution machine"})
 		return
 	}
 	var input struct {
@@ -30,33 +30,33 @@ func (h *runnersHandlers) runnerRuntimeTest(c *gin.Context) {
 	}
 	provider := strings.TrimSpace(input.Provider)
 	if provider != assistantEngineCodeBuddy && !slices.Contains(assistantCLIEngines(), provider) {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "不支持的 CLI"})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "unsupported CLI"})
 		return
 	}
 	runner, found := h.repo.Runner(strings.TrimSpace(input.RunnerID))
 	if !found {
-		c.JSON(http.StatusNotFound, gin.H{"error": "执行机器不存在"})
+		c.JSON(http.StatusNotFound, gin.H{"error": "execution machine not found"})
 		return
 	}
 	if runner.OwnerUserID != current.ID {
-		c.JSON(http.StatusForbidden, gin.H{"error": "只能测试自己绑定的执行机器"})
+		c.JSON(http.StatusForbidden, gin.H{"error": "you can only test execution machines bound to your own account"})
 		return
 	}
 	if runner.Status != domain.RunnerStatusOnline {
-		c.JSON(http.StatusConflict, gin.H{"error": "执行机器离线，请启动 Runner 后重试"})
+		c.JSON(http.StatusConflict, gin.H{"error": "execution machine is offline; start the Runner and retry"})
 		return
 	}
 	if !runner.SupportsCLISettings() {
-		c.JSON(http.StatusConflict, gin.H{"error": fmt.Sprintf("执行机器需升级至 %s 才能测试 CLI", domain.RunnerVersionCLISettings)})
+		c.JSON(http.StatusConflict, gin.H{"error": fmt.Sprintf("upgrade the runner to %s or later to test CLIs", domain.RunnerVersionCLISettings)})
 		return
 	}
 	if !runner.SupportsProvider(provider) {
-		c.JSON(http.StatusConflict, gin.H{"error": "该 CLI 未安装或已停用"})
+		c.JSON(http.StatusConflict, gin.H{"error": "this CLI is not installed or is disabled"})
 		return
 	}
 	user, found := h.repo.User(current.ID)
 	if !found {
-		c.JSON(http.StatusUnauthorized, gin.H{"error": "请先登录后测试执行机器"})
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "sign in before testing an execution machine"})
 		return
 	}
 	runnerLogin := runnerUsesLocalLogin(runner, provider)
@@ -70,11 +70,11 @@ func (h *runnersHandlers) runnerRuntimeTest(c *gin.Context) {
 	if err := h.assistant.testRunnerCLI(ctx, runner.ID, provider, runnerLogin, user); err != nil {
 		status, message := assistantGenerationFailure(ctx, err)
 		if status == http.StatusGatewayTimeout {
-			message = "CLI 测试超时，请检查执行机器和模型服务的连接"
-		} else if strings.Contains(err.Error(), "执行机器未安装 CLI") {
-			message = "执行机器未安装该 CLI"
+			message = "CLI test timed out; check the connection between the execution machine and the model provider"
+		} else if strings.Contains(err.Error(), "is not installed on this runner") || strings.Contains(err.Error(), "is not installed on the runner") || strings.Contains(err.Error(), "\u6267\u884c\u673a\u5668\u672a\u5b89\u88c5 CLI") {
+			message = "the CLI is not installed on the execution machine"
 		} else if assistantFailureGeneric(classifyAssistantFailure(ctx, err).Code) {
-			message = "CLI 测试失败，请检查执行机器上的 CLI、认证和模型服务配置"
+			message = "CLI test failed; check the CLI, authentication, and model provider configuration on the execution machine"
 		}
 		c.JSON(status, gin.H{"error": message})
 		return

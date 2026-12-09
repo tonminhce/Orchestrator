@@ -18,7 +18,7 @@ func TestLocalAcceptanceLogin(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { st.Close() })
-	if err := st.PutUser(domain.User{LoginName: "alice", ChineseName: "爱丽丝"}); err != nil {
+	if err := st.PutUser(domain.User{LoginName: "alice", ChineseName: "Alice"}); err != nil {
 		t.Fatal(err)
 	}
 	s := &Server{deps: &deps{repo: st, authClient: auth.NewClient(auth.Config{})}}

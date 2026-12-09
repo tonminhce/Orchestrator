@@ -85,7 +85,7 @@ func TestProjectJoinRequests(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	req := expect(call(alice, "POST", "/api/projects/p1/join-requests", `{"reason":"想参与登录模块"}`), 200, "alice applies")
+	req := expect(call(alice, "POST", "/api/projects/p1/join-requests", `{"reason":"Would like to contribute to the sign-in module"}`), 200, "alice applies")
 	if req.Status != domain.JoinRequestPending || req.Role != domain.ProjectRoleMember || req.UserID != user("alice") {
 		t.Fatalf("unexpected request: %+v", req)
 	}

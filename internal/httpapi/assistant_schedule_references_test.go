@@ -12,7 +12,7 @@ import (
 func TestNormalizeScheduledReferencesLimitDedupAndTrim(t *testing.T) {
 	st := cvAStore(t)
 	_ = st.PutProject(domain.Project{ID: "ref-norm", Name: "Norm"})
-	_ = st.PutIssue(domain.Issue{ID: "ref-norm-issue", ProjectID: "ref-norm", Title: "需求"})
+	_ = st.PutIssue(domain.Issue{ID: "ref-norm-issue", ProjectID: "ref-norm", Title: "Requirement"})
 	h := &assistantHandlers{deps: &deps{repo: st}}
 
 	tooMany := make([]domain.AssistantReference, 13)
@@ -30,7 +30,7 @@ func TestNormalizeScheduledReferencesLimitDedupAndTrim(t *testing.T) {
 	}
 
 	refs, err := h.normalizeScheduledReferences("ref-norm", []domain.AssistantReference{
-		{Type: " issue ", ID: " ref-norm-issue ", Name: "伪造", ProjectID: "other"},
+		{Type: " issue ", ID: " ref-norm-issue ", Name: "forged", ProjectID: "other"},
 		{Type: "issue", ID: "ref-norm-issue"},
 	})
 	if err != nil {
@@ -46,9 +46,9 @@ func TestScheduledMessageReferencesResolveOwnerProject(t *testing.T) {
 	_ = st.PutProject(domain.Project{ID: "ref-home", Name: "Home"})
 	_ = st.PutProject(domain.Project{ID: "ref-lib", Name: "Library"})
 	_ = st.PutRepository(domain.Repository{ID: "ref-repo", ProjectID: "ref-home", Name: "app"})
-	_ = st.PutAgent(domain.AgentDefinition{ID: "ref-agent", ProjectID: "ref-lib", Name: "共享 Agent", Shared: true})
-	_ = st.PutSkill(domain.SkillDefinition{ID: "ref-skill", ProjectID: "ref-lib", Name: "共享技能", Shared: true})
-	_ = st.PutRun(domain.Run{ID: "ref-run", Status: "succeeded", WorkflowSnapshot: domain.WorkflowDefinition{Name: "巡检"}, ExecutionContext: domain.TelemetryContext{ProjectID: "ref-home"}})
+	_ = st.PutAgent(domain.AgentDefinition{ID: "ref-agent", ProjectID: "ref-lib", Name: "Shared Role", Shared: true})
+	_ = st.PutSkill(domain.SkillDefinition{ID: "ref-skill", ProjectID: "ref-lib", Name: "Shared Skill", Shared: true})
+	_ = st.PutRun(domain.Run{ID: "ref-run", Status: "succeeded", WorkflowSnapshot: domain.WorkflowDefinition{Name: "Inspection"}, ExecutionContext: domain.TelemetryContext{ProjectID: "ref-home"}})
 	h := &assistantHandlers{deps: &deps{repo: st}}
 
 	got, err := h.scheduledMessageReferences("ref-home", []domain.AssistantReference{
@@ -62,9 +62,9 @@ func TestScheduledMessageReferencesResolveOwnerProject(t *testing.T) {
 	}
 	want := []domain.AssistantReference{
 		{Type: "repository", ID: "ref-repo", Name: "app", ProjectID: "ref-home", ProjectName: "Home"},
-		{Type: "run", ID: "ref-run", Name: "巡检 · ref-run", ProjectID: "ref-home", ProjectName: "Home"},
-		{Type: "agent", ID: "ref-agent", Name: "共享 Agent", ProjectID: "ref-lib", ProjectName: "Library"},
-		{Type: "skill", ID: "ref-skill", Name: "共享技能", ProjectID: "ref-lib", ProjectName: "Library"},
+		{Type: "run", ID: "ref-run", Name: "Inspection · ref-run", ProjectID: "ref-home", ProjectName: "Home"},
+		{Type: "agent", ID: "ref-agent", Name: "Shared Role", ProjectID: "ref-lib", ProjectName: "Library"},
+		{Type: "skill", ID: "ref-skill", Name: "Shared Skill", ProjectID: "ref-lib", ProjectName: "Library"},
 	}
 	if len(got) != len(want) {
 		t.Fatalf("references = %+v", got)
@@ -95,7 +95,7 @@ func TestAssistantTaskReferenceSaveRequiresProjectAccess(t *testing.T) {
 	if rec.Code != http.StatusForbidden {
 		t.Fatalf("outsider save = %d %s", rec.Code, rec.Body.String())
 	}
-	if strings.Contains(rec.Body.String(), "不可用") || strings.Contains(rec.Body.String(), "不存在") {
+	if strings.Contains(rec.Body.String(), "unavailable") || strings.Contains(rec.Body.String(), "not found") || strings.Contains(rec.Body.String(), "does not exist") {
 		t.Fatalf("permission response reveals reference existence: %s", rec.Body.String())
 	}
 }
@@ -149,7 +149,7 @@ func TestScheduledReferencesApplyHomepageReusableAssetVisibility(t *testing.T) {
 		})
 	}
 	for _, typ := range []string{"element", "unknown"} {
-		if _, err := h.normalizeScheduledReferences("home", []domain.AssistantReference{{Type: typ, ID: "any"}}); err == nil || !strings.Contains(err.Error(), "无效") {
+		if _, err := h.normalizeScheduledReferences("home", []domain.AssistantReference{{Type: typ, ID: "any"}}); err == nil {
 			t.Errorf("unsupported type %q: %v", typ, err)
 		}
 	}

@@ -34,7 +34,7 @@ func (h *usersHandlers) user(c *gin.Context) {
 	}
 	current, ok := h.requestUser(c.Request, false)
 	if !ok || current.ID != id {
-		c.JSON(http.StatusForbidden, map[string]string{"error": "只能配置当前登录用户的凭据"})
+		c.JSON(http.StatusForbidden, map[string]string{"error": "Only the currently signed-in user's credentials can be configured"})
 		return
 	}
 	var body repo.UserCredentialUpdate
@@ -48,7 +48,7 @@ func (h *usersHandlers) user(c *gin.Context) {
 	if raw := body.CodeBuddyInternetEnvironment; raw != nil {
 		environment, ok := domain.NormalizeCodeBuddyInternetEnvironment(*raw)
 		if !ok {
-			c.JSON(http.StatusBadRequest, map[string]string{"error": "CodeBuddy 网络环境只能是国际站（留空）、国内站（internal）或 iOA（ioa）"})
+			c.JSON(http.StatusBadRequest, map[string]string{"error": "CodeBuddy internet environment must be global (empty), internal, or ioa"})
 			return
 		}
 		body.CodeBuddyInternetEnvironment = &environment
@@ -60,7 +60,7 @@ func (h *usersHandlers) user(c *gin.Context) {
 			baseURL = *body.CodeBuddyBaseURL
 		}
 		if strings.TrimSpace(stored.CodeBuddyAPIKey) == "" && strings.TrimSpace(baseURL) == "" {
-			c.JSON(http.StatusBadRequest, gin.H{"error": "请选择签发 CodeBuddy API Key 的站点"})
+			c.JSON(http.StatusBadRequest, gin.H{"error": "Select the CodeBuddy site that issued the API key."})
 			return
 		}
 	}
@@ -81,12 +81,12 @@ func (h *usersHandlers) user(c *gin.Context) {
 		defaults.Approval = strings.TrimSpace(defaults.Approval)
 		if defaults.Model != "" && (!assistantValidEngineModel(defaults.Model) || defaults.Model == assistantDefaultModel ||
 			defaults.Executor == assistantEngineCodeBuddy && codeBuddyIsDefaultModel(defaults.Model)) {
-			c.JSON(http.StatusBadRequest, gin.H{"error": "请选择具体的默认模型"})
+			c.JSON(http.StatusBadRequest, gin.H{"error": "Select a specific default model"})
 			return
 		}
 		if defaults.Effort != "" {
 			if defaults.Model == "" {
-				c.JSON(http.StatusBadRequest, gin.H{"error": "请先选择默认模型"})
+				c.JSON(http.StatusBadRequest, gin.H{"error": "Select a default model first"})
 				return
 			}
 			user, _ := h.repo.User(id)
@@ -98,7 +98,7 @@ func (h *usersHandlers) user(c *gin.Context) {
 		switch defaults.Approval {
 		case "", AssistantApprovalConfirm, AssistantApprovalAssisted, AssistantApprovalAuto:
 		default:
-			c.JSON(http.StatusBadRequest, gin.H{"error": "请选择有效的操作确认方式"})
+			c.JSON(http.StatusBadRequest, gin.H{"error": "Select a valid approval mode"})
 			return
 		}
 	}
@@ -117,7 +117,7 @@ func (h *usersHandlers) user(c *gin.Context) {
 	c.JSON(http.StatusOK, domain.PublicUser(saved))
 }
 
-const errInvalidCLIBaseURL = "Base URL 必须为 HTTP(S) 服务地址，不能包含账号密码、查询参数或片段"
+const errInvalidCLIBaseURL = "Base URL must be an HTTP(S) service URL without credentials, query parameters, or fragments"
 
 // validCLIBaseURL accepts an empty value (the CLI's official endpoint) or a
 // plain HTTP(S) service address.
@@ -132,7 +132,7 @@ func validCLIBaseURL(raw string) bool {
 
 func (h *usersHandlers) platformAdmins(c *gin.Context) {
 	if !h.isPlatformAdmin(c.Request) {
-		c.JSON(http.StatusForbidden, map[string]string{"error": "只有平台管理员可以管理该名单"})
+		c.JSON(http.StatusForbidden, map[string]string{"error": "Only platform administrators can manage this list."})
 		return
 	}
 	if h.repo == nil {
@@ -165,7 +165,7 @@ func (h *usersHandlers) platformAdmins(c *gin.Context) {
 		return
 	}
 	if role != domain.PlatformRoleAdmin {
-		c.JSON(http.StatusBadRequest, map[string]string{"error": "role 只支持 admin 或空（撤销）"})
+		c.JSON(http.StatusBadRequest, map[string]string{"error": "role must be admin or empty (revoke)"})
 		return
 	}
 	if _, err := h.repo.GrantPlatformAdmin(login); err != nil {

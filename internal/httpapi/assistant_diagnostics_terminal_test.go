@@ -41,7 +41,7 @@ import json, sys, time, urllib.request
 args = sys.argv[1:]
 url = json.load(open(args[args.index('--mcp-config') + 1]))['mcpServers']['agentflow_session']['url']
 print(json.dumps({'type':'assistant','message':{'id':'m1','content':[{'type':'tool_use','id':'call-1','name':'mcp__agentflow_session__submit_assistant_reply','input':{}}]}}), flush=True)
-call = {'jsonrpc':'2.0','id':1,'method':'tools/call','params':{'name':'submit_assistant_reply','arguments':{'message':'已整理需求，确认后保存。','drafts':[{'tool':'issues_save','body':{'projectId':'workbench','title':'诊断状态'}}]}}}
+call = {'jsonrpc':'2.0','id':1,'method':'tools/call','params':{'name':'submit_assistant_reply','arguments':{'message':'Prepared the requirement; confirm to save.','drafts':[{'tool':'issues_save','body':{'projectId':'workbench','title':'Diagnostic status'}}]}}}
 req = urllib.request.Request(url, json.dumps(call).encode(), {'Content-Type':'application/json'})
 result = json.load(urllib.request.urlopen(req, timeout=5))['result']
 assert not result.get('isError'), result
@@ -51,7 +51,7 @@ time.sleep(30)
 		t.Fatal(err)
 	}
 	t.Setenv("AGENTFLOW_CODEBUDDY_BIN", bin)
-	c, rec := workbenchContext(u, "POST", "/api/assistant/generations", bytes.NewBufferString(`{"projectId":"workbench","sessionId":"terminal-diag-chat","messages":[{"role":"user","content":"整理一个需求草稿"}]}`))
+	c, rec := workbenchContext(u, "POST", "/api/assistant/generations", bytes.NewBufferString(`{"projectId":"workbench","sessionId":"terminal-diag-chat","messages":[{"role":"user","content":"Draft a requirement"}]}`))
 	h.startGeneration(c)
 	if rec.Code != 202 {
 		t.Fatalf("start: %d %s", rec.Code, rec.Body.String())
@@ -86,7 +86,7 @@ time.sleep(30)
 			t.Fatalf("terminal tool left %q after the reply was accepted: %s", tool.Status, raw)
 		}
 	}
-	if strings.Contains(string(raw), "context canceled") || strings.Contains(string(raw), `"cli.cancelled"`) || strings.Contains(string(raw), "未收到结束记录") {
+	if strings.Contains(string(raw), "context canceled") || strings.Contains(string(raw), `"cli.cancelled"`) || strings.Contains(string(raw), "no completion record") {
 		t.Fatalf("terminal stop reported as cancellation: %s", raw)
 	}
 }

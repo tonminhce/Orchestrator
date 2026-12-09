@@ -37,9 +37,9 @@ import (
 // queue, the long poll is only a wakeup path, and WebSocket is the low-latency
 // control path.
 //
-// 路由（gin 注册，供 server.go 参考）：
+// Routes (registered in gin, for server.go reference):
 //
-// 管理面（userAccessAuth 保护）:
+// Management plane (protected by userAccessAuth):
 //
 //	g.GET("/api/runners", h.runners)
 //	g.POST("/api/runners/register", h.runnerRegister)
@@ -63,11 +63,11 @@ import (
 //	g.POST("/api/runners/tasks/:id/complete", h.runnerTaskComplete)
 //	g.GET("/api/runners/tasks/:id/control", h.runnerTaskControl)
 //
-// 机器面 /runners/*（豁免 userAccessAuth，runner 使用自有凭证）:
+// Machine plane /runners/* (exempt from userAccessAuth; runners use their own credentials):
 //
-//	g.GET("/runners/install.sh", serveBindCLIScript)（定义在 server.go）
+//	g.GET("/runners/install.sh", serveBindCLIScript) (defined in server.go)
 //	g.GET("/runners/agentflow-runner", serveRunnerBinary)
-//	g.GET("/runners/health", h.health)（定义在 server.go）
+//	g.GET("/runners/health", h.health) (defined in server.go)
 //	g.POST("/runners/register", h.runnerRegister)
 //	g.POST("/runners/deregister", h.runnerDeregister)
 //	g.POST("/runners/disconnect", h.runnerDisconnect)
@@ -222,7 +222,7 @@ func newRunnerSessionToken() (string, string, error) {
 
 // ---------- management endpoints ----------
 
-// 路由: g.GET("/api/runners", h.runners)
+// Route: g.GET("/api/runners", h.runners)
 func (h *runnersHandlers) runners(c *gin.Context) {
 	projectID := strings.TrimSpace(c.Query("projectId"))
 	mine := strings.TrimSpace(c.Query("mine")) == "1"
@@ -239,7 +239,7 @@ func (h *runnersHandlers) runners(c *gin.Context) {
 		return
 	}
 	if !signedIn {
-		c.JSON(http.StatusUnauthorized, gin.H{"error": "请先登录后查看执行机器"})
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "sign in to view execution machines"})
 		return
 	}
 	if mine {
@@ -286,12 +286,12 @@ func runnerViewForUser(runner domain.Runner, userID int64) domain.Runner {
 	return runner
 }
 
-// runnerDefault returns the user's default execution machine (执行机器).
-// 路由: g.GET("/api/runners/default", h.runnerDefault)
+// runnerDefault returns the user's default execution machine.
+// Route: g.GET("/api/runners/default", h.runnerDefault)
 func (h *runnersHandlers) runnerDefault(c *gin.Context) {
 	user, ok := h.requestUser(c.Request, true)
 	if !ok {
-		c.JSON(http.StatusUnauthorized, map[string]string{"error": "请先登录后管理执行机器"})
+		c.JSON(http.StatusUnauthorized, map[string]string{"error": "sign in to manage execution machines"})
 		return
 	}
 	projectID := strings.TrimSpace(c.Query("projectId"))
@@ -313,7 +313,7 @@ func (h *runnersHandlers) runnerDefault(c *gin.Context) {
 		"online":         runner.Status == domain.RunnerStatusOnline,
 		"cloudPool":      gin.H{"configured": platform.CloudPool, "online": platform.CloudPoolOnline},
 		"platformRunner": platform,
-		// minRunnerVersion lets the runners page disable「设为默认」with the
+		// minRunnerVersion lets the runners page disable "Set as default" with the
 		// same rule PUT /api/runners/default enforces.
 		"minRunnerVersion":                  domain.RunnerVersionDefaultSelection,
 		"minPrivilegedSandboxRunnerVersion": domain.RunnerVersionPrivilegedSandbox,
@@ -350,11 +350,11 @@ func (h *runnersHandlers) platformRunnerStatus(ctx context.Context, projectID st
 	return status, nil
 }
 
-// 路由: g.PUT("/api/runners/:id/shared-projects", h.runnerSharedProjectsSet)
+// Route: g.PUT("/api/runners/:id/shared-projects", h.runnerSharedProjectsSet)
 func (h *runnersHandlers) runnerSharedProjectsSet(c *gin.Context) {
 	user, ok := h.requestUser(c.Request, true)
 	if !ok {
-		c.JSON(http.StatusUnauthorized, gin.H{"error": "请先登录后管理执行机器"})
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "sign in to manage execution machines"})
 		return
 	}
 	var input struct {
@@ -364,13 +364,13 @@ func (h *runnersHandlers) runnerSharedProjectsSet(c *gin.Context) {
 		return
 	}
 	if input.ProjectIDs == nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "请提供 projectIds，空数组表示取消共享"})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "provide projectIds; pass an empty array to stop sharing"})
 		return
 	}
 	id := strings.TrimSpace(c.Param("id"))
 	if err := h.repo.SetRunnerSharedProjects(id, user.ID, input.ProjectIDs); err != nil {
 		if errors.Is(err, repo.ErrRunnerProjectDenied) {
-			c.JSON(http.StatusForbidden, gin.H{"error": "只能共享给你有写权限的项目"})
+			c.JSON(http.StatusForbidden, gin.H{"error": "you can only share with projects you have write access to"})
 			return
 		}
 		runnerPreferenceError(c, err)
@@ -382,7 +382,7 @@ func (h *runnersHandlers) runnerSharedProjectsSet(c *gin.Context) {
 func runnerPreferenceError(c *gin.Context, err error) {
 	switch {
 	case errors.Is(err, repo.ErrRunnerNotFound):
-		c.JSON(http.StatusNotFound, gin.H{"error": "执行机器不存在"})
+		c.JSON(http.StatusNotFound, gin.H{"error": "execution machine not found"})
 	case errors.Is(err, repo.ErrRunnerShareForbidden), errors.Is(err, repo.ErrRunnerProjectDenied), errors.Is(err, repo.ErrRunnerRenameForbidden):
 		c.JSON(http.StatusForbidden, gin.H{"error": err.Error()})
 	default:
@@ -390,11 +390,11 @@ func runnerPreferenceError(c *gin.Context, err error) {
 	}
 }
 
-// 路由: g.PUT("/api/runners/:id/name", h.runnerNameSet)
+// Route: g.PUT("/api/runners/:id/name", h.runnerNameSet)
 func (h *runnersHandlers) runnerNameSet(c *gin.Context) {
 	user, ok := h.requestUser(c.Request, true)
 	if !ok {
-		c.JSON(http.StatusUnauthorized, gin.H{"error": "请先登录后管理执行机器"})
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "sign in to manage execution machines"})
 		return
 	}
 	var input struct {
@@ -405,7 +405,7 @@ func (h *runnersHandlers) runnerNameSet(c *gin.Context) {
 	}
 	name := strings.TrimSpace(input.Name)
 	if name == "" || utf8.RuneCountInString(name) > 120 || strings.ContainsFunc(name, unicode.IsControl) {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "执行机器名称须为 1 到 120 个字符，且不能包含控制字符"})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "execution machine name must be 1 to 120 characters and contain no control characters"})
 		return
 	}
 	if err := h.repo.SetRunnerDisplayName(strings.TrimSpace(c.Param("id")), user.ID, name); err != nil {
@@ -417,11 +417,11 @@ func (h *runnersHandlers) runnerNameSet(c *gin.Context) {
 
 // runnerRemove unbinds one of the caller's own offline machines, for a machine
 // that is gone for good and can no longer deregister itself.
-// 路由: g.DELETE("/api/runners/:id", h.runnerRemove)
+// Route: g.DELETE("/api/runners/:id", h.runnerRemove)
 func (h *runnersHandlers) runnerRemove(c *gin.Context) {
 	user, ok := h.requestUser(c.Request, true)
 	if !ok {
-		c.JSON(http.StatusUnauthorized, map[string]string{"error": "请先登录后管理执行机器"})
+		c.JSON(http.StatusUnauthorized, map[string]string{"error": "sign in to manage execution machines"})
 		return
 	}
 	runner, found := h.repo.Runner(strings.TrimSpace(c.Param("id")))
@@ -430,11 +430,11 @@ func (h *runnersHandlers) runnerRemove(c *gin.Context) {
 		return
 	}
 	if runner.OwnerUserID != user.ID {
-		c.JSON(http.StatusForbidden, map[string]string{"error": "只能移除自己绑定的执行机器"})
+		c.JSON(http.StatusForbidden, map[string]string{"error": "you can only remove execution machines bound to your own account"})
 		return
 	}
 	if runner.Status == domain.RunnerStatusOnline {
-		c.JSON(http.StatusConflict, map[string]string{"error": "机器在线，请先在该机器上执行卸载命令，或停止后再移除"})
+		c.JSON(http.StatusConflict, map[string]string{"error": "machine is online; run the uninstall command on that machine or stop it before removing"})
 		return
 	}
 	if err := h.repo.DeregisterRunner(runner.ID, time.Now().UTC()); err != nil && err != repo.ErrRunnerNotFound {
@@ -446,11 +446,11 @@ func (h *runnersHandlers) runnerRemove(c *gin.Context) {
 
 // runnerRunLimitSet sets how many top-level LOOP runs one of the caller's own
 // machines may hold at once. 0 sets unlimited mode.
-// 路由: g.PUT("/api/runners/:id/run-limit", h.runnerRunLimitSet)
+// Route: g.PUT("/api/runners/:id/run-limit", h.runnerRunLimitSet)
 func (h *runnersHandlers) runnerRunLimitSet(c *gin.Context) {
 	user, ok := h.requestUser(c.Request, true)
 	if !ok {
-		c.JSON(http.StatusUnauthorized, map[string]string{"error": "请先登录后管理执行机器"})
+		c.JSON(http.StatusUnauthorized, map[string]string{"error": "sign in to manage execution machines"})
 		return
 	}
 	var input struct {
@@ -460,21 +460,21 @@ func (h *runnersHandlers) runnerRunLimitSet(c *gin.Context) {
 		return
 	}
 	if input.RunLimit == nil || *input.RunLimit < 0 {
-		c.JSON(http.StatusBadRequest, map[string]string{"error": "runLimit 需为非负整数，0 表示不限制"})
+		c.JSON(http.StatusBadRequest, map[string]string{"error": "runLimit must be a non-negative integer; 0 means unlimited"})
 		return
 	}
 	runner, found := h.repo.Runner(strings.TrimSpace(c.Param("id")))
 	if !found {
-		c.JSON(http.StatusNotFound, map[string]string{"error": "执行机器不存在"})
+		c.JSON(http.StatusNotFound, map[string]string{"error": "execution machine not found"})
 		return
 	}
 	if runner.OwnerUserID == 0 || runner.OwnerUserID != user.ID {
-		c.JSON(http.StatusForbidden, map[string]string{"error": "只能设置自己绑定的执行机器"})
+		c.JSON(http.StatusForbidden, map[string]string{"error": "you can only configure execution machines bound to your own account"})
 		return
 	}
 	if err := h.repo.SetRunnerRunLimit(runner.ID, *input.RunLimit); err != nil {
 		if err == repo.ErrRunnerNotFound {
-			c.JSON(http.StatusNotFound, map[string]string{"error": "执行机器不存在"})
+			c.JSON(http.StatusNotFound, map[string]string{"error": "execution machine not found"})
 			return
 		}
 		c.JSON(http.StatusInternalServerError, map[string]string{"error": err.Error()})
@@ -493,7 +493,7 @@ func (h *runnersHandlers) platformRunnerRunLimitSet(c *gin.Context) {
 	}
 	user, ok := h.requestUser(c.Request, true)
 	if !ok {
-		c.JSON(http.StatusForbidden, gin.H{"error": "只有平台管理员可以执行该操作"})
+		c.JSON(http.StatusForbidden, gin.H{"error": "only platform administrators can perform this action"})
 		return
 	}
 	var input struct {
@@ -503,7 +503,7 @@ func (h *runnersHandlers) platformRunnerRunLimitSet(c *gin.Context) {
 		return
 	}
 	if input.RunLimit == nil || *input.RunLimit < 0 {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "runLimit 需为非负整数，0 表示不限制"})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "runLimit must be a non-negative integer; 0 means unlimited"})
 		return
 	}
 	previous := h.repo.PlatformRunnerRunLimit()
@@ -523,11 +523,11 @@ func (h *runnersHandlers) platformRunnerRunLimitSet(c *gin.Context) {
 }
 
 // runnerDefaultSet selects the user's personal default or a project override.
-// 路由: g.PUT("/api/runners/default", h.runnerDefaultSet)
+// Route: g.PUT("/api/runners/default", h.runnerDefaultSet)
 func (h *runnersHandlers) runnerDefaultSet(c *gin.Context) {
 	user, ok := h.requestUser(c.Request, true)
 	if !ok {
-		c.JSON(http.StatusUnauthorized, map[string]string{"error": "请先登录后管理执行机器"})
+		c.JSON(http.StatusUnauthorized, map[string]string{"error": "sign in to manage execution machines"})
 		return
 	}
 	var input struct {
@@ -543,27 +543,27 @@ func (h *runnersHandlers) runnerDefaultSet(c *gin.Context) {
 	switch mode {
 	case "", domain.RunnerSelectionModeAuto, domain.RunnerSelectionModePlatform:
 	default:
-		c.JSON(http.StatusBadRequest, gin.H{"error": "无效的项目执行模式"})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid project execution mode"})
 		return
 	}
 	if mode != "" {
 		if projectID == "" {
-			c.JSON(http.StatusBadRequest, gin.H{"error": "仅支持按项目配置执行模式"})
+			c.JSON(http.StatusBadRequest, gin.H{"error": "execution mode can only be configured per project"})
 			return
 		}
 		if runnerID != "" {
-			c.JSON(http.StatusBadRequest, gin.H{"error": "执行模式与指定执行机器只能选择一项"})
+			c.JSON(http.StatusBadRequest, gin.H{"error": "choose either an execution mode or a specific execution machine"})
 			return
 		}
 	}
 	if runnerID != "" {
 		runner, found := h.repo.Runner(runnerID)
 		if !found {
-			c.JSON(http.StatusNotFound, map[string]string{"error": "执行机器不存在"})
+			c.JSON(http.StatusNotFound, map[string]string{"error": "execution machine not found"})
 			return
 		}
 		if projectID == "" && runner.OwnerUserID != user.ID {
-			c.JSON(http.StatusForbidden, map[string]string{"error": "只能选择自己绑定的执行机器"})
+			c.JSON(http.StatusForbidden, map[string]string{"error": "you can only select execution machines bound to your own account"})
 			return
 		}
 		if projectID != "" && !h.repo.CanUseRunner(runner, projectID, user.ID) {
@@ -580,14 +580,14 @@ func (h *runnersHandlers) runnerDefaultSet(c *gin.Context) {
 			runnerPreferenceError(c, err)
 			return
 		}
-		message := "已设为你在此项目的默认执行机器"
+		message := "Set as your default execution machine for this project"
 		switch {
 		case mode == domain.RunnerSelectionModeAuto:
-			message = "已开启此项目 LOOP 自动分配"
+			message = "Enabled automatic LOOP assignment for this project"
 		case mode == domain.RunnerSelectionModePlatform:
-			message = "已设为此项目使用平台执行机器"
+			message = "Set this project to use platform execution machines"
 		case runnerID == "":
-			message = "已清除此项目的默认执行机器"
+			message = "Cleared default execution machine for this project"
 		}
 		defaults := h.repo.ResolveRunnerDefaults(user.ID, projectID)
 		c.JSON(http.StatusOK, gin.H{"runnerId": defaults.Runner.ID, "projectRunnerMode": defaults.ProjectRunnerMode, "message": message})
@@ -595,23 +595,23 @@ func (h *runnersHandlers) runnerDefaultSet(c *gin.Context) {
 	}
 	if err := h.repo.SetDefaultRunner(user.ID, runnerID, time.Now().UTC()); err != nil {
 		if err == repo.ErrRunnerNotFound {
-			c.JSON(http.StatusNotFound, map[string]string{"error": "执行机器不存在"})
+			c.JSON(http.StatusNotFound, map[string]string{"error": "execution machine not found"})
 			return
 		}
 		c.JSON(http.StatusInternalServerError, map[string]string{"error": err.Error()})
 		return
 	}
 	if runnerID == "" {
-		c.JSON(http.StatusOK, gin.H{"runnerId": "", "projectRunnerMode": "", "message": "已切回云端执行"})
+		c.JSON(http.StatusOK, gin.H{"runnerId": "", "projectRunnerMode": "", "message": "Switched back to cloud execution"})
 	} else {
-		c.JSON(http.StatusOK, gin.H{"runnerId": runnerID, "projectRunnerMode": "", "message": "已设为默认执行机器，你的任务和沙箱将在这台机器上执行"})
+		c.JSON(http.StatusOK, gin.H{"runnerId": runnerID, "projectRunnerMode": "", "message": "Set as default execution machine; your tasks and sandboxes will run on this machine"})
 	}
 }
 
 // runnerRuntimeStatus updates per-provider runtime status/auth mode. The
 // trailing sub-path of the legacy /api/runners/runtimes/... form was always
 // ignored, so this is registered as a flat PUT|POST route.
-// 路由: g.PUT("/api/runners/runtimes", h.runnerRuntimeStatus)
+// Route: g.PUT("/api/runners/runtimes", h.runnerRuntimeStatus)
 //
 //	g.POST("/api/runners/runtimes", h.runnerRuntimeStatus)
 func (h *runnersHandlers) runnerRuntimeStatus(c *gin.Context) {
@@ -629,32 +629,32 @@ func (h *runnersHandlers) runnerRuntimeStatus(c *gin.Context) {
 	input.Status = strings.TrimSpace(input.Status)
 	input.AuthMode = strings.TrimSpace(input.AuthMode)
 	if input.RunnerID == "" || input.Provider == "" {
-		c.JSON(http.StatusBadRequest, map[string]string{"error": "runnerId 和 provider 不能为空"})
+		c.JSON(http.StatusBadRequest, map[string]string{"error": "runnerId and provider are required"})
 		return
 	}
 	if input.Status == "" && input.AuthMode == "" {
-		c.JSON(http.StatusBadRequest, map[string]string{"error": "status 和 authMode 至少提供一个"})
+		c.JSON(http.StatusBadRequest, map[string]string{"error": "provide at least one of status or authMode"})
 		return
 	}
 	user, ok := h.requestUser(c.Request, true)
 	if !ok {
-		c.JSON(http.StatusUnauthorized, map[string]string{"error": "请先登录后管理执行机器"})
+		c.JSON(http.StatusUnauthorized, map[string]string{"error": "sign in to manage execution machines"})
 		return
 	}
 	runner, found := h.repo.Runner(input.RunnerID)
 	if !found {
-		c.JSON(http.StatusNotFound, map[string]string{"error": "执行机器不存在"})
+		c.JSON(http.StatusNotFound, map[string]string{"error": "execution machine not found"})
 		return
 	}
 	if runner.OwnerUserID != user.ID {
-		c.JSON(http.StatusForbidden, map[string]string{"error": "只能管理自己绑定的执行机器"})
+		c.JSON(http.StatusForbidden, map[string]string{"error": "you can only manage execution machines bound to your own account"})
 		return
 	}
 	now := time.Now().UTC()
 	if input.Status != "" {
 		if err := h.repo.SetRunnerRuntimeStatus(input.RunnerID, input.Provider, input.Status, now); err != nil {
 			if err == repo.ErrRunnerNotFound {
-				c.JSON(http.StatusNotFound, map[string]string{"error": "执行机器不存在"})
+				c.JSON(http.StatusNotFound, map[string]string{"error": "execution machine not found"})
 				return
 			}
 			c.JSON(http.StatusBadRequest, map[string]string{"error": err.Error()})
@@ -664,7 +664,7 @@ func (h *runnersHandlers) runnerRuntimeStatus(c *gin.Context) {
 	if input.AuthMode != "" {
 		if err := h.repo.SetRunnerRuntimeAuthMode(input.RunnerID, input.Provider, input.AuthMode, now); err != nil {
 			if err == repo.ErrRunnerNotFound {
-				c.JSON(http.StatusNotFound, map[string]string{"error": "执行机器不存在"})
+				c.JSON(http.StatusNotFound, map[string]string{"error": "execution machine not found"})
 				return
 			}
 			c.JSON(http.StatusBadRequest, map[string]string{"error": err.Error()})
@@ -679,7 +679,7 @@ func (h *runnersHandlers) runnerRuntimeStatus(c *gin.Context) {
 // session, or the user's default-runner selection. A normal service restart
 // therefore reconnects with the existing session instead of needing a new
 // one-time bind code. Explicit uninstall continues to use deregister.
-// 路由: g.POST("/api/runners/disconnect", h.runnerDisconnect)
+// Route: g.POST("/api/runners/disconnect", h.runnerDisconnect)
 //
 //	g.POST("/runners/disconnect", h.runnerDisconnect)
 func (h *runnersHandlers) runnerDisconnect(c *gin.Context) {
@@ -712,7 +712,7 @@ type runnerBindCode struct {
 }
 
 // consumeRunnerBindCode resolves and burns a one-time bind code generated by
-// the 执行器 page. Burning on match keeps codes strictly single-use: a leaked
+// the Runners page. Burning on match keeps codes strictly single-use: a leaked
 // command cannot be replayed, and the user simply refreshes the page for a
 // new one.
 func (h *runnersHandlers) consumeRunnerBindCode(code string) (int64, bool) {
@@ -735,18 +735,18 @@ func (h *runnersHandlers) consumeRunnerBindCode(code string) (int64, bool) {
 }
 
 // newRunnerBindCode issues a one-time code that registers the machine under
-// the requesting user. Called from the 执行器 page; requires an interactive
+// the requesting user. Called from the Runners page; requires an interactive
 // login so the machine's owner is unambiguous.
-// 路由: g.POST("/api/runners/bind-codes", h.issueRunnerBindCode)
+// Route: g.POST("/api/runners/bind-codes", h.issueRunnerBindCode)
 func (h *runnersHandlers) issueRunnerBindCode(c *gin.Context) {
 	user, ok := h.requestUser(c.Request, true)
 	if !ok || user.ID <= 0 {
-		c.JSON(http.StatusUnauthorized, map[string]string{"error": "请先登录后生成接入命令"})
+		c.JSON(http.StatusUnauthorized, map[string]string{"error": "sign in before generating an onboarding command"})
 		return
 	}
 	raw := make([]byte, 16)
 	if _, err := rand.Read(raw); err != nil {
-		c.JSON(http.StatusInternalServerError, map[string]string{"error": "生成绑定码失败"})
+		c.JSON(http.StatusInternalServerError, map[string]string{"error": "failed to generate bind code"})
 		return
 	}
 	code := runnerBindCodePrefix + base64.RawURLEncoding.EncodeToString(raw)
@@ -766,7 +766,7 @@ func (h *runnersHandlers) issueRunnerBindCode(c *gin.Context) {
 // ---------- registration ----------
 
 // resolveRunnerRegistrant accepts, in order: a one-time bind code from the
-// 执行器 page (binds the machine to that user), the shared server bootstrap
+// Runners page (binds the machine to that user), the shared server bootstrap
 // token, or a user personal token (afp_).
 func (h *runnersHandlers) resolveRunnerRegistrant(r *http.Request) (ownerUserID int64, ok bool) {
 	provided := strings.TrimSpace(r.Header.Get("X-Bootstrap-Token"))
@@ -792,7 +792,7 @@ func (h *runnersHandlers) resolveRunnerRegistrant(r *http.Request) (ownerUserID 
 
 // runnerDeregister permanently removes an uninstalled machine. Ordinary
 // daemon shutdown uses runnerDisconnect so service restarts retain identity.
-// 路由: g.POST("/api/runners/deregister", h.runnerDeregister)
+// Route: g.POST("/api/runners/deregister", h.runnerDeregister)
 //
 //	g.POST("/runners/deregister", h.runnerDeregister)
 func (h *runnersHandlers) runnerDeregister(c *gin.Context) {
@@ -811,7 +811,7 @@ func (h *runnersHandlers) runnerDeregister(c *gin.Context) {
 	c.JSON(http.StatusOK, map[string]bool{"ok": true})
 }
 
-// 路由: g.POST("/api/runners/register", h.runnerRegister)
+// Route: g.POST("/api/runners/register", h.runnerRegister)
 //
 //	g.POST("/runners/register", h.runnerRegister)
 func (h *runnersHandlers) runnerRegister(c *gin.Context) {
@@ -833,7 +833,7 @@ func (h *runnersHandlers) runnerRegister(c *gin.Context) {
 		}
 		c.Header("WWW-Authenticate", `Bearer realm="AgentFlow Runner"`)
 		if strings.HasPrefix(provided, runnerBindCodePrefix) {
-			c.JSON(http.StatusUnauthorized, map[string]string{"error": "绑定码无效、已使用或已过期：请在「个人 → 执行器」页面刷新后重新复制命令"})
+			c.JSON(http.StatusUnauthorized, map[string]string{"error": "bind code is invalid, already used, or expired: refresh Personal -> Runners and copy the command again"})
 			return
 		}
 		c.JSON(http.StatusUnauthorized, map[string]string{"error": "invalid bind token"})
@@ -886,7 +886,7 @@ func (h *runnersHandlers) runnerRegister(c *gin.Context) {
 	}
 	plain, hash, err := newRunnerSessionToken()
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, map[string]string{"error": "生成 session token 失败"})
+		c.JSON(http.StatusInternalServerError, map[string]string{"error": "failed to generate session token"})
 		return
 	}
 	expires := now.Add(runnerSessionTTL)
@@ -935,7 +935,7 @@ func normalizeRunnerRuntimes(reported, existing []domain.RunnerRuntime) []domain
 
 // ---------- heartbeat ----------
 
-// 路由: g.POST("/api/runners/heartbeat", h.runnerHeartbeat)
+// Route: g.POST("/api/runners/heartbeat", h.runnerHeartbeat)
 //
 //	g.POST("/runners/heartbeat", h.runnerHeartbeat)
 func (h *runnersHandlers) runnerHeartbeat(c *gin.Context) {
@@ -964,7 +964,7 @@ func (h *runnersHandlers) runnerHeartbeat(c *gin.Context) {
 
 // ---------- task collection (management) ----------
 
-// 路由: g.GET("/api/runners/tasks", h.runnerTasksCollection)
+// Route: g.GET("/api/runners/tasks", h.runnerTasksCollection)
 //
 //	g.POST("/api/runners/tasks", h.runnerTasksCollection)
 func (h *runnersHandlers) runnerTasksCollection(c *gin.Context) {
@@ -995,11 +995,11 @@ func (h *runnersHandlers) runnerTasksCollection(c *gin.Context) {
 		}
 		input.Provider = strings.TrimSpace(input.Provider)
 		if input.Provider == "" {
-			c.JSON(http.StatusBadRequest, map[string]string{"error": "provider 不能为空"})
+			c.JSON(http.StatusBadRequest, map[string]string{"error": "provider is required"})
 			return
 		}
 		if strings.TrimSpace(input.Prompt) == "" {
-			c.JSON(http.StatusBadRequest, map[string]string{"error": "prompt 不能为空"})
+			c.JSON(http.StatusBadRequest, map[string]string{"error": "prompt is required"})
 			return
 		}
 		if input.MaxAttempts < 1 {
@@ -1053,7 +1053,7 @@ func runnerDBPollInterval() time.Duration {
 	return runnerDBPollDefault
 }
 
-// 路由: g.POST("/api/runners/tasks/claim", h.runnerTaskClaim)
+// Route: g.POST("/api/runners/tasks/claim", h.runnerTaskClaim)
 //
 //	g.POST("/runners/tasks/claim", h.runnerTaskClaim)
 func (h *runnersHandlers) runnerTaskClaim(c *gin.Context) {
@@ -1073,7 +1073,7 @@ func (h *runnersHandlers) runnerTaskClaim(c *gin.Context) {
 		return
 	}
 	if len(input.AvailableRuntimes) == 0 {
-		c.JSON(http.StatusBadRequest, map[string]string{"error": "availableRuntimes 不能为空"})
+		c.JSON(http.StatusBadRequest, map[string]string{"error": "availableRuntimes is required"})
 		return
 	}
 	if input.Capacity <= 0 {
@@ -1200,11 +1200,11 @@ func (h *runnersHandlers) runnerTaskClaim(c *gin.Context) {
 
 // ---------- task item endpoints (session-authenticated) ----------
 //
-// 原 runnerTaskItem 分发器按 "{id}" / "{id}/{action}" 拆分为独立 handler，
-// id 由 gin 路由参数 :id 提供。
+// The former runnerTaskItem dispatcher was split into dedicated handlers per
+// "{id}" / "{id}/{action}", with id supplied by gin's :id route param.
 
 // runnerTaskGet returns one task by id.
-// 路由: g.GET("/api/runners/tasks/:id", h.runnerTaskGet)
+// Route: g.GET("/api/runners/tasks/:id", h.runnerTaskGet)
 func (h *runnersHandlers) runnerTaskGet(c *gin.Context) {
 	runner, ok := h.runnerSessionAuth(c)
 	if !ok {
@@ -1255,13 +1255,13 @@ func (h *runnersHandlers) requireRunnerTaskAdmin(c *gin.Context) bool {
 	if !authRequired() || h.isPlatformAdmin(c.Request) {
 		return true
 	}
-	c.JSON(http.StatusForbidden, map[string]string{"error": "只有平台管理员可以直接管理执行机器任务"})
+	c.JSON(http.StatusForbidden, map[string]string{"error": "only platform administrators can directly manage execution machine tasks"})
 	return false
 }
 
 // runnerTaskCancel is a management action: it authenticates the interactive
 // user (userAccessAuth), not the runner session.
-// 路由: g.POST("/api/runners/tasks/:id/cancel", h.runnerTaskCancel)
+// Route: g.POST("/api/runners/tasks/:id/cancel", h.runnerTaskCancel)
 func (h *runnersHandlers) runnerTaskCancel(c *gin.Context) {
 	if !h.requireRunnerTaskAdmin(c) {
 		return
@@ -1276,7 +1276,7 @@ func (h *runnersHandlers) runnerTaskCancel(c *gin.Context) {
 }
 
 // runnerTaskEventsOut serves stored task events to management callers.
-// 路由: g.GET("/api/runners/tasks/:id/events", h.runnerTaskEventsOut)
+// Route: g.GET("/api/runners/tasks/:id/events", h.runnerTaskEventsOut)
 func (h *runnersHandlers) runnerTaskEventsOut(c *gin.Context) {
 	runner, ok := h.runnerSessionAuth(c)
 	if !ok {
@@ -1291,7 +1291,7 @@ func (h *runnersHandlers) runnerTaskEventsOut(c *gin.Context) {
 }
 
 // runnerTaskStart acknowledges the runner picked up the leased task.
-// 路由: g.POST("/api/runners/tasks/:id/start", h.runnerTaskStart)
+// Route: g.POST("/api/runners/tasks/:id/start", h.runnerTaskStart)
 //
 //	g.POST("/runners/tasks/:id/start", h.runnerTaskStart)
 func (h *runnersHandlers) runnerTaskStart(c *gin.Context) {
@@ -1311,7 +1311,7 @@ func (h *runnersHandlers) runnerTaskStart(c *gin.Context) {
 }
 
 // runnerTaskLeaseRenew extends the lease and reports the desired state.
-// 路由: g.POST("/api/runners/tasks/:id/lease/renew", h.runnerTaskLeaseRenew)
+// Route: g.POST("/api/runners/tasks/:id/lease/renew", h.runnerTaskLeaseRenew)
 //
 //	g.POST("/runners/tasks/:id/lease/renew", h.runnerTaskLeaseRenew)
 func (h *runnersHandlers) runnerTaskLeaseRenew(c *gin.Context) {
@@ -1332,7 +1332,7 @@ func (h *runnersHandlers) runnerTaskLeaseRenew(c *gin.Context) {
 }
 
 // runnerTaskEventsIngest accepts batched task events from the lease owner.
-// 路由: g.POST("/api/runners/tasks/:id/events", h.runnerTaskEventsIngest)
+// Route: g.POST("/api/runners/tasks/:id/events", h.runnerTaskEventsIngest)
 //
 //	g.POST("/runners/tasks/:id/events", h.runnerTaskEventsIngest)
 func (h *runnersHandlers) runnerTaskEventsIngest(c *gin.Context) {
@@ -1363,7 +1363,7 @@ func (h *runnersHandlers) runnerTaskEventsIngest(c *gin.Context) {
 		return
 	}
 	if len(input.Events) > 500 {
-		c.JSON(http.StatusBadRequest, map[string]string{"error": "单批事件数量不能超过 500"})
+		c.JSON(http.StatusBadRequest, map[string]string{"error": "at most 500 events may be sent in one batch"})
 		return
 	}
 	for i := range input.Events {
@@ -1383,7 +1383,7 @@ func (h *runnersHandlers) runnerTaskEventsIngest(c *gin.Context) {
 }
 
 // runnerTaskComplete closes out a task with result and artifacts.
-// 路由: g.POST("/api/runners/tasks/:id/complete", h.runnerTaskComplete)
+// Route: g.POST("/api/runners/tasks/:id/complete", h.runnerTaskComplete)
 //
 //	g.POST("/runners/tasks/:id/complete", h.runnerTaskComplete)
 func (h *runnersHandlers) runnerTaskComplete(c *gin.Context) {
@@ -1407,12 +1407,12 @@ func (h *runnersHandlers) runnerTaskComplete(c *gin.Context) {
 		input.Status = domain.RunnerTaskSuccess
 	}
 	if len(input.Artifacts) > 64 {
-		c.JSON(http.StatusBadRequest, map[string]string{"error": "单次最多上报 64 个产物文件"})
+		c.JSON(http.StatusBadRequest, map[string]string{"error": "at most 64 artifact files may be reported per call"})
 		return
 	}
 	for name, content := range input.Artifacts {
 		if len(content) > 1<<20 {
-			c.JSON(http.StatusBadRequest, map[string]string{"error": fmt.Sprintf("产物 %s 超过 1MB 上传限制", name)})
+			c.JSON(http.StatusBadRequest, map[string]string{"error": fmt.Sprintf("artifact %s exceeds the 1MB upload limit", name)})
 			return
 		}
 	}
@@ -1439,7 +1439,7 @@ func (h *runnersHandlers) runnerTaskComplete(c *gin.Context) {
 }
 
 // runnerTaskControl lets the runner poll the desired state while running.
-// 路由: g.GET("/api/runners/tasks/:id/control", h.runnerTaskControl)
+// Route: g.GET("/api/runners/tasks/:id/control", h.runnerTaskControl)
 //
 //	g.GET("/runners/tasks/:id/control", h.runnerTaskControl)
 func (h *runnersHandlers) runnerTaskControl(c *gin.Context) {
@@ -1477,44 +1477,44 @@ func validateRunnerTaskOutputs(outputs *domain.RunnerTaskOutputs) string {
 	switch outputs.RecoveryState {
 	case "", domain.RunRecoveryNone, domain.RunRecoveryMissingResult, domain.RunRecoveryRepositoryMismatch, domain.RunRecoveryRetryDecision:
 	default:
-		return "未知的节点恢复状态"
+		return "unknown node recovery state"
 	}
 	if len(outputs.Files) > 64 {
-		return "单次最多上报 64 个产物文件"
+		return "at most 64 artifact files may be reported per call"
 	}
 	if len(outputs.Patches) > 64 {
-		return "单次最多上报 64 个仓库的变更清单"
+		return "at most 64 repository changelogs may be reported per call"
 	}
 	for path, content := range outputs.Files {
 		if !domain.SafeWorkspaceRelPath(path) {
-			return fmt.Sprintf("产物路径 %q 不合法", path)
+			return fmt.Sprintf("invalid artifact path %q", path)
 		}
 		if len(content) > domain.MaxInlineRunnerArtifactBytes {
-			return fmt.Sprintf("旧版行内产物 %s 超过 1 MiB 上传限制", path)
+			return fmt.Sprintf("legacy inline artifact %s exceeds the 1 MiB upload limit", path)
 		}
 	}
 	for path, message := range outputs.FileErrors {
 		if !domain.SafeWorkspaceRelPath(path) || len(message) > 2048 {
-			return "无效的产物错误报告"
+			return "invalid artifact error report"
 		}
 	}
 	for _, paths := range [][]string{outputs.TooLarge, outputs.FreshOutputFiles} {
 		for _, path := range paths {
 			if !domain.SafeWorkspaceRelPath(path) {
-				return fmt.Sprintf("产物路径 %q 不合法", path)
+				return fmt.Sprintf("invalid artifact path %q", path)
 			}
 		}
 	}
 	for dir, patch := range outputs.Patches {
 		if dir != "" && !domain.SafeWorkspaceRelPath(dir) {
-			return fmt.Sprintf("仓库目录 %q 不合法", dir)
+			return fmt.Sprintf("invalid repository directory %q", dir)
 		}
 		if len(patch) > 1<<20 {
-			return fmt.Sprintf("仓库 %s 的变更清单超过 1MB", dir)
+			return fmt.Sprintf("changelog for repository %s exceeds 1MB", dir)
 		}
 	}
 	if len(outputs.Recovered) > 64 {
-		return "单次最多上报 64 条收回记录"
+		return "at most 64 recovered records may be reported per call"
 	}
 	return ""
 }

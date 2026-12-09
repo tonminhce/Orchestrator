@@ -31,7 +31,7 @@ func TestRunEvalRequiresTerminalRunAndUserKey(t *testing.T) {
 	if status := postJSONStatus(t, h, http.MethodPost, "/api/runs/run-done/eval", map[string]any{}); status != http.StatusUnauthorized {
 		t.Fatalf("guest status=%d", status)
 	}
-	nokey := domain.User{StaffID: 3102, LoginName: "nokey", ChineseName: "无钥匙"}
+	nokey := domain.User{StaffID: 3102, LoginName: "nokey", ChineseName: "No Key"}
 	if err := store.PutUser(nokey); err != nil {
 		t.Fatal(err)
 	}
@@ -42,10 +42,10 @@ func TestRunEvalRequiresTerminalRunAndUserKey(t *testing.T) {
 func TestRunEvalScoresAndAppliesNodePatch(t *testing.T) {
 	t.Setenv("AGENTFLOW_SESSION_SECRET", "run-eval-session-secret")
 	h, store, user := newRunEvalHarness(t)
-	if err := store.PutWorkflow(domain.WorkflowDefinition{ID: "wf-eval", Name: "评测LOOP", Version: 1, SandboxProfileID: "test-native", Nodes: []domain.WorkflowNode{{ID: "fix", Name: "修复", Type: "agent", AgentID: "fixer", MaxAttempts: 1}}}); err != nil {
+	if err := store.PutWorkflow(domain.WorkflowDefinition{ID: "wf-eval", Name: "Eval LOOP", Version: 1, SandboxProfileID: "test-native", Nodes: []domain.WorkflowNode{{ID: "fix", Name: "Fix", Type: "agent", AgentID: "fixer", MaxAttempts: 1}}}); err != nil {
 		t.Fatal(err)
 	}
-	if err := store.PutAgent(domain.AgentDefinition{ID: "fixer", Name: "修复者", ProjectID: "platform", Prompt: "修 bug"}); err != nil {
+	if err := store.PutAgent(domain.AgentDefinition{ID: "fixer", Name: "Fixer", ProjectID: "platform", Prompt: "Fix bug"}); err != nil {
 		t.Fatal(err)
 	}
 	if err := store.PutRun(domain.Run{
@@ -62,9 +62,9 @@ func TestRunEvalScoresAndAppliesNodePatch(t *testing.T) {
 			Score:      55,
 			Passed:     false,
 			Dimensions: map[string]int{"control": 40, "latency": 80, "tools": 50, "tokens": 70, "recovery": 30, "delivery": 90},
-			Summary:    "返工过多",
+			Summary:    "Too many reworks",
 			Recommendations: []domain.RunEvalRecommendation{{
-				ID: "rec-1", Title: "提高重试", Target: "workflow", TargetID: "wf-eval",
+				ID: "rec-1", Title: "Increase max attempts", Target: "workflow", TargetID: "wf-eval",
 				Action: "update_node", NodeID: "fix", Set: map[string]any{"maxAttempts": 3}, Status: domain.RunEvalRecPending,
 			}},
 		}, nil
@@ -104,7 +104,7 @@ func newRunEvalHarness(t *testing.T) (http.Handler, *repo.Store, domain.User) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { store.Close() })
-	if err := store.PutUser(domain.User{StaffID: 3101, LoginName: "evaler", ChineseName: "评测员"}); err != nil {
+	if err := store.PutUser(domain.User{StaffID: 3101, LoginName: "evaler", ChineseName: "Evaluator"}); err != nil {
 		t.Fatal(err)
 	}
 	user, _ := store.UserByLoginName("evaler")

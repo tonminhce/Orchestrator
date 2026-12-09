@@ -53,7 +53,7 @@ func TestMainBotLegacyArtifactRepairExplainsPartialRebuild(t *testing.T) {
 		Restored []string `json:"restoredArtifacts"`
 		Snapshot bool     `json:"workspaceRestored"`
 	}
-	if json.Unmarshal([]byte(raw), &payload) != nil || payload.Snapshot || len(payload.Restored) != 1 || !strings.Contains(payload.Notice, "不是完整历史工作区快照恢复") {
+	if json.Unmarshal([]byte(raw), &payload) != nil || payload.Snapshot || len(payload.Restored) != 1 || !strings.Contains(payload.Notice, "not a full historical workspace snapshot restore") {
 		t.Fatal(raw)
 	}
 	if design, _ := os.ReadFile(filepath.Join(workspace, "design.md")); string(design) != "historical design" {
@@ -90,8 +90,8 @@ func TestMainBotAttachesWorkspaceFilesToReply(t *testing.T) {
 		}
 	}
 	write("demo.html", "<h1>v1</h1>")
-	write("docs/notes.md", "# 说明")
-	write("report.py", "print('工单日报')\n")
+	write("docs/notes.md", "# Notes")
+	write("report.py", "print('daily ticket report')\n")
 	write("logo.png", "not really an image")
 	write("blob.html", "a\x00b")
 	a.deps.engine = en
@@ -142,7 +142,7 @@ func TestMainBotAttachesWorkspaceFilesToReply(t *testing.T) {
 	if len(files) != 3 || files[0].Name != "demo.html" || files[0].MimeType != "text/html" || files[1].Name != "notes.md" || files[1].MimeType != "text/markdown" {
 		t.Fatalf("reply files=%+v", files)
 	}
-	if file := files[2]; file.Name != "report.py" || file.MimeType != "text/plain" || string(file.Data) != "print('工单日报')\n" {
+	if file := files[2]; file.Name != "report.py" || file.MimeType != "text/plain" || string(file.Data) != "print('daily ticket report')\n" {
 		t.Fatalf("Python attachment=%+v", file)
 	}
 	if body := string(files[0].Data); !strings.Contains(body, "v2") || strings.Contains(body, "gt-secret-attach-value") {

@@ -33,7 +33,7 @@ func codexTestTurn(t *testing.T, resume bool) (assistantCLIInvocation, *bufio.Re
 			t.Fatal(err)
 		}
 	}
-	inv, err := prepareAssistantCodexInvocation(assistantEngineInvocationOpts{Bin: "codex", Root: root, Config: config, Prompt: "暗号是什么？", Model: "gpt-5.5", Effort: "high", SessionID: "s1", SystemPrompt: "你是平台助手", Resume: resume})
+	inv, err := prepareAssistantCodexInvocation(assistantEngineInvocationOpts{Bin: "codex", Root: root, Config: config, Prompt: "What is the passphrase?", Model: "gpt-5.5", Effort: "high", SessionID: "s1", SystemPrompt: "You are the platform assistant", Resume: resume})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -122,7 +122,7 @@ func TestCodexAppServerTurn(t *testing.T) {
 		t.Fatalf("initialized notification: %+v", m)
 	}
 	start := readCodexTestRPC(t, stdin)
-	if start.Method != "thread/start" || start.Params["model"] != "gpt-5.5" || start.Params["developerInstructions"] != "你是平台助手" || start.Params["sandbox"] != "read-only" || start.Params["approvalPolicy"] != "never" {
+	if start.Method != "thread/start" || start.Params["model"] != "gpt-5.5" || start.Params["developerInstructions"] != "You are the platform assistant" || start.Params["sandbox"] != "read-only" || start.Params["approvalPolicy"] != "never" {
 		t.Fatalf("thread/start: %+v", start)
 	}
 	if config, _ := start.Params["config"].(map[string]any); config["bypass_hook_trust"] != true {
@@ -133,7 +133,7 @@ func TestCodexAppServerTurn(t *testing.T) {
 	}
 	turn := readCodexTestRPC(t, stdin)
 	input, _ := turn.Params["input"].([]any)
-	if turn.Method != "turn/start" || turn.Params["threadId"] != "019a-thread" || len(input) != 1 || input[0].(map[string]any)["text"] != "暗号是什么？" {
+	if turn.Method != "turn/start" || turn.Params["threadId"] != "019a-thread" || len(input) != 1 || input[0].(map[string]any)["text"] != "What is the passphrase?" {
 		t.Fatalf("turn/start: %+v", turn)
 	}
 	inv.translate(`{"id":3,"result":{"turn":{"id":"t1","status":"inProgress"}}}`)
@@ -145,14 +145,14 @@ func TestCodexAppServerTurn(t *testing.T) {
 	var lines []string
 	for _, event := range []string{
 		`{"method":"item/started","params":{"item":{"type":"reasoning","id":"r1","summary":[]}}}`,
-		`{"method":"item/reasoning/summaryTextDelta","params":{"itemId":"r1","summaryIndex":0,"delta":"想"}}`,
-		`{"method":"item/reasoning/summaryTextDelta","params":{"itemId":"r1","summaryIndex":0,"delta":"一想"}}`,
-		`{"method":"item/completed","params":{"item":{"type":"reasoning","id":"r1","summary":["想一想"]}}}`,
+		`{"method":"item/reasoning/summaryTextDelta","params":{"itemId":"r1","summaryIndex":0,"delta":"Think"}}`,
+		`{"method":"item/reasoning/summaryTextDelta","params":{"itemId":"r1","summaryIndex":0,"delta":"ing"}}`,
+		`{"method":"item/completed","params":{"item":{"type":"reasoning","id":"r1","summary":["Thinking"]}}}`,
 		`{"method":"item/started","params":{"item":{"type":"mcpToolCall","id":"m1","server":"agentflow","tool":"read_secret","arguments":{"k":1},"status":"inProgress"}}}`,
 		`{"method":"item/completed","params":{"item":{"type":"mcpToolCall","id":"m1","server":"agentflow","tool":"read_secret","arguments":{"k":1},"status":"completed","error":null}}}`,
-		`{"method":"item/agentMessage/delta","params":{"itemId":"a1","delta":"暗号"}}`,
-		`{"method":"item/agentMessage/delta","params":{"itemId":"a1","delta":"是 42"}}`,
-		`{"method":"item/completed","params":{"item":{"type":"agentMessage","id":"a1","text":"暗号是 42"}}}`,
+		`{"method":"item/agentMessage/delta","params":{"itemId":"a1","delta":"The passphrase"}}`,
+		`{"method":"item/agentMessage/delta","params":{"itemId":"a1","delta":" is 42"}}`,
+		`{"method":"item/completed","params":{"item":{"type":"agentMessage","id":"a1","text":"The passphrase is 42"}}}`,
 		`{"method":"thread/tokenUsage/updated","params":{"tokenUsage":{"last":{"inputTokens":10,"cachedInputTokens":4,"outputTokens":3},"total":{"inputTokens":99}}}}`,
 		`{"method":"turn/completed","params":{"turn":{"id":"t1","status":"completed","items":[]}}}`,
 		`not json`,
@@ -179,7 +179,7 @@ func TestCodexAppServerTurn(t *testing.T) {
 			answer = append(answer, ev.Text)
 		}
 	}
-	if !slices.Equal(answer, []string{"暗号", "是 42"}) {
+	if !slices.Equal(answer, []string{"The passphrase", " is 42"}) {
 		t.Fatalf("streamed answer: %+v", streamed)
 	}
 	var result struct {
@@ -187,7 +187,7 @@ func TestCodexAppServerTurn(t *testing.T) {
 		Usage  map[string]any `json:"usage"`
 	}
 	_ = json.Unmarshal([]byte(lines[len(lines)-1]), &result)
-	if result.Result != "暗号是 42" || result.Usage["input_tokens"] != float64(10) || result.Usage["cached_input_tokens"] != float64(4) {
+	if result.Result != "The passphrase is 42" || result.Usage["input_tokens"] != float64(10) || result.Usage["cached_input_tokens"] != float64(4) {
 		t.Fatalf("result line: %s", lines[len(lines)-1])
 	}
 	// turn/completed closes stdin so the app server exits.
@@ -211,9 +211,9 @@ func TestCodexAppServerRawReasoning(t *testing.T) {
 	inv, _, _ := codexTestTurn(t, false)
 	var lines []string
 	for _, event := range []string{
-		`{"method":"item/reasoning/textDelta","params":{"itemId":"r1","contentIndex":0,"delta":"先"}}`,
-		`{"method":"item/reasoning/textDelta","params":{"itemId":"r1","contentIndex":0,"delta":"想想"}}`,
-		`{"method":"item/completed","params":{"item":{"type":"reasoning","id":"r1","summary":[],"content":["先想想"]}}}`,
+		`{"method":"item/reasoning/textDelta","params":{"itemId":"r1","contentIndex":0,"delta":"Let me "}}`,
+		`{"method":"item/reasoning/textDelta","params":{"itemId":"r1","contentIndex":0,"delta":"think"}}`,
+		`{"method":"item/completed","params":{"item":{"type":"reasoning","id":"r1","summary":[],"content":["Let me think"]}}}`,
 	} {
 		lines = append(lines, inv.translate(event)...)
 	}
@@ -221,7 +221,7 @@ func TestCodexAppServerRawReasoning(t *testing.T) {
 	if got := codexLineTypes(t, lines); !slices.Equal(got, want) {
 		t.Fatalf("lines:\n got %v\nwant %v", got, want)
 	}
-	if !strings.Contains(lines[len(lines)-1], `"thinking":"先想想"`) {
+	if !strings.Contains(lines[len(lines)-1], `"thinking":"Let me think"`) {
 		t.Fatalf("thinking block: %s", lines[len(lines)-1])
 	}
 }
@@ -269,7 +269,7 @@ func TestCodexAppServerTurnFailure(t *testing.T) {
 	inv.translate(`{"id":2,"result":{"thread":{"id":"019a-thread"}}}`)
 	readCodexTestRPC(t, stdin)
 	inv.translate(`{"id":3,"result":{"turn":{"id":"t1","status":"inProgress"}}}`)
-	inv.translate(`{"method":"item/agentMessage/delta","params":{"itemId":"a1","delta":"半"}}`)
+	inv.translate(`{"method":"item/agentMessage/delta","params":{"itemId":"a1","delta":"half"}}`)
 	// A retried error is not final; the turn's own error wins.
 	inv.translate(`{"method":"error","params":{"error":{"message":"reconnecting"},"willRetry":true}}`)
 	inv.translate(`{"method":"error","params":{"error":{"message":"quota exceeded"},"willRetry":false}}`)

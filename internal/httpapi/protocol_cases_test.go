@@ -113,7 +113,7 @@ func TestClarifyMCPAndTerminalValidation(t *testing.T) {
 		want string
 	}{
 		{domain.MCPServerDefinition{MarketID: "70"}, "tapd"},
-		{domain.MCPServerDefinition{Name: "工蜂"}, "gongfeng"},
+		{domain.MCPServerDefinition{Name: "\u5de5\u8702"}, "gongfeng"},
 		{domain.MCPServerDefinition{ID: "wiki-doc", MarketID: "58"}, "other"},
 		{domain.MCPServerDefinition{Name: "other"}, "other"},
 	} {
@@ -146,7 +146,7 @@ func TestClarifyMCPAndTerminalValidation(t *testing.T) {
 	}
 
 	valid := json.RawMessage(`{"summary":"","ready":false,"questions":[{"id":" q ","question":" choose ","options":[" a "," b "]}]}`)
-	result, err := parseSubmitClarificationArgs(locale.Chinese, valid)
+	result, err := parseSubmitClarificationArgs(locale.English, valid)
 	if err != nil || len(result.Questions) != 1 || result.Questions[0].ID != "q" {
 		t.Fatalf("clarification=%+v %v", result, err)
 	}
@@ -158,7 +158,7 @@ func TestClarifyMCPAndTerminalValidation(t *testing.T) {
 		`{"summary":"","ready":false,"questions":[{"id":"q","question":"x","freeText":true,"options":["a"]}]}`,
 		`{"summary":"","ready":false,"mcpCalls":[],"questions":[{"id":"q","question":"x","options":["a","b"]}]}`,
 	} {
-		if _, err := parseSubmitClarificationArgs(locale.Chinese, json.RawMessage(raw)); err == nil {
+		if _, err := parseSubmitClarificationArgs(locale.English, json.RawMessage(raw)); err == nil {
 			t.Fatalf("invalid clarification accepted: %s", raw)
 		}
 	}
@@ -282,7 +282,7 @@ func TestWorkbenchDeckAndClarifySessionHelpers(t *testing.T) {
 	if got := previewSlidesMessage("Done", "Slide"); !strings.Contains(got, "```slides") {
 		t.Fatalf("preview=%q", got)
 	}
-	if got := stripWorkbuddyLinks("Done\nhttps://foo.workbuddy.cn/a\n点击打开"); got != "Done" {
+	if got := stripWorkbuddyLinks("Done\nhttps://foo.workbuddy.cn/a\nClick to open"); got != "Done" {
 		t.Fatalf("strip links=%q", got)
 	}
 	root := t.TempDir()
@@ -336,12 +336,12 @@ func TestWorkbenchDeckAndClarifySessionHelpers(t *testing.T) {
 	if captureClarifySessionID(`{"session_id":" abc "}`) != "abc" || captureClarifySessionID("bad") != "" {
 		t.Fatal("session capture")
 	}
-	if !strings.Contains(clarifyResumeTurnPrompt(locale.Chinese, "", "", 0), "继续澄清") || !isClarifyProtocolObject(map[string]any{"ready": true}) || isClarifyProtocolObject("x") {
+	if !strings.Contains(clarifyResumeTurnPrompt(locale.English, "", "", 0), "Continue clarifying") || !isClarifyProtocolObject(map[string]any{"ready": true}) || isClarifyProtocolObject("x") {
 		t.Fatal("clarify protocol helpers")
 	}
 	for msg, want := range map[string]string{
-		"": "ok", "未返回 JSON": "invalid_json", "缺少 summary": "ready_missing_summary",
-		"既没有 questions": "empty_questions", "问题文本为空": "empty_question_text", "other": "invalid_schema",
+		"": "ok", "did not return JSON": "invalid_json", "requires summary": "ready_missing_summary",
+		"at least one specific question": "empty_questions", "Question text is empty": "empty_question_text", "other": "invalid_schema",
 	} {
 		var err error
 		if msg != "" {

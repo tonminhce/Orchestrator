@@ -56,7 +56,7 @@ func roomRunMessages(room domain.ChatRoom, dispatch domain.ChatMessage, run doma
 		if nr == nil {
 			continue
 		}
-		author := "LOOP「" + wfName + "」"
+		author := "LOOP \"" + wfName + "\""
 		if node.Type == "agent" && strings.TrimSpace(node.AgentID) != "" {
 			if name := agentName(node.AgentID); name != "" {
 				author = name
@@ -77,18 +77,18 @@ func roomRunMessages(room domain.ChatRoom, dispatch domain.ChatMessage, run doma
 		case "failed":
 			msg.ID = roomProgressID(run.ID, node.ID, "failed", attempt)
 			msg.Kind = domain.ChatKindProgress
-			msg.Body = "「" + msg.NodeName + "」失败"
+			msg.Body = "\"" + msg.NodeName + "\" failed"
 			if e := roomTrim(nr.Error, 280); e != "" {
-				msg.Body += "：" + e
+				msg.Body += ": " + e
 			}
 			msg.CreatedAt = firstTime(nr.FinishedAt, nr.StartedAt, run.UpdatedAt)
 		case "waiting_approval":
 			msg.ID = roomProgressID(run.ID, node.ID, "approval", attempt)
 			msg.Kind = domain.ChatKindApproval
-			msg.Author = "LOOP「" + wfName + "」"
-			msg.Body = "「" + msg.NodeName + "」等待审批，可以直接在群里批准"
+			msg.Author = "LOOP \"" + wfName + "\""
+			msg.Body = "\"" + msg.NodeName + "\" is waiting for approval; you can approve it directly in the room"
 			if roomRejectTarget(run.WorkflowSnapshot, node.ID) != "" {
-				msg.Body += "或打回"
+				msg.Body += " or reject it"
 			}
 			msg.CreatedAt = firstTime(nr.StartedAt, run.UpdatedAt)
 		default:
@@ -100,9 +100,9 @@ func roomRunMessages(room domain.ChatRoom, dispatch domain.ChatMessage, run doma
 		msg := base
 		msg.ID = roomProgressID(run.ID, "", "final", run.Status)
 		msg.Kind = domain.ChatKindProgress
-		msg.Author = "LOOP「" + wfName + "」"
+		msg.Author = "LOOP \"" + wfName + "\""
 		msg.NodeStatus = run.Status
-		msg.Body = map[string]string{"succeeded": "运行完成", "failed": "运行失败", "cancelled": "运行已取消"}[run.Status]
+		msg.Body = map[string]string{"succeeded": "Run completed", "failed": "Run failed", "cancelled": "Run canceled"}[run.Status]
 		msg.CreatedAt = firstTime(run.UpdatedAt)
 		out = append(out, msg)
 	}
@@ -359,12 +359,12 @@ func (h *roomsHandlers) decide(c *gin.Context) {
 	req.NodeID = strings.TrimSpace(req.NodeID)
 	req.Reason = roomTrim(req.Reason, 1000)
 	if req.RunID == "" || req.NodeID == "" || (req.Action != "approve" && req.Action != "reject") {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "runId、nodeId 和 action(approve/reject) 必填"})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "runId, nodeId, and action (approve/reject) are required"})
 		return
 	}
 	dispatch, found := h.repo.DispatchMessage(room.ID, req.RunID)
 	if !found {
-		c.JSON(http.StatusForbidden, gin.H{"error": "这个运行不是从当前群派发的"})
+		c.JSON(http.StatusForbidden, gin.H{"error": "this run was not dispatched from the current room"})
 		return
 	}
 	run, ok := h.repo.RunView(req.RunID)
@@ -374,7 +374,7 @@ func (h *roomsHandlers) decide(c *gin.Context) {
 	}
 	nr := run.Nodes[req.NodeID]
 	if nr == nil || nr.Status != "waiting_approval" {
-		c.JSON(http.StatusConflict, gin.H{"error": "这一步已经不在等待审批了"})
+		c.JSON(http.StatusConflict, gin.H{"error": "this step is no longer waiting for approval"})
 		return
 	}
 	if rejectBlockedIssueRun(h.deps, c, req.RunID) {
@@ -391,22 +391,22 @@ func (h *roomsHandlers) decide(c *gin.Context) {
 	body := ""
 	if req.Action == "approve" {
 		err = h.engine.Approve(req.RunID, req.NodeID, req.Reason)
-		body = "批准了「" + nodeName + "」"
+		body = "Approved \"" + nodeName + "\""
 	} else {
 		target := roomRejectTarget(run.WorkflowSnapshot, req.NodeID)
 		if target == "" {
-			c.JSON(http.StatusBadRequest, gin.H{"error": "「" + nodeName + "」前面没有可以打回的步骤，也没有配置打回目标，只能批准或到运行详情里取消"})
+			c.JSON(http.StatusBadRequest, gin.H{"error": "\"" + nodeName + "\" has no preceding step or configured reject target; you can only approve it or cancel from run details"})
 			return
 		}
 		err = h.engine.Reject(req.RunID, domain.RejectRequest{NodeID: req.NodeID, TargetID: target, Reason: req.Reason})
-		body = "打回了「" + nodeName + "」"
+		body = "Rejected \"" + nodeName + "\""
 	}
 	if err != nil {
 		c.JSON(http.StatusConflict, gin.H{"error": err.Error()})
 		return
 	}
 	if req.Reason != "" {
-		body += "：" + req.Reason
+		body += ": " + req.Reason
 	}
 	msg := domain.ChatMessage{ID: newChatID("msg"), RoomID: room.ID, UserID: userID, Author: author, Kind: domain.ChatKindDecision, Body: body, CreatedAt: time.Now().UTC(),
 		IssueID: dispatch.IssueID, IssueNumber: dispatch.IssueNumber, IssueTitle: dispatch.IssueTitle, RunID: req.RunID, NodeID: req.NodeID, NodeName: nodeName}

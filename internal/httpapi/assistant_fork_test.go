@@ -11,12 +11,12 @@ import (
 func TestSharedConversationForkPreservesOriginalAndVisibility(t *testing.T) {
 	h, a, b, out, s := sharedWorkbenchFixture(t)
 	s.Model, s.Effort, s.Executor = "gpt-5", "high", assistantEngineCodex
-	s.Messages = append(s.Messages, domain.AssistantMessage{Role: "assistant", Model: s.Model, GenerationID: "forked-reply", Content: `{"message":"草稿","drafts":[{"tool":"issues_save","body":{"title":"旧"}}]}`}, domain.AssistantMessage{Role: "user", Content: "原消息"})
+	s.Messages = append(s.Messages, domain.AssistantMessage{Role: "assistant", Model: s.Model, GenerationID: "forked-reply", Content: `{"message":"draft","drafts":[{"tool":"issues_save","body":{"title":"old"}}]}`}, domain.AssistantMessage{Role: "user", Content: "original message"})
 	if err := h.repo.PutAssistantSession(a.ID, s); err != nil {
 		t.Fatal(err)
 	}
 	s, _ = h.repo.AssistantSession(a.ID, s.ID)
-	body, _ := json.Marshal(gin.H{"messageIndex": 2, "content": "修改后\n继续", "updatedAt": s.UpdatedAt})
+	body, _ := json.Marshal(gin.H{"messageIndex": 2, "content": "edited\ncontinue", "updatedAt": s.UpdatedAt})
 	c, w := workbenchContext(b, "POST", "/", bytes.NewBuffer(body))
 	c.Request.Header.Set("X-Orqestra-Language", "en")
 	c.Params = gin.Params{{Key: "id", Value: s.ID}}
@@ -28,10 +28,10 @@ func TestSharedConversationForkPreservesOriginalAndVisibility(t *testing.T) {
 	if err := json.Unmarshal(w.Body.Bytes(), &branch); err != nil {
 		t.Fatal(err)
 	}
-	if !branch.Shared || branch.ParentSessionID != s.ID || branch.UserID != b.ID || len(branch.Messages) != 3 || branch.Messages[2].AuthorID != b.ID || branch.Messages[2].Content != "修改后\n继续" || branch.Effort != "high" || branch.Executor != assistantEngineCodex {
+	if !branch.Shared || branch.ParentSessionID != s.ID || branch.UserID != b.ID || len(branch.Messages) != 3 || branch.Messages[2].AuthorID != b.ID || branch.Messages[2].Content != "edited\ncontinue" || branch.Effort != "high" || branch.Executor != assistantEngineCodex {
 		t.Fatal("invalid branch", branch)
 	}
-	if branch.Title != "Branch · 修改后\n继续" {
+	if branch.Title != "Branch · edited\ncontinue" {
 		t.Fatalf("localized branch title did not preserve the user's text: %q", branch.Title)
 	}
 	var draft map[string]any
@@ -40,7 +40,7 @@ func TestSharedConversationForkPreservesOriginalAndVisibility(t *testing.T) {
 		t.Fatal("inherited draft not marked")
 	}
 	original, _ := h.repo.AssistantSession(a.ID, s.ID)
-	if original.Messages[2].Content != "原消息" || original.Messages[1].Content != s.Messages[1].Content {
+	if original.Messages[2].Content != "original message" || original.Messages[1].Content != s.Messages[1].Content {
 		t.Fatal("original changed")
 	}
 	for _, tc := range []struct {
@@ -99,8 +99,8 @@ func TestSharedConversationLegacyForkIgnoresLaterParentCLISwitch(t *testing.T) {
 	h, a, b, _, main := sharedWorkbenchFixture(t)
 	main.Model, main.Executor = "claude-opus-5.5", assistantEngineCodeBuddy
 	main.Messages = append(main.Messages, domain.AssistantMessage{
-		Role: "assistant", Model: main.Model, GenerationID: "old-codebuddy-turn", Content: "旧回复",
-	}, domain.AssistantMessage{Role: "user", Content: "准备分支的问题"})
+		Role: "assistant", Model: main.Model, GenerationID: "old-codebuddy-turn", Content: "old reply",
+	}, domain.AssistantMessage{Role: "user", Content: "question to branch"})
 	if err := h.repo.PutAssistantSession(a.ID, main); err != nil {
 		t.Fatal(err)
 	}
@@ -113,13 +113,13 @@ func TestSharedConversationLegacyForkIgnoresLaterParentCLISwitch(t *testing.T) {
 	if err := h.repo.CreateAssistantSessionBranch(main, branch); err != nil {
 		t.Fatal(err)
 	}
-	if err := h.repo.ReplaceAssistantTurn(main, 0, domain.AssistantMessage{Role: "user", Content: "重新开始主讨论"}); err != nil {
+	if err := h.repo.ReplaceAssistantTurn(main, 0, domain.AssistantMessage{Role: "user", Content: "restart main discussion"}); err != nil {
 		t.Fatal(err)
 	}
 	main, _ = h.repo.AssistantSession(a.ID, main.ID)
 	main.Model, main.Executor = "codex:gpt-5", assistantEngineCodex
 	main.Messages = append(main.Messages, domain.AssistantMessage{
-		Role: "assistant", Model: main.Model, GenerationID: "new-codex-turn", Content: "新回复",
+		Role: "assistant", Model: main.Model, GenerationID: "new-codex-turn", Content: "new reply",
 	})
 	if err := h.repo.PutAssistantSession(a.ID, main); err != nil {
 		t.Fatal(err)
@@ -141,9 +141,9 @@ func TestAssistantLegacyForkEditPreservesResolvedExecutor(t *testing.T) {
 	parent := domain.AssistantSession{
 		ID: "legacy-codex-parent", UserID: user.ID, Model: "gpt-5", Executor: assistantEngineCodex,
 		Messages: []domain.AssistantMessage{
-			{Role: "user", Content: "第一条问题"},
-			{Role: "assistant", Content: "第一条回复", Model: "gpt-5", GenerationID: "legacy-codex-reply"},
-			{Role: "user", Content: "后续问题"},
+			{Role: "user", Content: "first question"},
+			{Role: "assistant", Content: "first reply", Model: "gpt-5", GenerationID: "legacy-codex-reply"},
+			{Role: "user", Content: "follow-up question"},
 		},
 	}
 	if err := h.repo.PutAssistantSession(user.ID, parent); err != nil {
@@ -171,7 +171,7 @@ func TestAssistantLegacyForkEditPreservesResolvedExecutor(t *testing.T) {
 		t.Fatal("GET could not resolve the old executor", w.Code, w.Body.String(), err)
 	}
 
-	body, _ := json.Marshal(gin.H{"messageIndex": 0, "content": "编辑第一条问题", "updatedAt": branch.UpdatedAt})
+	body, _ := json.Marshal(gin.H{"messageIndex": 0, "content": "edit first question", "updatedAt": branch.UpdatedAt})
 	c, w = workbenchContext(user, "POST", "/", bytes.NewBuffer(body))
 	c.Params = gin.Params{{Key: "id", Value: branch.ID}}
 	h.editSession(c)
@@ -188,12 +188,12 @@ func TestAssistantLegacyForkEditPreservesResolvedExecutor(t *testing.T) {
 
 func TestEditSharedMessageReplacesSameConversationAndRejectsStale(t *testing.T) {
 	h, a, b, out, s := sharedWorkbenchFixture(t)
-	s.Messages = append(s.Messages, domain.AssistantMessage{Role: "assistant", Content: "旧回复"}, domain.AssistantMessage{Role: "user", Content: "原问题"}, domain.AssistantMessage{Role: "assistant", Content: "随后回复"})
+	s.Messages = append(s.Messages, domain.AssistantMessage{Role: "assistant", Content: "old reply"}, domain.AssistantMessage{Role: "user", Content: "original question"}, domain.AssistantMessage{Role: "assistant", Content: "subsequent reply"})
 	if err := h.repo.PutAssistantSession(a.ID, s); err != nil {
 		t.Fatal(err)
 	}
 	s, _ = h.repo.AssistantSession(a.ID, s.ID)
-	body, _ := json.Marshal(gin.H{"messageIndex": 2, "content": "更新问题", "updatedAt": s.UpdatedAt})
+	body, _ := json.Marshal(gin.H{"messageIndex": 2, "content": "updated question", "updatedAt": s.UpdatedAt})
 	for _, u := range []domain.User{out, b} {
 		c, w := workbenchContext(u, "POST", "/", bytes.NewBuffer(body))
 		c.Params = gin.Params{{Key: "id", Value: s.ID}}
@@ -207,7 +207,7 @@ func TestEditSharedMessageReplacesSameConversationAndRejectsStale(t *testing.T) 
 		}
 	}
 	saved, _ := h.repo.AssistantSession(a.ID, s.ID)
-	if saved.ID != s.ID || saved.UserID != a.ID || len(saved.Messages) != 3 || saved.Messages[2].Content != "更新问题" || saved.Messages[2].AuthorID != b.ID || saved.ParentSessionID != "" {
+	if saved.ID != s.ID || saved.UserID != a.ID || len(saved.Messages) != 3 || saved.Messages[2].Content != "updated question" || saved.Messages[2].AuthorID != b.ID || saved.ParentSessionID != "" {
 		t.Fatal("edit branched or lost attribution", saved)
 	}
 	c, w := workbenchContext(b, "POST", "/", bytes.NewBuffer(body))
@@ -221,7 +221,7 @@ func TestEditSharedMessageReplacesSameConversationAndRejectsStale(t *testing.T) 
 func TestEditSharedBranchRejectsDifferentCLIWithoutReplacingMain(t *testing.T) {
 	h, a, b, _, main := sharedWorkbenchFixture(t)
 	main.Executor, main.Model = assistantEngineCodex, "codex:gpt-5"
-	main.Messages = append(main.Messages, domain.AssistantMessage{Role: "assistant", Model: main.Model, Content: "主讨论回复"})
+	main.Messages = append(main.Messages, domain.AssistantMessage{Role: "assistant", Model: main.Model, Content: "main discussion reply"})
 	if err := h.repo.PutAssistantSession(a.ID, main); err != nil {
 		t.Fatal(err)
 	}
@@ -232,15 +232,15 @@ func TestEditSharedBranchRejectsDifferentCLIWithoutReplacingMain(t *testing.T) {
 		Executor: assistantEngineClaude, Model: "claude-code:sonnet",
 		Messages: []domain.AssistantMessage{
 			main.Messages[0],
-			{Role: "assistant", Model: "claude-code:sonnet", Content: "分支回复"},
-			{Role: "user", Content: "分支里的后续消息"},
+			{Role: "assistant", Model: "claude-code:sonnet", Content: "branch reply"},
+			{Role: "user", Content: "follow-up message in branch"},
 		},
 	}
 	if err := h.repo.CreateAssistantSessionBranch(main, branch); err != nil {
 		t.Fatal(err)
 	}
 	branch, _ = h.repo.AssistantSession(b.ID, branch.ID)
-	body, _ := json.Marshal(gin.H{"messageIndex": 2, "content": "编辑后", "updatedAt": branch.UpdatedAt})
+	body, _ := json.Marshal(gin.H{"messageIndex": 2, "content": "after editing", "updatedAt": branch.UpdatedAt})
 	c, w := workbenchContext(b, "POST", "/", bytes.NewBuffer(body))
 	c.Params = gin.Params{{Key: "id", Value: branch.ID}}
 	h.editSession(c)

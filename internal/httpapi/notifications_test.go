@@ -18,7 +18,7 @@ import (
 type botAPIProvider struct{ sent int }
 
 func (f *botAPIProvider) Sessions(context.Context, string, string) ([]domain.BotChat, error) {
-	return []domain.BotChat{{ID: "group", Name: "研发群", Type: "group"}, {ID: "single", Name: "张三", Type: "single"}}, nil
+	return []domain.BotChat{{ID: "group", Name: "Engineering Group", Type: "group"}, {ID: "single", Name: "Alice Zhang", Type: "single"}}, nil
 }
 func (f *botAPIProvider) Send(context.Context, string, string, string, string) error {
 	f.sent++
@@ -39,7 +39,7 @@ func TestNotificationBotAPIAuthBindingAndSecrets(t *testing.T) {
 		}
 		users[name], _ = s.UserByLoginName(name)
 	}
-	project := domain.Project{ID: "notify-project", Name: "测试项目", OwnerID: users["owner"].ID, Members: []domain.ProjectMember{{UserID: users["member"].ID, Role: "member"}, {UserID: users["viewer"].ID, Role: "viewer"}}}
+	project := domain.Project{ID: "notify-project", Name: "Test Project", OwnerID: users["owner"].ID, Members: []domain.ProjectMember{{UserID: users["member"].ID, Role: "member"}, {UserID: users["viewer"].ID, Role: "viewer"}}}
 	if err = s.PutProject(project); err != nil {
 		t.Fatal(err)
 	}
@@ -107,8 +107,8 @@ func TestNotificationBotAPIAuthBindingAndSecrets(t *testing.T) {
 	if rsp = request("member", "GET", "/bots/"+bot.ID+"/sessions", ""); rsp.Code != 403 {
 		t.Fatal("member queried someone else's private chats")
 	}
-	rsp = request("owner", "GET", "/bots/"+bot.ID+"/sessions?q=研发", "")
-	if rsp.Code != 200 || strings.Contains(rsp.Body.String(), "张三") || !strings.Contains(rsp.Body.String(), "group") {
+	rsp = request("owner", "GET", "/bots/"+bot.ID+"/sessions?q=Engineering", "")
+	if rsp.Code != 200 || strings.Contains(rsp.Body.String(), "Alice Zhang") || !strings.Contains(rsp.Body.String(), "group") {
 		t.Fatalf("search: %s", rsp.Body.String())
 	}
 	body := `{"name":"Bot","botId":"wecom","enabled":true,"targetId":"forged"}`
@@ -120,7 +120,7 @@ func TestNotificationBotAPIAuthBindingAndSecrets(t *testing.T) {
 		t.Fatalf("bind %s", rsp.Body.String())
 	}
 	bot, _ = s.NotificationBot(bot.ID)
-	if bot.Target == nil || bot.Target.Name != "研发群" || bot.Target.Type != "group" {
+	if bot.Target == nil || bot.Target.Name != "Engineering Group" || bot.Target.Type != "group" {
 		t.Fatal("target missing")
 	}
 	after, _ := s.BotCredential(bot.ID)

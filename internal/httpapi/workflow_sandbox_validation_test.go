@@ -12,8 +12,8 @@ import (
 	"agentflow/internal/tracker"
 )
 
-// TestWorkflowSaveRequiresExistingSandboxProfile 校验 LOOP 保存路径上的沙箱档案检查：
-// 标识缺失与档案不存在都由 requireWorkflowSandbox 统一回 400，且文案保持不变。
+// TestWorkflowSaveRequiresExistingSandboxProfile verifies sandbox profile checks on the LOOP save path:
+// missing IDs and nonexistent profiles both return 400 consistently from requireWorkflowSandbox.
 func TestWorkflowSaveRequiresExistingSandboxProfile(t *testing.T) {
 	s, err := repo.OpenTest()
 	if err != nil {

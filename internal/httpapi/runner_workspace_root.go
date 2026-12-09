@@ -18,24 +18,24 @@ func (h *runnersHandlers) runnerWorkspaceRoot(c *gin.Context) {
 	c.Header("Cache-Control", "no-store")
 	user, authenticated := h.requestUser(c.Request, true)
 	if !authenticated {
-		c.JSON(http.StatusUnauthorized, gin.H{"error": "请先登录后管理执行机器"})
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "Please sign in to manage Runners"})
 		return
 	}
 	runner, found := h.repo.Runner(strings.TrimSpace(c.Param("id")))
 	if !found {
-		c.JSON(http.StatusNotFound, gin.H{"error": "执行机器不存在"})
+		c.JSON(http.StatusNotFound, gin.H{"error": "Runner does not exist"})
 		return
 	}
 	if runner.OwnerUserID == 0 || runner.OwnerUserID != user.ID {
-		c.JSON(http.StatusForbidden, gin.H{"error": "只能管理自己绑定的执行机器的工作区根目录"})
+		c.JSON(http.StatusForbidden, gin.H{"error": "You can only manage the workspace root directory for your own bound Runners"})
 		return
 	}
 	if !runner.SupportsWorkspaceRootSettings() {
-		c.JSON(http.StatusConflict, gin.H{"error": "在线设置工作区根目录需要 Runner " + domain.RunnerVersionWorkspaceRootSettings + " 或更新版本", "code": "runner_workspace_root_upgrade_required"})
+		c.JSON(http.StatusConflict, gin.H{"error": "Configuring the workspace root directory online requires Runner " + domain.RunnerVersionWorkspaceRootSettings + " or later", "code": "runner_workspace_root_upgrade_required"})
 		return
 	}
 	if runner.Status != domain.RunnerStatusOnline || h.runnerControls == nil {
-		c.JSON(http.StatusServiceUnavailable, gin.H{"error": "执行机器暂未连接，请稍后重试"})
+		c.JSON(http.StatusServiceUnavailable, gin.H{"error": "Runner is currently disconnected; please try again later"})
 		return
 	}
 
@@ -54,11 +54,11 @@ func (h *runnersHandlers) runnerWorkspaceRoot(c *gin.Context) {
 	defer cancel()
 	response, err := h.runnerControls.requestWorkspace(ctx, runner.ID, request)
 	if errors.Is(err, context.DeadlineExceeded) && !errors.Is(err, errRunnerWorkspaceUnavailable) {
-		c.JSON(http.StatusGatewayTimeout, gin.H{"error": "执行机器处理工作区根目录设置超时"})
+		c.JSON(http.StatusGatewayTimeout, gin.H{"error": "Runner timed out while setting the workspace root directory"})
 		return
 	}
 	if err != nil {
-		c.JSON(http.StatusServiceUnavailable, gin.H{"error": "暂时无法连接执行机器，请稍后重试"})
+		c.JSON(http.StatusServiceUnavailable, gin.H{"error": "Temporarily unable to connect to the Runner; please try again later"})
 		return
 	}
 	if response.Error != "" {
@@ -67,7 +67,7 @@ func (h *runnersHandlers) runnerWorkspaceRoot(c *gin.Context) {
 	}
 	var settings domain.RunnerWorkspaceRootSettings
 	if response.Status != http.StatusOK || json.Unmarshal(response.Payload, &settings) != nil || !filepath.IsAbs(settings.Path) {
-		c.JSON(http.StatusBadGateway, gin.H{"error": "执行机器返回了无效的工作区根目录"})
+		c.JSON(http.StatusBadGateway, gin.H{"error": "Runner returned an invalid workspace root directory"})
 		return
 	}
 	c.JSON(http.StatusOK, settings)

@@ -10,11 +10,11 @@ import (
 )
 
 func diagnosisTestRun() domain.Run {
-	prompt := strings.Repeat("节点任务说明，", 400)
-	wf := domain.WorkflowDefinition{ID: "wf", Name: "通用后端交付 LOOP"}
+	prompt := strings.Repeat("Node task instructions, ", 400)
+	wf := domain.WorkflowDefinition{ID: "wf", Name: "Backend delivery LOOP"}
 	for _, n := range []struct{ id, name, typ string }{
-		{"requirement", "需求分析", "agent"}, {"design", "方案设计", "agent"}, {"implement", "代码实现", "agent"},
-		{"review", "代码评审", "agent"}, {"mr", "提交 MR", "agent"}, {"approve", "上线确认", "approval"},
+		{"requirement", "Requirement analysis", "agent"}, {"design", "Design", "agent"}, {"implement", "Code implementation", "agent"},
+		{"review", "Code review", "agent"}, {"mr", "Open MR", "agent"}, {"approve", "Release approval", "approval"},
 	} {
 		wf.Nodes = append(wf.Nodes, domain.WorkflowNode{ID: n.id, Name: n.name, Type: n.typ, TaskPrompt: prompt})
 	}
@@ -22,12 +22,12 @@ func diagnosisTestRun() domain.Run {
 		ID: "run-1", WorkflowID: "wf", WorkflowSnapshot: wf, Status: "failed",
 		ExecutionContext: domain.TelemetryContext{ProjectID: "p", IssueNumber: 7},
 		Nodes: map[string]*domain.NodeRun{
-			"requirement": {NodeID: "requirement", Status: "succeeded", Attempt: 1, Output: strings.Repeat("需求产出", 2000)},
+			"requirement": {NodeID: "requirement", Status: "succeeded", Attempt: 1, Output: strings.Repeat("Requirement output ", 2000)},
 			"design": {NodeID: "design", Status: "failed", Attempt: 2,
 				Error: "repository checkout: git clone https://git.example.com/a/b.git: exit status 128 (fatal: could not read Username for 'https://git.example.com': terminal prompts disabled) (exit 0)"},
 			"mr": {NodeID: "mr", Status: "waiting_approval", Attempt: 1,
-				Error:      "agent requested human confirmation: 推送被拒绝",
-				GateResult: &domain.GateResult{Decision: "human", Reason: "运行账号对仓库没有写权限", ActionRequired: "把运行账号加为 Developer 后重跑"}},
+				Error:      "agent requested human confirmation: push rejected",
+				GateResult: &domain.GateResult{Decision: "human", Reason: "The run account lacks write permission on the repository", ActionRequired: "Add the run account as Developer and rerun"}},
 			"approve": {NodeID: "approve", Status: "waiting_approval"},
 		},
 		UpdatedAt: time.Now(),
@@ -48,24 +48,24 @@ func TestAssistantRunDetailKeepsDiagnosis(t *testing.T) {
 	if err := json.Unmarshal([]byte(out), &view); err != nil {
 		t.Fatal(err)
 	}
-	if view.WorkflowName != "通用后端交付 LOOP" || len(view.Nodes) != 6 || view.Nodes[1].ID != "design" || view.Nodes[1].Name != "方案设计" {
+	if view.WorkflowName != "Backend delivery LOOP" || len(view.Nodes) != 6 || view.Nodes[1].ID != "design" || view.Nodes[1].Name != "Design" {
 		t.Fatalf("nodes must follow workflow order with names: %+v", view.Nodes)
 	}
 	if len(view.Problems) != 3 {
 		t.Fatalf("problems = %+v", view.Problems)
 	}
 	design, mr, approve := view.Problems[0], view.Problems[1], view.Problems[2]
-	if design.NodeName != "方案设计" || design.Kind != "failed" || !strings.Contains(design.Reason, "could not read Username") {
+	if design.NodeName != "Design" || design.Kind != "failed" || !strings.Contains(design.Reason, "could not read Username") {
 		t.Fatalf("design problem = %+v", design)
 	}
 	if design.Credential == nil || design.Credential.Field != "gitToken" || !strings.Contains(strings.Join(design.Credential.Steps, ""), "Pull requests") {
 		t.Fatalf("git failure must carry the token fix: %+v", design.Credential)
 	}
-	if mr.Kind != "waiting_approval" || !strings.Contains(mr.Reason, "没有写权限") || !strings.Contains(mr.Reason, "Developer") {
+	if mr.Kind != "waiting_approval" || !strings.Contains(mr.Reason, "lacks write permission") || !strings.Contains(mr.Reason, "Developer") {
 		t.Fatalf("human gate must explain what it waits for: %+v", mr)
 	}
 	// The preceding MR step is itself waiting for approval.
-	if !strings.Contains(approve.Reason, "人工门禁，需要有权限的成员确认，确认后运行结束。") {
+	if !strings.Contains(approve.Reason, "requires human approval at this step; an authorized member must approve, then finish the run.") {
 		t.Fatalf("approval node reason = %q", approve.Reason)
 	}
 }
@@ -109,13 +109,13 @@ func TestAssistantCredentialProblemMatchesGitToken(t *testing.T) {
 	if fix == nil || fix.Field != "gitToken" || fix.Owner != "alice" || fix.HelpURL != "https://github.com/settings/tokens" {
 		t.Fatalf("fix = %+v", fix)
 	}
-	if fix := assistantCredentialProblem("当前责任人未配置个人令牌", ""); fix != nil {
+	if fix := assistantCredentialProblem("The responsible user has not configured a personal token", ""); fix != nil {
 		t.Fatalf("unknown credential errors must not point at a hidden credential: %+v", fix)
 	}
-	if fix := assistantCredentialProblem("MCP GitHub 需要 GitHub Git Token：请先在个人凭证中配置", ""); fix == nil || fix.Field != "gitToken" {
+	if fix := assistantCredentialProblem("MCP GitHub requires a GitHub Git Token: configure it in personal credentials first", ""); fix == nil || fix.Field != "gitToken" {
 		t.Fatalf("MCP GitHub token errors must point at the Git token: %+v", fix)
 	}
-	if assistantCredentialProblem("单元测试失败：expected 1 got 2", "") != nil {
+	if assistantCredentialProblem("Unit test failed: expected 1 got 2", "") != nil {
 		t.Fatal("ordinary failures must not suggest credentials")
 	}
 }
@@ -126,7 +126,7 @@ func TestAssistantCredentialProblemPointsCodeBuddyAtEveryKeyPage(t *testing.T) {
 		t.Fatalf("fix = %+v", fix)
 	}
 	steps := strings.Join(fix.Steps, "\n")
-	for _, want := range []string{"https://www.codebuddy.ai/profile/keys", "https://copilot.tencent.com/profile/", "https://tencent.sso.copilot.tencent.com/profile/keys", "网络环境", "第三方"} {
+	for _, want := range []string{"https://www.codebuddy.ai/profile/keys", "https://copilot.tencent.com/profile/", "https://tencent.sso.copilot.tencent.com/profile/keys", "network environment", "third-party"} {
 		if !strings.Contains(steps, want) {
 			t.Fatalf("CodeBuddy steps miss %q: %s", want, steps)
 		}

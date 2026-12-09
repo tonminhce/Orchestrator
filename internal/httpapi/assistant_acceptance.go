@@ -160,7 +160,7 @@ func SeedAssistantAcceptance(st *repo.Store, ident AssistantAcceptanceIdentity) 
 	if err := st.PutProject(domain.Project{
 		ID:          assistantAcceptanceProjectID,
 		Key:         "AST",
-		Name:        "AI 助手验收",
+		Name:        "AI Assistant Acceptance",
 		Description: "Disposable project for assistant acceptance tests",
 		Color:       "#526cdb",
 		OwnerID:     user.ID,
@@ -170,7 +170,7 @@ func SeedAssistantAcceptance(st *repo.Store, ident AssistantAcceptanceIdentity) 
 	}
 	if err := st.PutSandbox(domain.SandboxProfile{
 		ID:        assistantAcceptanceSandboxID,
-		Name:      "助手验收沙箱",
+		Name:      "Assistant Acceptance Sandbox",
 		ProjectID: assistantAcceptanceProjectID,
 		Driver:    domain.SandboxDriverNative,
 	}); err != nil {

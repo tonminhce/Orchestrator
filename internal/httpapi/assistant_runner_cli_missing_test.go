@@ -30,14 +30,14 @@ func TestAssistantRunnerWithoutConversationCLIReportsSetupFailure(t *testing.T) 
 		if req.Operation == "start" {
 			starts++
 			// Same response internal/runner returns when the CLI is absent.
-			return domain.RunnerWorkspaceResponse{Status: http.StatusBadRequest, Error: "执行机器未安装 CLI opencode", Code: domain.WorkspaceErrorConversationProcess}
+			return domain.RunnerWorkspaceResponse{Status: http.StatusBadRequest, Error: "CLI opencode is not installed on this runner", Code: domain.WorkspaceErrorConversationProcess}
 		}
 		payload, _ := json.Marshal(runtime.ConversationProcessResult{ID: req.ID, Root: req.SourceRoot})
 		return domain.RunnerWorkspaceResponse{Status: http.StatusOK, Payload: payload}
 	})
 	body, _ := json.Marshal(assistantRequest{
 		ProjectID: conversation.ProjectID, SessionID: chatID,
-		Messages: []assistantMessage{{Role: "user", Content: "请查询当前项目的需求"}},
+		Messages: []assistantMessage{{Role: "user", Content: "Please list requirements in the current project"}},
 	})
 	c, response := workbenchContext(user, "POST", "/api/assistant/generations", bytes.NewBuffer(body))
 	h.startGeneration(c)
@@ -51,10 +51,10 @@ func TestAssistantRunnerWithoutConversationCLIReportsSetupFailure(t *testing.T) 
 		t.Fatalf("generation = %+v, want a failure", g)
 	}
 	if g.Failure.Code != "EXECUTION_MACHINE_CLI_MISSING" || g.Failure.Phase != "setup" ||
-		!strings.Contains(g.Failure.Message, "执行机器未安装") || !strings.Contains(g.Failure.Suggestion, "执行机器上安装") {
+		!strings.Contains(g.Failure.Message, "does not have the selected CLI installed") || !strings.Contains(g.Failure.Suggestion, "Install the CLI on the runner") {
 		t.Fatalf("failure = %+v, want the missing-CLI setup failure", g.Failure)
 	}
-	if strings.Contains(g.Failure.Message, "服务器") {
+	if strings.Contains(g.Failure.Message, "server") {
 		t.Fatalf("runner failure must not point at the platform server: %q", g.Failure.Message)
 	}
 	if starts == 0 {

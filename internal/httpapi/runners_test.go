@@ -52,7 +52,7 @@ func newRunnerTestServer(t *testing.T) http.Handler {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { s.Close() })
-	if err := s.PutUser(domain.User{ID: 42, LoginName: "alice", ChineseName: "爱丽丝"}); err != nil {
+	if err := s.PutUser(domain.User{ID: 42, LoginName: "alice", ChineseName: "Alice"}); err != nil {
 		t.Fatal(err)
 	}
 	e := engine.New(s, runtime.NewManager(filepath.Join(root, "workspaces")))
@@ -572,7 +572,7 @@ func TestRunnerClaimRejectsQueuedUnsupportedSandboxes(t *testing.T) {
 	if rec.Code != http.StatusOK || json.Unmarshal(rec.Body.Bytes(), &response) != nil || response.Task.ID != domain.SandboxDriverNative {
 		t.Fatalf("claim returned %d: %s", rec.Code, rec.Body.String())
 	}
-	if old, _ := st.RunnerTask("old-local"); old.Status != domain.RunnerTaskFailed || !strings.Contains(old.Error, "已移除的 local") {
+	if old, _ := st.RunnerTask("old-local"); old.Status != domain.RunnerTaskFailed || !strings.Contains(old.Error, "removed local driver") {
 		t.Fatalf("legacy task status = %q, error = %q", old.Status, old.Error)
 	}
 	for _, id := range []string{"privileged", "privileged-action"} {
@@ -857,8 +857,9 @@ func TestRunnerMachinePlaneNeedsNoUserIdentityButKeepsRunnerAuth(t *testing.T) {
 	}
 }
 
-// 直接派发执行机器任务等于在别人的机器上跑任意提示词，只有平台管理员可以用；
-// 执行机器也只能读派给自己的任务，且拿不到任务里的凭证。
+// Directly dispatching runner tasks allows running arbitrary prompts on another
+// user's machine, so only platform administrators may do so; runners can also
+// only read tasks assigned to them and never receive task credentials.
 func TestRunnerTaskManagementRequiresAdminAndOwnership(t *testing.T) {
 	t.Setenv("AGENTFLOW_AUTH_REQUIRED", "true")
 	s, err := repo.OpenTest()
@@ -910,7 +911,8 @@ func TestRunnerTaskManagementRequiresAdminAndOwnership(t *testing.T) {
 	}
 }
 
-// 用户可以移除自己已经离线、不再使用的机器；在线机器和别人的机器不能移除。
+// Users can remove offline machines they bound that are no longer in use;
+// online machines and other users' machines cannot be removed.
 func TestRunnerRemoveOnlyOwnOfflineMachine(t *testing.T) {
 	h := newRunnerTestServer(t)
 	t.Setenv("AGENTFLOW_RUNNER_BOOTSTRAP_TOKEN", "boot-secret")

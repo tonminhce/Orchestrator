@@ -103,7 +103,7 @@ func sponsorFixture(t *testing.T) (*repo.Store, domain.User) {
 }
 
 func sponsoredChat(h *assistantHandlers, user domain.User, model string) *httptest.ResponseRecorder {
-	body := `{"projectId":"platform","model":"` + model + `","messages":[{"role":"user","content":"你好"}]}`
+	body := `{"projectId":"platform","model":"` + model + `","messages":[{"role":"user","content":"Hello"}]}`
 	req := httptest.NewRequest("POST", "/api/assistant/chat", strings.NewReader(body))
 	req = req.WithContext(context.WithValue(req.Context(), requestUserContextKey{}, domainUserToAuth(user)))
 	rec := httptest.NewRecorder()
@@ -120,7 +120,7 @@ func TestUsersWithoutKeyChatOnSponsoredModel(t *testing.T) {
 	var used domain.User
 	h := &assistantHandlers{deps: &deps{repo: st}, generate: func(_ context.Context, _ string, u domain.User) (string, error) {
 		used = u
-		return `{"message":"你好呀","drafts":[]}`, nil
+		return `{"message":"Hi there","drafts":[]}`, nil
 	}}
 
 	for _, model := range []string{"", assistantSponsoredModel} {
@@ -135,7 +135,7 @@ func TestUsersWithoutKeyChatOnSponsoredModel(t *testing.T) {
 	}
 
 	rec := sponsoredChat(h, newcomer, "claude-opus-5")
-	if rec.Code != 400 || !strings.Contains(rec.Body.String(), "选择已配置个人凭据的执行器") {
+	if rec.Code != 400 || !strings.Contains(rec.Body.String(), "select an executor with personal credentials configured") {
 		t.Fatalf("other models should direct the member to a personal executor: %d %s", rec.Code, rec.Body.String())
 	}
 	if stored, _ := st.User(newcomer.ID); stored.CodeBuddyAPIKey != "" {
@@ -293,7 +293,7 @@ func TestNoSponsorRequiresPersonalExecutor(t *testing.T) {
 	}
 }
 
-// The key an administrator configures under 平台管理 replaces the legacy
+// The key an administrator configures under Platform settings replaces the legacy
 // sponsor account, and limits shared turns to the models they allowed.
 func TestPlatformSharedKeyLimitsChatToAllowedModels(t *testing.T) {
 	st, newcomer := sponsorFixture(t)
@@ -319,7 +319,7 @@ func TestPlatformSharedKeyLimitsChatToAllowedModels(t *testing.T) {
 	}
 	for _, model := range []string{assistantSponsoredModel, "claude-opus-5"} {
 		rec := sponsoredChat(h, newcomer, model)
-		if rec.Code != 400 || !strings.Contains(rec.Body.String(), "glm-5.1、kimi-k2.6") {
+		if rec.Code != 400 || !strings.Contains(rec.Body.String(), "glm-5.1, kimi-k2.6") {
 			t.Fatalf("model %q outside the allow list: %d %s", model, rec.Code, rec.Body.String())
 		}
 	}
@@ -371,7 +371,7 @@ func TestAssistantModelsPerExecutor(t *testing.T) {
 			t.Fatalf("%s without a configured catalog: %d %s", executor, rec.Code, rec.Body.String())
 		}
 	}
-	if rec, _ := get("bogus"); rec.Code != 400 || !strings.Contains(rec.Body.String(), "不支持的执行器") {
+	if rec, _ := get("bogus"); rec.Code != 400 || !strings.Contains(rec.Body.String(), "Unsupported executor") {
 		t.Fatalf("unknown executor: %d %s", rec.Code, rec.Body.String())
 	}
 }

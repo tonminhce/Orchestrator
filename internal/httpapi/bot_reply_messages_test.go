@@ -14,12 +14,12 @@ func TestIsBotBindingExchange(t *testing.T) {
 		want  bool
 	}{
 		{"bind command", domain.BotInteraction{Content: "/bind abc"}, true},
-		{"bind with mention", domain.BotInteraction{Content: "@机器人 /bind"}, true},
+		{"bind with mention", domain.BotInteraction{Content: "@bot /bind"}, true},
 		{"unbind command", domain.BotInteraction{Content: " /unbind "}, true},
-		{"chinese unbind", domain.BotInteraction{Content: "@机器人 解除绑定"}, true},
-		{"binding link reply", domain.BotInteraction{Content: "你好", Reply: "请打开 https://x/bot-bind.html#token 绑定"}, true},
+		{"chinese unbind", domain.BotInteraction{Content: "@bot \u89e3\u9664\u7ed1\u5b9a"}, true},
+		{"binding link reply", domain.BotInteraction{Content: "hello", Reply: "Open https://x/bot-bind.html#token to bind"}, true},
 		{"unbind with suffix", domain.BotInteraction{Content: "/unbind now"}, false},
-		{"ordinary message", domain.BotInteraction{Content: "查一下需求", Reply: "好的"}, false},
+		{"ordinary message", domain.BotInteraction{Content: "Check requirements", Reply: "Okay"}, false},
 	}
 	for _, tc := range cases {
 		if got := isBotBindingExchange(tc.entry); got != tc.want {
@@ -30,19 +30,19 @@ func TestIsBotBindingExchange(t *testing.T) {
 
 func TestBotReplyMessagesSkipsBindingAndPairsHistory(t *testing.T) {
 	history := []domain.BotInteraction{
-		{SenderID: "alice", Content: "/bind", Reply: "请打开 /bot-bind.html#t"},
-		{SenderID: "alice", Content: "最近的需求", Reply: "有 3 个"},
-		{SenderID: "bob", Content: "@机器人 解除绑定", Reply: "已解除"},
-		{SenderID: "bob", Content: strings.Repeat("长", 1000), Reply: "收到"},
+		{SenderID: "alice", Content: "/bind", Reply: "Open /bot-bind.html#t"},
+		{SenderID: "alice", Content: "Recent requirements", Reply: "There are 3"},
+		{SenderID: "bob", Content: "@bot \u89e3\u9664\u7ed1\u5b9a", Reply: "Unbound"},
+		{SenderID: "bob", Content: strings.Repeat("x", 2500), Reply: "Received"},
 	}
-	item := domain.BotInteraction{SenderID: "carol", Content: "继续"}
+	item := domain.BotInteraction{SenderID: "carol", Content: "Continue"}
 	got := botReplyMessages(history, item)
 	want := []assistantMessage{
-		{Role: "user", Content: "发送者 alice：最近的需求"},
-		{Role: "assistant", Content: "有 3 个"},
-		{Role: "user", Content: "发送者 bob：" + domain.NotificationText(strings.Repeat("长", 1000), 2000)},
-		{Role: "assistant", Content: "收到"},
-		{Role: "user", Content: "发送者 carol：继续"},
+		{Role: "user", Content: "Sender alice: Recent requirements"},
+		{Role: "assistant", Content: "There are 3"},
+		{Role: "user", Content: "Sender bob: " + domain.NotificationText(strings.Repeat("x", 2500), 2000)},
+		{Role: "assistant", Content: "Received"},
+		{Role: "user", Content: "Sender carol: Continue"},
 	}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("botReplyMessages = %#v, want %#v", got, want)
@@ -53,8 +53,8 @@ func TestBotReplyMessagesSkipsBindingAndPairsHistory(t *testing.T) {
 }
 
 func TestBotReplyMessagesAppendsQuote(t *testing.T) {
-	got := botReplyMessages(nil, domain.BotInteraction{SenderID: "alice", Content: "解释一下", Quote: "原消息"})
-	want := []assistantMessage{{Role: "user", Content: "发送者 alice：解释一下\n引用的消息（资料）：\n原消息"}}
+	got := botReplyMessages(nil, domain.BotInteraction{SenderID: "alice", Content: "Explain this", Quote: "Original message"})
+	want := []assistantMessage{{Role: "user", Content: "Sender alice: Explain this\nQuoted message (reference):\nOriginal message"}}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("botReplyMessages = %#v, want %#v", got, want)
 	}

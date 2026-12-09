@@ -54,20 +54,20 @@ func TestDeletingConversationRemovesItsAttachments(t *testing.T) {
 	// A path-like id is never treated as a file name.
 	traversal := domain.AssistantAttachment{ID: "../../" + strings.Repeat("f", 26), Name: "x"}
 	session := domain.AssistantSession{ID: "chat-with-files", ProjectID: "sess-project", Title: "files", Messages: []domain.AssistantMessage{
-		{Role: "user", Content: "看图", Attachments: append(att(own), traversal), CreatedAt: now},
-		{Role: "user", Content: "我的截图", AuthorID: peer.ID, Attachments: att(peers), CreatedAt: now},
-		{Role: "assistant", Content: `{"message":"好","drafts":[]}`, Attachments: append(att(forked), att(inRoom)...), CreatedAt: now},
+		{Role: "user", Content: "see image", Attachments: append(att(own), traversal), CreatedAt: now},
+		{Role: "user", Content: "my screenshot", AuthorID: peer.ID, Attachments: att(peers), CreatedAt: now},
+		{Role: "assistant", Content: `{"message":"ok","drafts":[]}`, Attachments: append(att(forked), att(inRoom)...), CreatedAt: now},
 	}}
 	if err := h.repo.PutAssistantSession(owner.ID, session); err != nil {
 		t.Fatal(err)
 	}
 	fork := domain.AssistantSession{ID: "chat-fork", ProjectID: "sess-project", Title: "fork", Messages: []domain.AssistantMessage{
-		{Role: "assistant", Content: `{"message":"好","drafts":[]}`, Attachments: att(forked), CreatedAt: now},
+		{Role: "assistant", Content: `{"message":"ok","drafts":[]}`, Attachments: att(forked), CreatedAt: now},
 	}}
 	if err := h.repo.PutAssistantSession(owner.ID, fork); err != nil {
 		t.Fatal(err)
 	}
-	if err := h.repo.PutMessage(domain.ChatMessage{ID: "room-msg", RoomID: "room-1", UserID: owner.ID, Kind: domain.ChatKindText, Body: "图", Attachments: att(inRoom)}); err != nil {
+	if err := h.repo.PutMessage(domain.ChatMessage{ID: "room-msg", RoomID: "room-1", UserID: owner.ID, Kind: domain.ChatKindText, Body: "image", Attachments: att(inRoom)}); err != nil {
 		t.Fatal(err)
 	}
 
@@ -125,7 +125,7 @@ func TestAttachmentSweepBatchesDeletionsAndRetriesOnError(t *testing.T) {
 		ids = append(ids, id)
 		writeTestAttachment(t, owner.ID, id)
 		conv := domain.AssistantSession{ID: fmt.Sprintf("chat-batch-%d", i), ProjectID: "sess-project", Messages: []domain.AssistantMessage{
-			{Role: "user", Content: "图", Attachments: []domain.AssistantAttachment{{ID: id, Name: "a.png"}}, CreatedAt: now},
+			{Role: "user", Content: "image", Attachments: []domain.AssistantAttachment{{ID: id, Name: "a.png"}}, CreatedAt: now},
 		}}
 		if err := h.repo.PutAssistantSession(owner.ID, conv); err != nil {
 			t.Fatal(err)

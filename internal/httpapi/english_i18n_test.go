@@ -124,8 +124,8 @@ func TestEnglishBootstrapCatalogAndPreflightLocalizeBuiltIns(t *testing.T) {
 	customRole := domain.AgentDefinition{
 		ID:        "generic-project-review",
 		ProjectID: "myproj",
-		Name:      "需求定型",
-		Prompt:    "需求定型",
+		Name:      "Clarify requirements",
+		Prompt:    "Clarify requirements",
 	}
 	rolePutBody, _ := json.Marshal(customRole)
 	rolePutReq := httptest.NewRequest(http.MethodPut, "/api/agents", bytes.NewReader(rolePutBody))
@@ -150,7 +150,7 @@ func TestEnglishBootstrapCatalogAndPreflightLocalizeBuiltIns(t *testing.T) {
 	for _, a := range projectAgents {
 		if a.ID == "generic-project-review" {
 			foundCustom = true
-			if a.Name != "需求定型" || a.Prompt != "需求定型" {
+			if a.Name != "Clarify requirements" || a.Prompt != "Clarify requirements" {
 				t.Fatalf("expected user project role with generic- prefix to preserve Name and Prompt, got name=%q prompt=%q", a.Name, a.Prompt)
 			}
 		}
@@ -159,13 +159,13 @@ func TestEnglishBootstrapCatalogAndPreflightLocalizeBuiltIns(t *testing.T) {
 		t.Fatal("expected generic-project-review in GET /api/agents?projectId=myproj")
 	}
 
-	// Add a built-in approval node named "人工验收" to match production generic templates.
+	// Add a built-in approval node named "Human acceptance" to match production generic templates.
 	tpl, ok := store.GenericTemplateByWorkflow(repo.GenericBackendDeliveryWorkflowID)
 	if !ok {
 		t.Fatal("missing generic-backend-delivery template")
 	}
 	tpl.Workflow.Nodes = append(tpl.Workflow.Nodes, domain.WorkflowNode{
-		ID: "human-accept", Name: "人工验收", Type: "approval",
+		ID: "human-accept", Name: "Human acceptance", Type: "approval",
 	})
 	if err := store.PutGenericTemplate(tpl); err != nil {
 		t.Fatal(err)
@@ -202,7 +202,7 @@ func TestEnglishBootstrapCatalogAndPreflightLocalizeBuiltIns(t *testing.T) {
 		t.Fatalf("expected localized requirement step/role, got %+v", got)
 	}
 
-	// 3. Built-in sandbox delete error in English has no Chinese.
+	// 3. Built-in sandbox delete error has no Han characters.
 	delReq := httptest.NewRequest(http.MethodDelete, "/api/sandboxes?id="+repo.GenericDockerSandboxID, nil)
 	delReq.Header.Set("X-Orqestra-Language", "en")
 	delRec := httptest.NewRecorder()
@@ -221,8 +221,8 @@ func TestClassifyAssistantFailureHonorsLanguageContext(t *testing.T) {
 	if enFailure.Message == "" || enFailure.Suggestion == "" || containsHan(enFailure.Message) || containsHan(enFailure.Suggestion) {
 		t.Fatalf("expected English assistant failure, got %+v", enFailure)
 	}
-	zhFailure := classifyAssistantFailure(context.Background(), context.DeadlineExceeded)
-	if !containsHan(zhFailure.Message) || !containsHan(zhFailure.Suggestion) {
-		t.Fatalf("expected Chinese default assistant failure, got %+v", zhFailure)
+	defaultFailure := classifyAssistantFailure(context.Background(), context.DeadlineExceeded)
+	if defaultFailure.Message == "" || defaultFailure.Suggestion == "" || containsHan(defaultFailure.Message) || containsHan(defaultFailure.Suggestion) {
+		t.Fatalf("expected English default assistant failure, got %+v", defaultFailure)
 	}
 }

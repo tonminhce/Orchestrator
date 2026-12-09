@@ -59,7 +59,7 @@ func (h *runsHandlers) analytics(c *gin.Context) {
 		filter.To = value
 	}
 	if filter.Origin != "" && filter.Origin != "all" && filter.Origin != "internal" && filter.Origin != "external" {
-		c.JSON(400, gin.H{"error": "origin 必须为 all、internal 或 external"})
+		c.JSON(400, gin.H{"error": "origin must be all, internal, or external"})
 		return
 	}
 	if projectID := strings.TrimSpace(filter.ProjectID); projectID != "" {
@@ -124,7 +124,7 @@ func (h *runsHandlers) runs(c *gin.Context) {
 		if c.Query("responsible") == "me" {
 			user, ok := h.requestUser(r, true)
 			if !ok {
-				c.JSON(401, gin.H{"error": "请先登录"})
+				c.JSON(401, gin.H{"error": "please sign in first"})
 				return
 			}
 			filter.UserID = fmt.Sprint(user.ID)
@@ -181,7 +181,7 @@ func (h *runsHandlers) runs(c *gin.Context) {
 		}
 		preflight := c.FullPath() == "/api/runs/preflight"
 		if req.Draft != nil && !preflight {
-			c.JSON(http.StatusBadRequest, gin.H{"error": "请先保存草稿再发起运行"})
+			c.JSON(http.StatusBadRequest, gin.H{"error": "please save the draft before starting a run"})
 			return
 		}
 		req.ProjectID = strings.TrimSpace(req.ProjectID)
@@ -218,7 +218,7 @@ func (h *runsHandlers) runs(c *gin.Context) {
 			executionContext.WorkspaceRunID = dispatchConversationWorkspace(h.deps, r, current.ID, req.ProjectID)
 		}
 		if executionContext.ResponsibleUserID == 0 {
-			c.JSON(http.StatusConflict, map[string]string{"error": "手动运行需要登录用户或已配置 Owner 的项目"})
+			c.JSON(http.StatusConflict, map[string]string{"error": "manual runs require a signed-in user or a project with a configured owner"})
 			return
 		}
 		var runKnowledgeRefs *[]domain.KnowledgeRef
@@ -241,7 +241,7 @@ func (h *runsHandlers) runs(c *gin.Context) {
 		if repositoryID != "" {
 			repoDef, found := h.repo.Repository(repositoryID)
 			if !found || req.ProjectID == "" || repoDef.ProjectID != req.ProjectID {
-				c.JSON(http.StatusConflict, map[string]string{"error": "所选代码仓库在当前项目不可用，请重新选择", "code": "repository_required"})
+				c.JSON(http.StatusConflict, map[string]string{"error": "The repository is unavailable in this project. Choose another repository.", "code": "repository_required"})
 				return
 			}
 			repositories = []domain.RepositoryContext{repositoryRunContext(repoDef)}
@@ -285,11 +285,11 @@ func (h *runsHandlers) runs(c *gin.Context) {
 func (h *runsHandlers) authorizePreflightDraft(c *gin.Context, draft *domain.WorkflowDefinition, workflowID, projectID string, stored domain.WorkflowDefinition, exists bool) bool {
 	if workflowID == "" || draft.ID != workflowID || projectID == "" ||
 		(!stored.Generic && (draft.ProjectID != projectID || (exists && stored.ProjectID != projectID))) {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "请选择草稿所属项目后检查运行条件"})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "select the project that owns the draft before checking run preconditions"})
 		return false
 	}
 	if stored.Generic && !h.isPlatformAdmin(c.Request) {
-		c.JSON(http.StatusForbidden, gin.H{"error": "只有平台管理员可以检查内置模板的未保存草稿"})
+		c.JSON(http.StatusForbidden, gin.H{"error": "only platform admins can check unsaved drafts for built-in templates"})
 		return false
 	}
 	draft.Generic, draft.Shared = stored.Generic, stored.Shared
@@ -309,7 +309,7 @@ func (h *runsHandlers) authorizePreflightDraft(c *gin.Context, draft *domain.Wor
 	if !draft.AutoSelectSandbox {
 		profile, found := h.repo.Sandbox(draft.SandboxProfileID)
 		if !found || !domain.CatalogVisible(profile.ProjectID, profile.Shared, projectID) {
-			c.JSON(http.StatusBadRequest, gin.H{"error": "所选运行沙箱在当前项目不可用，请重新选择"})
+			c.JSON(http.StatusBadRequest, gin.H{"error": "the selected sandbox is not available in the current project; please choose another one"})
 			return false
 		}
 	}

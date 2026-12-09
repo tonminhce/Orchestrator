@@ -33,7 +33,7 @@ type gongfengOAuthState struct {
 	Return string `json:"ret,omitempty"`
 }
 
-// gongfengOAuthStatus tells the settings page whether to offer "用工蜂授权".
+// gongfengOAuthStatus tells the settings page whether to offer "Authorize with Gongfeng".
 // Without a configured Gongfeng application the link only leads to an error.
 func (h *authHandlers) gongfengOAuthStatus(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"enabled": gongfeng.ConfigFromEnv().Enabled(), "host": config.GongfengHost()})
@@ -42,17 +42,17 @@ func (h *authHandlers) gongfengOAuthStatus(c *gin.Context) {
 func (h *authHandlers) gongfengOAuthStart(c *gin.Context) {
 	cfg := gongfeng.ConfigFromEnv()
 	if !cfg.Enabled() {
-		gongfengOAuthPage(c, http.StatusServiceUnavailable, "工蜂授权还没配好", "请由管理员配置工蜂主机、OAuth 应用和回调地址。")
+		gongfengOAuthPage(c, http.StatusServiceUnavailable, "Gongfeng OAuth is not configured", "Ask an administrator to configure the Gongfeng host, OAuth application, and callback URL.")
 		return
 	}
 	user, ok := h.requestUser(c.Request, false)
 	if !ok || user == nil || user.IsGuest || user.ID <= 0 {
-		gongfengOAuthPage(c, http.StatusUnauthorized, "请先登录", "登录平台后再授权工蜂仓库访问。")
+		gongfengOAuthPage(c, http.StatusUnauthorized, "Sign in first", "Sign in to the platform before authorizing Gongfeng repository access.")
 		return
 	}
 	nonce := make([]byte, 16)
 	if _, err := rand.Read(nonce); err != nil {
-		gongfengOAuthPage(c, http.StatusInternalServerError, "无法开始授权", "生成校验值失败，请重试。")
+		gongfengOAuthPage(c, http.StatusInternalServerError, "Unable to start authorization", "Failed to generate verification nonce; please try again.")
 		return
 	}
 	ret := ""
@@ -66,12 +66,12 @@ func (h *authHandlers) gongfengOAuthStart(c *gin.Context) {
 		Return: ret,
 	}, h.getAuthClient().Config().SessionSecret)
 	if err != nil {
-		gongfengOAuthPage(c, http.StatusInternalServerError, "无法开始授权", "签名失败，请重试。")
+		gongfengOAuthPage(c, http.StatusInternalServerError, "Unable to start authorization", "Failed to sign state; please try again.")
 		return
 	}
 	location, err := gongfeng.AuthorizeURL(cfg, state)
 	if err != nil {
-		gongfengOAuthPage(c, http.StatusInternalServerError, "无法开始授权", err.Error())
+		gongfengOAuthPage(c, http.StatusInternalServerError, "Unable to start authorization", err.Error())
 		return
 	}
 	c.Redirect(http.StatusFound, location)
@@ -80,46 +80,46 @@ func (h *authHandlers) gongfengOAuthStart(c *gin.Context) {
 func (h *authHandlers) gongfengOAuthCallback(c *gin.Context) {
 	cfg := gongfeng.ConfigFromEnv()
 	if !cfg.Enabled() {
-		gongfengOAuthPage(c, http.StatusServiceUnavailable, "工蜂授权还没配好", "服务没有配置工蜂应用。")
+		gongfengOAuthPage(c, http.StatusServiceUnavailable, "Gongfeng OAuth is not configured", "The service has no Gongfeng OAuth application configured.")
 		return
 	}
 	if reason := strings.TrimSpace(c.Query("error")); reason != "" {
-		gongfengOAuthPage(c, http.StatusBadRequest, "工蜂没有完成授权", html.EscapeString(reason))
+		gongfengOAuthPage(c, http.StatusBadRequest, "Gongfeng authorization did not complete", html.EscapeString(reason))
 		return
 	}
 	state, err := parseGongfengOAuthState(c.Query("state"), h.getAuthClient().Config().SessionSecret)
 	if err != nil || state.UserID <= 0 || time.Now().Unix() > state.Exp {
-		gongfengOAuthPage(c, http.StatusBadRequest, "授权已失效", "请回到个人配置，重新点击「用工蜂授权」。")
+		gongfengOAuthPage(c, http.StatusBadRequest, "Authorization expired", "Return to personal settings and click Authorize with Gongfeng again.")
 		return
 	}
 	code := strings.TrimSpace(c.Query("code"))
 	if code == "" {
-		gongfengOAuthPage(c, http.StatusBadRequest, "授权没有返回码", "请回到个人配置，重新点击「用工蜂授权」。")
+		gongfengOAuthPage(c, http.StatusBadRequest, "Authorization code missing", "Return to personal settings and click Authorize with Gongfeng again.")
 		return
 	}
 	ctx, cancel := context.WithTimeout(c.Request.Context(), 15*time.Second)
 	defer cancel()
 	tok, err := gongfeng.Exchange(ctx, cfg, code)
 	if err != nil {
-		gongfengOAuthPage(c, http.StatusBadGateway, "换取工蜂令牌失败", html.EscapeString(err.Error()))
+		gongfengOAuthPage(c, http.StatusBadGateway, "Failed to exchange Gongfeng token", html.EscapeString(err.Error()))
 		return
 	}
 	login, err := gongfeng.Username(ctx, cfg, tok.AccessToken)
 	if err != nil {
-		gongfengOAuthPage(c, http.StatusBadGateway, "读取工蜂账号失败", html.EscapeString(err.Error()))
+		gongfengOAuthPage(c, http.StatusBadGateway, "Failed to read Gongfeng account", html.EscapeString(err.Error()))
 		return
 	}
 	stored, ok := h.repo.User(state.UserID)
 	if !ok {
-		gongfengOAuthPage(c, http.StatusBadRequest, "找不到当前用户", "请重新登录后再授权。")
+		gongfengOAuthPage(c, http.StatusBadRequest, "Current user not found", "Sign in again and re-authorize.")
 		return
 	}
 	if !gongfengLoginMatches(stored.LoginName, login) {
-		gongfengOAuthPage(c, http.StatusForbidden, "工蜂账号和当前登录人不一致", "工蜂账号是 "+html.EscapeString(login)+"，当前登录是 "+html.EscapeString(stored.LoginName)+"。请换用同一个账号授权。")
+		gongfengOAuthPage(c, http.StatusForbidden, "Gongfeng account does not match signed-in user", "Gongfeng account is "+html.EscapeString(login)+", while signed-in user is "+html.EscapeString(stored.LoginName)+". Authorize with the matching account.")
 		return
 	}
 	if _, err := h.repo.SaveGongfengOAuth(stored.ID, tok.AccessToken, tok.RefreshToken, tok.Expiry(time.Now())); err != nil {
-		gongfengOAuthPage(c, http.StatusInternalServerError, "保存授权失败", "请稍后重试。")
+		gongfengOAuthPage(c, http.StatusInternalServerError, "Failed to save authorization", "Please try again later.")
 		return
 	}
 	c.Redirect(http.StatusFound, gongfengOAuthReturnURL(cfg))
@@ -189,5 +189,5 @@ func parseGongfengOAuthState(raw, secret string) (gongfengOAuthState, error) {
 }
 
 func gongfengOAuthPage(c *gin.Context, status int, title, message string) {
-	c.Data(status, "text/html; charset=utf-8", []byte("<!doctype html><meta charset=utf-8><title>"+html.EscapeString(title)+"</title><h1>"+html.EscapeString(title)+"</h1><p>"+message+"</p><p><a href='/#/settings'>返回个人配置</a></p>"))
+	c.Data(status, "text/html; charset=utf-8", []byte("<!doctype html><meta charset=utf-8><title>"+html.EscapeString(title)+"</title><h1>"+html.EscapeString(title)+"</h1><p>"+message+"</p><p><a href='/#/settings'>Back to personal settings</a></p>"))
 }

@@ -40,7 +40,7 @@ func TestPutAssistantTaskStoresNormalizedReferences(t *testing.T) {
 
 	c, rec = cvAContext(t, http.MethodPut, "/api/assistant/tasks", `{"id":"ref-bad","name":"job","prompt":"do it","projectId":"ref-put-home","intervalSec":60,"references":[{"type":"element","id":"x"}]}`, &user)
 	h.putTask(c)
-	if rec.Code != http.StatusBadRequest || !strings.Contains(rec.Body.String(), "无效") {
+	if rec.Code != http.StatusBadRequest || !strings.Contains(strings.ToLower(rec.Body.String()), "invalid") {
 		t.Fatalf("invalid reference put = %d %s", rec.Code, rec.Body.String())
 	}
 	if _, err := loadAssistantTask(h.repo, user.ID, "ref-bad"); err == nil {
@@ -55,7 +55,7 @@ func TestScheduledTaskWithMissingReferenceFailsBeforeTurn(t *testing.T) {
 		called = true
 		return "", nil
 	}
-	task := assistantTask{ID: "ref-missing", Name: "巡检", Prompt: "检查", ProjectID: "ref-put-home", IntervalSec: 60, Enabled: true,
+	task := assistantTask{ID: "ref-missing", Name: "Inspection", Prompt: "Check", ProjectID: "ref-put-home", IntervalSec: 60, Enabled: true,
 		References: []domain.AssistantReference{{Type: "issue", ID: "deleted-issue"}}}
 	if err := h.executeAssistantTask(context.Background(), user, &task); err == nil {
 		t.Fatal("missing reference did not fail the run")

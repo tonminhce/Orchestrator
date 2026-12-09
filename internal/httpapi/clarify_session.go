@@ -65,7 +65,7 @@ func clarifySessionOutputError(output string) error {
 		}
 		lower := strings.ToLower(line)
 		if strings.Contains(lower, "sessionnotfounderror") || strings.Contains(lower, "no conversation found with session id") {
-			return fmt.Errorf("澄清会话不存在，无法续接")
+			return fmt.Errorf("clarification session not found; cannot resume")
 		}
 	}
 	return nil
@@ -277,7 +277,7 @@ func clarifyMessageText(lang locale.Language, message string) string {
 	switch message {
 	case domain.ClarificationKickoff:
 		return lang.Text(domain.ClarificationKickoff, "Review the work item's description and relevant code, then identify the key information still missing.")
-	case "请基于已有澄清结论继续检查，还有哪些重要信息需要补充？":
+	case "\u8bf7\u57fa\u4e8e\u5df2\u6709\u6f84\u6e05\u7ed3\u8bba\u7ee7\u7eed\u68c0\u67e5\uff0c\u8fd8\u6709\u54ea\u4e9b\u91cd\u8981\u4fe1\u606f\u9700\u8981\u8865\u5145\uff1f":
 		return lang.Text(message, "Review the existing clarification and identify any important information still missing.")
 	}
 	return message
@@ -289,17 +289,15 @@ func clarifyMessageText(lang locale.Language, message string) string {
 func clarifyResumeTurnPrompt(lang locale.Language, title, message string, assistantRounds int) string {
 	msg := strings.TrimSpace(message)
 	if msg == "" {
-		msg = lang.Text("请基于会话里已有信息继续澄清。", "Continue clarifying with the information already in this conversation.")
+		msg = "Continue clarifying with the information already in this conversation."
 	}
 	var b strings.Builder
-	b.WriteString(lang.Text("这是用户对本轮澄清的回复。结合会话中已读过的代码、原单、评论和对话继续，不要重复已问过的问题，不要再读已经成功读过的同一原单/评论/文档。",
-		"This is the user's answer to the last clarification round. Continue from the code, source work item, comments, and conversation already reviewed. Do not repeat questions or refetch an item, comments, or document you already read. Write all progress updates, questions, options, and the summary in English."))
+	b.WriteString("This is the user's answer to the last clarification round. Continue from the code, source work item, comments, and conversation already reviewed. Do not repeat questions or refetch an item, comments, or document you already read. Write all progress updates, questions, options, and the summary in English.")
 	if title = strings.TrimSpace(title); title != "" {
-		fmt.Fprintf(&b, lang.Text("\n范围锚点：本次只澄清「%s」本身，遵守首轮约定的范围规则；用户回答若带出这条需求以外的新诉求，不要沿着追问，写进 summary 的「不在本次范围」并建议另建需求。",
-			"\nScope: clarify only %q and follow the original scope rules. If the reply brings up a separate request, list it under Out of scope in the summary and suggest opening a separate work item."), title)
+		fmt.Fprintf(&b, "\nScope: clarify only %q and follow the original scope rules. If the reply brings up a separate request, list it under Out of scope in the summary and suggest opening a separate work item.", title)
 	}
 	b.WriteString(clarifyRoundBudgetHint(lang, assistantRounds))
-	b.WriteString(lang.Text("\n完成后调用 submit_clarification。\n用户：", "\nCall submit_clarification when done.\nUser: "))
+	b.WriteString("\nCall submit_clarification when done.\nUser: ")
 	b.WriteString(msg)
 	return b.String()
 }
@@ -311,13 +309,11 @@ func clarifyRoundBudgetHint(lang locale.Language, assistantRounds int) string {
 	if assistantRounds < 3 {
 		return ""
 	}
-	return fmt.Sprintf(lang.Text("\n已经澄清了 %d 轮：除非还有不回答就无法开工的缺口，本轮直接给出结论（ready=true），剩余不确定点按现有代码惯例做合理假设并写进 summary。",
-		"\nThere have been %d clarification rounds. Unless a missing answer blocks implementation, set ready=true and record reasonable assumptions based on the existing code in summary."), assistantRounds)
+	return fmt.Sprintf("\nThere have been %d clarification rounds. Unless a missing answer blocks implementation, set ready=true and record reasonable assumptions based on the existing code in summary.", assistantRounds)
 }
 
 func clarifyNativeRetryPrompt(lang locale.Language) string {
-	return lang.Text("刚才未成功提交有效的澄清结果，本轮尚未结束。请根据工具校验错误修正并重新调用 submit_clarification。ready=false 必须提供具体 questions，不能只有 summary；选择题 options 至少包含两个不同选项，开放填写题设 freeText=true、options=[]。如果其实已经没有阻塞开工的缺口，就提交 ready=true 并给出 summary。",
-		"The last submission was invalid and this round is still open. Correct the arguments using the tool validation feedback and call submit_clarification again. Write all questions, options, and summary text in English. With ready=false, supply specific questions. Choice questions require at least two distinct options. For open answers use freeText=true and options=[]. If nothing blocks implementation, submit ready=true with a summary.")
+	return "The last submission was invalid and this round is still open. Correct the arguments using the tool validation feedback and call submit_clarification again. Write all questions, options, and summary text in English. With ready=false, supply specific questions. Choice questions require at least two distinct options. For open answers use freeText=true and options=[]. If nothing blocks implementation, submit ready=true with a summary."
 }
 
 func isClarifyProtocolObject(v any) bool {
@@ -346,13 +342,13 @@ func classifyClarifyProtocolError(err error) string {
 	}
 	msg := err.Error()
 	switch {
-	case strings.Contains(msg, "未返回 JSON"):
+	case strings.Contains(msg, "did not return JSON"):
 		return "invalid_json"
-	case strings.Contains(msg, "缺少 summary"):
+	case strings.Contains(msg, "requires summary"):
 		return "ready_missing_summary"
-	case strings.Contains(msg, "既没有 questions"):
+	case strings.Contains(msg, "at least one specific question"):
 		return "empty_questions"
-	case strings.Contains(msg, "问题文本为空"):
+	case strings.Contains(msg, "Question text is empty"):
 		return "empty_question_text"
 	default:
 		return "invalid_schema"
@@ -360,8 +356,7 @@ func classifyClarifyProtocolError(err error) string {
 }
 
 func clarifySystemPrompt(lang locale.Language, intro, mcpStep, focus string) string {
-	if lang == locale.English {
-		return fmt.Sprintf(`%s
+	return fmt.Sprintf(`%s
 1. Use Read/Grep/Glob to examine the code in the current workspace and identify the existing behavior and where the change belongs.
 %s
 3. Focus on %s. Use the code, source work item, comments, and conversation to identify missing information that blocks implementation.
@@ -379,28 +374,5 @@ Questions and result:
 - With ready=true, organize summary into In scope, Out of scope, Acceptance criteria, and Assumptions.
 - Correct invalid tool arguments and submit again. Use strings for TAPD id, workspace_id, and entry_id.
 - Use English for every user-facing progress update, question, option, and summary, regardless of the language of the source material. Preserve identifiers and source quotations when needed.
-`, intro, mcpStep, focus)
-	}
-	return fmt.Sprintf(`%s
-1. 用 Read/Grep/Glob 读取当前工作目录代码，定位这条工作项要改的位置和现有实现
-%s
-3. 围绕%s，基于代码、原单/评论和对话历史判断还缺什么阻塞开工的信息
-4. 完成后调用 submit_clarification。只有调用该工具才算结束本轮。
-
-范围规则（最重要）：
-- 「## 需求」里的标题和描述就是本次范围的边界。只澄清把这一条需求做完所必需的信息，不负责规划整个模块或项目
-- 读代码是为了定位改动点、确认现有行为，不是为了寻找还能顺带做的事。代码里看到的相邻功能、历史问题、可优化点、未来扩展，都不要提问
-- 不要提出会扩大范围的问题或选项（例如「是否同时支持 X」「要不要顺便改 Y」「其他页面要不要一起改」）。确实值得提醒的相邻事项，只在 summary 的「不在本次范围」里列一句
-- 用户回答里带出这条需求以外的新诉求时，不要沿着追问，记入「不在本次范围」并建议另建需求
-- 不要为了凑问题而提问：能按现有代码惯例合理假设的细节直接假设，写进 summary；没有阻塞开工的缺口就设 ready=true
-
-问题要具体、基于代码：
-- 不问"范围是什么"，而是问"需求说改 X，代码里 X 由 A 处理，是在 A 上改还是新增入口？"——问题必须落在需求原文已经提到的东西上
-- 每轮只问 1-3 个最关键的新问题，放入 questions，不要只在 summary 中列出缺口
-- ready=false 时必须有问题。选择题 options 至少提供两个不同、具体可操作的选项，选项都应在本需求范围内；需要用户填写路径、数量等内容时使用 freeText=true、options=[]、multiSelect=false，不编造选项
-- ready=true 时 summary 按「本次范围 / 不在本次范围 / 验收标准 / 假设」分段给出结论
-- 工具校验失败时修正参数并重新提交
-- TAPD 的 id、workspace_id、entry_id 必须用字符串
-- 思考用中文对用户说正在读代码或原单
 `, intro, mcpStep, focus)
 }

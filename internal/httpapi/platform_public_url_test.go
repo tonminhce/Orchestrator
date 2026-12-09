@@ -21,7 +21,7 @@ func staticPublicURL(address string) func() string {
 }
 
 // publicURLFixture: a store with a platform administrator and the handler that
-// serves 平台管理 → 外部访问地址, with env standing in for the deployment's own
+// serves Platform Admin -> Public Address, with env standing in for the deployment's own
 // AGENTFLOW_PUBLIC_URL.
 func publicURLFixture(t *testing.T, env string) (*repo.Store, *platformSettingsHandlers, domain.User, domain.User) {
 	t.Helper()

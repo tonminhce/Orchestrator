@@ -178,7 +178,7 @@ func TestWorkspaceOpenBindsSOPChildAndPreservesAcrossConversationDelete(t *testi
 	// Rejects foreign project, historical group, another chat's private workspace, missing run, conflicting sandbox, task session switch.
 	for _, id := range []string{"missing-run", foreignSOP.ID} {
 		_, err := gateway.openConversationWorkspace(context.Background(), s, map[string]any{"workspaceRunId": id})
-		if err == nil || err.Error() != "工作区或运行 "+id+" 不存在或不属于当前项目" {
+		if err == nil || err.Error() != "workspace or run "+id+" does not exist or does not belong to the current project" {
 			t.Fatalf("missing/foreign run %s error = %v", id, err)
 		}
 	}
@@ -214,7 +214,7 @@ func TestWorkspaceOpenBindsSOPChildAndPreservesAcrossConversationDelete(t *testi
 	if opened.RunID != sopDone.ID || opened.SOPID != sopDone.ID || opened.IssueID != "iss-1" || !opened.Handoff {
 		t.Fatalf("unexpected LOOP bind response: %+v", opened)
 	}
-	if strings.Contains(opened.Notice, "空目录") {
+	if strings.Contains(opened.Notice, "empty directory") {
 		t.Fatalf("borrowed LOOP must not claim empty dir: %s", opened.Notice)
 	}
 	if data, err := os.ReadFile(filepath.Join(root, sopDone.ID, "carried.txt")); err != nil || string(data) != "from-sop-parent\n" {
@@ -307,8 +307,8 @@ func TestWorkspaceOpenBorrowedSOPMachineMismatchAndFailureRollback(t *testing.T)
 	gateway.api = New(h.repo, en, tracker.NewService(), "", "")
 
 	for _, r := range []domain.Runner{
-		{ID: "runner-a", Name: "机器A", Status: domain.RunnerStatusOnline, RunnerVersion: domain.RunnerVersionConversationWorkspace},
-		{ID: "runner-b", Name: "机器B", Status: domain.RunnerStatusOnline, RunnerVersion: domain.RunnerVersionConversationWorkspace},
+		{ID: "runner-a", Name: "Machine A", Status: domain.RunnerStatusOnline, RunnerVersion: domain.RunnerVersionConversationWorkspace},
+		{ID: "runner-b", Name: "Machine B", Status: domain.RunnerStatusOnline, RunnerVersion: domain.RunnerVersionConversationWorkspace},
 	} {
 		if err := h.repo.PutRunner(r); err != nil {
 			t.Fatal(err)
@@ -356,7 +356,7 @@ func TestWorkspaceOpenBorrowedSOPMachineMismatchAndFailureRollback(t *testing.T)
 	// Runner A vs Cloud conversation.
 	sCloud := &AgentToolSession{Mode: AgentToolAssistant, ProjectID: "workbench", UserID: owner.ID, User: owner, ChatSessionID: "chat-cloud", ChatOwnerID: owner.ID}
 	_, err := gateway.openConversationWorkspace(context.Background(), sCloud, map[string]any{"workspaceRunId": sopOnA.ID})
-	if err == nil || !strings.Contains(err.Error(), "runner-a") || !strings.Contains(err.Error(), "不在同一执行机器") {
+	if err == nil || !strings.Contains(err.Error(), "runner-a") || !strings.Contains(err.Error(), "not the same Runner") {
 		t.Fatalf("expected honest machine mismatch error, got: %v", err)
 	}
 
@@ -369,7 +369,7 @@ func TestWorkspaceOpenBorrowedSOPMachineMismatchAndFailureRollback(t *testing.T)
 
 	// Local driver refused cleanly.
 	_, err = gateway.openConversationWorkspace(context.Background(), sCloud, map[string]any{"workspaceRunId": sopLocal.ID})
-	if err == nil || !strings.Contains(err.Error(), "Docker 或 native") {
+	if err == nil || !strings.Contains(err.Error(), "Docker or native") {
 		t.Fatalf("expected sandbox driver refusal, got: %v", err)
 	}
 
@@ -422,8 +422,8 @@ func TestBorrowedSOPWorkspaceEditsSurviveReclaimAndNodeRetry(t *testing.T) {
 			SandboxProfileID: "business",
 			SandboxSnapshot:  dockerSnap,
 			Nodes: []domain.WorkflowNode{
-				{ID: "impl", Name: "开发", Type: "script", Script: "true", MaxAttempts: 1},
-				{ID: "test", Name: "测试", Type: "approval", MaxAttempts: 1},
+				{ID: "impl", Name: "Development", Type: "script", Script: "true", MaxAttempts: 1},
+				{ID: "test", Name: "Testing", Type: "approval", MaxAttempts: 1},
 			},
 			Edges: []domain.WorkflowEdge{{ID: "impl-to-test", Source: "impl", Target: "test", When: "success"}},
 		},
@@ -487,7 +487,7 @@ func TestBorrowedSOPWorkspaceEditsSurviveReclaimAndNodeRetry(t *testing.T) {
 	}
 
 	// 4. Retry LOOP from the downstream "test" node.
-	if err := en.RetryContext(context.Background(), sop.ID, "test", "验证对话微调后的结果", ""); err != nil {
+	if err := en.RetryContext(context.Background(), sop.ID, "test", "Verify the result after conversation tweaks", ""); err != nil {
 		t.Fatalf("RetryContext on test node failed: %v", err)
 	}
 	afterRetry, _ := h.repo.RunState(sop.ID)
@@ -513,7 +513,7 @@ func TestWorkspaceOpenSameRunnerBorrowedSOPRestores(t *testing.T) {
 	gateway := &agentToolGateway{deps: h.deps}
 	gateway.api = newWithNotifications(h.repo, en, tracker.NewService(), "", "", notification.New(h.repo), nil, func(_ *assistantHandlers, runs *runsHandlers) { hub = runs.runnerControls })
 
-	if err := h.repo.PutRunner(domain.Runner{ID: "runner-same", Name: "同机执行器", Status: domain.RunnerStatusOnline, RunnerVersion: domain.RunnerVersionConversationWorkspace}); err != nil {
+	if err := h.repo.PutRunner(domain.Runner{ID: "runner-same", Name: "Same-machine runner", Status: domain.RunnerStatusOnline, RunnerVersion: domain.RunnerVersionConversationWorkspace}); err != nil {
 		t.Fatal(err)
 	}
 	dockerSnap := &domain.RunnerSandboxSpec{Profile: domain.SandboxProfile{ID: "business", Driver: domain.SandboxDriverDocker}}

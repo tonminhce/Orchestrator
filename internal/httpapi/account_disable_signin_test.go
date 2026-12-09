@@ -14,16 +14,16 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-// 停用 blocks the sign-in paths that do not use the password form: the SSO
+// Disabled blocks the sign-in paths that do not use the password form: the SSO
 // code exchange, a gateway identity header, and the loopback acceptance
 // login. None of them mint a session, and exchanging a code does not clear
-// the 停用 flag.
+// the disabled flag.
 func TestDisabledAccountSignInPaths(t *testing.T) {
 	t.Setenv("AGENTFLOW_TRUST_IDENTITY_HEADERS", "true")
 	mockSSO := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		_ = json.NewEncoder(w).Encode(auth.IOAAuthResponse{
 			Ret:  0,
-			Data: &auth.IOAAuthData{StaffId: 7, LoginName: "disabled-member", ChineseName: "已停用"},
+			Data: &auth.IOAAuthData{StaffId: 7, LoginName: "disabled-member", ChineseName: "Disabled"},
 		})
 	}))
 	t.Cleanup(mockSSO.Close)
@@ -33,7 +33,7 @@ func TestDisabledAccountSignInPaths(t *testing.T) {
 	})
 	client.SetHTTPClient(mockSSO.Client())
 	handler, st := newTestAuthServer(t, client)
-	if err := st.PutUser(domain.User{LoginName: "disabled-member", ChineseName: "已停用", StaffID: 7}); err != nil {
+	if err := st.PutUser(domain.User{LoginName: "disabled-member", ChineseName: "Disabled", StaffID: 7}); err != nil {
 		t.Fatal(err)
 	}
 	member, ok := st.UserByLoginName("disabled-member")
@@ -48,14 +48,14 @@ func TestDisabledAccountSignInPaths(t *testing.T) {
 	exchange.Host = "orqestra.example.com"
 	exchangeRec := httptest.NewRecorder()
 	handler.ServeHTTP(exchangeRec, exchange)
-	if exchangeRec.Code != http.StatusOK || !strings.Contains(exchangeRec.Body.String(), `"accountDisabled":true`) || !strings.Contains(exchangeRec.Body.String(), "账号已停用") {
+	if exchangeRec.Code != http.StatusOK || !strings.Contains(exchangeRec.Body.String(), `"accountDisabled":true`) || !strings.Contains(exchangeRec.Body.String(), accountDisabledMessage) {
 		t.Fatalf("exchange: %d %s", exchangeRec.Code, exchangeRec.Body.String())
 	}
 	if login := signedSessionLogin(client, exchangeRec); login != "" {
 		t.Fatalf("exchange minted a session for %s", login)
 	}
 	if stored, _ := st.UserByLoginName("disabled-member"); !stored.Disabled() || stored.DisabledBy != "owner" {
-		t.Fatalf("exchange cleared 停用: %+v", stored)
+		t.Fatalf("exchange cleared disabled: %+v", stored)
 	}
 
 	current := httptest.NewRequest(http.MethodGet, "/api/auth/current", nil)
@@ -85,14 +85,14 @@ func TestDisabledAccountSignInPaths(t *testing.T) {
 	}
 }
 
-// The preview auto-login must not sign a 停用 account back in.
+// The preview auto-login must not sign a disabled account back in.
 func TestPreviewLocalLoginSkipsDisabledAccount(t *testing.T) {
 	st, err := repo.OpenTest()
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(st.Close)
-	if err := st.PutUser(domain.User{LoginName: "preview-user", ChineseName: "预览"}); err != nil {
+	if err := st.PutUser(domain.User{LoginName: "preview-user", ChineseName: "Preview"}); err != nil {
 		t.Fatal(err)
 	}
 	user, _ := st.UserByLoginName("preview-user")
@@ -113,7 +113,7 @@ func TestPreviewLocalLoginSkipsDisabledAccount(t *testing.T) {
 		t.Fatal(err)
 	}
 	if _, ok := (deps{repo: st}).previewLocalAuthUser(); !ok {
-		t.Fatal("preview did not return after 启用")
+		t.Fatal("preview did not return after re-enabling")
 	}
 }
 
@@ -131,7 +131,7 @@ func signedSessionLogin(client *auth.Client, rec *httptest.ResponseRecorder) str
 	return ""
 }
 
-// A legacy job with no saved run-as member must not fall back to a 停用
+// A legacy job with no saved run-as member must not fall back to a disabled
 // project owner, even when that owner still has a key.
 func TestLegacyScheduleSkipsDisabledOwner(t *testing.T) {
 	st, err := repo.OpenTest()
@@ -155,7 +155,7 @@ func TestLegacyScheduleSkipsDisabledOwner(t *testing.T) {
 	if _, err := st.SetUserDisabled(owner.ID, true, "admin"); err != nil {
 		t.Fatal(err)
 	}
-	if user, _, err = a.scheduleJobAssistantUser(job, job.AssistantModel); err == nil || user.ID == owner.ID || !strings.Contains(err.Error(), "凭据") {
+	if user, _, err = a.scheduleJobAssistantUser(job, job.AssistantModel); err == nil || user.ID == owner.ID || !strings.Contains(strings.ToLower(err.Error()), "credential") {
 		t.Fatalf("disabled owner still runs the legacy job: user=%d err=%v", user.ID, err)
 	}
 }

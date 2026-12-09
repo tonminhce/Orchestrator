@@ -38,12 +38,12 @@ func (h *evolutionHandlers) requireProjectManager(c *gin.Context, projectID stri
 	}
 	user, ok := h.requestUser(c.Request, true)
 	if !ok {
-		c.JSON(http.StatusUnauthorized, gin.H{"error": "请先登录"})
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "Please sign in first"})
 		return false
 	}
 	project, found := h.repo.Project(projectID)
 	if !found {
-		c.JSON(http.StatusNotFound, gin.H{"error": "项目不存在"})
+		c.JSON(http.StatusNotFound, gin.H{"error": "Project not found"})
 		return false
 	}
 	if project.OwnerID == 0 || project.OwnerID == user.ID {
@@ -54,7 +54,7 @@ func (h *evolutionHandlers) requireProjectManager(c *gin.Context, projectID stri
 			return true
 		}
 	}
-	c.JSON(http.StatusForbidden, gin.H{"error": "仅项目负责人、维护者或平台管理员可调整 RSI Token 预算"})
+	c.JSON(http.StatusForbidden, gin.H{"error": "Only project Owners, maintainers, or platform admins can adjust RSI token budgets"})
 	return false
 }
 
@@ -75,11 +75,11 @@ func (h *evolutionHandlers) putBudget(c *gin.Context) {
 		return
 	}
 	if req.DailyTokenLimit < 0 || req.MonthlyTokenLimit < 0 {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "Token 预算不能为负数"})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Token budget cannot be negative"})
 		return
 	}
 	if req.DailyTokenLimit > 0 && req.MonthlyTokenLimit > 0 && req.MonthlyTokenLimit < req.DailyTokenLimit {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "每月 Token 预算不能小于每日 Token 预算"})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Monthly token budget cannot be less than daily token budget"})
 		return
 	}
 	now := time.Now().UTC()
@@ -116,13 +116,13 @@ func (h *evolutionHandlers) projectBudgetStatus(projectID string, now time.Time)
 	if status.DailyTokenLimit > 0 && status.DailyUsedTokens >= status.DailyTokenLimit {
 		status.DailyExceeded = true
 		status.Exceeded = true
-		status.Reason = fmt.Sprintf("项目今日 RSI Token 预算已用尽（%d / %d）", status.DailyUsedTokens, status.DailyTokenLimit)
+		status.Reason = fmt.Sprintf("Project daily RSI token budget exhausted (%d / %d)", status.DailyUsedTokens, status.DailyTokenLimit)
 	}
 	if status.MonthlyTokenLimit > 0 && status.MonthlyUsedTokens >= status.MonthlyTokenLimit {
 		status.MonthlyExceeded = true
 		status.Exceeded = true
 		if status.Reason == "" {
-			status.Reason = fmt.Sprintf("项目本月 RSI Token 预算已用尽（%d / %d）", status.MonthlyUsedTokens, status.MonthlyTokenLimit)
+			status.Reason = fmt.Sprintf("Project monthly RSI token budget exhausted (%d / %d)", status.MonthlyUsedTokens, status.MonthlyTokenLimit)
 		}
 	}
 	return status
@@ -144,7 +144,7 @@ func (h *evolutionHandlers) wakeSOP(c *gin.Context) {
 		return
 	}
 	if workflowID == "" {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "缺少 workflowId"})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Missing workflowId"})
 		return
 	}
 	wf, exists := h.resolveSOPWorkflow(req.ProjectID, workflowID, nil)
@@ -153,7 +153,7 @@ func (h *evolutionHandlers) wakeSOP(c *gin.Context) {
 		wf, exists = h.resolveSOPWorkflow(req.ProjectID, workflowID, runs)
 	}
 	if !exists {
-		c.JSON(http.StatusNotFound, gin.H{"error": "SOP 不存在或不属于当前项目"})
+		c.JSON(http.StatusNotFound, gin.H{"error": "LOOP does not exist or does not belong to the current project"})
 		return
 	}
 	cur := evolution.WakeSOPPolicy(h.repo.EvoSOPPolicy(req.ProjectID, wf.ID))
@@ -202,10 +202,10 @@ type assistantEditSourceContextKey struct{}
 func catalogEditSource(ctx context.Context) (string, string) {
 	if ctx != nil {
 		if src, ok := ctx.Value(assistantEditSourceContextKey{}).(string); ok && src == domain.EvoVersionChatbot {
-			return domain.EvoVersionChatbot, "通过 Chatbot 修改"
+			return domain.EvoVersionChatbot, "Edited via Chatbot"
 		}
 	}
-	return domain.EvoVersionManual, "手动修改"
+	return domain.EvoVersionManual, "Manual edit"
 }
 
 const evoSOPWindowLimit = 200
@@ -226,13 +226,13 @@ func (h *evolutionHandlers) sopDetail(c *gin.Context) {
 		return
 	}
 	if workflowID == "" {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "缺少 workflowId"})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Missing workflowId"})
 		return
 	}
 	days := evoWindowDays(c.Query("days"))
 	detail, ok := h.buildSOPDetail(projectID, workflowID, days)
 	if !ok {
-		c.JSON(http.StatusNotFound, gin.H{"error": "LOOP 不存在"})
+		c.JSON(http.StatusNotFound, gin.H{"error": "LOOP does not exist"})
 		return
 	}
 	c.JSON(http.StatusOK, detail)
@@ -259,7 +259,7 @@ func (h *evolutionHandlers) putSOPPolicy(c *gin.Context) {
 		return
 	}
 	if workflowID == "" {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "缺少 workflowId"})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Missing workflowId"})
 		return
 	}
 	wf, exists := h.resolveSOPWorkflow(req.ProjectID, workflowID, nil)
@@ -268,7 +268,7 @@ func (h *evolutionHandlers) putSOPPolicy(c *gin.Context) {
 		wf, exists = h.resolveSOPWorkflow(req.ProjectID, workflowID, runs)
 	}
 	if !exists {
-		c.JSON(http.StatusNotFound, gin.H{"error": "LOOP 不存在或不属于当前项目"})
+		c.JSON(http.StatusNotFound, gin.H{"error": "LOOP does not exist or does not belong to the current project"})
 		return
 	}
 	cur := h.repo.EvoSOPPolicy(req.ProjectID, wf.ID)
@@ -334,7 +334,7 @@ func (h *evolutionHandlers) sopPolicyModel(c *gin.Context, requested string, wf 
 	}
 	user, ok := h.repo.User(current.ID)
 	if !ok {
-		return "", fmt.Errorf("账号不可用")
+		return "", fmt.Errorf("Account unavailable")
 	}
 	_, model, err = h.sopModelCredentials(user, model, wf, true)
 	if err != nil {
@@ -344,7 +344,7 @@ func (h *evolutionHandlers) sopPolicyModel(c *gin.Context, requested string, wf 
 	if engine == assistantEngineCodeBuddy && user.CodeBuddyAPIKey != "" {
 		catalog := assistantModelsForRequest(c.Request.Context(), user, id)
 		if !assistantCatalogLists(catalog, id) {
-			return "", fmt.Errorf("所选模型不在当前可用模型列表中，请重新选择")
+			return "", fmt.Errorf("Selected model is not in the currently available model list; please choose another")
 		}
 	}
 	return model, nil
@@ -369,12 +369,12 @@ func (h *evolutionHandlers) optimizeSOP(c *gin.Context) {
 	}
 	current, loggedIn := h.requestUser(c.Request, true)
 	if !loggedIn {
-		c.JSON(http.StatusUnauthorized, gin.H{"error": "请先登录后再发起优化"})
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "Sign in before starting optimization"})
 		return
 	}
 	user, ok := h.repo.User(current.ID)
 	if !ok {
-		c.JSON(http.StatusUnauthorized, gin.H{"error": "账号不可用"})
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "Account unavailable"})
 		return
 	}
 	p, queued, created, err := h.startSOPOptimization(locale.Request(c.Request), req.ProjectID, workflowID, req.Model, user, false)
@@ -383,12 +383,12 @@ func (h *evolutionHandlers) optimizeSOP(c *gin.Context) {
 		return
 	}
 	if queued != nil {
-		msg := fmt.Sprintf("关联资产「%s」已有进行中的优化任务，本次优化已加入排队。", firstNonEmpty(queued.AssetName, queued.AssetID))
+		msg := fmt.Sprintf("Linked asset %q already has an optimization task in progress; this optimization has been queued.", firstNonEmpty(queued.AssetName, queued.AssetID))
 		if occ, busy, err := h.repo.CurrentEvoProposalForAsset(queued.AssetKind, queued.AssetID); err == nil && busy {
 			if occ.Status == domain.EvoProposalReleased && occ.Watch.Active() {
-				msg = fmt.Sprintf("关联资产「%s」正处于 v%d 发布后观察期（%s），本次优化已加入排队，观察期结束后可启动。", firstNonEmpty(queued.AssetName, queued.AssetID), occ.Watch.Version, firstNonEmpty(occ.Watch.Verdict, "观察中"))
+				msg = fmt.Sprintf("Linked asset %q is in post-release watch for v%d (%s); this optimization has been queued and will start after the watch period ends.", firstNonEmpty(queued.AssetName, queued.AssetID), occ.Watch.Version, firstNonEmpty(occ.Watch.Verdict, "watching"))
 			} else if occ.Open() {
-				msg = fmt.Sprintf("关联资产「%s」已有进行中的提案「%s」，本次优化已加入排队。", firstNonEmpty(queued.AssetName, queued.AssetID), firstNonEmpty(occ.Title, occ.ID))
+				msg = fmt.Sprintf("Linked asset %q already has an active proposal %q; this optimization has been queued.", firstNonEmpty(queued.AssetName, queued.AssetID), firstNonEmpty(occ.Title, occ.ID))
 			}
 		}
 		c.JSON(http.StatusAccepted, gin.H{"status": queued.Status, "queueId": queued.ID, "queue": queued, "message": msg})
@@ -399,7 +399,7 @@ func (h *evolutionHandlers) optimizeSOP(c *gin.Context) {
 		return
 	}
 	if strings.TrimSpace(p.WorkflowID) != "" && p.WorkflowID != workflowID {
-		msg := fmt.Sprintf("关联资产「%s」正被另一条 LOOP（%s）的进行中提案「%s」占用，当前 LOOP 暂无法发起新优化。", firstNonEmpty(p.AssetName, p.AssetID), p.WorkflowID, firstNonEmpty(p.Title, p.ID))
+		msg := fmt.Sprintf("Linked asset %q is occupied by an active proposal %q in another LOOP (%s); cannot start a new optimization for this LOOP right now.", firstNonEmpty(p.AssetName, p.AssetID), firstNonEmpty(p.Title, p.ID), p.WorkflowID)
 		c.JSON(http.StatusConflict, gin.H{"error": msg, "status": "busy", "proposalId": p.ID, "workflowId": p.WorkflowID})
 		return
 	}
@@ -626,7 +626,7 @@ func (h *evolutionHandlers) sopActorCredentialError(user domain.User, policy dom
 // optimization-priority note. Proposals written before the LOOP rename hold
 // the SOP wording, so both prefixes count.
 func hasSOPPreferenceNote(summary string) bool {
-	for _, prefix := range []string{"LOOP 优化优先级", "LOOP 优化偏好", "SOP 优化优先级", "SOP 优化偏好", "LOOP optimization priorities"} {
+	for _, prefix := range []string{"LOOP \u4f18\u5316\u4f18\u5148\u7ea7", "LOOP \u4f18\u5316\u504f\u597d", "SOP \u4f18\u5316\u4f18\u5148\u7ea7", "SOP \u4f18\u5316\u504f\u597d", "LOOP optimization priorities"} {
 		if strings.Contains(summary, prefix) {
 			return true
 		}
@@ -638,16 +638,16 @@ func (h *evolutionHandlers) startSOPOptimization(lang locale.Language, projectID
 	runs := h.loadWindowRuns(projectID, evoDefaultWindowDays, evoSOPWindowLimit)
 	wf, ok := h.resolveSOPWorkflow(projectID, workflowID, runs)
 	if !ok {
-		return domain.EvoProposal{}, nil, false, &evoError{status: http.StatusNotFound, msg: "LOOP 不存在"}
+		return domain.EvoProposal{}, nil, false, &evoError{status: http.StatusNotFound, msg: "LOOP does not exist"}
 	}
 	now := time.Now().UTC()
 	policy := h.repo.EvoSOPPolicy(projectID, workflowID)
 	if !policy.Enabled {
-		return domain.EvoProposal{}, nil, false, evoConflict("该 LOOP 已关闭自动进化，请先开启进化开关")
+		return domain.EvoProposal{}, nil, false, evoConflict("Auto-evolution is disabled for this LOOP; enable it first")
 	}
 	if isAuto {
 		if evolution.IsSOPPolicySleeping(policy, now) {
-			return domain.EvoProposal{}, nil, false, evoConflict(firstNonEmpty(policy.SleepReason, "该 SOP 处于休眠状态"))
+			return domain.EvoProposal{}, nil, false, evoConflict(firstNonEmpty(policy.SleepReason, "This LOOP is sleeping"))
 		}
 		if budget := h.projectBudgetStatus(projectID, now); budget.Exceeded {
 			return domain.EvoProposal{}, nil, false, evoConflict(budget.Reason)
@@ -790,14 +790,14 @@ func (h *evolutionHandlers) startSOPOptimization(lang locale.Language, projectID
 	}
 
 	if targetAsset.ID == "" {
-		return domain.EvoProposal{}, nil, false, evoConflict("当前 LOOP 暂无可自动优化的私有角色（共享/平台角色请先复制为项目私有角色）")
+		return domain.EvoProposal{}, nil, false, evoConflict("This LOOP has no private roles eligible for auto-optimization (duplicate shared/platform roles as project-private roles first)")
 	}
 
 	// Build or enrich finding with the user's prioritized SOP optimization preferences & batch runs
 	// so Token/Tools/Duration/Clean optimization strictly follows P1 > P2 > ... order.
 	if targetFinding.ID == "" {
 		if len(batchRuns) == 0 {
-			return domain.EvoProposal{}, nil, false, evoConflict("当前 LOOP 尚无已完成的业务运行样本，至少完成 1 次运行后再优化")
+			return domain.EvoProposal{}, nil, false, evoConflict("This LOOP has no completed business run samples yet; complete at least 1 run before optimizing")
 		}
 		f := evolution.BuildSOPPreferenceFinding(lang, projectID, wf, targetAsset.Kind, targetAsset.ID, targetAsset.Name, targetNodeID, policy, batchRuns, batchMetrics)
 		f.ID = "evf-" + randomID()
@@ -809,8 +809,7 @@ func (h *evolutionHandlers) startSOPOptimization(lang locale.Language, projectID
 		prefFinding := evolution.BuildSOPPreferenceFinding(lang, projectID, wf, targetAsset.Kind, targetAsset.ID, targetAsset.Name, targetNodeID, policy, batchRuns, batchMetrics)
 		priorityText := evolution.SOPPreferencePriorityText(lang, policy.Preferences)
 		guidance := evolution.SOPPreferencePromptGuidance(lang, policy.Preferences)
-		prefNote := fmt.Sprintf(lang.Text("【LOOP 优化优先级：%s】近 %d 次运行平均 Token %d、平均工具调用 %.1f 次、平均耗时 %.1fs、一次成功率 %.0f%%。%s",
-			"LOOP optimization priorities: %s. Across %d recent runs, average tokens: %d, tool calls: %.1f, duration: %.1fs, first-pass success: %.0f%%. %s"),
+		prefNote := fmt.Sprintf("LOOP optimization priorities: %s. Across %d recent runs, average tokens: %d, tool calls: %.1f, duration: %.1fs, first-pass success: %.0f%%. %s",
 			priorityText, batchMetrics.Runs, batchMetrics.AvgTokens, batchMetrics.AvgTools, batchMetrics.AvgDuration, batchMetrics.CleanRate*100, guidance)
 		if !hasSOPPreferenceNote(targetFinding.Summary) {
 			if targetFinding.Summary != "" {
@@ -860,7 +859,7 @@ func (h *evolutionHandlers) startSOPOptimization(lang locale.Language, projectID
 		AssetName:   targetAsset.Name,
 		WorkflowID:  wf.ID,
 		Preferences: append([]string(nil), policy.Preferences...),
-		Title:       lang.Text("正在根据偏好生成 LOOP 优化提案…", "Generating a LOOP optimization proposal from the selected priorities…"),
+		Title:       "Generating a LOOP optimization proposal from the selected priorities…",
 		Language:    string(lang),
 		BaseContent: targetAsset.Content,
 		BaseHash:    domain.ContentHash(targetAsset.Content),
@@ -1270,28 +1269,28 @@ func (h *evolutionHandlers) computeSOPSummary(
 
 	lastNote := evolution.LastRunSummaryNote(lastRun, sopSignals, lastDetection)
 	if stage == domain.EvoSOPStageSleeping {
-		lastNote = fmt.Sprintf("休眠中（连续 %d 次无收益，预计 %s 恢复）", max(policy.ConsecutiveNoGain, evolution.SOPNoGainSleepThreshold), policy.SleepingUntil.UTC().Format("01-02 15:04 UTC"))
+		lastNote = fmt.Sprintf("Sleeping (%d consecutive no-gain rounds; resumes around %s)", max(policy.ConsecutiveNoGain, evolution.SOPNoGainSleepThreshold), policy.SleepingUntil.UTC().Format("01-02 15:04 UTC"))
 	} else if stage == domain.EvoSOPStageMonitor && last != nil && last.Status == domain.EvoProposalFailed {
 		if lastRun == nil || !lastRun.CreatedAt.After(last.UpdatedAt) {
 			reason := strings.TrimSpace(last.Error)
 			if reason == "" {
-				reason = "优化生成或回放未通过"
+				reason = "Generating or replaying the optimization didn't pass"
 			}
-			lastNote = "上次优化失败 · " + domain.TrimEvoText(reason, 56)
+			lastNote = "Last optimization failed · " + domain.TrimEvoText(reason, 56)
 		}
 	}
 	if stage != domain.EvoSOPStageSleeping {
 		if latestEdit := h.latestSOPExternalEdit(assetKeys); latestEdit != nil {
 			if lastRun == nil || latestEdit.CreatedAt.After(lastRun.CreatedAt) {
-				src := "手动修改"
+				src := "Manually edited"
 				if latestEdit.Source == domain.EvoVersionChatbot {
-					src = "Chatbot 已调整"
+					src = "Adjusted by Chatbot"
 				}
 				name := latestEdit.AssetName
 				if name == "" {
 					name = latestEdit.AssetID
 				}
-				lastNote = fmt.Sprintf("%s「%s」 · 等待新运行验证", src, name)
+				lastNote = fmt.Sprintf("%s %q · awaiting verification in a new run", src, name)
 			}
 		}
 	}
@@ -1354,31 +1353,31 @@ func (h *evolutionHandlers) diagnoseSOPAutoBlockReason(
 	}
 	if last != nil && last.Status == domain.EvoProposalFailed && len(sopRuns) > 0 && !sopRuns[0].CreatedAt.After(last.UpdatedAt) {
 		if remain := evoSOPFailedRetryCooldown - now.Sub(last.UpdatedAt); remain > 0 {
-			return fmt.Sprintf("上次优化刚失败，冷却中（约 %d 分钟后自动重试），也可点击右侧按钮立即重试", max(1, int(remain.Minutes())+1))
+			return fmt.Sprintf("Last optimization failed recently; cooling down (auto-retry in about %d min), or click the button on the right to retry now", max(1, int(remain.Minutes())+1))
 		}
 	}
 	// Check policy actor & credentials first so missing credentials aren't masked by transient busy state.
 	if policy.UpdatedBy <= 0 {
-		return "自动进化策略未绑定执行账号，请重新保存一次策略或关闭再开启开关"
+		return "Auto-evolution policy has no bound execution account; save the policy again or toggle the switch off and on"
 	}
 	user, ok := h.repo.User(policy.UpdatedBy)
 	if !ok {
-		return "开启自动进化的账号不可用，请重新保存一次策略"
+		return "The account that enabled auto-evolution is unavailable; save the policy again"
 	}
 	isAdmin := strings.TrimSpace(user.LoginName) != "" && h.repo.IsPlatformAdmin(strings.TrimSpace(user.LoginName))
 	if !isAdmin && !h.projectMemberWrites(projectID, user.ID) {
-		return "开启自动进化的账号已失去项目写权限，请由具备写权限的成员重新保存策略"
+		return "The account that enabled auto-evolution no longer has project write permission; have a member with write permission re-save the policy"
 	}
 	if credErr := h.sopActorCredentialError(user, policy, wf); credErr != nil {
 		if errors.Is(credErr, errFeatureCredentials) {
 			if !evoAutoAllowSharedKey() {
 				if key, found := h.repo.SharedCodeBuddyKey(); found && strings.TrimSpace(key.APIKey) != "" {
-					return "策略配置人未配置个人模型 Key（后台自动任务默认不使用平台共享 Key）；请配置个人 Key 后自动生效，或点击右侧按钮手动发起"
+					return "Policy configurator has no personal model key configured (background auto tasks do not use the platform shared key by default); configure a personal key to enable auto-triggering, or click the button on the right to start manually"
 				}
 			}
-			return "策略配置人尚未配置可用的 AI 模型凭据（CodeBuddy / Codex / Claude 等），请先在个人配置中填写后再开启自动优化"
+			return "Policy configurator has no usable AI model credentials (CodeBuddy / Codex / Claude, etc.); configure them in Personal settings before enabling auto-optimization"
 		}
-		return "策略配置人的模型不可用：" + strings.TrimRight(credErr.Error(), "。") + "。可在进化策略里改选已配置凭据的模型"
+		return "Policy configurator's model is unavailable: " + strings.TrimRight(credErr.Error(), ".") + ". You can select a model with configured credentials in the evolution policy"
 	}
 	// Check whether at least one private evolvable role exists and whether it is occupied.
 	var privateAssets []evoAsset
@@ -1396,7 +1395,7 @@ func (h *evolutionHandlers) diagnoseSOPAutoBlockReason(
 		privateAssets = append(privateAssets, asset)
 	}
 	if len(privateAssets) == 0 {
-		return "当前 LOOP 暂无可自动优化的项目私有角色（共享/平台角色请先复制为项目私有角色，且角色自治级别需 ≥ L2）"
+		return "This LOOP has no project-private roles eligible for auto-optimization (duplicate shared/platform roles as project-private roles with autonomy >= L2 first)"
 	}
 	for _, asset := range privateAssets {
 		if occ, busy, err := h.repo.CurrentEvoProposalForAsset(asset.Kind, asset.ID); err == nil && busy {
@@ -1406,12 +1405,12 @@ func (h *evolutionHandlers) diagnoseSOPAutoBlockReason(
 				w.Current = h.armStats(projectID, pins, w.Hash, asset, 0)
 				st, verdict := evolution.JudgeWatchWithHealthyRuns(locale.Language(occ.Language), w, now.Sub(w.StartedAt), h.proposalSOPWatchHealthyRuns(occ))
 				if st == domain.EvoWatchWatching || st == domain.EvoWatchDegraded {
-					return fmt.Sprintf("关联角色「%s」正处于 v%d 发布后观察期（%s），观察结束后可开启下一轮", firstNonEmpty(asset.Name, asset.ID), w.Version, firstNonEmpty(verdict, "观察中"))
+					return fmt.Sprintf("Linked role %q is in post-release watch for v%d (%s); the next round can start after the watch period ends", firstNonEmpty(asset.Name, asset.ID), w.Version, firstNonEmpty(verdict, "watching"))
 				}
 				continue
 			}
 			if occ.Open() {
-				return fmt.Sprintf("关联角色「%s」正被进行中的提案「%s」占用，该提案结束后再检查触发条件", firstNonEmpty(asset.Name, asset.ID), firstNonEmpty(occ.Title, occ.ID))
+				return fmt.Sprintf("Linked role %q is occupied by active proposal %q; trigger conditions will be re-checked after it completes", firstNonEmpty(asset.Name, asset.ID), firstNonEmpty(occ.Title, occ.ID))
 			}
 		}
 	}

@@ -300,14 +300,17 @@ func TestAssistantDiagnosticCapturesGatewayToolLifecycleAndRedactsSuccess(t *tes
 	if !bytes.Contains(raw, []byte("mcp.gateway_initialized")) || !bytes.Contains(raw, []byte("mcp.tools_listed")) {
 		t.Fatalf("missing gateway timeline milestones: %s", raw)
 	}
-	translated, _ := json.Marshal(englishDiagnosticTimeline(report.Timeline))
+	legacyTimeline := []domain.AssistantDiagnosticEvent{
+		{Source: "platform", Kind: "mcp.gateway_initialized", Message: "\u5df2\u8fde\u63a5 Orqestra \u4f1a\u8bdd MCP \u7f51\u5173"},
+		{Source: "platform", Kind: "mcp.tools_listed", Message: "\u5e73\u53f0\u7f51\u5173\u8fd4\u56de 5 \u4e2a\u5de5\u5177\uff08\u8017\u65f6 12ms\uff09"},
+	}
+	translated, _ := json.Marshal(englishDiagnosticTimeline(legacyTimeline))
 	if !bytes.Contains(translated, []byte("CLI connected to the Orqestra session MCP gateway.")) ||
-		!bytes.Contains(translated, []byte("The gateway returned")) ||
-		bytes.Contains(translated, []byte("平台网关返回")) {
+		!bytes.Contains(translated, []byte("The gateway returned 5 tools in 12 ms.")) ||
+		bytes.Contains(translated, []byte("\u5e73\u53f0\u7f51\u5173\u8fd4\u56de")) {
 		t.Fatalf("English diagnostic milestones were not localized: %s", translated)
 	}
-	original, _ := json.Marshal(report.Timeline)
-	if !bytes.Contains(original, []byte("平台网关返回")) {
+	if !strings.Contains(legacyTimeline[1].Message, "\u5e73\u53f0\u7f51\u5173\u8fd4\u56de") {
 		t.Fatal("localizing diagnostics changed the original timeline")
 	}
 }
@@ -320,7 +323,7 @@ func TestAssistantDiagnosticRecordsUserCancellationTermination(t *testing.T) {
 		<-ctx.Done()
 		return "", ctx.Err()
 	}
-	c, rec := workbenchContext(u, "POST", "/api/assistant/generations", bytes.NewBufferString(`{"projectId":"workbench","sessionId":"cancel-diag-chat","messages":[{"role":"user","content":"测试停止归因"}]}`))
+	c, rec := workbenchContext(u, "POST", "/api/assistant/generations", bytes.NewBufferString(`{"projectId":"workbench","sessionId":"cancel-diag-chat","messages":[{"role":"user","content":"Test cancellation attribution"}]}`))
 	h.startGeneration(c)
 	if rec.Code != 202 {
 		t.Fatalf("start: %d %s", rec.Code, rec.Body.String())

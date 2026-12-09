@@ -28,20 +28,20 @@ func TestRequirementWithoutSOP(t *testing.T) {
 	h := New(st, e, tracker.NewService(), "", "")
 
 	bound := requestJSON[domain.Issue](t, h, http.MethodPost, "/api/issues", map[string]any{
-		"projectId": "sop-mode", "title": "默认绑定", "kind": "requirement",
+		"projectId": "sop-mode", "title": "Default binding", "kind": "requirement",
 	}, http.StatusOK)
 	if bound.WorkflowID != "sop-mode-flow" || bound.SOPMode != "" {
 		t.Fatalf("requirement without a choice must keep the project LOOP: %+v", bound)
 	}
 
 	created := requestJSON[domain.Issue](t, h, http.MethodPost, "/api/issues", map[string]any{
-		"projectId": "sop-mode", "title": "不走 LOOP", "kind": "requirement", "sopMode": "none", "workflowId": "sop-mode-flow",
+		"projectId": "sop-mode", "title": "Skip LOOP", "kind": "requirement", "sopMode": "none", "workflowId": "sop-mode-flow",
 	}, http.StatusOK)
 	if created.SOPMode != domain.IssueSOPNone || created.WorkflowID != "" || created.PlaybookID != "" || created.AutomationState != "ignored" {
 		t.Fatalf("no-LOOP requirement must not bind a LOOP: %+v", created)
 	}
 	edited := requestJSON[domain.Issue](t, h, http.MethodPut, "/api/issues", map[string]any{
-		"id": created.ID, "title": "不走 LOOP，补充描述", "description": "细节", "workflowId": "sop-mode-flow",
+		"id": created.ID, "title": "Skip LOOP with extra details", "description": "Details", "workflowId": "sop-mode-flow",
 	}, http.StatusOK)
 	if edited.SOPMode != domain.IssueSOPNone || edited.WorkflowID != "" {
 		t.Fatalf("edits must keep the no-LOOP choice: %+v", edited)
@@ -68,7 +68,7 @@ func TestRequirementWithoutSOP(t *testing.T) {
 	}
 
 	other := requestJSON[domain.Issue](t, h, http.MethodPost, "/api/issues", map[string]any{
-		"projectId": "sop-mode", "title": "稍后绑定", "kind": "requirement", "sopMode": "none",
+		"projectId": "sop-mode", "title": "Bind later", "kind": "requirement", "sopMode": "none",
 	}, http.StatusOK)
 	rebound := requestJSON[domain.Issue](t, h, http.MethodPut, "/api/issues/"+other.ID+"/sops", map[string]any{
 		"bindings": []map[string]any{{"workflowId": "sop-mode-flow", "order": 1}},
@@ -98,10 +98,10 @@ func TestRequirementBackToSOPRejoinsScheduledClaims(t *testing.T) {
 	h := New(st, e, tracker.NewService(), "", "")
 
 	none := requestJSON[domain.Issue](t, h, http.MethodPost, "/api/issues", map[string]any{
-		"projectId": "sop-back", "title": "先不走 LOOP", "kind": "requirement", "sopMode": "none",
+		"projectId": "sop-back", "title": "Skip LOOP for now", "kind": "requirement", "sopMode": "none",
 	}, http.StatusOK)
 	back := requestJSON[domain.Issue](t, h, http.MethodPut, "/api/issues", map[string]any{
-		"id": none.ID, "projectId": "sop-back", "title": "先不走 LOOP", "sopMode": "sop",
+		"id": none.ID, "projectId": "sop-back", "title": "Skip LOOP for now", "sopMode": "sop",
 	}, http.StatusOK)
 	if back.SOPMode != "" || back.WorkflowID != "sop-back-flow" || back.AutomationState != "eligible" {
 		t.Fatalf("sopMode=sop must restore LOOP delivery and scheduled claims: %+v", back)
@@ -114,19 +114,19 @@ func TestRequirementBackToSOPRejoinsScheduledClaims(t *testing.T) {
 	t.Cleanup(func() { _ = e.Cancel(task.RunID) })
 
 	ignored := requestJSON[domain.Issue](t, h, http.MethodPost, "/api/issues", map[string]any{
-		"projectId": "sop-back", "title": "手动忽略", "kind": "requirement", "automationState": "ignored",
+		"projectId": "sop-back", "title": "Manually ignored", "kind": "requirement", "automationState": "ignored",
 	}, http.StatusOK)
 	kept := requestJSON[domain.Issue](t, h, http.MethodPut, "/api/issues", map[string]any{
-		"id": ignored.ID, "projectId": "sop-back", "title": "手动忽略", "sopMode": "sop",
+		"id": ignored.ID, "projectId": "sop-back", "title": "Manually ignored", "sopMode": "sop",
 	}, http.StatusOK)
 	if kept.AutomationState != "ignored" || kept.WorkflowID != "sop-back-flow" {
 		t.Fatalf("a LOOP requirement ignored on its own must stay ignored: %+v", kept)
 	}
 	explicit := requestJSON[domain.Issue](t, h, http.MethodPost, "/api/issues", map[string]any{
-		"projectId": "sop-back", "title": "回到 LOOP 但仍忽略", "kind": "requirement", "sopMode": "none",
+		"projectId": "sop-back", "title": "Back to LOOP but keep ignored", "kind": "requirement", "sopMode": "none",
 	}, http.StatusOK)
 	stay := requestJSON[domain.Issue](t, h, http.MethodPut, "/api/issues", map[string]any{
-		"id": explicit.ID, "projectId": "sop-back", "title": "回到 LOOP 但仍忽略", "sopMode": "sop", "automationState": "ignored",
+		"id": explicit.ID, "projectId": "sop-back", "title": "Back to LOOP but keep ignored", "sopMode": "sop", "automationState": "ignored",
 	}, http.StatusOK)
 	if stay.AutomationState != "ignored" || stay.WorkflowID != "sop-back-flow" {
 		t.Fatalf("an explicit automationState must win: %+v", stay)

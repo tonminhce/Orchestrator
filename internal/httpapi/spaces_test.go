@@ -31,8 +31,8 @@ func TestConversationLifecycle(t *testing.T) {
 	}
 	t.Cleanup(func() { s.Close() })
 	if err := s.PutWorkflow(domain.WorkflowDefinition{
-		ID: "space-fe", Name: "前端研发", Version: 1, ProjectID: "platform", Status: "published", SandboxProfileID: "test-native",
-		Nodes: []domain.WorkflowNode{{ID: "review", Name: "方案评审", Type: "approval", MaxAttempts: 1}},
+		ID: "space-fe", Name: "Frontend Dev", Version: 1, ProjectID: "platform", Status: "published", SandboxProfileID: "test-native",
+		Nodes: []domain.WorkflowNode{{ID: "review", Name: "Proposal Review", Type: "approval", MaxAttempts: 1}},
 	}); err != nil {
 		t.Fatal(err)
 	}
@@ -41,44 +41,44 @@ func TestConversationLifecycle(t *testing.T) {
 	owner, _ := s.User(1)
 
 	space := requestJSONAuthed[spaceView](t, h, owner, http.MethodPost, "/api/spaces", map[string]any{
-		"projectId": "platform", "title": "积分商城兑换改版", "summary": "兑换流程从 4 步缩到 2 步", "creatorTitle": "产品",
+		"projectId": "platform", "title": "Points Mall Redemption Redesign", "summary": "Shorten redemption flow from 4 steps to 2", "creatorTitle": "PM",
 	}, http.StatusCreated)
-	if space.ID == "" || space.Requirement != nil || space.IssueID != "" || len(space.Members) != 1 || space.Members[0].Title != "产品" {
+	if space.ID == "" || space.Requirement != nil || space.IssueID != "" || len(space.Members) != 1 || space.Members[0].Title != "PM" {
 		t.Fatalf("new space: %+v", space)
 	}
 	list := requestJSONAuthed[[]spaceListItem](t, h, owner, http.MethodGet, "/api/spaces?projectId=platform", nil, http.StatusOK)
-	if len(list) != 1 || list[0].Title != "积分商城兑换改版" {
+	if len(list) != 1 || list[0].Title != "Points Mall Redemption Redesign" {
 		t.Fatalf("list: %+v", list)
 	}
 	requestJSONAuthed[map[string]any](t, h, owner, http.MethodPost, "/api/spaces/"+space.ID+"/members", map[string]any{"userId": 987654}, http.StatusBadRequest)
 
 	base := "/api/spaces/" + space.ID
 	doc := requestJSONAuthed[domain.SpaceArtifact](t, h, owner, http.MethodPost, base+"/artifacts", map[string]any{
-		"kind": "doc", "title": "需求说明", "format": "markdown", "body": "# 目标\n两步兑换", "announce": true,
+		"kind": "doc", "title": "Requirement Spec", "format": "markdown", "body": "# Goal\nTwo-step redemption", "announce": true,
 	}, http.StatusCreated)
 	if doc.Version != 1 {
 		t.Fatalf("doc: %+v", doc)
 	}
 	v2 := requestJSONAuthed[domain.SpaceArtifact](t, h, owner, http.MethodPut, base+"/artifacts/"+doc.ID, map[string]any{
-		"title": "需求说明", "format": "markdown", "body": "# 目标\n两步兑换\n\n## 验收\n- 库存不足有提示", "baseVersion": 1, "announce": true,
+		"title": "Requirement Spec", "format": "markdown", "body": "# Goal\nTwo-step redemption\n\n## Acceptance\n- Show notice when out of stock", "baseVersion": 1, "announce": true,
 	}, http.StatusOK)
 	if v2.Version != 2 || v2.Kind != "doc" {
 		t.Fatalf("v2: %+v", v2)
 	}
 	requestJSONAuthed[map[string]any](t, h, owner, http.MethodPut, base+"/artifacts/"+doc.ID, map[string]any{
-		"title": "需求说明", "format": "markdown", "body": "stale", "baseVersion": 1,
+		"title": "Requirement Spec", "format": "markdown", "body": "stale", "baseVersion": 1,
 	}, http.StatusConflict)
 	revs := requestJSONAuthed[[]domain.SpaceArtifact](t, h, owner, http.MethodGet, base+"/artifacts/"+doc.ID+"/revisions", nil, http.StatusOK)
 	if len(revs) != 2 || revs[0].Version != 2 || revs[1].Body != "" {
 		t.Fatalf("revisions: %+v", revs)
 	}
 	first := requestJSONAuthed[domain.SpaceArtifact](t, h, owner, http.MethodGet, base+"/artifacts/"+doc.ID+"/revisions/1", nil, http.StatusOK)
-	if first.Body != "# 目标\n两步兑换" {
+	if first.Body != "# Goal\nTwo-step redemption" {
 		t.Fatalf("revision 1 must keep its body: %+v", first)
 	}
 
 	proto := requestJSONAuthed[domain.SpaceArtifact](t, h, owner, http.MethodPost, base+"/artifacts", map[string]any{
-		"kind": "prototype", "title": "兑换页", "format": "html", "body": "<button onclick=\"alert(1)\">兑换</button>",
+		"kind": "prototype", "title": "Redemption Page", "format": "html", "body": "<button onclick=\"alert(1)\">Redeem</button>",
 	}, http.StatusCreated)
 	rec := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodGet, base+"/artifacts/"+proto.ID+"/raw", nil)
@@ -87,12 +87,12 @@ func TestConversationLifecycle(t *testing.T) {
 		t.Fatalf("prototype must render in an opaque sandbox: %d %q", rec.Code, rec.Header().Get("Content-Security-Policy"))
 	}
 
-	thread := requestJSONAuthed[domain.SpaceThread](t, h, owner, http.MethodPost, base+"/threads", map[string]any{"title": "库存口径"}, http.StatusOK)
-	requestJSONAuthed[map[string]any](t, h, owner, http.MethodPost, base+"/messages", map[string]any{"body": "库存按 SKU 还是 SPU？", "threadId": thread.ID}, http.StatusCreated)
-	requestJSONAuthed[map[string]any](t, h, owner, http.MethodPost, base+"/messages", map[string]any{"body": "主线程消息"}, http.StatusCreated)
+	thread := requestJSONAuthed[domain.SpaceThread](t, h, owner, http.MethodPost, base+"/threads", map[string]any{"title": "Inventory Metric"}, http.StatusOK)
+	requestJSONAuthed[map[string]any](t, h, owner, http.MethodPost, base+"/messages", map[string]any{"body": "Count inventory by SKU or SPU?", "threadId": thread.ID}, http.StatusCreated)
+	requestJSONAuthed[map[string]any](t, h, owner, http.MethodPost, base+"/messages", map[string]any{"body": "Main timeline message"}, http.StatusCreated)
 	mainMsg := requestJSONAuthed[struct {
 		Message domain.ChatMessage `json:"message"`
-	}](t, h, owner, http.MethodPost, base+"/messages", map[string]any{"body": "兑换失败要不要退积分？"}, http.StatusCreated)
+	}](t, h, owner, http.MethodPost, base+"/messages", map[string]any{"body": "Should points be refunded if redemption fails?"}, http.StatusCreated)
 	anchored := requestJSONAuthed[domain.SpaceThread](t, h, owner, http.MethodPost, base+"/threads", map[string]any{"messageId": mainMsg.Message.ID}, http.StatusOK)
 	again := requestJSONAuthed[domain.SpaceThread](t, h, owner, http.MethodPost, base+"/threads", map[string]any{"messageId": mainMsg.Message.ID}, http.StatusOK)
 	if anchored.MessageID != mainMsg.Message.ID || anchored.Title == "" || again.ID != anchored.ID {
@@ -111,7 +111,7 @@ func TestConversationLifecycle(t *testing.T) {
 	// A member with no configured executor should see the setup prompt even
 	// when the browser requests a compressed response.
 	rec = httptest.NewRecorder()
-	req = httptest.NewRequest(http.MethodPost, base+"/messages", strings.NewReader(`{"body":"帮我总结一下","toAi":true}`))
+	req = httptest.NewRequest(http.MethodPost, base+"/messages", strings.NewReader(`{"body":"Please summarize this","toAi":true}`))
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Accept-Encoding", "gzip")
 	h.ServeHTTP(rec, authedRequest(t, req, owner))
@@ -122,19 +122,19 @@ func TestConversationLifecycle(t *testing.T) {
 	if rec.Code != http.StatusCreated || err != nil || json.NewDecoder(gz).Decode(&asked) != nil {
 		t.Fatalf("ask ai: %d %v", rec.Code, err)
 	}
-	if asked.Reply.Kind != domain.ChatKindAI || asked.Reply.AIStatus != domain.AIStatusFailed || !strings.Contains(asked.Reply.AIError, "至少一个 CLI 的凭据") || strings.Contains(asked.Reply.AIError, "CodeBuddy") {
+	if asked.Reply.Kind != domain.ChatKindAI || asked.Reply.AIStatus != domain.AIStatusFailed || !strings.Contains(asked.Reply.AIError, "credentials for at least one CLI") || strings.Contains(asked.Reply.AIError, "CodeBuddy") {
 		t.Fatalf("AI reply should direct an unconfigured member to executor setup: %+v", asked.Reply)
 	}
 
 	requestJSONAuthed[map[string]any](t, h, owner, http.MethodPost, base+"/requirement", map[string]any{"title": " "}, http.StatusBadRequest)
-	requestJSONAuthed[map[string]any](t, h, owner, http.MethodPost, base+"/requirement", map[string]any{"title": "积分兑换", "priority": "p0"}, http.StatusBadRequest)
+	requestJSONAuthed[map[string]any](t, h, owner, http.MethodPost, base+"/requirement", map[string]any{"title": "Points Redemption", "priority": "p0"}, http.StatusBadRequest)
 	linked := requestJSONAuthed[spaceView](t, h, owner, http.MethodPost, base+"/requirement", map[string]any{
-		"title": "积分商城兑换改版", "description": "兑换流程从 4 步缩到 2 步", "priority": "high",
+		"title": "Points Mall Redemption Redesign", "description": "Shorten redemption flow from 4 steps to 2", "priority": "high",
 	}, http.StatusCreated)
 	if linked.Requirement == nil || linked.IssueID != linked.Requirement.ID || linked.Requirement.Number == 0 || linked.Requirement.Priority != "high" || linked.Requirement.Status != "todo" {
 		t.Fatalf("requirement: %+v", linked)
 	}
-	requestJSONAuthed[map[string]any](t, h, owner, http.MethodPost, base+"/requirement", map[string]any{"title": "再建一个"}, http.StatusConflict)
+	requestJSONAuthed[map[string]any](t, h, owner, http.MethodPost, base+"/requirement", map[string]any{"title": "Create another"}, http.StatusConflict)
 	reopened := requestJSONAuthed[spaceView](t, h, owner, http.MethodPost, "/api/spaces", map[string]any{"projectId": "platform", "title": "x", "issueId": linked.IssueID}, http.StatusOK)
 	if reopened.ID != space.ID {
 		t.Fatalf("a requirement keeps one conversation: %s vs %s", reopened.ID, space.ID)
@@ -150,7 +150,7 @@ func TestConversationLifecycle(t *testing.T) {
 	if started.Task == nil || started.Task.RunID == "" || started.Issue.ID != linked.IssueID {
 		t.Fatalf("LOOPs must run on the linked requirement: %+v", started)
 	}
-	if desc := started.Issue.Description; !strings.HasPrefix(desc, "兑换流程从 4 步缩到 2 步") || strings.Count(desc, "## 输入产物") != 1 || !strings.Contains(desc, "需求说明 v2") {
+	if desc := started.Issue.Description; !strings.HasPrefix(desc, "Shorten redemption flow from 4 steps to 2") || strings.Count(desc, "## Input Artifacts") != 1 || !strings.Contains(desc, "Requirement Spec v2") {
 		t.Fatalf("inputs should be appended to the requirement once: %q", desc)
 	}
 	runID := started.Task.RunID
@@ -183,8 +183,8 @@ func TestConversationLifecycle(t *testing.T) {
 			ID string `json:"id"`
 		} `json:"workflow"`
 	}](t, h, owner, http.MethodPost, base+"/flows", map[string]any{
-		"name": "联调 LOOP", "sandboxProfileId": "test-native",
-		"nodes": []map[string]any{{"id": "dev", "name": "开发", "type": "agent", "agentId": "developer"}, {"id": "check", "name": "验收", "type": "approval"}},
+		"name": "Integration LOOP", "sandboxProfileId": "test-native",
+		"nodes": []map[string]any{{"id": "dev", "name": "Develop", "type": "agent", "agentId": "developer"}, {"id": "check", "name": "Accept", "type": "approval"}},
 		"edges": []map[string]any{{"source": "dev", "target": "check"}, {"source": "check", "target": "dev", "when": "rework"}},
 	}, http.StatusOK)
 	wf, ok := s.Workflow(flow.Workflow.ID)
@@ -192,7 +192,7 @@ func TestConversationLifecycle(t *testing.T) {
 		t.Fatalf("flow should be saved as a real LOOP: %+v %+v", wf, flow)
 	}
 	requestJSONAuthed[map[string]any](t, h, owner, http.MethodPost, base+"/flows", map[string]any{
-		"name": "缺角色", "nodes": []map[string]any{{"id": "x", "name": "开发", "type": "agent", "agentId": "nobody"}},
+		"name": "Missing Role", "nodes": []map[string]any{{"id": "x", "name": "Develop", "type": "agent", "agentId": "nobody"}},
 	}, http.StatusBadRequest)
 
 	usage := requestJSONAuthed[map[string]any](t, h, owner, http.MethodGet, base+"/usage", nil, http.StatusOK)
@@ -225,8 +225,8 @@ func TestConversationRequirementIsExplicit(t *testing.T) {
 	}
 	t.Cleanup(func() { s.Close() })
 	if err := s.PutWorkflow(domain.WorkflowDefinition{
-		ID: "space-be", Name: "后端研发", Version: 1, ProjectID: "platform", Status: "published", SandboxProfileID: "test-native",
-		Nodes: []domain.WorkflowNode{{ID: "review", Name: "方案评审", Type: "approval", MaxAttempts: 1}},
+		ID: "space-be", Name: "Backend Dev", Version: 1, ProjectID: "platform", Status: "published", SandboxProfileID: "test-native",
+		Nodes: []domain.WorkflowNode{{ID: "review", Name: "Proposal Review", Type: "approval", MaxAttempts: 1}},
 	}); err != nil {
 		t.Fatal(err)
 	}
@@ -234,7 +234,7 @@ func TestConversationRequirementIsExplicit(t *testing.T) {
 	owner, _ := s.User(1)
 	issuesBefore := len(s.Issues())
 
-	chat := requestJSONAuthed[spaceView](t, h, owner, http.MethodPost, "/api/spaces", map[string]any{"projectId": "platform", "title": "随便聊聊缓存方案"}, http.StatusCreated)
+	chat := requestJSONAuthed[spaceView](t, h, owner, http.MethodPost, "/api/spaces", map[string]any{"projectId": "platform", "title": "Casual chat about caching"}, http.StatusCreated)
 	if chat.Requirement != nil || chat.IssueID != "" || len(s.Issues()) != issuesBefore {
 		t.Fatalf("a new conversation must not create a requirement: %+v", chat.RequirementSpace)
 	}
@@ -246,10 +246,10 @@ func TestConversationRequirementIsExplicit(t *testing.T) {
 	// Starting a LOOP from a plain conversation creates the requirement the
 	// user confirmed in the dialog and links it, so later LOOPs share it.
 	first := requestJSONAuthed[roomIssueResult](t, h, owner, http.MethodPost, base+"/sops", map[string]any{
-		"title": "缓存击穿治理", "workflowIds": []string{"space-be"},
+		"title": "Cache Stampede Mitigation", "workflowIds": []string{"space-be"},
 	}, http.StatusCreated)
 	view := requestJSONAuthed[spaceView](t, h, owner, http.MethodGet, base, nil, http.StatusOK)
-	if view.Requirement == nil || view.Requirement.ID != first.Issue.ID || view.Requirement.Title != "缓存击穿治理" {
+	if view.Requirement == nil || view.Requirement.ID != first.Issue.ID || view.Requirement.Title != "Cache Stampede Mitigation" {
 		t.Fatalf("first LOOP should link its requirement: %+v", view.Requirement)
 	}
 	second := requestJSONAuthed[roomIssueResult](t, h, owner, http.MethodPost, base+"/sops", map[string]any{
@@ -263,10 +263,10 @@ func TestConversationRequirementIsExplicit(t *testing.T) {
 	}
 
 	// From the requirements page: an issue without a conversation gets one.
-	if err := s.PutIssue(domain.Issue{ID: "iss-page", ProjectID: "platform", Title: "导出改异步", Status: "todo", Kind: "issue", Source: "local"}); err != nil {
+	if err := s.PutIssue(domain.Issue{ID: "iss-page", ProjectID: "platform", Title: "Async Export", Status: "todo", Kind: "issue", Source: "local"}); err != nil {
 		t.Fatal(err)
 	}
-	opened := requestJSONAuthed[spaceView](t, h, owner, http.MethodPost, "/api/spaces", map[string]any{"projectId": "platform", "title": "导出改异步", "issueId": "iss-page"}, http.StatusCreated)
+	opened := requestJSONAuthed[spaceView](t, h, owner, http.MethodPost, "/api/spaces", map[string]any{"projectId": "platform", "title": "Async Export", "issueId": "iss-page"}, http.StatusCreated)
 	if opened.Requirement == nil || opened.Requirement.ID != "iss-page" {
 		t.Fatalf("conversation should carry the requirement: %+v", opened.Requirement)
 	}
@@ -287,7 +287,7 @@ func TestConversationMessageAttachments(t *testing.T) {
 	t.Cleanup(func() { s.Close() })
 	h := New(s, engine.New(s, runtime.NewManager(filepath.Join(root, "workspaces"))), tracker.NewService(), "", "")
 	owner, _ := s.User(1)
-	space := requestJSONAuthed[spaceView](t, h, owner, http.MethodPost, "/api/spaces", map[string]any{"projectId": "platform", "title": "截图讨论"}, http.StatusCreated)
+	space := requestJSONAuthed[spaceView](t, h, owner, http.MethodPost, "/api/spaces", map[string]any{"projectId": "platform", "title": "Screenshot Discussion"}, http.StatusCreated)
 	base := "/api/spaces/" + space.ID
 
 	var picture bytes.Buffer

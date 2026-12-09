@@ -9,7 +9,7 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-// syncHandlers 暴露外部同步（Gongfeng/TAPD）的配置与触发端点。
+// syncHandlers exposes configuration and trigger endpoints for external sync (Gongfeng/TAPD).
 type syncHandlers struct {
 	*deps
 }
@@ -84,7 +84,7 @@ func (h *syncHandlers) syncCreate(c *gin.Context) {
 		return
 	}
 	if (req.Target == "tapd" || req.Target == "gongfeng") && strings.TrimSpace(issue.TapdID) != "" {
-		c.JSON(http.StatusConflict, map[string]string{"error": "该平台需求已手动关联 TAPD ID；如需新建外部单据，请先清空统计关联 ID"})
+		c.JSON(http.StatusConflict, map[string]string{"error": "This platform requirement already has a manually linked TAPD ID; clear the linked statistics ID before creating a new external item"})
 		return
 	}
 	if req.Target == "gongfeng" && issue.RepositoryID == "" {

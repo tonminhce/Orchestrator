@@ -393,7 +393,7 @@ func TestRunEvalLiveStreamAndPersistenceErrors(t *testing.T) {
 	}
 	h := &runsHandlers{deps: &deps{repo: f.s}, evalJobs: newRunEvalHub()}
 	job := &runEvalJob{runID: run.ID, evalID: "eval", subs: map[chan runEvalJobEvent]struct{}{}, done: make(chan struct{})}
-	emitRunEvalStage(job.publish, "collecting", "正在整理本次 LOOP 轨迹")
+	emitRunEvalStage(job.publish, "collecting", "Collecting this LOOP trace")
 	h.evalJobs.jobs[run.ID] = job
 	router := gin.New()
 	router.GET("/api/runs/:id/eval/stream", h.streamRunEval)
@@ -544,7 +544,7 @@ func TestRunEvalRecoveryAndApplyConflicts(t *testing.T) {
 func TestRunEvalApplyFallsBackWhenModelTargetIDIsUnknown(t *testing.T) {
 	f := cvBNewHTTPFixture(t)
 	h := &runsHandlers{deps: &deps{repo: f.s}, evalJobs: newRunEvalHub()}
-	nodes := []domain.WorkflowNode{{ID: "dev", Name: "开发", AgentID: "cvb-target-agent"}}
+	nodes := []domain.WorkflowNode{{ID: "dev", Name: "Development", AgentID: "cvb-target-agent"}}
 	if err := f.s.PutWorkflow(domain.WorkflowDefinition{ID: "cvb-target-wf", Name: "Live", SandboxProfileID: "test-native", Nodes: nodes}); err != nil {
 		t.Fatal(err)
 	}

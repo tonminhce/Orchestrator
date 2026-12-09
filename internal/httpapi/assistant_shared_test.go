@@ -31,11 +31,11 @@ func sharedWorkbenchFixture(t *testing.T) (*assistantHandlers, domain.User, doma
 	if err := h.repo.PutProject(p); err != nil {
 		t.Fatal(err)
 	}
-	r := domain.Run{ID: "shared-run", WorkflowID: "wf", WorkflowSnapshot: domain.WorkflowDefinition{ID: "wf", Name: "开发流程", Nodes: []domain.WorkflowNode{{ID: "develop", Type: "agent", AgentID: "dev"}}}, ExecutionContext: domain.TelemetryContext{ProjectID: p.ID}, Status: "waiting", Nodes: map[string]*domain.NodeRun{}}
+	r := domain.Run{ID: "shared-run", WorkflowID: "wf", WorkflowSnapshot: domain.WorkflowDefinition{ID: "wf", Name: "Development Workflow", Nodes: []domain.WorkflowNode{{ID: "develop", Type: "agent", AgentID: "dev"}}}, ExecutionContext: domain.TelemetryContext{ProjectID: p.ID}, Status: "waiting", Nodes: map[string]*domain.NodeRun{}}
 	if err := h.repo.PutRun(r); err != nil {
 		t.Fatal(err)
 	}
-	if err := h.repo.PutAssistantSession(a.ID, domain.AssistantSession{ID: "legacy-discussion", RunID: r.ID, ProjectID: p.ID, Messages: []domain.AssistantMessage{{Role: "user", Content: "历史咨询"}}}); err != nil {
+	if err := h.repo.PutAssistantSession(a.ID, domain.AssistantSession{ID: "legacy-discussion", RunID: r.ID, ProjectID: p.ID, Messages: []domain.AssistantMessage{{Role: "user", Content: "Legacy inquiry"}}}); err != nil {
 		t.Fatal(err)
 	}
 	c, w := workbenchContext(a, "GET", "/", bytes.NewBuffer(nil))
@@ -83,10 +83,10 @@ func TestSharedRunConversationVisibilityAndAttribution(t *testing.T) {
 		if u.CodeBuddyAPIKey != b.CodeBuddyAPIKey {
 			t.Error("creator credentials reused")
 		}
-		return "角色回复", nil
+		return "Role reply", nil
 	}
-	h.repo.PutAgent(domain.AgentDefinition{ID: "dev", ProjectID: "workbench", Name: "实现工程师", Prompt: "分析开发方案"})
-	messages := append(s.Messages, assistantMessage{Role: "user", Content: "你做了什么", AuthorID: a.ID, AuthorName: "forged", References: []domain.AssistantReference{{Type: "agent", ID: "dev"}}})
+	h.repo.PutAgent(domain.AgentDefinition{ID: "dev", ProjectID: "workbench", Name: "Implementation Engineer", Prompt: "Analyze the development plan"})
+	messages := append(s.Messages, assistantMessage{Role: "user", Content: "What did you do", AuthorID: a.ID, AuthorName: "forged", References: []domain.AssistantReference{{Type: "agent", ID: "dev"}}})
 	body, _ := json.Marshal(assistantRequest{ProjectID: "workbench", RunID: "shared-run", SessionID: s.ID, Messages: messages})
 	c, w = workbenchContext(b, "POST", "/api/assistant/chat", bytes.NewBuffer(body))
 	h.chat(c)
@@ -142,14 +142,17 @@ func TestSharedGenerationUsesOneSlotAndMembersCanCancel(t *testing.T) {
 }
 func TestRoleAgentFile(t *testing.T) {
 	file := roleAgentFile(roleSubagent{
-		Role:   domain.AgentDefinition{ID: "Unit_Test", Name: "单元测试工程师", Description: "生成增量单测: 只改测试", Prompt: "覆盖 {{input}}"},
-		Rules:  []domain.RuleDefinition{{Name: "低优先", Content: "LOW", Priority: 1}, {Name: "高优先", Content: "HIGH", Priority: 9}},
+		Role:   domain.AgentDefinition{ID: "Unit_Test", Name: "Unit Test Engineer", Description: "Generate incremental unit tests: modify test files only", Prompt: "Cover {{input}}"},
+		Rules:  []domain.RuleDefinition{{Name: "Low priority", Content: "LOW", Priority: 1}, {Name: "High priority", Content: "HIGH", Priority: 9}},
 		Skills: []domain.SkillDefinition{{ID: "Unit_Test_Gen"}},
 	})
-	for _, want := range []string{"---\nname: role-unit-test\n", `description: "角色「单元测试工程师」：生成增量单测: 只改测试"`, "skills:\n  - unittestgen\n---\n", "覆盖 （运行时提供）", "## Rules"} {
+	for _, want := range []string{"---\nname: role-unit-test\n", "Unit Test Engineer", "Generate incremental unit tests: modify test files only", "skills:\n  - unittestgen\n---\n", "Cover ", "## Rules"} {
 		if !strings.Contains(file, want) {
 			t.Fatalf("missing %q in\n%s", want, file)
 		}
+	}
+	if strings.Contains(file, "{{input}}") {
+		t.Fatalf("unresolved template placeholder in\n%s", file)
 	}
 	if high, low := strings.Index(file, "HIGH"), strings.Index(file, "LOW"); high < 0 || low < high {
 		t.Fatalf("rules not ordered by priority:\n%s", file)
@@ -160,18 +163,18 @@ func TestRoleMentionKeepsMainBotSession(t *testing.T) {
 	h, _, b, _, session := sharedWorkbenchFixture(t)
 	h.engine = engine.New(h.repo, runtime.NewManager(filepath.Join(t.TempDir(), "workspaces")))
 	for _, skill := range []domain.SkillDefinition{
-		{ID: "project-skill", Name: "project-skill", ProjectID: "workbench", Content: "项目技能", Files: map[string]string{"scripts/run.sh": "echo project"}},
-		{ID: "role-skill", Name: "role-skill", ProjectID: "workbench", Content: "角色技能"},
-		{ID: "foreign-skill", Name: "foreign-skill", ProjectID: "elsewhere", Content: "别的项目"},
+		{ID: "project-skill", Name: "project-skill", ProjectID: "workbench", Content: "Project skill", Files: map[string]string{"scripts/run.sh": "echo project"}},
+		{ID: "role-skill", Name: "role-skill", ProjectID: "workbench", Content: "Role skill"},
+		{ID: "foreign-skill", Name: "foreign-skill", ProjectID: "elsewhere", Content: "Another project"},
 	} {
 		if err := h.repo.PutSkill(skill); err != nil {
 			t.Fatal(err)
 		}
 	}
-	if err := h.repo.PutRule(domain.RuleDefinition{ID: "dev-rule", Name: "提交规则", ProjectID: "workbench", Content: "只改测试文件"}); err != nil {
+	if err := h.repo.PutRule(domain.RuleDefinition{ID: "dev-rule", Name: "Commit rule", ProjectID: "workbench", Content: "Only modify test files"}); err != nil {
 		t.Fatal(err)
 	}
-	role := domain.AgentDefinition{ID: "real-dev", ProjectID: "workbench", Name: "实现工程师", Prompt: "先分析开发方案，再给出测试依据", Rules: []string{"dev-rule"}, Skills: []string{"role-skill"}}
+	role := domain.AgentDefinition{ID: "real-dev", ProjectID: "workbench", Name: "Implementation Engineer", Prompt: "Analyze the development plan first, then provide test evidence", Rules: []string{"dev-rule"}, Skills: []string{"role-skill"}}
 	if err := h.repo.PutAgent(role); err != nil {
 		t.Fatal(err)
 	}
@@ -189,13 +192,13 @@ if [ "$1" = "--version" ]; then
   exit 0
 fi
 for arg in "$@"; do printf '%s\n' "$arg"; done > '` + argsFile + `'
-printf '%s\n' '{"type":"result","result":"已派发实现工程师"}'
+printf '%s\n' '{"type":"result","result":"Dispatched Implementation Engineer"}'
 `
 	if err := os.WriteFile(bin, []byte(script), 0700); err != nil {
 		t.Fatal(err)
 	}
 	t.Setenv("AGENTFLOW_CODEBUDDY_BIN", bin)
-	messages := append(session.Messages, assistantMessage{Role: "user", Content: "你如何实现", References: []domain.AssistantReference{{Type: "agent", ID: role.ID}}})
+	messages := append(session.Messages, assistantMessage{Role: "user", Content: "How would you implement this", References: []domain.AssistantReference{{Type: "agent", ID: role.ID}}})
 	body, _ := json.Marshal(assistantRequest{ProjectID: "workbench", RunID: "shared-run", SessionID: session.ID, Messages: messages})
 	c, w := workbenchContext(b, "POST", "/api/assistant/chat", bytes.NewBuffer(body))
 	h.chat(c)
@@ -215,10 +218,10 @@ printf '%s\n' '{"type":"result","result":"已派发实现工程师"}'
 	}
 	home := filepath.Join(assistantSharedSessionRoot(session.ID), "home", ".codebuddy")
 	agent, err := os.ReadFile(filepath.Join(home, "agents", "role-real-dev.md"))
-	if err != nil || strings.Contains(values["--system-prompt"], "你是 实现工程师") || !strings.Contains(string(agent), role.Prompt) {
+	if err != nil || strings.Contains(values["--system-prompt"], role.Name) || !strings.Contains(string(agent), role.Prompt) {
 		t.Fatal("role must be a subagent, not replace Main Bot", err)
 	}
-	if !strings.Contains(string(agent), "只改测试文件") || !strings.Contains(string(agent), "skills:\n  - role-skill\n") {
+	if !strings.Contains(string(agent), "Only modify test files") || !strings.Contains(string(agent), "skills:\n  - role-skill\n") {
 		t.Fatalf("role rules or skills missing:\n%s", agent)
 	}
 	if !strings.Contains(values["--disallowedTools"], "Bash,PowerShell,Monitor,Write,Edit") {
@@ -270,7 +273,7 @@ func TestSharedAttachmentAccessRequiresRecordedReference(t *testing.T) {
 		}
 	}
 	saved, _ := h.repo.AssistantSession(a.ID, s.ID)
-	req := assistantRequest{ProjectID: s.ProjectID, SessionID: s.ID, RunID: s.RunID, Messages: append(saved.Messages, assistantMessage{Role: "user", Content: "看看附件"})}
+	req := assistantRequest{ProjectID: s.ProjectID, SessionID: s.ID, RunID: s.RunID, Messages: append(saved.Messages, assistantMessage{Role: "user", Content: "Inspect the attachment"})}
 	c, _ := workbenchContext(b, "POST", "/", bytes.NewBuffer(nil))
 	if err := h.prepareWorkbenchContext(c, &req, b); err != nil {
 		t.Fatal(err)
@@ -282,8 +285,8 @@ func TestSharedAttachmentAccessRequiresRecordedReference(t *testing.T) {
 
 func TestTaskReferenceSearchAndSubmissionScope(t *testing.T) {
 	h, a, _, _, s := sharedWorkbenchFixture(t)
-	h.repo.PutAgent(domain.AgentDefinition{ID: "dev", ProjectID: s.ProjectID, Name: "当前开发"})
-	h.repo.PutAgent(domain.AgentDefinition{ID: "other", ProjectID: s.ProjectID, Name: "其他角色"})
+	h.repo.PutAgent(domain.AgentDefinition{ID: "dev", ProjectID: s.ProjectID, Name: "Current developer"})
+	h.repo.PutAgent(domain.AgentDefinition{ID: "other", ProjectID: s.ProjectID, Name: "Other role"})
 	c, w := workbenchContext(a, "GET", "/api/assistant/references?projectId=workbench&scope=all&runId=shared-run&type=agent", bytes.NewBuffer(nil))
 	h.workbenchReferences(c)
 	var rows struct {
@@ -293,7 +296,7 @@ func TestTaskReferenceSearchAndSubmissionScope(t *testing.T) {
 		t.Fatalf("task role search: %d %s", w.Code, w.Body.String())
 	}
 	c, _ = workbenchContext(a, "POST", "/", bytes.NewBuffer(nil))
-	req := assistantRequest{ProjectID: s.ProjectID, RunID: s.RunID, SessionID: s.ID, Messages: append(s.Messages, assistantMessage{Role: "user", Content: "咨询", References: []domain.AssistantReference{{Type: "agent", ID: "other"}}})}
+	req := assistantRequest{ProjectID: s.ProjectID, RunID: s.RunID, SessionID: s.ID, Messages: append(s.Messages, assistantMessage{Role: "user", Content: "Ask", References: []domain.AssistantReference{{Type: "agent", ID: "other"}}})}
 	if err := h.prepareWorkbenchContext(c, &req, a); err == nil {
 		t.Fatal("unrelated role bypassed task scope")
 	}

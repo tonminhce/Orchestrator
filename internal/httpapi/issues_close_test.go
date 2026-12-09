@@ -34,7 +34,7 @@ func TestCloseAndFilterIssues(t *testing.T) {
 		ID:             "iss-close-1",
 		ProjectID:      "filter-proj",
 		Number:         101,
-		Title:          "待规划任务1",
+		Title:          "Backlog task 1",
 		Status:         "backlog",
 		AssigneeUserID: 42,
 		CreatedAt:      now,
@@ -44,7 +44,7 @@ func TestCloseAndFilterIssues(t *testing.T) {
 		ID:        "iss-close-2",
 		ProjectID: "filter-proj",
 		Number:    102,
-		Title:     "未指派任务2",
+		Title:     "Unassigned task 2",
 		Status:    "todo",
 		CreatedAt: now,
 		UpdatedAt: now,
@@ -56,7 +56,7 @@ func TestCloseAndFilterIssues(t *testing.T) {
 		t.Fatalf("put issue 2: %v", err)
 	}
 
-	// 1. 测试按照 assignee 筛选
+	// 1. Test filtering by assignee.
 	filtered42 := requestJSON[[]domain.Issue](t, h, http.MethodGet, "/api/issues?projectId=filter-proj&assignee=42", nil, http.StatusOK)
 	if len(filtered42) != 1 || filtered42[0].ID != "iss-close-1" {
 		t.Fatalf("expected 1 issue for assignee=42, got %d", len(filtered42))
@@ -66,7 +66,7 @@ func TestCloseAndFilterIssues(t *testing.T) {
 		t.Fatalf("expected 1 unassigned issue, got %d", len(filteredUnassigned))
 	}
 
-	// 2. 测试按照 status 筛选
+	// 2. Test filtering by status.
 	backlogIssues := requestJSON[[]domain.Issue](t, h, http.MethodGet, "/api/issues?projectId=filter-proj&status=backlog", nil, http.StatusOK)
 	if len(backlogIssues) != 1 || backlogIssues[0].ID != "iss-close-1" {
 		t.Fatalf("expected 1 backlog issue, got %d", len(backlogIssues))
@@ -76,7 +76,7 @@ func TestCloseAndFilterIssues(t *testing.T) {
 		t.Fatalf("expected 1 todo issue, got %d", len(todoIssues))
 	}
 
-	// 3. 测试手动关闭 POST /api/issues/:id/close
+	// 3. Test manual close via POST /api/issues/:id/close.
 	closed := requestJSON[domain.Issue](t, h, http.MethodPost, "/api/issues/"+iss1.ID+"/close", map[string]any{}, http.StatusOK)
 	if closed.Status != "closed" {
 		t.Fatalf("expected closed status to be closed, got %s", closed.Status)
@@ -93,14 +93,14 @@ func TestCloseAndFilterIssues(t *testing.T) {
 	if closed.DeliveryMRState != "" {
 		t.Fatalf("manual close must not forge MR state, got %s", closed.DeliveryMRState)
 	}
-	if closed.DeliveryLockedLabel() != "关闭" {
-		t.Fatalf("expected delivery locked label '关闭', got %s", closed.DeliveryLockedLabel())
+	if closed.DeliveryLockedLabel() != "Closed" {
+		t.Fatalf("expected delivery locked label 'Closed', got %s", closed.DeliveryLockedLabel())
 	}
 	if len(closed.Operations) != 1 || closed.Operations[0].Action != "close" {
 		t.Fatalf("expected one close operation, got %+v", closed.Operations)
 	}
 
-	// 验证已关闭与已完成使用不同的数据库状态。
+	// Verify closed and done use distinct database statuses.
 	doneIssues := requestJSON[[]domain.Issue](t, h, http.MethodGet, "/api/issues?projectId=filter-proj&status=done", nil, http.StatusOK)
 	if len(doneIssues) != 0 {
 		t.Fatalf("expected no closed issue in done status query, got %d", len(doneIssues))
@@ -110,7 +110,7 @@ func TestCloseAndFilterIssues(t *testing.T) {
 		t.Fatalf("expected 1 issue in closed status query, got %d", len(closedIssues))
 	}
 
-	// 4. 测试关闭后可以重新打开 POST /api/issues/:id/reopen
+	// 4. Test reopening after close via POST /api/issues/:id/reopen.
 	reopened := requestJSON[domain.Issue](t, h, http.MethodPost, "/api/issues/"+iss1.ID+"/reopen", map[string]any{}, http.StatusOK)
 	if reopened.Status != "todo" {
 		t.Fatalf("expected reopened status to be todo, got %s", reopened.Status)

@@ -32,7 +32,7 @@ func TestBusinessReportCacheKeyAndCalls(t *testing.T) {
 	}
 	moved := append([]domain.Project(nil), projects...)
 	moved[1].BusinessDomainID = "pay"
-	renamed := []domain.BusinessDomain{{ID: "pay", Name: "Payments 新", Active: true}}
+	renamed := []domain.BusinessDomain{{ID: "pay", Name: "Payments Updated", Active: true}}
 	stopped := []domain.BusinessDomain{{ID: "pay", Name: "Payments", Active: false}}
 	for name, key := range map[string]string{
 		"assignment": businessReportCacheKey("all", filter, moved, domains),
@@ -152,15 +152,15 @@ func TestBusinessDomainsPermissionsAndCurrentAttribution(t *testing.T) {
 		users[login], _ = s.UserByLoginName(login)
 	}
 	admin, owner, manager, viewer, outsider := users["business-admin"], users["business-owner"], users["business-manager"], users["business-viewer"], users["business-outsider"]
-	for _, p := range []domain.Project{{ID: "business-p1", Name: "云解析", OwnerID: owner.ID}, {ID: "business-p2", Name: "VPC 解析", OwnerID: owner.ID}} {
+	for _, p := range []domain.Project{{ID: "business-p1", Name: "Cloud DNS", OwnerID: owner.ID}, {ID: "business-p2", Name: "VPC DNS", OwnerID: owner.ID}} {
 		if err := s.PutProject(p); err != nil {
 			t.Fatal(err)
 		}
 	}
 	h := New(s, engine.New(s, runtime.NewManager(filepath.Join(t.TempDir(), "workspaces"))), tracker.NewService(), "", "")
-	a := domain.BusinessDomain{ID: "business-a", Name: "测试 DNS 控制台", Active: true, ManagerIDs: []int64{manager.ID}, ViewerIDs: []int64{viewer.ID}}
-	b := domain.BusinessDomain{ID: "business-b", Name: "测试其他业务", Active: true, ManagerIDs: []int64{manager.ID}, ViewerIDs: []int64{}}
-	empty := domain.BusinessDomain{ID: "business-empty", Name: "测试空业务", Active: true, ManagerIDs: []int64{}, ViewerIDs: []int64{}}
+	a := domain.BusinessDomain{ID: "business-a", Name: "Test DNS Console", Active: true, ManagerIDs: []int64{manager.ID}, ViewerIDs: []int64{viewer.ID}}
+	b := domain.BusinessDomain{ID: "business-b", Name: "Test Other Business", Active: true, ManagerIDs: []int64{manager.ID}, ViewerIDs: []int64{}}
+	empty := domain.BusinessDomain{ID: "business-empty", Name: "Test Empty Business", Active: true, ManagerIDs: []int64{}, ViewerIDs: []int64{}}
 	requestJSONAuthed[map[string]any](t, h, outsider, http.MethodPut, "/api/business-domains", a, 403)
 	for _, d := range []domain.BusinessDomain{a, b, empty} {
 		requestJSONAuthed[domain.BusinessDomain](t, h, admin, http.MethodPut, "/api/business-domains", d, 200)
@@ -173,7 +173,7 @@ func TestBusinessDomainsPermissionsAndCurrentAttribution(t *testing.T) {
 	invalid = a
 	invalid.ManagerIDs = []int64{manager.ID, outsider.ID}
 	requestJSONAuthed[map[string]any](t, h, manager, http.MethodPut, "/api/business-domains", invalid, 403)
-	a.Description = "管理员维护说明"
+	a.Description = "Manager updated description"
 	requestJSONAuthed[domain.BusinessDomain](t, h, manager, http.MethodPut, "/api/business-domains", a, 200)
 	invalid = a
 	invalid.ID = "business-duplicate"
@@ -183,14 +183,14 @@ func TestBusinessDomainsPermissionsAndCurrentAttribution(t *testing.T) {
 	requestJSONAuthed[map[string]any](t, h, admin, http.MethodPut, "/api/business-domains", invalid, 400)
 	assign := func(user domain.User, p, expected, target string, status int) {
 		t.Helper()
-		requestJSONAuthed[map[string]any](t, h, user, http.MethodPut, "/api/projects/"+p+"/business-domain", map[string]string{"expectedDomainId": expected, "businessDomainId": target, "reason": "测试归属调整"}, status)
+		requestJSONAuthed[map[string]any](t, h, user, http.MethodPut, "/api/projects/"+p+"/business-domain", map[string]string{"expectedDomainId": expected, "businessDomainId": target, "reason": "Test ownership reassignment"}, status)
 	}
 	assign(outsider, "business-p1", "", a.ID, 403)
 	assign(owner, "business-p1", "", a.ID, 200)
 	requestJSONAuthed[map[string]any](t, h, owner, http.MethodPut, "/api/projects/business-p2/business-domain", map[string]string{"expectedDomainId": "", "businessDomainId": a.ID}, 200)
 	assign(owner, "business-p1", a.ID, b.ID, 403)
-	requestJSONAuthed[map[string]any](t, h, outsider, http.MethodPut, "/api/projects", domain.Project{ID: "business-p1", Name: "冒充 Owner", OwnerID: outsider.ID}, 403)
-	requestJSONAuthed[map[string]any](t, h, owner, http.MethodPut, "/api/projects", domain.Project{ID: "business-p1", Name: "绕过归属接口", BusinessDomainID: b.ID}, 400)
+	requestJSONAuthed[map[string]any](t, h, outsider, http.MethodPut, "/api/projects", domain.Project{ID: "business-p1", Name: "Impersonate Owner", OwnerID: outsider.ID}, 403)
+	requestJSONAuthed[map[string]any](t, h, owner, http.MethodPut, "/api/projects", domain.Project{ID: "business-p1", Name: "Bypass domain endpoint", BusinessDomainID: b.ID}, 400)
 	// Stale ordinary project saves must not erase a concurrently changed assignment.
 	stale, _ := s.Project("business-p1")
 	for i, status := range []string{"succeeded", "succeeded", "failed"} {
@@ -199,7 +199,7 @@ func TestBusinessDomainsPermissionsAndCurrentAttribution(t *testing.T) {
 			projectID = "business-p2"
 		}
 		issueID := "business-issue-" + status + string(rune('a'+i))
-		if err := s.PutIssue(domain.Issue{ID: issueID, ProjectID: projectID, Title: "历史需求", Status: "in_progress", Kind: "requirement", Source: "local"}); err != nil {
+		if err := s.PutIssue(domain.Issue{ID: issueID, ProjectID: projectID, Title: "Historical requirement", Status: "in_progress", Kind: "requirement", Source: "local"}); err != nil {
 			t.Fatal(err)
 		}
 		context := domain.TelemetryContext{ProjectID: projectID, IssueID: issueID}
@@ -232,7 +232,7 @@ func TestBusinessDomainsPermissionsAndCurrentAttribution(t *testing.T) {
 	}
 	assign(admin, "business-p1", "", b.ID, 409)
 	assign(admin, "business-p1", "  "+a.ID+"  ", b.ID, 200)
-	stale.Name = "已更新项目名"
+	stale.Name = "Updated project name"
 	if err := s.PutProject(stale); err != nil {
 		t.Fatal(err)
 	}
@@ -275,7 +275,7 @@ func TestBusinessDomainsPermissionsAndCurrentAttribution(t *testing.T) {
 		t.Fatal("unclassified owner scope missing")
 	}
 	// Ensure ordinary HTTP project payloads preserve assignment when omitted.
-	saved := requestJSONAuthed[domain.Project](t, h, owner, http.MethodPut, "/api/projects", domain.Project{ID: p.ID, Name: "正常项目保存", OwnerID: owner.ID}, 200)
+	saved := requestJSONAuthed[domain.Project](t, h, owner, http.MethodPut, "/api/projects", domain.Project{ID: p.ID, Name: "Normal project save", OwnerID: owner.ID}, 200)
 	if saved.BusinessDomainID != b.ID || strings.TrimSpace(saved.Name) == "" {
 		t.Fatalf("ordinary save: %+v", saved)
 	}

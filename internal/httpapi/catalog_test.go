@@ -36,7 +36,7 @@ func TestPutAgentValidatesEffortLevel(t *testing.T) {
 	errBody := requestJSON[map[string]string](t, h, http.MethodPut, "/api/agents", domain.AgentDefinition{
 		ID: "effort-role", Name: "Effort", Version: 2, ProjectID: "gslb", ExecutorID: "codex", Effort: "ultracode",
 	}, http.StatusBadRequest)
-	if !strings.Contains(errBody["error"], "思考强度") {
+	if !strings.Contains(errBody["error"], "reasoning effort") {
 		t.Fatalf("error = %#v", errBody)
 	}
 }
@@ -54,7 +54,7 @@ func TestPutAgentRequiresExplicitModelForFixedCLI(t *testing.T) {
 			for _, model := range []string{"", "   ", " default "} {
 				role.Model = model
 				rejected := requestJSON[map[string]string](t, h, http.MethodPut, "/api/agents", role, http.StatusBadRequest)
-				if !strings.Contains(rejected["error"], "需要指定模型") {
+				if !strings.Contains(rejected["error"], "requires a model") {
 					t.Fatalf("model %q returned %q", model, rejected["error"])
 				}
 			}
@@ -237,7 +237,7 @@ func TestSandboxDescriptionRoundTrips(t *testing.T) {
 	}
 	h := New(s, engine.New(s, runtime.NewManager(filepath.Join(t.TempDir(), "workspaces"))), tracker.NewService(), "", "")
 	requestJSON[map[string]bool](t, h, http.MethodPut, "/api/sandboxes", map[string]any{
-		"id": "alpha-native", "name": "Alpha native", "description": "前端构建用，含 Node 22", "projectId": "alpha", "driver": "native",
+		"id": "alpha-native", "name": "Alpha native", "description": "Frontend build with Node 22", "projectId": "alpha", "driver": "native",
 	}, http.StatusOK)
 	find := func() domain.SandboxProfile {
 		t.Helper()
@@ -250,12 +250,12 @@ func TestSandboxDescriptionRoundTrips(t *testing.T) {
 		return domain.SandboxProfile{}
 	}
 	listed := find()
-	if listed.Description != "前端构建用，含 Node 22" {
+	if listed.Description != "Frontend build with Node 22" {
 		t.Fatalf("description lost on save: %+v", listed)
 	}
 	listed.Shared = true
 	requestJSON[map[string]bool](t, h, http.MethodPut, "/api/sandboxes", listed, http.StatusOK)
-	if shared := find(); !shared.Shared || shared.Description != "前端构建用，含 Node 22" {
+	if shared := find(); !shared.Shared || shared.Description != "Frontend build with Node 22" {
 		t.Fatalf("description lost on share toggle: %+v", shared)
 	}
 	if spec := domain.RunnerSandbox(find()); spec.Profile.Description != "" {
@@ -332,7 +332,7 @@ func TestSharedWorkflowSharesDirectRolesAndBlocksRoleUnshare(t *testing.T) {
 	unshareAttempt := role
 	unshareAttempt.Shared = false
 	conflict := requestJSON[map[string]string](t, h, http.MethodPut, "/api/agents", unshareAttempt, http.StatusConflict)
-	if !strings.Contains(conflict["error"], "共享 LOOP") {
+	if !strings.Contains(conflict["error"], "shared LOOP") {
 		t.Fatalf("unexpected conflict message: %+v", conflict)
 	}
 
@@ -342,7 +342,7 @@ func TestSharedWorkflowSharesDirectRolesAndBlocksRoleUnshare(t *testing.T) {
 		t.Fatal("expected pre-share agent revision to exist")
 	}
 	restoreConflict := requestJSON[map[string]string](t, h, http.MethodPost, "/api/agents/"+role.ID+"/revisions/"+revs[0].ID+"/restore", map[string]any{}, http.StatusConflict)
-	if !strings.Contains(restoreConflict["error"], "共享 LOOP") {
+	if !strings.Contains(restoreConflict["error"], "shared LOOP") {
 		t.Fatalf("unexpected restore conflict message: %+v", restoreConflict)
 	}
 
@@ -827,7 +827,7 @@ func TestNewProjectDefaultsToGenericBackendDeliverySOP(t *testing.T) {
 		t.Fatalf("new project should default to the Orqestra LOOP, got %q", created.WorkflowID)
 	}
 	assertProjectHasDefaultTrackerMCPs(t, s, "fresh")
-	// 显式指定或修改 LOOP 不被覆盖。
+	// Explicitly specified or modified LOOP is not overwritten.
 	updated := requestJSON[domain.Project](t, h, http.MethodPut, "/api/projects", domain.Project{ID: "fresh", Name: "Fresh 2", WorkflowID: "custom-sop"}, http.StatusOK)
 	if updated.WorkflowID != "custom-sop" {
 		t.Fatalf("explicit LOOP must be kept, got %q", updated.WorkflowID)
@@ -843,7 +843,7 @@ func TestRepositoryOneLinkSetup(t *testing.T) {
 	h := New(s, engine.New(s, runtime.NewManager(filepath.Join(t.TempDir(), "workspaces"))), tracker.NewService(), "", "")
 	requestJSON[domain.Project](t, h, http.MethodPost, "/api/projects", domain.Project{ID: "linkproj", Key: "LINK", Name: "Link"}, http.StatusOK)
 
-	// 只粘贴一个工蜂链接：自动补项目路径、仓库名、URL，主分支默认 master。
+	// Paste only a repository link: automatically fills project path, repo name, URL, and defaults main branch to master.
 	created := requestJSON[domain.Repository](t, h, http.MethodPost, "/api/repositories", map[string]any{
 		"projectId": "linkproj",
 		"repoUrl":   "https://git.example.com/infra/gateway/-/tree/master",
@@ -861,14 +861,14 @@ func TestRepositoryOneLinkSetup(t *testing.T) {
 		t.Fatalf("unexpected urls: %+v", created)
 	}
 
-	// scp 形式同样可解析，显式字段优先于解析结果。
+	// SCP format is also parsed; explicit fields take precedence over parsed values.
 	updated := requestJSON[domain.Repository](t, h, http.MethodPost, "/api/repositories", map[string]any{
 		"projectId":     "linkproj",
 		"repoUrl":       "git@git.example.com:infra/storage.git",
-		"name":          "存储",
+		"name":          "Storage",
 		"defaultBranch": "release",
 	}, http.StatusOK)
-	if updated.Provider != domain.RepositoryProviderSSH || updated.GongfengProjectID != "" || updated.Name != "存储" || updated.DefaultBranch != "release" {
+	if updated.Provider != domain.RepositoryProviderSSH || updated.GongfengProjectID != "" || updated.Name != "Storage" || updated.DefaultBranch != "release" {
 		t.Fatalf("unexpected scp parse / field priority: %+v", updated)
 	}
 	if updated.CloneURL != "git@git.example.com:infra/storage.git" {
@@ -883,8 +883,8 @@ func TestRepositoryOneLinkSetup(t *testing.T) {
 		t.Fatalf("git clone prefix was not parsed: %+v", cloned)
 	}
 
-	// 项目 ID 字段本身粘贴完整链接（内联行/弹窗都可能发生）：必须规范化为
-	// group/repo 而不是把 URL 当作项目路径入库，否则同步、建分支和 MR 全挂。
+	// Pasting a full link into the project ID field itself (inline row or modal) must normalize to
+	// group/repo rather than storing the URL as the project path, which would break sync, branching, and MR.
 	pasted := requestJSON[domain.Repository](t, h, http.MethodPost, "/api/repositories", map[string]any{
 		"projectId":         "linkproj",
 		"gongfengProjectId": "https://git.example.com/infra/cache",
@@ -896,7 +896,7 @@ func TestRepositoryOneLinkSetup(t *testing.T) {
 		t.Fatalf("urls derived from normalized id are wrong: %+v", pasted)
 	}
 
-	// 链接形态但解析失败（非工蜂域名、缺项目路径等）必须 400，绝不能把 URL 当项目路径落库。
+	// Link-shaped inputs that fail parsing (non-matching host, missing project path, etc.) must return 400 and never persist as a project path.
 	for _, bad := range []string{
 		"https://gitlab.invalid/infra/cache",
 		"git@gitlab.invalid:infra/cache.git",
@@ -915,7 +915,7 @@ func TestRepositoryOneLinkSetup(t *testing.T) {
 		}
 	}
 
-	// 普通项目路径与数字 ID 保持兼容。
+	// Plain project paths and numeric IDs remain compatible.
 	for _, good := range []string{"tencent/infra/gateway", "12345", "legacy-project_id"} {
 		stored := requestJSON[domain.Repository](t, h, http.MethodPost, "/api/repositories", map[string]any{
 			"projectId":         "linkproj",
@@ -941,19 +941,19 @@ func TestGlobalRuleWorkflowBinding(t *testing.T) {
 	}
 	if err := s.PutWorkflow(domain.WorkflowDefinition{
 		ID: "alpha-sop", Name: "Alpha LOOP", ProjectID: "alpha", SandboxProfileID: "test-native",
-		Nodes: []domain.WorkflowNode{{ID: "dev", Name: "实现", Type: "agent", AgentID: "developer"}},
+		Nodes: []domain.WorkflowNode{{ID: "dev", Name: "Implement", Type: "agent", AgentID: "developer"}},
 	}); err != nil {
 		t.Fatal(err)
 	}
 	if err := s.PutWorkflow(domain.WorkflowDefinition{
 		ID: "beta-private", Name: "Beta private", ProjectID: "beta", SandboxProfileID: "test-native",
-		Nodes: []domain.WorkflowNode{{ID: "dev", Name: "实现", Type: "agent", AgentID: "developer"}},
+		Nodes: []domain.WorkflowNode{{ID: "dev", Name: "Implement", Type: "agent", AgentID: "developer"}},
 	}); err != nil {
 		t.Fatal(err)
 	}
 	h := New(s, engine.New(s, runtime.NewManager(filepath.Join(t.TempDir(), "workspaces"))), tracker.NewService(), "", "")
 	requestJSON[map[string]bool](t, h, http.MethodPut, "/api/rules", domain.RuleDefinition{
-		ID: "alpha-global", Name: "全局约束", ProjectID: "alpha", Content: "所有节点都要遵守", Priority: 50,
+		ID: "alpha-global", Name: "Global constraint", ProjectID: "alpha", Content: "All nodes must follow this", Priority: 50,
 		Global: true, WorkflowIDs: []string{" alpha-sop ", "alpha-sop", ""},
 	}, http.StatusOK)
 	saved, ok := s.Rule("alpha-global")
@@ -961,21 +961,21 @@ func TestGlobalRuleWorkflowBinding(t *testing.T) {
 		t.Fatalf("saved rule = %#v", saved)
 	}
 	missing := requestJSON[map[string]string](t, h, http.MethodPut, "/api/rules", domain.RuleDefinition{
-		ID: "alpha-global", Name: "全局约束", ProjectID: "alpha", Content: "所有节点都要遵守",
+		ID: "alpha-global", Name: "Global constraint", ProjectID: "alpha", Content: "All nodes must follow this",
 		Global: true, WorkflowIDs: []string{"missing-sop"},
 	}, http.StatusBadRequest)
 	if missing["error"] == "" {
 		t.Fatal("expected missing LOOP error")
 	}
 	foreign := requestJSON[map[string]string](t, h, http.MethodPut, "/api/rules", domain.RuleDefinition{
-		ID: "alpha-global", Name: "全局约束", ProjectID: "alpha", Content: "所有节点都要遵守",
+		ID: "alpha-global", Name: "Global constraint", ProjectID: "alpha", Content: "All nodes must follow this",
 		Global: true, WorkflowIDs: []string{"beta-private"},
 	}, http.StatusBadRequest)
 	if foreign["error"] == "" {
 		t.Fatal("expected foreign LOOP error")
 	}
 	requestJSON[map[string]bool](t, h, http.MethodPut, "/api/rules", domain.RuleDefinition{
-		ID: "alpha-global", Name: "全局约束", ProjectID: "alpha", Content: "所有节点都要遵守",
+		ID: "alpha-global", Name: "Global constraint", ProjectID: "alpha", Content: "All nodes must follow this",
 		Global: false, WorkflowIDs: []string{"alpha-sop"},
 	}, http.StatusOK)
 	cleared, _ := s.Rule("alpha-global")

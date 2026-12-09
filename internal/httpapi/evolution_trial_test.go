@@ -13,9 +13,9 @@ func (env *evoTestEnv) seedPendingProposal(t *testing.T, id string) domain.EvoPr
 	t.Helper()
 	p := domain.EvoProposal{
 		ID: id, ProjectID: "evo-p", AssetKind: domain.EvoAssetAgent, AssetID: env.agent.ID, AssetName: env.agent.Name,
-		Title: "补充自测要求", Status: domain.EvoProposalPending, BaseContent: env.agent.Prompt, BaseHash: domain.ContentHash(env.agent.Prompt),
-		CandidateContent: env.agent.Prompt + "\n提交前必须运行单元测试。" + evoTestCandidateMark,
-		Summary:          domain.EvoReplaySummary{Total: 1, Finished: 1, Fixed: 1, Passed: true, Verdict: "通过"},
+		Title: "Add self-test requirement", Status: domain.EvoProposalPending, BaseContent: env.agent.Prompt, BaseHash: domain.ContentHash(env.agent.Prompt),
+		CandidateContent: env.agent.Prompt + "\nRun unit tests before committing." + evoTestCandidateMark,
+		Summary:          domain.EvoReplaySummary{Total: 1, Finished: 1, Fixed: 1, Passed: true, Verdict: "Passed"},
 	}
 	if err := env.store.PutEvoProposal(p); err != nil {
 		t.Fatal(err)
@@ -71,7 +71,7 @@ func TestEvolutionCanaryPromoteThenWatchDegradesAndAutoRollsBack(t *testing.T) {
 	if got.Status != domain.EvoProposalCanary || got.Canary.Status != domain.EvoCanaryPassed || got.Canary.Canary.Runs != 5 || got.Canary.Control.Runs != 5 {
 		t.Fatalf("an equal trial should pass at L2 and wait for a human (replays excluded): %+v", got.Canary)
 	}
-	if !strings.Contains(got.Canary.Verdict, "不差于当前版") {
+	if !strings.Contains(got.Canary.Verdict, "at least as well as the baseline") {
 		t.Fatalf("verdict = %q", got.Canary.Verdict)
 	}
 	overview := requestJSON[domain.EvoOverview](t, env.router, http.MethodGet, "/api/evolution/overview?projectId=evo-p", nil, http.StatusOK)
@@ -80,7 +80,7 @@ func TestEvolutionCanaryPromoteThenWatchDegradesAndAutoRollsBack(t *testing.T) {
 	}
 
 	time.Sleep(20 * time.Millisecond)
-	released := requestJSONAuthed[domain.EvoProposal](t, env.router, env.user, http.MethodPost, "/api/evolution/proposals/"+p.ID+"/approve", map[string]any{"note": "全量"}, http.StatusOK)
+	released := requestJSONAuthed[domain.EvoProposal](t, env.router, env.user, http.MethodPost, "/api/evolution/proposals/"+p.ID+"/approve", map[string]any{"note": "Full rollout"}, http.StatusOK)
 	if released.Status != domain.EvoProposalReleased || released.Canary.Status != domain.EvoCanaryPromoted || released.Watch == nil || released.Watch.Status != domain.EvoWatchWatching {
 		t.Fatalf("promotion = %+v", released)
 	}
@@ -115,7 +115,7 @@ func TestEvolutionCanaryPromoteThenWatchDegradesAndAutoRollsBack(t *testing.T) {
 	if live, _ := env.store.Agent(env.agent.ID); live.Prompt != env.agent.Prompt {
 		t.Fatalf("rollback must restore the previous body: %q", live.Prompt)
 	}
-	if v, ok := env.store.LatestAssetVersion(domain.EvoAssetAgent, env.agent.ID); !ok || v.Source != domain.EvoVersionRollback || !strings.Contains(v.Note, "L3 自动回滚") {
+	if v, ok := env.store.LatestAssetVersion(domain.EvoAssetAgent, env.agent.ID); !ok || v.Source != domain.EvoVersionRollback || !strings.Contains(v.Note, "L3 auto-rollback") {
 		t.Fatalf("latest version = %+v", v)
 	}
 }
@@ -131,7 +131,7 @@ func TestEvolutionCanaryStopsWhenWorseOrEdited(t *testing.T) {
 	}
 	env.h.sweepTrials(time.Now().UTC())
 	got, _ := env.store.EvoProposal(p.ID)
-	if got.Status != domain.EvoProposalFailed || got.Canary.Status != domain.EvoCanaryFailed || !strings.Contains(got.Error, "提前停止") {
+	if got.Status != domain.EvoProposalFailed || got.Canary.Status != domain.EvoCanaryFailed || !strings.Contains(got.Error, "stopped early") {
 		t.Fatalf("a clearly worse trial should stop early: status=%s canary=%+v", got.Status, got.Canary)
 	}
 	if live, _ := env.store.Agent(env.agent.ID); live.Prompt != env.agent.Prompt {
@@ -141,7 +141,7 @@ func TestEvolutionCanaryStopsWhenWorseOrEdited(t *testing.T) {
 	edited := env.seedPendingProposal(t, "evp-edited")
 	requestJSONAuthed[domain.EvoProposal](t, env.router, env.user, http.MethodPost, "/api/evolution/proposals/"+edited.ID+"/approve", map[string]any{"mode": "canary"}, http.StatusOK)
 	agent, _ := env.store.Agent(env.agent.ID)
-	agent.Prompt += "\n手动补充"
+	agent.Prompt += "\nManual addition"
 	if err := env.store.PutAgent(agent); err != nil {
 		t.Fatal(err)
 	}
@@ -155,7 +155,7 @@ func TestEvolutionCanaryStopsWhenWorseOrEdited(t *testing.T) {
 	_ = env.store.PutAgent(agent)
 	aborted := env.seedPendingProposal(t, "evp-abort")
 	requestJSONAuthed[domain.EvoProposal](t, env.router, env.user, http.MethodPost, "/api/evolution/proposals/"+aborted.ID+"/approve", map[string]any{"mode": "canary"}, http.StatusOK)
-	rejected := requestJSONAuthed[domain.EvoProposal](t, env.router, env.user, http.MethodPost, "/api/evolution/proposals/"+aborted.ID+"/reject", map[string]any{"note": "先不试了"}, http.StatusOK)
+	rejected := requestJSONAuthed[domain.EvoProposal](t, env.router, env.user, http.MethodPost, "/api/evolution/proposals/"+aborted.ID+"/reject", map[string]any{"note": "Skip trial for now"}, http.StatusOK)
 	if rejected.Status != domain.EvoProposalRejected || rejected.Canary.Status != domain.EvoCanaryAborted || rejected.TrialActive() {
 		t.Fatalf("reject should stop the trial: %+v", rejected.Canary)
 	}
@@ -177,7 +177,7 @@ func TestEvolutionWaitsForAllPlannedReplays(t *testing.T) {
 	if got := env.h.sweepProposal(p, time.Now().UTC()); got.Status != domain.EvoProposalValidating {
 		t.Fatalf("a partial sample set must keep validating: %+v", got)
 	}
-	if got := env.h.sweepProposal(p, time.Now().UTC().Add(3*time.Hour)); got.Status != domain.EvoProposalFailed || !strings.Contains(got.Error, "未全部创建") {
+	if got := env.h.sweepProposal(p, time.Now().UTC().Add(3*time.Hour)); got.Status != domain.EvoProposalFailed || !strings.Contains(got.Error, "not all replay samples were created") {
 		t.Fatalf("abandoned initialization must time out: %+v", got)
 	}
 }
@@ -227,7 +227,7 @@ func TestEvolutionL3StartsTrialAndReleasesItself(t *testing.T) {
 	}
 	env.h.sweepTrials(time.Now().UTC())
 	got, _ := env.store.EvoProposal(p.ID)
-	if got.Status != domain.EvoProposalReleased || got.Canary.Status != domain.EvoCanaryPromoted || got.Watch == nil || !strings.Contains(got.DecisionNote, "L3 自动全量") {
+	if got.Status != domain.EvoProposalReleased || got.Canary.Status != domain.EvoCanaryPromoted || got.Watch == nil || !strings.Contains(got.DecisionNote, "L3 auto-promoted") {
 		t.Fatalf("L3 should release a trial that is not worse: status=%s canary=%+v note=%q", got.Status, got.Canary, got.DecisionNote)
 	}
 }

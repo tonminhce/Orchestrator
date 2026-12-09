@@ -15,34 +15,34 @@ func TestAssistantRunProblemsReportWorkspacePreparationFailures(t *testing.T) {
 	ev := func(typ, msg string) domain.RunEvent { return domain.RunEvent{Type: typ, Message: msg} }
 
 	cloneFailed := workspace(
-		ev("workspace.clone.started", "正在克隆仓库 web"),
-		ev("workspace.clone.progress", "克隆仓库 web：Receiving objects: 27%"),
-		ev("workspace.clone.failed", "克隆仓库 web 失败（耗时 5m0s）：克隆仓库 web 已 5m0s 没有任何输出，判定卡住并停止"),
+		ev("workspace.clone.started", "Cloning repository web"),
+		ev("workspace.clone.progress", "Cloning repository web: Receiving objects: 27%"),
+		ev("workspace.clone.failed", "Failed to clone repository web (took 5m0s): repository web clone produced no output for 5m0s, assumed stuck and stopped"),
 	)
 	got := assistantRunProblems(cloneFailed, "", 300)
-	if len(got) != 1 || got[0].Kind != "failed" || got[0].NodeName != "克隆仓库" || got[0].Reason != cloneFailed.Events[2].Message {
+	if len(got) != 1 || got[0].Kind != "failed" || got[0].NodeName != "Clone repository" || got[0].Reason != cloneFailed.Events[2].Message {
 		t.Fatalf("clone failure = %+v", got)
 	}
 
 	// A retry that starts, or a later success, clears the earlier failure.
 	retried := workspace(cloneFailed.Events...)
-	retried.Events = append(retried.Events, ev("workspace.clone.started", "正在克隆仓库 web"))
+	retried.Events = append(retried.Events, ev("workspace.clone.started", "Cloning repository web"))
 	if got := assistantRunProblems(retried, "", 300); len(got) != 0 {
 		t.Fatalf("retrying clone still reported: %+v", got)
 	}
-	recovered := workspace(append(retried.Events, ev("workspace.clone.completed", "克隆仓库 web 完成"))...)
+	recovered := workspace(append(retried.Events, ev("workspace.clone.completed", "Repository web clone completed"))...)
 	if got := assistantRunProblems(recovered, "", 300); len(got) != 0 {
 		t.Fatalf("recovered clone still reported: %+v", got)
 	}
 
 	// Each stage is judged on its own; output follows the order they run in.
 	both := workspace(
-		ev("workspace.image.failed", "构建沙箱镜像 backend 失败：docker build: signal: killed"),
-		ev("workspace.clone.failed", "克隆仓库 web 失败"),
-		ev("workspace.preparation.record_failed", "不是失败阶段"),
+		ev("workspace.image.failed", "Failed to build sandbox image backend: docker build: signal: killed"),
+		ev("workspace.clone.failed", "Failed to clone repository web"),
+		ev("workspace.preparation.record_failed", "Not a failed stage"),
 	)
 	got = assistantRunProblems(both, "", 300)
-	if len(got) != 2 || got[0].NodeName != "克隆仓库" || got[1].NodeName != "构建沙箱镜像" {
+	if len(got) != 2 || got[0].NodeName != "Clone repository" || got[1].NodeName != "Build sandbox image" {
 		t.Fatalf("stage failures = %+v", got)
 	}
 

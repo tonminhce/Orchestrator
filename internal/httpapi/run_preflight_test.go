@@ -51,7 +51,7 @@ func TestWorkflowRunPreflightIsReadOnly(t *testing.T) {
 		t.Fatalf("missing repository should identify the step: %+v", blocked)
 	}
 	repository := domain.Repository{
-		ID: "preflight-code", ProjectID: project.ID, Name: "示例仓库",
+		ID: "preflight-code", ProjectID: project.ID, Name: "Sample Repo",
 		Provider: domain.RepositoryProviderHTTPS, CloneURL: "https://git.example.test/code.git", DefaultBranch: "main",
 	}
 	if err := store.PutRepository(repository); err != nil {
@@ -95,7 +95,7 @@ func TestWorkflowRunPreflightIsReadOnly(t *testing.T) {
 		t.Fatal(err)
 	}
 	if check.Blocker != "" || len(check.Repositories) != 1 || check.Repositories[0] != repository.Name ||
-		len(check.Warnings) != 1 || !strings.Contains(check.Warnings[0], "Repository \"示例仓库\" has no Git token for its host.") {
+		len(check.Warnings) != 1 || !strings.Contains(check.Warnings[0], "Repository \"Sample Repo\" has no Git token for its host.") {
 		t.Fatalf("wrong English preflight or lost user content: %+v", check)
 	}
 	savedWorkflow, _ := store.Workflow(workflow.ID)

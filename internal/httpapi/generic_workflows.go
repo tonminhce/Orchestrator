@@ -15,22 +15,22 @@ import (
 // into the same project with remapped ids, so the copy is immediately runnable
 // instead of failing on "agent not found".
 func (h *catalogHandlers) adoptGenericWorkflow(template domain.WorkflowDefinition, id, name, owner, projectID string, languages ...locale.Language) (domain.WorkflowDefinition, error) {
-	lang := locale.Chinese
-	if len(languages) > 0 {
+	lang := locale.English
+	if len(languages) > 0 && languages[0] != "" {
 		lang = languages[0]
 	}
 	projectID = strings.TrimSpace(projectID)
 	if projectID == "" {
-		return domain.WorkflowDefinition{}, errors.New("通用模板必须复制到具体项目后才能使用")
+		return domain.WorkflowDefinition{}, errors.New("Generic templates must be cloned into a specific project before use")
 	}
 	if _, found := h.repo.Project(projectID); !found {
-		return domain.WorkflowDefinition{}, errors.New("目标项目不存在，请刷新后重新选择")
+		return domain.WorkflowDefinition{}, errors.New("Target project does not exist; refresh and select again")
 	}
 	if !template.AutoSelectSandbox && template.SandboxProfileID == "" {
-		return domain.WorkflowDefinition{}, errors.New("当前项目没有可用沙箱，请先在「沙箱管理」创建或共享一个沙箱")
+		return domain.WorkflowDefinition{}, errors.New("No sandbox is available for this project; create or share a sandbox in Sandbox Management first")
 	}
 	if err := ensureDefaultProjectMCPs(h.repo, projectID); err != nil {
-		return domain.WorkflowDefinition{}, fmt.Errorf("安装默认 MCP: %w", err)
+		return domain.WorkflowDefinition{}, fmt.Errorf("install default MCP: %w", err)
 	}
 	h.configureSync(h.repo.SyncConfig())
 	agents, err := h.cloneGenericTemplateAgents(template.ID, projectID, lang)
@@ -79,8 +79,8 @@ func (h *catalogHandlers) adoptGenericWorkflow(template domain.WorkflowDefinitio
 // A role that already exists in the project is reused, so adopting the
 // template twice never overwrites local edits.
 func (h *catalogHandlers) cloneGenericTemplateAgents(workflowID, projectID string, languages ...locale.Language) (map[string]string, error) {
-	lang := locale.Chinese
-	if len(languages) > 0 {
+	lang := locale.English
+	if len(languages) > 0 && languages[0] != "" {
 		lang = languages[0]
 	}
 	template, ok := h.repo.GenericTemplateByWorkflow(workflowID)

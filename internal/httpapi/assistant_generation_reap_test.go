@@ -17,7 +17,7 @@ import (
 // as after a slow commit or a dead process.
 func staleGeneration(t *testing.T, h *assistantHandlers, u domain.User, sessionID, generationID string) domain.AssistantGeneration {
 	t.Helper()
-	if err := h.repo.PutAssistantSession(u.ID, domain.AssistantSession{ID: sessionID, ProjectID: "workbench", Title: sessionID, Messages: []domain.AssistantMessage{{Role: "user", Content: "继续"}}}); err != nil {
+	if err := h.repo.PutAssistantSession(u.ID, domain.AssistantSession{ID: sessionID, ProjectID: "workbench", Title: sessionID, Messages: []domain.AssistantMessage{{Role: "user", Content: "Continue"}}}); err != nil {
 		t.Fatal(err)
 	}
 	g := domain.AssistantGeneration{ID: generationID, SessionID: sessionID, UserID: u.ID, ProjectID: "workbench", Status: "running", MessageCount: 1}
@@ -80,12 +80,12 @@ func TestLocalTurnSurvivesSlowHeartbeatOnEveryRead(t *testing.T) {
 	if status := listedStatus(t, h, u, "slow-chat"); status != "running" {
 		t.Fatalf("list shows a local turn as %q", status)
 	}
-	c, rec := workbenchContext(u, "POST", "/api/assistant/chat", bytes.NewBufferString(`{"projectId":"workbench","sessionId":"slow-chat","messages":[{"role":"user","content":"继续"},{"role":"user","content":"再来"}]}`))
+	c, rec := workbenchContext(u, "POST", "/api/assistant/chat", bytes.NewBufferString(`{"projectId":"workbench","sessionId":"slow-chat","messages":[{"role":"user","content":"Continue"},{"role":"user","content":"One more"}]}`))
 	h.chat(c)
 	if rec.Code != 409 {
 		t.Fatalf("a second chat on a live turn was not refused: %d %s", rec.Code, rec.Body)
 	}
-	c, rec = workbenchContext(u, "POST", "/api/assistant/sessions/slow-chat/generation/steer", bytes.NewBufferString(`{"content":"改一下"}`))
+	c, rec = workbenchContext(u, "POST", "/api/assistant/sessions/slow-chat/generation/steer", bytes.NewBufferString(`{"content":"Change this"}`))
 	c.Params = gin.Params{{Key: "id", Value: "slow-chat"}}
 	h.steerGeneration(c)
 	if rec.Code == 409 {

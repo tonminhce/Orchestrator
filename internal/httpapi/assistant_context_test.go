@@ -13,18 +13,18 @@ import (
 
 func putContextIssue(t *testing.T, h *assistantHandlers, id, project, title string) {
 	t.Helper()
-	if err := h.repo.PutIssue(domain.Issue{ID: id, ProjectID: project, Title: title, Description: "需求正文", Status: "todo"}); err != nil {
+	if err := h.repo.PutIssue(domain.Issue{ID: id, ProjectID: project, Title: title, Description: "Requirement body", Status: "todo"}); err != nil {
 		t.Fatal(err)
 	}
 }
 func TestSessionIssueBindingContextAndPrivacy(t *testing.T) {
 	h, u := workbenchFixture(t)
-	putContextIssue(t, h, "primary", "workbench", "主需求初版")
+	putContextIssue(t, h, "primary", "workbench", "Primary requirement v1")
 	if err := h.repo.PutProject(domain.Project{ID: "other", OwnerID: u.ID}); err != nil {
 		t.Fatal(err)
 	}
-	putContextIssue(t, h, "foreign", "other", "其他项目需求")
-	if err := h.repo.PutAssistantSession(u.ID, domain.AssistantSession{ID: "bound-chat", ProjectID: "workbench", Messages: []domain.AssistantMessage{{Role: "user", Content: "讨论", AuthorID: u.ID}}}); err != nil {
+	putContextIssue(t, h, "foreign", "other", "Other project requirement")
+	if err := h.repo.PutAssistantSession(u.ID, domain.AssistantSession{ID: "bound-chat", ProjectID: "workbench", Messages: []domain.AssistantMessage{{Role: "user", Content: "discuss", AuthorID: u.ID}}}); err != nil {
 		t.Fatal(err)
 	}
 	old, _ := h.repo.AssistantSession(u.ID, "bound-chat")
@@ -51,7 +51,7 @@ func TestSessionIssueBindingContextAndPrivacy(t *testing.T) {
 	update(u, "", old.UpdatedAt, 409)
 	// A stale generation snapshot cannot overwrite the binding.
 	pending := old
-	pending.Messages = append(pending.Messages, domain.AssistantMessage{Role: "user", Content: "过期请求"})
+	pending.Messages = append(pending.Messages, domain.AssistantMessage{Role: "user", Content: "stale request"})
 	if err := h.repo.BeginAssistantGeneration(domain.AssistantGeneration{ID: "stale-context", SessionID: old.ID, UserID: u.ID, Status: "running"}, pending); err == nil {
 		t.Fatal("stale context started")
 	}
@@ -62,13 +62,13 @@ func TestSessionIssueBindingContextAndPrivacy(t *testing.T) {
 	if bound.IssueID != "primary" {
 		t.Fatal("transcript save lost binding")
 	}
-	req := assistantRequest{SessionID: old.ID, ProjectID: "workbench", Messages: []assistantMessage{{Role: "user", Content: "继续"}}}
+	req := assistantRequest{SessionID: old.ID, ProjectID: "workbench", Messages: []assistantMessage{{Role: "user", Content: "continue"}}}
 	c, _ := workbenchContext(u, "POST", "/", bytes.NewBuffer(nil))
-	if err := h.prepareWorkbenchContext(c, &req, u); err != nil || !strings.Contains(req.contextText, "主需求初版") {
+	if err := h.prepareWorkbenchContext(c, &req, u); err != nil || !strings.Contains(req.contextText, "Primary requirement v1") {
 		t.Fatal(err, req.contextText)
 	}
-	putContextIssue(t, h, "primary", "workbench", "主需求最新版")
-	if err := h.prepareWorkbenchContext(c, &req, u); err != nil || !strings.Contains(req.contextText, "主需求最新版") || strings.Contains(req.contextText, "主需求初版") {
+	putContextIssue(t, h, "primary", "workbench", "Primary requirement latest")
+	if err := h.prepareWorkbenchContext(c, &req, u); err != nil || !strings.Contains(req.contextText, "Primary requirement latest") || strings.Contains(req.contextText, "Primary requirement v1") {
 		t.Fatal(err, req.contextText)
 	}
 	// Project conversations linked to an issue are visible to project members.
@@ -100,7 +100,7 @@ func TestSessionIssueBindingContextAndPrivacy(t *testing.T) {
 }
 func TestSessionIssueCreationAndSharedRunAssociation(t *testing.T) {
 	h, u, peer, out, shared := sharedWorkbenchFixture(t)
-	putContextIssue(t, h, "run-issue", "workbench", "运行需求")
+	putContextIssue(t, h, "run-issue", "workbench", "Run requirement")
 	run, _ := h.repo.RunState(shared.RunID)
 	run.ExecutionContext.IssueID = "run-issue"
 	if err := h.repo.PutRun(run); err != nil {

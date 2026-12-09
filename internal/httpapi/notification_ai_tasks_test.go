@@ -24,14 +24,14 @@ func TestScheduledAssistantNotificationUsesModelOutputWithoutExtraCalls(t *testi
 		t.Fatal(err)
 	}
 	owner, _ := s.UserByLoginName("ai-owner")
-	if err = s.PutProject(domain.Project{ID: "ai-project", Name: "项目", OwnerID: owner.ID}); err != nil {
+	if err = s.PutProject(domain.Project{ID: "ai-project", Name: "Project", OwnerID: owner.ID}); err != nil {
 		t.Fatal(err)
 	}
-	bot := domain.NotificationBot{ID: "ai-bot", ProjectID: "ai-project", Name: "通知", BotID: "wecom", Enabled: true, Target: &domain.BotChat{ID: "chat", Name: "项目群", Type: "group"}}
+	bot := domain.NotificationBot{ID: "ai-bot", ProjectID: "ai-project", Name: "Notifications", BotID: "wecom", Enabled: true, Target: &domain.BotChat{ID: "chat", Name: "Project Group", Type: "group"}}
 	if err = s.SaveNotificationBot(bot, "test-ciphertext"); err != nil {
 		t.Fatal(err)
 	}
-	task := domain.AssistantTask{ID: "ai-task", ProjectID: "ai-project", Name: "日报", Prompt: "汇总今天进展", IntervalSec: 3600, Notifications: []domain.NotificationBinding{{BotID: bot.ID, Events: []string{"succeeded", "failed"}, Template: "{{task.name}}\n{{ai.summary}}", AIInstruction: "两句话总结"}}}
+	task := domain.AssistantTask{ID: "ai-task", ProjectID: "ai-project", Name: "Daily Report", Prompt: "Summarize today's progress", IntervalSec: 3600, Notifications: []domain.NotificationBinding{{BotID: bot.ID, Events: []string{"succeeded", "failed"}, Template: "{{task.name}}\n{{ai.summary}}", AIInstruction: "Summarize in two sentences"}}}
 	if err = s.PutAssistantTask(owner.ID, task); err != nil {
 		t.Fatal(err)
 	}
@@ -39,14 +39,14 @@ func TestScheduledAssistantNotificationUsesModelOutputWithoutExtraCalls(t *testi
 	h := &assistantHandlers{deps: &deps{repo: s}}
 	h.generate = func(ctx context.Context, prompt string, user domain.User) (string, error) {
 		calls++
-		if !strings.Contains(prompt, "两句话总结") || !strings.Contains(prompt, "分享通知内容") {
+		if !strings.Contains(prompt, "Summarize in two sentences") || !strings.Contains(prompt, "# Notification content") {
 			t.Error("AI instructions missing")
 		}
-		return "日报报告\n```notification\n{\"title\":\"日报\",\"summary\":\"今日完成登录优化\",\"body\":\"详细进展\"}\n```", nil
+		return "Daily progress report\n```notification\n{\"title\":\"Daily Report\",\"summary\":\"Completed sign-in optimization today\",\"body\":\"Detailed progress\"}\n```", nil
 	}
 	h.runStoredAssistantTask(owner, task)
 	items, _ := s.NotificationDeliveries(bot.ProjectID)
-	if calls != 1 || len(items) != 1 || items[0].Content != "日报\n今日完成登录优化" || items[0].ContentSource != "ai" {
+	if calls != 1 || len(items) != 1 || items[0].Content != "Daily Report\nCompleted sign-in optimization today" || items[0].ContentSource != "ai" {
 		t.Fatalf("calls %d delivery %+v", calls, items)
 	}
 	stored, _ := s.AssistantTask(owner.ID, task.ID)
@@ -61,7 +61,7 @@ func TestNotificationPreviewDoesNotSendOrMutate(t *testing.T) {
 	}
 	defer s.Close()
 	t.Setenv("AGENTFLOW_AUTH_REQUIRED", "false")
-	if err = s.PutProject(domain.Project{ID: "preview-project", Name: "预览项目"}); err != nil {
+	if err = s.PutProject(domain.Project{ID: "preview-project", Name: "Preview Project"}); err != nil {
 		t.Fatal(err)
 	}
 	provider := &botAPIProvider{}
@@ -70,10 +70,10 @@ func TestNotificationPreviewDoesNotSendOrMutate(t *testing.T) {
 	h := &notificationHandlers{deps: &deps{repo: s}, service: svc}
 	g := gin.New()
 	g.POST("/preview", h.preview)
-	req := httptest.NewRequest("POST", "/preview", strings.NewReader(`{"projectId":"preview-project","sourceType":"schedule_job","binding":{"events":["succeeded"],"template":"{{task.name}} 完成\n{{ai.summary}}"}}`))
+	req := httptest.NewRequest("POST", "/preview", strings.NewReader(`{"projectId":"preview-project","sourceType":"schedule_job","binding":{"events":["succeeded"],"template":"{{task.name}} done\n{{ai.summary}}"}}`))
 	rec := httptest.NewRecorder()
 	g.ServeHTTP(rec, req)
-	if rec.Code != 200 || !strings.Contains(rec.Body.String(), "每日进度汇总 完成") || provider.sent != 0 {
+	if rec.Code != 200 || !strings.Contains(rec.Body.String(), "Daily progress summary done") || provider.sent != 0 {
 		t.Fatalf("preview %d %s", rec.Code, rec.Body.String())
 	}
 	items, _ := s.NotificationDeliveries("preview-project")
@@ -95,7 +95,7 @@ func TestScheduleNotificationConfigCannotForgeResult(t *testing.T) {
 	if err = s.PutProject(domain.Project{ID: "p-notify", Name: "P", OwnerID: owner.ID}); err != nil {
 		t.Fatal(err)
 	}
-	bot := domain.NotificationBot{ID: "b-notify", ProjectID: "p-notify", Name: "B", Enabled: true, Target: &domain.BotChat{ID: "chat", Name: "项目群", Type: "group"}}
+	bot := domain.NotificationBot{ID: "b-notify", ProjectID: "p-notify", Name: "B", Enabled: true, Target: &domain.BotChat{ID: "chat", Name: "Project Group", Type: "group"}}
 	if err = s.SaveNotificationBot(bot, "ciphertext"); err != nil {
 		t.Fatal(err)
 	}
@@ -103,7 +103,7 @@ func TestScheduleNotificationConfigCannotForgeResult(t *testing.T) {
 	h := &scheduleHandlers{deps: d, notifications: &notificationHandlers{deps: d, service: notification.New(s)}}
 	g := gin.New()
 	g.POST("/jobs", h.scheduleJobs)
-	body := `{"id":"j-notify","name":"日报","projectId":"p-notify","skipDispatch":true,"assistantPrompt":"汇总进展","intervalSec":3600,"lastStatus":"success","lastRunAt":"2026-10-09T01:00:00Z","notificationResult":"伪造 AI 内容","notifications":[{"botId":"b-notify","events":["succeeded"],"template":"{{task.name}}"}]}`
+	body := `{"id":"j-notify","name":"Daily Report","projectId":"p-notify","skipDispatch":true,"assistantPrompt":"Summarize progress","intervalSec":3600,"lastStatus":"success","lastRunAt":"2026-10-09T01:00:00Z","notificationResult":"Forged AI content","notifications":[{"botId":"b-notify","events":["succeeded"],"template":"{{task.name}}"}]}`
 	req := httptest.NewRequest("POST", "/jobs", strings.NewReader(body))
 	token, _ := d.authClient.SignUser(&auth.User{ID: owner.ID, LoginName: owner.LoginName, AuthTime: time.Now().UTC()})
 	req.AddCookie(&http.Cookie{Name: authCookieName, Value: token})

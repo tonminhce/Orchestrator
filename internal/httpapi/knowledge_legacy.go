@@ -10,12 +10,14 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-// TODO(knowledge-legacy-compat): 历史平台级知识库与沉淀审核队列 HTTP 兼容层。
-// 这些端点仅用于向后兼容旧版调用方与既有 E2E/单测（如 tokenOwner、TestPersonalWorkspaceAccess）。
-// 新接入请使用用户级连接器 API（/api/knowledge/connectors*，见 knowledge.go）。
-// 下线计划：确认外部调用方与上游 E2E 全部迁移至个人知识连接器且无存量队列依赖后，
-// 移除本文件、server.go 中的 legacy 路由注册、project_write_access.go 中的 legacy 守卫，
-// 以及 internal/{domain,repo,knowledge}/*legacy*.go 与 internal/repo/run_knowledge.go。
+// TODO(knowledge-legacy-compat): HTTP compatibility layer for the legacy platform-wide
+// knowledge base and distillation review queue.
+// These endpoints are kept only for backward compatibility with legacy callers and existing E2E/unit tests (such as tokenOwner and TestPersonalWorkspaceAccess).
+// For new integrations, use the user-scoped connector API (/api/knowledge/connectors*, see knowledge.go).
+// Deprecation plan: once all external callers and upstream E2E tests have migrated to personal
+// knowledge connectors and no legacy queue dependencies remain, remove this file, the legacy
+// route registrations in server.go, the legacy guard in project_write_access.go,
+// as well as internal/{domain,repo,knowledge}/*legacy*.go and internal/repo/run_knowledge.go.
 
 func (h *knowledgeHandlers) legacyService() *knowledge.LegacyService {
 	if h != nil && h.legacy != nil {
@@ -46,13 +48,13 @@ type legacyKnowledgeSettingsView struct {
 	UsageRule string `json:"usageRule"`
 }
 
-// 路由: GET/PUT /api/knowledge/settings (TODO(knowledge-legacy-compat): deprecated)
+// Route: GET/PUT /api/knowledge/settings (TODO(knowledge-legacy-compat): deprecated)
 func (h *knowledgeHandlers) legacySettings(c *gin.Context) {
 	svc := h.legacyService()
 	current := svc.Settings()
 	if c.Request.Method == http.MethodPut {
 		if !h.canManageLegacy(c.Request) {
-			c.JSON(http.StatusForbidden, gin.H{"error": "只有平台管理员可以修改知识库接入配置"})
+			c.JSON(http.StatusForbidden, gin.H{"error": "Only platform administrators can modify knowledge base connection settings"})
 			return
 		}
 		var input knowledge.LegacySettingsInput
@@ -75,10 +77,10 @@ func (h *knowledgeHandlers) legacySettings(c *gin.Context) {
 	})
 }
 
-// 路由: POST /api/knowledge/check (TODO(knowledge-legacy-compat): deprecated)
+// Route: POST /api/knowledge/check (TODO(knowledge-legacy-compat): deprecated)
 func (h *knowledgeHandlers) legacyCheck(c *gin.Context) {
 	if !h.canManageLegacy(c.Request) {
-		c.JSON(http.StatusForbidden, gin.H{"error": "只有平台管理员可以检查知识库连接"})
+		c.JSON(http.StatusForbidden, gin.H{"error": "Only platform administrators can check knowledge base connectivity"})
 		return
 	}
 	var input struct {
@@ -91,13 +93,13 @@ func (h *knowledgeHandlers) legacyCheck(c *gin.Context) {
 	c.JSON(http.StatusOK, h.legacyService().Check(c.Request.Context(), input.URL, input.Token))
 }
 
-// 路由: GET /api/knowledge/sources (TODO(knowledge-legacy-compat): deprecated)
+// Route: GET /api/knowledge/sources (TODO(knowledge-legacy-compat): deprecated)
 func (h *knowledgeHandlers) legacySources(c *gin.Context) {
 	list, err := h.legacyService().Sources(c.Request.Context(), c.Query("projectId"))
 	render(c, list, err)
 }
 
-// 路由: POST /api/knowledge/search (TODO(knowledge-legacy-compat): deprecated)
+// Route: POST /api/knowledge/search (TODO(knowledge-legacy-compat): deprecated)
 func (h *knowledgeHandlers) legacySearch(c *gin.Context) {
 	var input struct {
 		Query     string   `json:"query"`
@@ -111,7 +113,7 @@ func (h *knowledgeHandlers) legacySearch(c *gin.Context) {
 	render(c, out, err)
 }
 
-// 路由: GET /api/knowledge/document (TODO(knowledge-legacy-compat): deprecated)
+// Route: GET /api/knowledge/document (TODO(knowledge-legacy-compat): deprecated)
 func (h *knowledgeHandlers) legacyDocument(c *gin.Context) {
 	start, _ := strconv.Atoi(c.Query("start"))
 	end, _ := strconv.Atoi(c.Query("end"))
@@ -119,12 +121,12 @@ func (h *knowledgeHandlers) legacyDocument(c *gin.Context) {
 	render(c, doc, err)
 }
 
-// 路由: GET /api/knowledge/candidates (TODO(knowledge-legacy-compat): deprecated)
+// Route: GET /api/knowledge/candidates (TODO(knowledge-legacy-compat): deprecated)
 func (h *knowledgeHandlers) legacyCandidates(c *gin.Context) {
 	c.JSON(http.StatusOK, h.legacyService().Candidates(c.Query("projectId")))
 }
 
-// 路由: GET/POST /api/knowledge/submissions (TODO(knowledge-legacy-compat): deprecated)
+// Route: GET/POST /api/knowledge/submissions (TODO(knowledge-legacy-compat): deprecated)
 func (h *knowledgeHandlers) legacySubmissions(c *gin.Context) {
 	svc := h.legacyService()
 	if c.Request.Method == http.MethodGet {
@@ -139,7 +141,7 @@ func (h *knowledgeHandlers) legacySubmissions(c *gin.Context) {
 	render(c, item, err)
 }
 
-// 路由: GET/PUT/DELETE /api/knowledge/submissions/:id (TODO(knowledge-legacy-compat): deprecated)
+// Route: GET/PUT/DELETE /api/knowledge/submissions/:id (TODO(knowledge-legacy-compat): deprecated)
 func (h *knowledgeHandlers) legacySubmission(c *gin.Context) {
 	svc := h.legacyService()
 	id := c.Param("id")
@@ -165,13 +167,13 @@ func (h *knowledgeHandlers) legacySubmission(c *gin.Context) {
 	}
 }
 
-// 路由: POST /api/knowledge/submissions/:id/publish (TODO(knowledge-legacy-compat): deprecated)
+// Route: POST /api/knowledge/submissions/:id/publish (TODO(knowledge-legacy-compat): deprecated)
 func (h *knowledgeHandlers) legacyPublish(c *gin.Context) {
 	item, err := h.legacyService().Publish(c.Request.Context(), c.Param("id"), h.legacyActor(c.Request))
 	render(c, item, err)
 }
 
-// 路由: POST /api/knowledge/submissions/:id/reject (TODO(knowledge-legacy-compat): deprecated)
+// Route: POST /api/knowledge/submissions/:id/reject (TODO(knowledge-legacy-compat): deprecated)
 func (h *knowledgeHandlers) legacyReject(c *gin.Context) {
 	svc := h.legacyService()
 	if _, err := svc.Submission(c.Param("id")); err != nil {

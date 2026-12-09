@@ -96,7 +96,7 @@ func classifyClarifyMCP(item domain.MCPServerDefinition) string {
 	switch {
 	case mid == "70" || mid == "tapd" || strings.Contains(blob, "tapd"):
 		return "tapd"
-	case mid == "61" || mid == "gongfeng" || strings.Contains(blob, "gongfeng") || strings.Contains(blob, "工蜂"):
+	case mid == "61" || mid == "gongfeng" || strings.Contains(blob, "gongfeng") || strings.Contains(blob, "\u5de5\u8702"):
 		return "gongfeng"
 	default:
 		return "other"
@@ -314,24 +314,21 @@ func (h *streamHandlers) clarifyMCPInstructions(lang locale.Language, issue doma
 		}
 	}
 	var b strings.Builder
-	b.WriteString(lang.Text("\n\n## 可用工具（只读）\n使用当前项目和个人已安装的 HTTP MCP 以及 agentflow__* 查询原单、评论和文档。stdio MCP 不可用。不要调用写入类工具。资料足够后调用 submit_clarification。\n",
-		"\n\n## Available tools (read-only)\nUse installed project and personal HTTP MCP tools and agentflow__* to read source work items, comments, and documents. Use read-only tools. Stdio MCP is unavailable.\n"))
+	b.WriteString("\n\n## Available tools (read-only)\nUse installed project and personal HTTP MCP tools and agentflow__* to read source work items, comments, and documents. Use read-only tools. Stdio MCP is unavailable.\n")
 	if len(tapd) > 0 {
-		b.WriteString(lang.Text("TAPD 的 id/workspace_id/entry_id 必须是字符串，读取用 tapd__proxy_execute_tool。\n",
-			"Use tapd__proxy_execute_tool to read TAPD. Pass id, workspace_id, and entry_id as strings.\n"))
+		b.WriteString("Use tapd__proxy_execute_tool to read TAPD. Pass id, workspace_id, and entry_id as strings.\n")
 	}
 	if len(gongfeng) > 0 {
-		b.WriteString(lang.Text("代码托管 Issue 用 gongfeng__get_issue_detail、gongfeng__get_issue_notes 读取。\n",
-			"Use gongfeng__get_issue_detail and gongfeng__get_issue_notes to read Gongfeng issues.\n"))
+		b.WriteString("Use gongfeng__get_issue_detail and gongfeng__get_issue_notes to read Gongfeng issues.\n")
 	}
 	if len(servers) > 0 {
-		b.WriteString(lang.Text("当前项目和个人可用 HTTP MCP：\n", "Available project and personal HTTP MCP servers:\n"))
+		b.WriteString("Available project and personal HTTP MCP servers:\n")
 		for _, item := range servers {
-			fmt.Fprintf(&b, lang.Text("- %s（id=%s", "- %s (id=%s"), item.Name, item.ID)
+			fmt.Fprintf(&b, "- %s (id=%s", item.Name, item.ID)
 			if strings.TrimSpace(item.MarketID) != "" {
 				fmt.Fprintf(&b, ", marketId=%s", item.MarketID)
 			}
-			b.WriteString(lang.Text("）\n", ")\n"))
+			b.WriteString(")\n")
 		}
 	}
 	if len(tapd) > 0 && strings.EqualFold(strings.TrimSpace(issue.Source), "tapd") {
@@ -341,13 +338,12 @@ func (h *streamHandlers) clarifyMCPInstructions(lang locale.Language, issue doma
 		b.WriteString(clarifyGongfengReadInstruction(lang, issue, h.clarifyGongfengProjectID(issue), resumed))
 	}
 	if issue.ID == "" && issue.ExternalRef == nil && (len(tapd) > 0 || len(gongfeng) > 0) {
-		b.WriteString(lang.Text("这是尚未建单的需求草稿，没有原单可拉。描述或对话里出现上述工具能读取的链接时必须先读取后再出题；没有链接不要为了找原单去 list。\n",
-			"This draft has no filed source work item. Read supported links from the description or conversation before asking questions. Skip the lookup if there are no links.\n"))
+		b.WriteString("This draft has no filed source work item. Read supported links from the description or conversation before asking questions. Skip the lookup if there are no links.\n")
 	}
 	if len(other) > 0 {
-		b.WriteString(lang.Text("其他已安装的 HTTP MCP 按工具名直接调用，仅限只读。\n", "Call other installed HTTP MCP tools by name for read-only operations.\n"))
+		b.WriteString("Call other installed HTTP MCP tools by name for read-only operations.\n")
 	}
-	b.WriteString(lang.Text("资料足够后调用 submit_clarification。\n", "Call submit_clarification once you have enough information.\n"))
+	b.WriteString("Call submit_clarification once you have enough information.\n")
 	return b.String()
 }
 
@@ -357,8 +353,7 @@ func (h *streamHandlers) clarifyMCPInstructions(lang locale.Language, issue doma
 func clarifyTAPDReadInstruction(lang locale.Language, issue domain.Issue, project domain.Project, resumed bool) string {
 	entryType, entryID := clarifyTAPDEntry(issue)
 	if resumed {
-		return fmt.Sprintf(lang.Text("这是 TAPD %s。对话里已有此前分析，不要再重拉原单和评论。仅当出现尚未读取的新文档链接时才用对应 MCP 读取。\n",
-			"This is a TAPD %s. Use the analysis already in the conversation. Use MCP only for new document links that have yet to be read.\n"), entryType)
+		return fmt.Sprintf("This is a TAPD %s. Use the analysis already in the conversation. Use MCP only for new document links that have yet to be read.\n", entryType)
 	}
 	ws := clarifyTAPDWorkspace(issue, project)
 	getTool := "stories_get"
@@ -368,8 +363,7 @@ func clarifyTAPDReadInstruction(lang locale.Language, issue domain.Issue, projec
 	case "task":
 		getTool = "tasks_get"
 	}
-	return fmt.Sprintf(lang.Text("这是 TAPD %s。先静默读取原单和评论。调用 tapd__proxy_execute_tool：tool_name=%s，tool_args.workspace_id=%s，tool_args.id=%s（字符串），tool_args.limit=1。评论同样调用该工具，tool_name=comments_get，tool_args.workspace_id=%s，tool_args.entry_type=%s，tool_args.entry_id=%s。不要用 params，必须用 tool_args。\n",
-		"This is a TAPD %s. Read it silently before asking questions. Call tapd__proxy_execute_tool with tool_name=%s, tool_args.workspace_id=%s, tool_args.id=%s (a string), and tool_args.limit=1. Use the same tool for comments with tool_name=comments_get, tool_args.workspace_id=%s, tool_args.entry_type=%s, and tool_args.entry_id=%s. Pass arguments under tool_args.\n"),
+	return fmt.Sprintf("This is a TAPD %s. Read it silently before asking questions. Call tapd__proxy_execute_tool with tool_name=%s, tool_args.workspace_id=%s, tool_args.id=%s (a string), and tool_args.limit=1. Use the same tool for comments with tool_name=comments_get, tool_args.workspace_id=%s, tool_args.entry_type=%s, and tool_args.entry_id=%s. Pass arguments under tool_args.\n",
 		entryType, getTool, ws, entryID, ws, entryType, entryID)
 }
 
@@ -378,16 +372,14 @@ func clarifyTAPDReadInstruction(lang locale.Language, issue domain.Issue, projec
 // ID already resolved by the caller.
 func clarifyGongfengReadInstruction(lang locale.Language, issue domain.Issue, gongfengProject string, resumed bool) string {
 	if resumed {
-		return lang.Text("这是工蜂 Issue。对话里已有此前分析，不要再重拉原单和评论。\n",
-			"This is a Gongfeng issue. Use the work item and comments already reviewed in this conversation.\n")
+		return "This is a Gongfeng issue. Use the work item and comments already reviewed in this conversation.\n"
 	}
 	issueID, issueIID := "", 0
 	if issue.ExternalRef != nil {
 		issueID = strings.TrimSpace(issue.ExternalRef.ExternalID)
 		issueIID = issue.ExternalRef.ExternalIID
 	}
-	return fmt.Sprintf(lang.Text("这是工蜂 Issue。必须读取原单：调用 gongfeng__get_issue_detail（project_id=%s, issue_iid=%d），并同步 gongfeng__get_issue_notes（project_id=%s, issue_id=%s）看评论。\n",
-		"This is a Gongfeng issue. Read it with gongfeng__get_issue_detail (project_id=%s, issue_iid=%d) and its comments with gongfeng__get_issue_notes (project_id=%s, issue_id=%s).\n"),
+	return fmt.Sprintf("This is a Gongfeng issue. Read it with gongfeng__get_issue_detail (project_id=%s, issue_iid=%d) and its comments with gongfeng__get_issue_notes (project_id=%s, issue_id=%s).\n",
 		gongfengProject, issueIID, gongfengProject, issueID)
 }
 
@@ -514,11 +506,11 @@ func (h *streamHandlers) clarifyMCPUser(issue domain.Issue, responsible domain.U
 
 func (h *streamHandlers) dispatchClarifyMCPCall(asst *assistantHandlers, user domain.User, projectID string, call assistantMCPCall, emit func(event string, payload any)) (string, error) {
 	if assistantPlatformServer(call.Server) && strings.TrimSpace(call.Tool) != "" && call.Tool != "tools/list" {
-		return "", fmt.Errorf("澄清只允许调用当前项目的 HTTP MCP，不能调用平台写入工具")
+		return "", fmt.Errorf("clarification may only call HTTP MCP servers for the current project, not platform write tools")
 	}
 	server, ok := asst.lookupAssistantMCP(projectID, user.ID, call.Server)
 	if !ok {
-		return "", fmt.Errorf("当前项目没有名为 %q 的 MCP，或你无权使用", strings.TrimSpace(call.Server))
+		return "", fmt.Errorf("current project has no MCP named %q, or you are not authorized to use it", strings.TrimSpace(call.Server))
 	}
 	kind := classifyClarifyMCP(server)
 	if kind == "tapd" {
@@ -531,7 +523,7 @@ func (h *streamHandlers) dispatchClarifyMCPCall(asst *assistantHandlers, user do
 				name = inner
 			}
 		}
-		return "", fmt.Errorf("澄清只允许只读 MCP，拒绝 %s", name)
+		return "", fmt.Errorf("clarification only allows read-only MCP tools; rejected %s", name)
 	}
 	if emit != nil {
 		detail := strings.TrimSpace(call.Tool)

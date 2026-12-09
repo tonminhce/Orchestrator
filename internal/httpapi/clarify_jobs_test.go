@@ -34,8 +34,8 @@ func TestIssueClarifyContinuesAfterClientDisconnect(t *testing.T) {
 			t.Fatal("job context was cancelled after the client disconnected")
 		}
 		parsed := map[string]any{
-			"summary":   "请补充验收标准",
-			"questions": []any{map[string]any{"id": "q1", "question": "怎么验收？", "options": []any{"接口回归", "手工验收"}, "multiSelect": false}},
+			"summary":   "Please add acceptance criteria",
+			"questions": []any{map[string]any{"id": "q1", "question": "How should acceptance be verified?", "options": []any{"API regression", "Manual verification"}, "multiSelect": false}},
 			"ready":     false,
 		}
 		raw, _ := json.Marshal(parsed)
@@ -44,7 +44,7 @@ func TestIssueClarifyContinuesAfterClientDisconnect(t *testing.T) {
 	t.Cleanup(func() { setClarifyExecForTest(nil) })
 
 	s, h := clarifyTestServer(t)
-	if err := s.PutIssue(domain.Issue{ID: "iss-clarify-bg", ProjectID: "platform", Title: "需要澄清", Description: "短", Kind: "requirement", Status: "backlog", Clarification: domain.ClarificationAssessment{Status: domain.ClarificationNeedsUser}}); err != nil {
+	if err := s.PutIssue(domain.Issue{ID: "iss-clarify-bg", ProjectID: "platform", Title: "Needs clarification", Description: "Short", Kind: "requirement", Status: "backlog", Clarification: domain.ClarificationAssessment{Status: domain.ClarificationNeedsUser}}); err != nil {
 		t.Fatal(err)
 	}
 	body, _ := json.Marshal(map[string]any{"message": domain.ClarificationKickoff})
@@ -103,7 +103,7 @@ func TestIssueClarifySSEReplayAfterAttach(t *testing.T) {
 		emit("thought", map[string]string{"kind": "thinking", "text": "replay-me"})
 		close(started)
 		<-release
-		parsed := map[string]any{"summary": "还缺范围", "questions": []any{map[string]any{"id": "q1", "question": "改哪个模块？", "options": []any{"A", "B"}}}, "ready": false}
+		parsed := map[string]any{"summary": "Scope is still missing", "questions": []any{map[string]any{"id": "q1", "question": "Which module should be changed?", "options": []any{"A", "B"}}}, "ready": false}
 		raw, _ := json.Marshal(parsed)
 		return parsed, string(raw), map[string]any{"analyzed": false}, nil
 	})
@@ -159,14 +159,14 @@ func TestIssueClarifySanitizesJSONDumpOptions(t *testing.T) {
 	dump := `{"type":"conversation_record","id":"tapd-chat","payload":{"comments":[{"body":"DescribeDomainLastPackageInfo"}]}}`
 	setClarifyExecForTest(func(ctx context.Context, issue domain.Issue, request chatClarifyRequest, emit func(string, any)) (any, string, map[string]any, error) {
 		parsed := map[string]any{
-			"summary": "查不到套餐时接口返回了参数不合法",
+			"summary": "The API returned invalid parameter when the package was not found",
 			"questions": []any{
 				map[string]any{
 					"id":       "q1",
-					"question": "查不到套餐时应该返回什么？",
+					"question": "What should be returned when the package is not found?",
 					"options": []any{
-						"返回空数据",
-						map[string]any{"label": "保持参数不合法错误"},
+						"Return empty data",
+						map[string]any{"label": "Keep invalid parameter error"},
 						dump,
 					},
 				},
@@ -179,7 +179,7 @@ func TestIssueClarifySanitizesJSONDumpOptions(t *testing.T) {
 	t.Cleanup(func() { setClarifyExecForTest(nil) })
 
 	s, h := clarifyTestServer(t)
-	if err := s.PutIssue(domain.Issue{ID: "iss-clarify-json-opt", ProjectID: "platform", Title: "DescribeDomainLastPackageInfo 返回错误", Kind: "requirement", Status: "backlog"}); err != nil {
+	if err := s.PutIssue(domain.Issue{ID: "iss-clarify-json-opt", ProjectID: "platform", Title: "DescribeDomainLastPackageInfo returns error", Kind: "requirement", Status: "backlog"}); err != nil {
 		t.Fatal(err)
 	}
 	body, _ := json.Marshal(map[string]any{"message": domain.ClarificationKickoff})
@@ -215,7 +215,7 @@ func assertClarifyOptionsClean(t *testing.T, questions []domain.ClarificationQue
 		t.Fatalf("questions=%+v", questions)
 	}
 	opts := questions[0].Options
-	if len(opts) != 2 || opts[0] != "返回空数据" || opts[1] != "保持参数不合法错误" {
+	if len(opts) != 2 || opts[0] != "Return empty data" || opts[1] != "Keep invalid parameter error" {
 		t.Fatalf("options=%v", opts)
 	}
 	for _, opt := range opts {
@@ -296,7 +296,7 @@ func TestPersistClarifyEmptyQuestionsRejected(t *testing.T) {
 	}
 	h := &streamHandlers{deps: &deps{repo: s, sync: tracker.NewService()}}
 	if _, err := h.persistClarifyOutcome("iss-mcp-round", map[string]any{
-		"summary":   "正在读 TAPD 原单",
+		"summary":   "Reading TAPD source item",
 		"questions": []any{},
 		"ready":     false,
 		"mcpCalls":  []any{map[string]any{"tool": "stories_get"}},
@@ -319,18 +319,18 @@ func TestPersistClarifyReadyPromotesBacklogToTodo(t *testing.T) {
 	}
 	t.Cleanup(s.Close)
 	if err := s.PutIssue(domain.Issue{
-		ID: "iss-clarify-todo", ProjectID: "platform", Title: "待澄清需求", Kind: "requirement", Status: "backlog",
+		ID: "iss-clarify-todo", ProjectID: "platform", Title: "Requirement to clarify", Kind: "requirement", Status: "backlog",
 	}); err != nil {
 		t.Fatal(err)
 	}
 	if err := s.PutIssue(domain.Issue{
-		ID: "iss-clarify-blocked", ProjectID: "platform", Title: "失败重澄清", Kind: "requirement", Status: "blocked",
+		ID: "iss-clarify-blocked", ProjectID: "platform", Title: "Re-clarify after failure", Kind: "requirement", Status: "blocked",
 	}); err != nil {
 		t.Fatal(err)
 	}
 	h := &streamHandlers{deps: &deps{repo: s, sync: tracker.NewService()}}
 	stored, err := h.persistClarifyOutcome("iss-clarify-todo", map[string]any{
-		"summary": "已确认返回空数据的语义", "questions": []any{}, "ready": true,
+		"summary": "Confirmed semantics for returning empty data", "questions": []any{}, "ready": true,
 	}, "")
 	if err != nil {
 		t.Fatal(err)
@@ -339,7 +339,7 @@ func TestPersistClarifyReadyPromotesBacklogToTodo(t *testing.T) {
 		t.Fatalf("clarified backlog requirement status=%q want todo", stored.Status)
 	}
 	blocked, err := h.persistClarifyOutcome("iss-clarify-blocked", map[string]any{
-		"summary": "失败后重新澄清", "questions": []any{}, "ready": true,
+		"summary": "Re-clarified after failure", "questions": []any{}, "ready": true,
 	}, "")
 	if err != nil {
 		t.Fatal(err)
@@ -357,14 +357,14 @@ func TestPersistClarifyReadyWaitsForUserConfirm(t *testing.T) {
 	t.Cleanup(s.Close)
 	if err := s.PutIssue(domain.Issue{
 		ID: "iss-ready-confirm", ProjectID: "platform", Title: "ready", Kind: "requirement", Source: "tapd",
-		Description: "原 TAPD 描述",
+		Description: "Original TAPD description",
 		ExternalRef: &domain.ExternalRef{Source: "tapd", ExternalID: "202"},
 	}); err != nil {
 		t.Fatal(err)
 	}
 	h := &streamHandlers{deps: &deps{repo: s, sync: tracker.NewService()}}
 	stored, err := h.persistClarifyOutcome("iss-ready-confirm", map[string]any{
-		"summary":   "查不到套餐时应返回空数据",
+		"summary":   "Should return empty data when package is not found",
 		"questions": []any{},
 		"ready":     true,
 	}, "")
@@ -377,21 +377,21 @@ func TestPersistClarifyReadyWaitsForUserConfirm(t *testing.T) {
 	if stored.Clarification.WriteBackStatus != "pending" {
 		t.Fatalf("writeBack=%s want pending", stored.Clarification.WriteBackStatus)
 	}
-	if !strings.Contains(stored.Description, "原 TAPD 描述") || !strings.Contains(stored.Description, "## Orqestra 澄清结论") || !strings.Contains(stored.Description, "查不到套餐时应返回空数据") {
+	if !strings.Contains(stored.Description, "Original TAPD description") || !strings.Contains(stored.Description, "## Orqestra clarification conclusion") || !strings.Contains(stored.Description, "Should return empty data when package is not found") {
 		t.Fatalf("platform description missing conclusion: %q", stored.Description)
 	}
 	again, err := h.persistClarifyOutcome("iss-ready-confirm", map[string]any{
-		"summary":   "第二轮结论：返回空数据并记日志",
+		"summary":   "Round 2 conclusion: return empty data and log",
 		"questions": []any{},
 		"ready":     true,
 	}, "")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if strings.Count(again.Description, "## Orqestra 澄清结论") != 1 {
+	if strings.Count(again.Description, "## Orqestra clarification conclusion") != 1 {
 		t.Fatalf("conclusion block should be replaced, not stacked: %q", again.Description)
 	}
-	if !strings.Contains(again.Description, "第二轮结论：返回空数据并记日志") || strings.Contains(again.Description, "查不到套餐时应返回空数据") {
+	if !strings.Contains(again.Description, "Round 2 conclusion: return empty data and log") || strings.Contains(again.Description, "Should return empty data when package is not found") {
 		t.Fatalf("stale conclusion kept: %q", again.Description)
 	}
 }
@@ -414,18 +414,18 @@ func TestClarifyStreamEventsDropsProtocolJSONThoughts(t *testing.T) {
 		line("thinking", "thinking", `{"summary":"x","questions":[],"mcpCalls":[{"tool":"stories_get"}]}`),
 		line("text", "text", `{"summary":"x","questions":[],"ready":false}`),
 		line("thinking", "thinking", "```json\n{\"mcpCalls\":[]}\n```"),
-		line("thinking", "thinking", `先读原单 {"summary":"x","questions":[],"mcpCalls":[]}`),
+		line("thinking", "thinking", `Reading source item first {"summary":"x","questions":[],"mcpCalls":[]}`),
 	} {
 		if got := clarifyStreamEvents(dump); len(got) != 0 {
 			t.Fatalf("protocol json leaked from %s: %+v", dump, got)
 		}
 	}
-	got := clarifyStreamEvents(line("thinking", "thinking", "正在读 TAPD 原单"))
-	if len(got) != 1 || got[0]["text"] != "正在读 TAPD 原单" {
+	got := clarifyStreamEvents(line("thinking", "thinking", "Reading TAPD source item"))
+	if len(got) != 1 || got[0]["text"] != "Reading TAPD source item" {
 		t.Fatalf("got %+v", got)
 	}
-	got = clarifyStreamEvents(line("text", "text", "我先看 TAPD 原单和评论"))
-	if len(got) != 1 || got[0]["text"] != "我先看 TAPD 原单和评论" {
+	got = clarifyStreamEvents(line("text", "text", "Let me inspect the TAPD source item and comments first"))
+	if len(got) != 1 || got[0]["text"] != "Let me inspect the TAPD source item and comments first" {
 		t.Fatalf("plain text got %+v", got)
 	}
 }
@@ -442,7 +442,7 @@ func TestPersistClarifyRejectsRawDump(t *testing.T) {
 		t.Fatal(err)
 	}
 	h := &streamHandlers{deps: &deps{repo: s}}
-	if _, err := h.persistClarifyOutcome("iss-dump", nil, "正在思考\n{\"type\":\"conversation_record\"}"); err == nil {
+	if _, err := h.persistClarifyOutcome("iss-dump", nil, "Thinking\n{\"type\":\"conversation_record\"}"); err == nil {
 		t.Fatal("raw dump should not persist")
 	}
 	stored, ok := s.Issue("iss-dump")
@@ -468,8 +468,8 @@ func TestPersistClarifyKeepsSessionID(t *testing.T) {
 	}
 	h := &streamHandlers{deps: &deps{repo: s}}
 	stored, err := h.persistClarifyOutcome("iss-session", map[string]any{
-		"summary":   "请补充验收标准",
-		"questions": []any{map[string]any{"id": "q1", "question": "怎么验收？", "options": []any{"接口回归", "手工验收"}}},
+		"summary":   "Please add acceptance criteria",
+		"questions": []any{map[string]any{"id": "q1", "question": "How should acceptance be verified?", "options": []any{"API regression", "Manual verification"}}},
 		"ready":     false,
 	}, "")
 	if err != nil {
@@ -505,8 +505,8 @@ func TestComposerClarifyContinuesAfterClientDisconnect(t *testing.T) {
 			t.Fatal("composer job context was cancelled after the client disconnected")
 		}
 		parsed := map[string]any{
-			"summary":   "请补充验收标准",
-			"questions": []any{map[string]any{"id": "q1", "question": "怎么验收？", "options": []any{"接口回归", "手工验收"}, "multiSelect": false}},
+			"summary":   "Please add acceptance criteria",
+			"questions": []any{map[string]any{"id": "q1", "question": "How should acceptance be verified?", "options": []any{"API regression", "Manual verification"}, "multiSelect": false}},
 			"ready":     false,
 		}
 		raw, _ := json.Marshal(parsed)
@@ -518,7 +518,7 @@ func TestComposerClarifyContinuesAfterClientDisconnect(t *testing.T) {
 	var releaseOnce sync.Once
 	var wg sync.WaitGroup
 	attachCtx, cancelAttach := context.WithCancel(context.Background())
-	body, _ := json.Marshal(map[string]any{"projectId": "platform", "message": "加个徽章", "jobId": "composer-test-1"})
+	body, _ := json.Marshal(map[string]any{"projectId": "platform", "message": "Add a badge", "jobId": "composer-test-1"})
 	ctx, cancel := context.WithCancel(context.Background())
 	t.Cleanup(func() {
 		cancelAttach()
@@ -561,7 +561,7 @@ func TestComposerClarifyContinuesAfterClientDisconnect(t *testing.T) {
 	deadline := time.Now().Add(2 * time.Second)
 	for time.Now().Before(deadline) {
 		body := attachRec.BodyString()
-		if strings.Contains(body, "请补充验收标准") && strings.Contains(body, `"jobId":"composer-test-1"`) && strings.Contains(body, `"startedAt":"`) {
+		if strings.Contains(body, "Please add acceptance criteria") && strings.Contains(body, `"jobId":"composer-test-1"`) && strings.Contains(body, `"startedAt":"`) {
 			return
 		}
 		time.Sleep(20 * time.Millisecond)
@@ -576,7 +576,7 @@ func TestComposerClarifySSEReplayAfterAttach(t *testing.T) {
 		emit("thought", map[string]string{"kind": "thinking", "text": "composer-replay-me"})
 		close(started)
 		<-release
-		parsed := map[string]any{"summary": "还缺范围", "questions": []any{map[string]any{"id": "q1", "question": "改哪个模块？", "options": []any{"A", "B"}}}, "ready": false}
+		parsed := map[string]any{"summary": "Scope is still missing", "questions": []any{map[string]any{"id": "q1", "question": "Which module should be changed?", "options": []any{"A", "B"}}}, "ready": false}
 		raw, _ := json.Marshal(parsed)
 		return parsed, string(raw), map[string]any{"analyzed": false}, nil
 	})
@@ -593,7 +593,7 @@ func TestComposerClarifySSEReplayAfterAttach(t *testing.T) {
 		releaseOnce.Do(func() { close(release) })
 		wg.Wait()
 	})
-	startBody, _ := json.Marshal(map[string]any{"projectId": "platform", "message": "加徽章", "jobId": "composer-sse-1"})
+	startBody, _ := json.Marshal(map[string]any{"projectId": "platform", "message": "Add a badge", "jobId": "composer-sse-1"})
 	startReq := httptest.NewRequest(http.MethodPost, "/api/chat-clarify", bytes.NewReader(startBody)).WithContext(startCtx)
 	startReq.Header.Set("Content-Type", "application/json")
 	startReq.Header.Set("Accept", "text/event-stream")

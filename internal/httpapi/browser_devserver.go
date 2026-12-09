@@ -134,7 +134,7 @@ func devServerStrayTarget(r *http.Request) (string, bool) {
 func (h *browserHandlers) proxyDevServer(c *gin.Context, runID string, port int, path string) {
 	r := c.Request
 	if websocket.IsWebSocketUpgrade(r) {
-		devServerFail(c, http.StatusNotImplemented, "开发服务器的实时连接（如热更新）暂不支持，修改代码后请刷新页面", false)
+		devServerFail(c, http.StatusNotImplemented, "Live connections such as hot reload are unavailable in this preview. Refresh the page after changing the code.", false)
 		return
 	}
 	run, ok := h.devServerRun(c, runID)
@@ -143,7 +143,7 @@ func (h *browserHandlers) proxyDevServer(c *gin.Context, runID string, port int,
 	}
 	body, err := io.ReadAll(http.MaxBytesReader(c.Writer, r.Body, devServerRequestLimit))
 	if err != nil {
-		devServerFail(c, http.StatusRequestEntityTooLarge, "请求体过大", false)
+		devServerFail(c, http.StatusRequestEntityTooLarge, "The request body is too large.", false)
 		return
 	}
 	prefix := devServerPrefix(runID, port)
@@ -154,7 +154,7 @@ func (h *browserHandlers) proxyDevServer(c *gin.Context, runID string, port int,
 	req := domain.BrowserRequest{Operation: "http", HTTP: &domain.BrowserHTTPRequest{
 		Port: port, Method: r.Method, Path: target, Header: devServerRequestHeader(r, prefix, port), Body: body,
 	}}
-	res, ok := h.devServerFetch(c, run, req, "开发服务器暂不可用")
+	res, ok := h.devServerFetch(c, run, req, "The development server is unavailable.")
 	if !ok {
 		return
 	}
@@ -167,16 +167,16 @@ func (h *browserHandlers) devServerRun(c *gin.Context, runID string) (domain.Run
 	r := c.Request
 	run, ok := h.repo.RunState(runID)
 	if !ok {
-		devServerFail(c, http.StatusNotFound, "运行不存在", false)
+		devServerFail(c, http.StatusNotFound, "Run not found", false)
 		return domain.Run{}, false
 	}
 	user, ok := h.requestUser(r, false)
 	if !ok {
-		devServerFail(c, http.StatusUnauthorized, "请先登录平台", false)
+		devServerFail(c, http.StatusUnauthorized, "Sign in to the platform first.", false)
 		return domain.Run{}, false
 	}
 	if !h.canControl(r, run, user.ID) {
-		devServerFail(c, http.StatusForbidden, "无权访问该任务的开发服务器", false)
+		devServerFail(c, http.StatusForbidden, "You do not have access to this task's development server.", false)
 		return domain.Run{}, false
 	}
 	h.touchWorkspace(run.ID)
@@ -194,8 +194,8 @@ func (h *browserHandlers) devServerFetch(c *gin.Context, run domain.Run, req dom
 		state, opErr = h.devServerCall(r.Context(), run, req)
 	}
 	if opErr != "" {
-		if strings.Contains(opErr, "不支持的浏览器操作") {
-			opErr = "执行机版本过旧，暂不支持原生预览，请升级执行机"
+		if strings.Contains(opErr, "unsupported browser operation") || strings.Contains(opErr, "\u4e0d\u652f\u6301\u7684\u6d4f\u89c8\u5668\u64cd\u4f5c") {
+			opErr = "Update the runner to use the native preview."
 		}
 		devServerFail(c, http.StatusBadGateway, opErr, false)
 		return nil, false
@@ -415,22 +415,34 @@ func rewriteDevServerCookie(raw, prefix string) string {
 	return strings.Join(out, "; ")
 }
 
-var devServerPortError = regexp.MustCompile(`^端口 ([0-9]+) (上没有正在监听的开发服务器|的开发服务器响应超时)$`)
+var devServerPortError = regexp.MustCompile(`^(?:\x{7aef}\x{53e3} ([0-9]+) (\x{4e0a}\x{6ca1}\x{6709}\x{6b63}\x{5728}\x{76d1}\x{542c}\x{7684}\x{5f00}\x{53d1}\x{670d}\x{52a1}\x{5668}|\x{7684}\x{5f00}\x{53d1}\x{670d}\x{52a1}\x{5668}\x{54cd}\x{5e94}\x{8d85}\x{65f6})|(no dev server is listening on port|dev server on port) ([0-9]+)( timed out)?)$`)
 
 func devServerErrorMessage(lang locale.Language, message string, status int) string {
 	if lang != locale.English {
 		return message
 	}
 	if match := devServerPortError.FindStringSubmatch(message); match != nil {
-		if match[2] == "上没有正在监听的开发服务器" {
-			return "No development server is listening on port " + match[1] + "."
+		if match[1] != "" {
+			if match[2] == "\u4e0a\u6ca1\u6709\u6b63\u5728\u76d1\u542c\u7684\u5f00\u53d1\u670d\u52a1\u5668" {
+				return "No development server is listening on port " + match[1] + "."
+			}
+			return "The development server on port " + match[1] + " timed out."
 		}
-		return "The development server on port " + match[1] + " timed out."
+		if match[3] == "no dev server is listening on port" {
+			return "No development server is listening on port " + match[4] + "."
+		}
+		return "The development server on port " + match[4] + " timed out."
 	}
-	if file, ok := strings.CutPrefix(message, "文件不存在："); ok {
+	if file, ok := strings.CutPrefix(message, "file not found: "); ok {
 		return "File not found: " + file
 	}
-	if directory, ok := strings.CutPrefix(message, "目录下没有 index.html："); ok {
+	if file, ok := strings.CutPrefix(message, "\u6587\u4ef6\u4e0d\u5b58\u5728\uff1a"); ok {
+		return "File not found: " + file
+	}
+	if directory, ok := strings.CutPrefix(message, "index.html not found in directory: "); ok {
+		return "No index.html in directory: " + directory
+	}
+	if directory, ok := strings.CutPrefix(message, "\u76ee\u5f55\u4e0b\u6ca1\u6709 index.html\uff1a"); ok {
 		return "No index.html in directory: " + directory
 	}
 	return englishErrorMessage(message, status)
@@ -449,10 +461,10 @@ func devServerFail(c *gin.Context, status int, message string, retry bool) {
 	hint := ""
 	if retry {
 		refresh = `<meta http-equiv="refresh" content="3">`
-		hint = `<p class="hint">` + lang.Text("页面每 3 秒自动重试；让 Agent 启动开发服务器后这里会自动打开。", "This page retries every three seconds and opens when the agent starts the development server.") + `</p>`
+		hint = `<p class="hint">` + "This page retries every three seconds and opens when the agent starts the development server." + `</p>`
 	}
 	page := fmt.Sprintf(`<!doctype html><html lang="%s"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">%s<title>%s</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;font:14px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#3b3f45;background:#f7f8fa}@media(prefers-color-scheme:dark){body{color:#d7dae0;background:#1d1f23}}main{max-width:420px;padding:24px;text-align:center}.hint{opacity:.65;font-size:13px}</style></head><body><main><p>%s</p>%s</main></body></html>`,
-		lang.Text("zh-CN", "en"), refresh, lang.Text("开发服务器预览", "Development preview"), html.EscapeString(message), hint)
+		lang.Text("zh-CN", "en"), refresh, "Development preview", html.EscapeString(message), hint)
 	c.Data(status, "text/html; charset=utf-8", []byte(page))
 }
 
@@ -486,14 +498,14 @@ func parseDevFilePath(p string) (runID, file string, ok bool) {
 func (h *browserHandlers) serveDevFile(c *gin.Context, runID, file string) {
 	r := c.Request
 	if r.Method != http.MethodGet && r.Method != http.MethodHead {
-		devServerFail(c, http.StatusMethodNotAllowed, "工作区文件只支持读取", false)
+		devServerFail(c, http.StatusMethodNotAllowed, "Workspace file previews support read-only access.", false)
 		return
 	}
 	run, ok := h.devServerRun(c, runID)
 	if !ok {
 		return
 	}
-	res, ok := h.devServerFetch(c, run, domain.BrowserRequest{Operation: "file", File: file}, "工作区文件暂不可用")
+	res, ok := h.devServerFetch(c, run, domain.BrowserRequest{Operation: "file", File: file}, "The workspace file is unavailable.")
 	if !ok {
 		return
 	}

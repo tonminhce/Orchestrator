@@ -10,7 +10,7 @@ import (
 
 func TestEvolutionReleaseEvaluationUsesComparableRunRecords(t *testing.T) {
 	env := newEvoTestEnv(t)
-	source := env.seedRun(t, "eval-source", "failed", "failed", "缺少验收")
+	source := env.seedRun(t, "eval-source", "failed", "failed", "missing acceptance")
 	env.seedValidatingProposal(t, "evp-run-eval")
 	replayID := "eval-replay"
 	env.seedReplay(t, "evp-run-eval", source.ID, domain.Run{

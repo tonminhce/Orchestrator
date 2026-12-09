@@ -41,7 +41,7 @@ func TestAssistantFailureClassifiesErrorBeforeStderrNoise(t *testing.T) {
 		{"quoted model name", errors.New(`The model "gpt-x" does not exist or you do not have access to it`), "MODEL_UNAVAILABLE"},
 		{"plain exit", errors.New("exit status 1"), "CLI_EXIT_NONZERO"},
 		// DeepSeek answers 402 "Insufficient Balance"; these are the texts DeepSeek Harness and Pi report.
-		{"deepseek harness out of balance", errors.New("DeepSeek Harness 运行结束：error; stderr=[llm-deepseek-api-key] model listing from https://api.deepseek.com/models loaded 2 model(s), skipped 0 row(s) | dsh: QUOTA: Insufficient Balance (request_id: fd02037b)"), "QUOTA_EXCEEDED"},
+		{"deepseek harness out of balance", errors.New("DeepSeek Harness exited: error; stderr=[llm-deepseek-api-key] model listing from https://api.deepseek.com/models loaded 2 model(s), skipped 0 row(s) | dsh: QUOTA: Insufficient Balance (request_id: fd02037b)"), "QUOTA_EXCEEDED"},
 		{"pi out of balance", errors.New(`402: {"message":"Insufficient Balance (request_id: 5a126a1d)","type":"insufficient_balance_error","param":null,"code":"invalid_request_error"}; stderr=Warning: No project session found with id '283f1d94'; creating a new session with that id.`), "QUOTA_EXCEEDED"},
 		{"duration is not payment status", errors.New("connection status 4029ms"), "GENERATION_FAILED"},
 		{"unrelated status suffix", errors.New("exit status 1; stderr=status 402ms"), "CLI_EXIT_NONZERO"},
@@ -170,7 +170,7 @@ func TestAssistantFailureUsesOnlyObservedProviderStatus(t *testing.T) {
 		t.Fatalf("previous attempt supplied a status for a later failure: %+v", f)
 	}
 	runner := assistantAuthFailure("codex", true, "status 403 Forbidden")
-	if f := classifyAssistantFailure(t.Context(), runner); f.Code != "PERMISSION_DENIED" || !strings.Contains(f.Message, "执行机器") || strings.Contains(f.Message, "API Key") {
+	if f := classifyAssistantFailure(t.Context(), runner); f.Code != "PERMISSION_DENIED" || !strings.Contains(f.Message, "execution machine") || strings.Contains(f.Message, "API Key") {
 		t.Fatalf("runner guidance = %+v", f)
 	}
 }

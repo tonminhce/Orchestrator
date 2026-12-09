@@ -22,9 +22,9 @@ const (
 
 var (
 	errAgentToolInvalidSession    = errors.New("invalid agent tool session")
-	errAgentToolTerminalCommitted = errors.New("终态已提交，本轮不能再次调用")
+	errAgentToolTerminalCommitted = errors.New("terminal result already committed for this turn")
 	errAgentToolUnknown           = errors.New("unknown tool")
-	errAgentToolForbidden         = errors.New("该工具不在当前场景的允许列表中")
+	errAgentToolForbidden         = errors.New("tool is not in the allowlist for this context")
 )
 
 type agentToolDescriptor struct {
@@ -184,8 +184,8 @@ func agentflowAssistantReadToolNames() []string {
 	return names
 }
 
-// agentflowAssistantWriteToolNames 返回审批模式放行直连的平台写入工具：
-// assisted 提供写入工具并在执行前审查；auto 直接执行。
+// agentflowAssistantWriteToolNames returns the platform write tools exposed directly by approval mode:
+// assisted exposes write tools and reviews each before execution; auto executes them directly.
 func agentflowAssistantWriteToolNames(exec assistantExecMode) []string {
 	if !exec.AutoWrite {
 		return nil
@@ -203,8 +203,8 @@ func agentflowAssistantWriteToolNames(exec assistantExecMode) []string {
 	return names
 }
 
-// assistantPlatformToolAllowed 校验 assistant 会话允许调用的平台工具：
-// 只读工具始终可用，写入工具按审批模式放行（与目录生成一致）。
+// assistantPlatformToolAllowed checks whether an assistant session may call a platform tool:
+// read-only tools are always available; write tools follow the approval mode (matching catalog generation).
 func assistantPlatformToolAllowed(exec assistantExecMode, name string) bool {
 	op, ok := assistantPublicOperations[name]
 	if !ok || agentflowNoisyTool(name) {
@@ -333,7 +333,7 @@ func (h *agentToolGateway) buildCatalog(ctx context.Context, session *AgentToolS
 		tools, err := h.listUpstreamTools(ctx, session, server)
 		if err != nil {
 			logAgentToolEvent("catalog-hide", "mode="+string(session.Mode), "kind="+kind, "err="+truncateRunes(err.Error(), 120))
-			session.diagnostics().platform("mcp.upstream_catalog_failed", "外部 MCP 服务 "+server.Name+"（"+kind+"）拉取工具列表失败："+err.Error(), session.User)
+			session.diagnostics().platform("mcp.upstream_catalog_failed", "External MCP server "+server.Name+" ("+kind+") failed to list tools: "+err.Error(), session.User)
 			continue
 		}
 		for _, tool := range tools {
@@ -385,8 +385,8 @@ func (h *agentToolGateway) buildCatalog(ctx context.Context, session *AgentToolS
 			})
 		}
 	}
-	// assisted 的每项写入在执行入口审查；auto 直接执行。
-	// confirm 模式目录里没有写工具，模型只能提交草稿。
+	// In assisted mode, each write is reviewed at execution time; auto executes directly.
+	// In confirm mode, the catalog omits write tools so the model can only submit drafts.
 	if session.Mode == AgentToolAssistant {
 		for _, name := range agentflowAssistantWriteToolNames(session.ExecMode) {
 			ns := namespaceAgentTool("agentflow", name)
@@ -399,9 +399,9 @@ func (h *agentToolGateway) buildCatalog(ctx context.Context, session *AgentToolS
 				continue
 			}
 			schema, _ := json.Marshal(platformToolInputSchema(op))
-			writePolicy := "平台写入工具（已授权直接执行）："
+			writePolicy := "Platform write tool (authorized for direct execution): "
 			if session.ExecMode.ReviewWrites {
-				writePolicy = "平台写入工具（执行前由独立 AI 审查并直接决定放行或拒绝，无需人工确认）："
+				writePolicy = "Platform write tool (reviewed before execution by an independent AI reviewer that allows or denies directly without human confirmation): "
 			}
 			out = append(out, agentToolDescriptor{
 				Name:         ns,
@@ -413,7 +413,7 @@ func (h *agentToolGateway) buildCatalog(ctx context.Context, session *AgentToolS
 		}
 	}
 	if session.Mode == AgentToolAssistant {
-		out = append(out, agentToolDescriptor{Name: "workbench_tool_schema", Description: "读取平台工具的准确参数契约。提交写入草稿前先读取对应工具 schema；不要猜字段、路径或参数包装。", InputSchema: json.RawMessage(`{"type":"object","properties":{"name":{"type":"string"}},"required":["name"],"additionalProperties":false}`), Kind: "workbench"})
+		out = append(out, agentToolDescriptor{Name: "workbench_tool_schema", Description: "Read the exact parameter schema of a platform tool. Read the schema before submitting write drafts; do not guess fields, paths, or parameter wrappers.", InputSchema: json.RawMessage(`{"type":"object","properties":{"name":{"type":"string"}},"required":["name"],"additionalProperties":false}`), Kind: "workbench"})
 		if strings.TrimSpace(session.SpaceID) != "" {
 			out = append(out, publishArtifactDescriptor(session, false))
 		}
@@ -567,12 +567,12 @@ func (h *agentToolGateway) knowledgeReferenceCatalog(ctx context.Context, s *Age
 		conn, tools, err := exec.ReferenceTools(ctx, s.UserID, ref)
 		if err != nil {
 			logAgentToolEvent("knowledge-catalog-err", "mode="+string(s.Mode), "connector="+ref.ConnectorID, "err="+truncateRunes(err.Error(), 160))
-			s.diagnostics().platform("knowledge.unavailable", ref.ConnectorID+"："+err.Error(), s.User)
+			s.diagnostics().platform("knowledge.unavailable", ref.ConnectorID+": "+err.Error(), s.User)
 			continue
 		}
 		if len(tools) == 0 {
 			logAgentToolEvent("knowledge-catalog-empty", "mode="+string(s.Mode), "connector="+ref.ConnectorID, "type="+conn.Type)
-			s.diagnostics().platform("knowledge.empty_tools", ref.ConnectorID+"：未发现声明为只读（readOnlyHint）的工具", s.User)
+			s.diagnostics().platform("knowledge.empty_tools", ref.ConnectorID+": no tools marked read-only (readOnlyHint) were found", s.User)
 			continue
 		}
 		ns := knowledgeToolNamespace(ref.ConnectorID)
@@ -618,7 +618,7 @@ func sopDesignerCatalog(session *AgentToolSession) []agentToolDescriptor {
 			UpstreamName: name,
 		})
 	}
-	out = append(out, agentToolDescriptor{Name: "workbench_tool_schema", Description: "读取平台工具的准确参数契约。提交 workflows_save 草稿前先读取它的 schema；不要猜字段或参数包装。", InputSchema: json.RawMessage(`{"type":"object","properties":{"name":{"type":"string"}},"required":["name"],"additionalProperties":false}`), Kind: "workbench"})
+	out = append(out, agentToolDescriptor{Name: "workbench_tool_schema", Description: "Read the exact parameter schema of a platform tool. Read the schema for workflows_save before submitting drafts; do not guess fields or parameter wrappers.", InputSchema: json.RawMessage(`{"type":"object","properties":{"name":{"type":"string"}},"required":["name"],"additionalProperties":false}`), Kind: "workbench"})
 	out = append(out, terminalToolDescriptors(session.Mode, session.ExecMode)...)
 	return out
 }

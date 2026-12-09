@@ -17,7 +17,7 @@ func sessionSupportsProjectCredentials(session domain.AssistantSession) bool {
 func (h *assistantHandlers) validateSessionProjectCredentials(c *gin.Context, session domain.AssistantSession, userID int64) bool {
 	use, _ := h.projectCredentialAccess(c.Request, session.ProjectID, userID)
 	if !sessionSupportsProjectCredentials(session) || (len(session.ProjectCredentialIDs) > 0 && !use) {
-		c.JSON(http.StatusForbidden, gin.H{"error": "仅有权限的普通项目会话可以绑定项目凭据"})
+		c.JSON(http.StatusForbidden, gin.H{"error": "only authorized ordinary project conversations can bind project credentials"})
 		return false
 	}
 	if _, err := h.repo.ProjectCredentialVariableNames(c.Request.Context(), session.ProjectID, session.ProjectCredentialIDs); err != nil {
@@ -34,7 +34,7 @@ type assistantProjectCredentialNotes struct {
 
 func (h *assistantHandlers) sessionProjectCredentialContext(c *gin.Context, session domain.AssistantSession, userID int64) (assistantProjectCredentialNotes, map[string]domain.AssistantProjectCredentialObservation, bool) {
 	if !sessionSupportsProjectCredentials(session) {
-		c.JSON(http.StatusForbidden, gin.H{"error": "当前会话不能使用项目凭据"})
+		c.JSON(http.StatusForbidden, gin.H{"error": "this conversation cannot use project credentials"})
 		return assistantProjectCredentialNotes{}, nil, false
 	}
 	observedAt := time.Now().UTC()
@@ -51,7 +51,7 @@ func (h *assistantHandlers) sessionProjectCredentialContext(c *gin.Context, sess
 		if !changed {
 			return assistantProjectCredentialNotes{}, observations, true
 		}
-		return assistantProjectCredentialNotes{changes: "\n本轮无权使用已绑定的项目凭据。继续处理用户请求，仅在任务确实需要凭据时说明。\n"}, observations, true
+		return assistantProjectCredentialNotes{changes: "\nYou do not have permission to use the bound project credentials in this turn. Continue handling the user's request, and mention this only if the task actually requires those credentials.\n"}, observations, true
 	}
 	items, err := h.repo.AvailableProjectCredentialMetadata(c.Request.Context(), session.ProjectID, session.ProjectCredentialIDs)
 	if err != nil {
@@ -99,7 +99,7 @@ func conversationProjectCredentialContext(session domain.AssistantSession, items
 	var notes []string
 	if len(available) > 0 {
 		slices.Sort(available)
-		line := "项目凭据的环境变量为 " + strings.Join(available, "、") + "。需要时在项目工作区通过进程环境使用，以进程实际环境为准，避免输出值。"
+		line := "Project credential environment variables: " + strings.Join(available, ", ") + ". Use them from the process environment in the project workspace when needed, relying on the actual process environment and avoiding printing their values."
 		prompts.initial = "\n" + line + "\n"
 		notes = append(notes, line)
 	}
@@ -111,16 +111,16 @@ func conversationProjectCredentialContext(session domain.AssistantSession, items
 	slices.Sort(unavailable)
 	unavailable = slices.Compact(unavailable)
 	if len(updated) > 0 {
-		notes = append(notes, "项目凭据环境变量 "+strings.Join(updated, "、")+" 的配置已更新，请使用当前环境中的值。")
+		notes = append(notes, "Configuration for project credential environment variable(s) "+strings.Join(updated, ", ")+" has been updated; use the values from the current environment.")
 	}
 	if len(unavailable) > 0 {
-		notes = append(notes, "项目凭据环境变量 "+strings.Join(unavailable, "、")+" 本轮已不可用。")
+		notes = append(notes, "Project credential environment variable(s) "+strings.Join(unavailable, ", ")+" are unavailable in this turn.")
 	}
 	if unknownBinding {
-		notes = append(notes, "有已绑定的项目凭据本轮不可用。")
+		notes = append(notes, "Some bound project credentials are unavailable in this turn.")
 	}
 	if len(updated) > 0 || len(unavailable) > 0 || unknownBinding {
-		notes = append(notes, "继续处理用户请求，仅在任务确实需要不可用的凭据时说明。")
+		notes = append(notes, "Continue handling the user's request, and mention this only if the task actually requires the unavailable credentials.")
 	}
 	prompts.changes = "\n" + strings.Join(notes, "\n") + "\n"
 	return prompts, observations
@@ -129,12 +129,12 @@ func conversationProjectCredentialContext(session domain.AssistantSession, items
 func (h *assistantHandlers) sessionProjectCredentials(c *gin.Context) {
 	user, ok := h.requestUser(c.Request, true)
 	if !ok || user.ID <= 0 {
-		c.JSON(http.StatusUnauthorized, gin.H{"error": "请先登录"})
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "sign in first"})
 		return
 	}
 	session, ok := h.repo.AssistantSession(user.ID, c.Param("id"))
 	if !ok {
-		c.JSON(http.StatusNotFound, gin.H{"error": "会话不存在"})
+		c.JSON(http.StatusNotFound, gin.H{"error": "conversation not found"})
 		return
 	}
 	var body struct {
@@ -144,7 +144,7 @@ func (h *assistantHandlers) sessionProjectCredentials(c *gin.Context) {
 		return
 	}
 	if body.IDs == nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "请提供 projectCredentialIds，空数组表示清除绑定"})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "provide projectCredentialIds; an empty array clears the bindings"})
 		return
 	}
 	session.ProjectCredentialIDs = body.IDs

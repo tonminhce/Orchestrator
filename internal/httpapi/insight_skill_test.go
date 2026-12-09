@@ -28,7 +28,7 @@ func TestUsageSkillZipPortable(t *testing.T) {
 	t.Setenv("AGENTFLOW_SCHEDULER_ENABLED", "false")
 	s := newSkillFileServer(t)
 	h := skillFileHandler(t, s)
-	if err := s.PutSkill(domain.SkillDefinition{ID: "report-workflow-usage", Name: "外部工作流用量上报", ProjectID: "platform"}); err != nil {
+	if err := s.PutSkill(domain.SkillDefinition{ID: "report-workflow-usage", Name: "External workflow usage reporting", ProjectID: "platform"}); err != nil {
 		t.Fatal(err)
 	}
 	root := filepath.Join("..", "..", "skills", "report-workflow-usage")

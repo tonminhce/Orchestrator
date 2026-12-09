@@ -16,7 +16,7 @@ func TestPickedPageElementsBecomeTurnContext(t *testing.T) {
 			URL:       "http://localhost:5173/settings",
 			Selector:  "#save",
 			Tag:       "button",
-			Text:      "保存",
+			Text:      "Save",
 			HTML:      strings.Repeat("<b>x</b>", 2000),
 			Component: "SaveButton",
 			Source:    "src/Settings.tsx:42",
@@ -25,8 +25,8 @@ func TestPickedPageElementsBecomeTurnContext(t *testing.T) {
 	}
 	c, _ := workbenchContext(u, "POST", "/", bytes.NewBuffer(nil))
 	// Task conversations accept them too: they are not task objects.
-	req := assistantRequest{ProjectID: "workbench", RunID: "task", Messages: []assistantMessage{{Role: "user", Content: "改成次要按钮", References: []domain.AssistantReference{
-		{Type: "element", ID: "el-1", Name: "button#save 「保存」", ProjectID: "forged", Element: element()},
+	req := assistantRequest{ProjectID: "workbench", RunID: "task", Messages: []assistantMessage{{Role: "user", Content: "Change to secondary button", References: []domain.AssistantReference{
+		{Type: "element", ID: "el-1", Name: `button#save "Save"`, ProjectID: "forged", Element: element()},
 	}}}}
 	if err := h.prepareWorkbenchContext(c, &req, u); err != nil {
 		t.Fatal(err)
@@ -35,7 +35,7 @@ func TestPickedPageElementsBecomeTurnContext(t *testing.T) {
 	if ref.ProjectID != "" || ref.Element == nil || len([]rune(ref.Element.HTML)) > 4001 {
 		t.Fatalf("canonical %+v", ref)
 	}
-	for _, want := range []string{"原生预览", "button#save 「保存」", "src/Settings.tsx:42", "SaveButton", "http://localhost:5173/settings", `"selector":"#save"`} {
+	for _, want := range []string{"native preview", `button#save "Save"`, "src/Settings.tsx:42", "SaveButton", "http://localhost:5173/settings", `"selector":"#save"`} {
 		if !strings.Contains(req.contextText, want) {
 			t.Fatalf("context misses %q: %s", want, req.contextText)
 		}

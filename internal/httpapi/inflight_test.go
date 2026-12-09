@@ -63,13 +63,13 @@ func TestBackgroundGenerationIsTrackedUntilItFinishes(t *testing.T) {
 		close(entered)
 		select {
 		case <-release:
-			return "交接后完成", nil
+			return "completed after handover", nil
 		case <-ctx.Done():
 			return "", ctx.Err()
 		}
 	}
 	before := inflightTasks.Count()
-	c, rec := workbenchContext(u, "POST", "/api/assistant/generations", bytes.NewBufferString(`{"projectId":"workbench","sessionId":"drain-track","messages":[{"role":"user","content":"长任务"}]}`))
+	c, rec := workbenchContext(u, "POST", "/api/assistant/generations", bytes.NewBufferString(`{"projectId":"workbench","sessionId":"drain-track","messages":[{"role":"user","content":"long task"}]}`))
 	h.startGeneration(c)
 	if rec.Code != 202 {
 		t.Fatal(rec.Code, rec.Body.String())
@@ -126,7 +126,7 @@ func TestAssistantSSEStreamsGenerationOwnedByAnotherProcess(t *testing.T) {
 	t.Cleanup(func() { assistantPersistedPollInterval = old })
 	h, u := workbenchFixture(t)
 	g := domain.AssistantGeneration{ID: "remote-gen", SessionID: "remote-session", UserID: u.ID, ActorID: u.ID, ProjectID: "workbench", Status: "running", StartedAt: time.Now().UTC()}
-	pending := domain.AssistantSession{ID: "remote-session", ProjectID: "workbench", Messages: []domain.AssistantMessage{{Role: "user", Content: "长任务"}}}
+	pending := domain.AssistantSession{ID: "remote-session", ProjectID: "workbench", Messages: []domain.AssistantMessage{{Role: "user", Content: "long task"}}}
 	if err := h.repo.BeginAssistantGeneration(g, pending); err != nil {
 		t.Fatal(err)
 	}
@@ -164,7 +164,7 @@ func TestAssistantSSEStreamsGenerationOwnedByAnotherProcess(t *testing.T) {
 	if !ok || first.ID != "remote-gen" || first.Status != "running" {
 		t.Fatalf("first frame: %+v", first)
 	}
-	raw, _ := json.Marshal(assistantStreamEvent{Kind: "answer", Text: "进度"})
+	raw, _ := json.Marshal(assistantStreamEvent{Kind: "answer", Text: "progress"})
 	g.Events = []domain.AssistantGenerationEvent{{Sequence: 1, Data: raw}}
 	if err := h.repo.CheckpointAssistantGeneration(g); err != nil {
 		t.Fatal(err)
@@ -174,7 +174,7 @@ func TestAssistantSSEStreamsGenerationOwnedByAnotherProcess(t *testing.T) {
 		t.Fatalf("checkpoint from the owning process was not pushed: %+v", update)
 	}
 	g.Status = "completed"
-	g.Reply = json.RawMessage(`{"message":"完成"}`)
+	g.Reply = json.RawMessage(`{"message":"done"}`)
 	if err := h.repo.CheckpointAssistantGeneration(g); err != nil {
 		t.Fatal(err)
 	}
@@ -195,7 +195,7 @@ func TestStopRequestFromAnotherProcessCancelsGeneration(t *testing.T) {
 		<-ctx.Done()
 		return "", ctx.Err()
 	}
-	c, rec := workbenchContext(u, "POST", "/api/assistant/generations", bytes.NewBufferString(`{"projectId":"workbench","sessionId":"cross-stop","messages":[{"role":"user","content":"长任务"}]}`))
+	c, rec := workbenchContext(u, "POST", "/api/assistant/generations", bytes.NewBufferString(`{"projectId":"workbench","sessionId":"cross-stop","messages":[{"role":"user","content":"long task"}]}`))
 	owner.startGeneration(c)
 	if rec.Code != 202 {
 		t.Fatal(rec.Code, rec.Body.String())
@@ -275,11 +275,11 @@ func TestSuccessorFollowsPredecessorClarificationWithoutStartingAnother(t *testi
 		calls++
 		return nil, "", nil, errors.New("must not run while predecessor is alive")
 	}
-	issue := domain.Issue{ID: "handover-clarify", Title: "交接中的澄清", Clarification: domain.ClarificationAssessment{Status: domain.ClarificationAnalyzing}}
+	issue := domain.Issue{ID: "handover-clarify", Title: "Clarification during handover", Clarification: domain.ClarificationAssessment{Status: domain.ClarificationAnalyzing}}
 	if err := st.PutIssue(issue); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := h.ensureClarifyJob(issue, chatClarifyRequest{Message: "继续"}); err == nil {
+	if _, err := h.ensureClarifyJob(issue, chatClarifyRequest{Message: "continue"}); err == nil {
 		t.Fatal("successor started a duplicate clarification")
 	}
 	rec := httptest.NewRecorder()

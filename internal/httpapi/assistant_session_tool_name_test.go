@@ -29,8 +29,8 @@ func TestAssistantSessionToolNameCallSites(t *testing.T) {
 	if _, ok := assistantToolStreamEvent("t1", "mcp__agentflow_session__submit_assistant_reply", nil); ok {
 		t.Fatal("protocol tool must not produce a stream event")
 	}
-	tool, detail := assistantToolDisplay(" mcp__agentflow_session__workbench_publish_artifact", json.RawMessage(`{"title":"报告"}`))
-	if tool != "发布产物" || detail != "报告" {
+	tool, detail := assistantToolDisplay(" mcp__agentflow_session__workbench_publish_artifact", json.RawMessage(`{"title":"Report"}`))
+	if tool != "Publish artifact" || detail != "Report" {
 		t.Fatalf("display = %q %q", tool, detail)
 	}
 	start := `{"type":"stream_event","event":{"type":"content_block_start","content_block":{"type":"tool_use","id":"r1","name":"mcp__agentflow_session__submit_assistant_reply"}}}`

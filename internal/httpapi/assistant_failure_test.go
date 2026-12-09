@@ -20,17 +20,17 @@ import (
 )
 
 func TestAssistantCLIReportsTerminalFailuresWithoutResult(t *testing.T) {
-	const rejectedCodeBuddyKey = "CodeBuddy 拒绝了你的 API Key"
+	const rejectedCodeBuddyKey = "CodeBuddy rejected your API Key"
 	for _, tc := range []struct {
 		name, output, want string
 	}{
-		{"max turns in assistant text", `{"type":"assistant","message":{"content":[{"type":"text","text":"Max turns (30) exceeded"}]}}`, "执行轮数上限"},
-		{"max turns result", `{"type":"result","is_error":true,"result":"Max turns (30) exceeded"}`, "执行轮数上限"},
+		{"max turns in assistant text", `{"type":"assistant","message":{"content":[{"type":"text","text":"Max turns (30) exceeded"}]}}`, "maximum number of turns"},
+		{"max turns result", `{"type":"result","is_error":true,"result":"Max turns (30) exceeded"}`, "maximum number of turns"},
 		{"auth event", `{"type":"error","error":"Unauthorized: test-private-key"}`, rejectedCodeBuddyKey},
 		{"structured auth event", `{"type":"error","error":{"message":"Invalid API key: test-private-key"}}`, rejectedCodeBuddyKey},
 		{"auth result", `{"type":"result","is_error":true,"result":"Unauthorized: test-private-key"}`, rejectedCodeBuddyKey},
-		{"missing result", `{"type":"assistant","message":{"content":[{"type":"text","text":"正在检查代码"}]}}`, "未返回完整回答"},
-		{"other event", `{"type":"error","error":"upstream unavailable: test-private-key"}`, "模型服务暂时不可用"},
+		{"missing result", `{"type":"assistant","message":{"content":[{"type":"text","text":"Inspecting code"}]}}`, "before returning a complete response"},
+		{"other event", `{"type":"error","error":"upstream unavailable: test-private-key"}`, "temporarily unavailable"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			dir := t.TempDir()
@@ -40,7 +40,7 @@ func TestAssistantCLIReportsTerminalFailuresWithoutResult(t *testing.T) {
 				t.Fatal(err)
 			}
 			t.Setenv("AGENTFLOW_CODEBUDDY_BIN", bin)
-			raw, _, err := runAssistantCLI(context.Background(), assistantCLIRequest{Prompt: "检查实现", SessionRoot: dir}, domain.User{ID: 1, CodeBuddyAPIKey: "test-private-key"}, nil)
+			raw, _, err := runAssistantCLI(context.Background(), assistantCLIRequest{Prompt: "Check implementation", SessionRoot: dir}, domain.User{ID: 1, CodeBuddyAPIKey: "test-private-key"}, nil)
 			if err == nil || raw != "" {
 				t.Fatalf("failed CLI was accepted as a reply: raw=%q err=%v", raw, err)
 			}
@@ -53,7 +53,7 @@ func TestAssistantCLIReportsTerminalFailuresWithoutResult(t *testing.T) {
 }
 
 func TestAssistantClaudeRecoversReplyFromEmptySuccessfulResult(t *testing.T) {
-	const reply = "请在 Claude Code 中手动调用该技能。"
+	const reply = "Please invoke this skill manually in Claude Code."
 	const answer = `{"type":"assistant","message":{"content":[{"type":"text","text":"` + reply + `"}]}}`
 	const skillCall = `{"type":"assistant","message":{"content":[{"type":"tool_use","id":"skill-call","name":"Skill"}]}}`
 	const skillDenied = `{"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"skill-call","is_error":true,"content":"disable-model-invocation"}]}}`
@@ -156,7 +156,7 @@ func TestAssistantGenerationFailurePreservesCancellationAndDeadline(t *testing.T
 			t.Fatalf("lost cancellation cause: %v", err)
 		}
 		status, message := assistantGenerationFailure(context.Background(), err)
-		if status != http.StatusGatewayTimeout || !strings.Contains(message, "取消或超时") {
+		if status != http.StatusGatewayTimeout || !strings.Contains(message, "canceled or timed out") {
 			t.Fatalf("status=%d message=%q", status, message)
 		}
 	}
@@ -172,7 +172,7 @@ func TestAssistantWorkspaceBindFailuresStaySpecific(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			status, message := assistantGenerationFailure(context.Background(), tc.err)
-			if status != http.StatusServiceUnavailable || !strings.Contains(message, "工作区") || strings.Contains(message, "诊断信息") {
+			if status != http.StatusServiceUnavailable || !strings.Contains(message, "workspace") || strings.Contains(message, "diagnostics") {
 				t.Fatalf("status=%d message=%q", status, message)
 			}
 			failure := classifyAssistantFailure(context.Background(), tc.err)
@@ -189,7 +189,7 @@ func TestAssistantExecutionUnavailablePreservesSafeRecoveryMessage(t *testing.T)
 		fmt.Errorf("%w: %w: private-diagnostic", runtime.ErrConversationNotStarted, errAssistantExecutionUnavailable),
 	} {
 		status, message := assistantGenerationFailure(context.Background(), cause)
-		if status != http.StatusServiceUnavailable || !strings.Contains(message, "等待原机器恢复") || strings.Contains(message, "private-diagnostic") {
+		if status != http.StatusServiceUnavailable || !strings.Contains(message, "come back online") || strings.Contains(message, "private-diagnostic") {
 			t.Fatalf("status=%d message=%q", status, message)
 		}
 	}
@@ -200,10 +200,10 @@ func TestPrivateAssistantReportsExecutionFailureWithoutReplayingTools(t *testing
 		name, want string
 		cause      error
 	}{
-		{"max turns", "执行轮数上限", runtime.ErrMaxTurns},
-		{"missing result", "未返回完整回答", errAssistantMissingResult},
-		{"credentials", "凭据无效或已过期", errors.New("HTTP 401: test-only")},
-		{"process", "连接失败或连接中断", errors.New("network interrupted: test-only")},
+		{"max turns", "maximum number of turns", runtime.ErrMaxTurns},
+		{"missing result", "before returning a complete response", errAssistantMissingResult},
+		{"credentials", "invalid or expired", errors.New("HTTP 401: test-only")},
+		{"process", "connection dropped", errors.New("network interrupted: test-only")},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			h, actor := workbenchFixture(t)
@@ -212,7 +212,7 @@ func TestPrivateAssistantReportsExecutionFailureWithoutReplayingTools(t *testing
 				calls++
 				return "", tc.cause
 			}
-			c, w := workbenchContext(actor, "POST", "/api/assistant/chat", bytes.NewBufferString(`{"sessionId":"private-failure","projectId":"workbench","messages":[{"role":"user","content":"核查实现"}]}`))
+			c, w := workbenchContext(actor, "POST", "/api/assistant/chat", bytes.NewBufferString(`{"sessionId":"private-failure","projectId":"workbench","messages":[{"role":"user","content":"Verify implementation"}]}`))
 			h.chat(c)
 			if w.Code != http.StatusBadGateway || !strings.Contains(w.Body.String(), tc.want) || strings.Contains(w.Body.String(), "test-only") || calls != 1 {
 				t.Fatalf("execution failure was misreported or replayed: status=%d calls=%d body=%s", w.Code, calls, w.Body.String())
@@ -252,9 +252,9 @@ func TestAssistantClosedToolSessionDoesNotRetrySubmission(t *testing.T) {
 				}
 				return "", nil
 			}
-			c, w := workbenchContext(actor, "POST", "/api/assistant/chat", bytes.NewBufferString(`{"sessionId":"closed-tool-session","projectId":"workbench","messages":[{"role":"user","content":"检查代码"}]}`))
+			c, w := workbenchContext(actor, "POST", "/api/assistant/chat", bytes.NewBufferString(`{"sessionId":"closed-tool-session","projectId":"workbench","messages":[{"role":"user","content":"Inspect code"}]}`))
 			h.chat(c)
-			if calls != 1 || w.Code != http.StatusGatewayTimeout || !strings.Contains(w.Body.String(), "取消或超时") {
+			if calls != 1 || w.Code != http.StatusGatewayTimeout || !strings.Contains(w.Body.String(), "canceled or timed out") {
 				t.Fatalf("cancelled execution retried or lost its cause: calls=%d status=%d body=%s", calls, w.Code, w.Body.String())
 			}
 		})
@@ -266,15 +266,15 @@ func TestFailedSharedGenerationSnapshotKeepsCauseAndRetryHistory(t *testing.T) {
 		name, want string
 		cause      error
 	}{
-		{"max turns", "执行轮数上限", runtime.ErrMaxTurns},
-		{"missing terminal result", "未返回完整回答", errAssistantMissingResult},
-		{"credentials", "凭据无效或已过期", errors.New("HTTP 401: test-only")},
-		{"process", "连接失败或连接中断", errors.New("exit status 1; stderr=network interrupted test-only")},
+		{"max turns", "maximum number of turns", runtime.ErrMaxTurns},
+		{"missing terminal result", "before returning a complete response", errAssistantMissingResult},
+		{"credentials", "invalid or expired", errors.New("HTTP 401: test-only")},
+		{"process", "connection dropped", errors.New("exit status 1; stderr=network interrupted test-only")},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			h, actor, _, _, session := sharedWorkbenchFixture(t)
 			h.generate = func(context.Context, string, domain.User) (string, error) { return "", tc.cause }
-			messages := append(session.Messages, assistantMessage{Role: "user", Content: "核查实现是否符合预期"})
+			messages := append(session.Messages, assistantMessage{Role: "user", Content: "Verify whether implementation matches expectations"})
 			start := func(messages []assistantMessage) {
 				t.Helper()
 				body, _ := json.Marshal(assistantRequest{SessionID: session.ID, ProjectID: session.ProjectID, RunID: session.RunID, Messages: messages})
@@ -316,8 +316,8 @@ func TestFailedSharedGenerationSnapshotKeepsCauseAndRetryHistory(t *testing.T) {
 			if failed.GenerationID != snapshot.ID || failed.Failure == nil {
 				t.Fatalf("failure has no durable diagnostic reference: %+v", failed)
 			}
-			h.generate = func(context.Context, string, domain.User) (string, error) { return "核查完成", nil }
-			start(append(saved.Messages, assistantMessage{Role: "user", Content: "请重试"}))
+			h.generate = func(context.Context, string, domain.User) (string, error) { return "Verification complete", nil }
+			start(append(saved.Messages, assistantMessage{Role: "user", Content: "Please retry"}))
 			wait("completed")
 			saved, _ = h.repo.AssistantSession(actor.ID, session.ID)
 			if len(saved.Messages) != len(messages)+3 || saved.Messages[len(saved.Messages)-1].Role != "assistant" {

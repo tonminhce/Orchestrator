@@ -104,7 +104,7 @@ func (h *authHandlers) authPassword(c *gin.Context) {
 		c.JSON(http.StatusUnauthorized, gin.H{"error": "Invalid username or password"})
 		return
 	}
-	// Only a correct password learns that the account is 停用.
+	// Only a correct password learns that the account is disabled.
 	if u.Disabled() {
 		c.JSON(http.StatusForbidden, gin.H{"error": accountDisabledMessage, "code": "account_disabled"})
 		return

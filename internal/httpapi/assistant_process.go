@@ -73,10 +73,10 @@ func (h *assistantHandlers) conversationRunner(ctx context.Context, s *AgentTool
 		return domain.Runner{}, errAssistantExecutionUnavailable
 	}
 	if !runner.SupportsConversationCLI() {
-		return domain.Runner{}, fmt.Errorf("执行机器需升级至 %s", domain.RunnerVersionConversationCLI)
+		return domain.Runner{}, fmt.Errorf("runner must be upgraded to %s", domain.RunnerVersionConversationCLI)
 	}
 	if (s.runnerLogin || s.transient) && !runner.SupportsCLISettings() {
-		return domain.Runner{}, fmt.Errorf("执行机器需升级至 %s 才能使用对话本机登录和 CLI 测试", domain.RunnerVersionCLISettings)
+		return domain.Runner{}, fmt.Errorf("runner must be upgraded to %s to use conversation local sign-in and CLI testing", domain.RunnerVersionCLISettings)
 	}
 	return runner, nil
 }
@@ -126,13 +126,13 @@ func (h *assistantHandlers) conversationExecutor(s *AgentToolSession, root strin
 			runID := s.workspaceRun()
 			run, ok := h.repo.RunState(runID)
 			if !ok {
-				return "", fmt.Errorf("工作区不存在")
+				return "", fmt.Errorf("workspace not found")
 			}
 			if run.ExecutionContext.ExecutionRunnerID != s.ExecutionRunnerID {
-				return "", fmt.Errorf("工作区与会话不在同一执行机器")
+				return "", fmt.Errorf("workspace and conversation are on different runners")
 			}
 			if !run.IsWorkspace() && !sopStopped(run) {
-				return "", fmt.Errorf("LOOP 正在执行，请先暂停后接管工作区")
+				return "", fmt.Errorf("LOOP is running; pause it before taking over the workspace")
 			}
 			var err error
 			if s.workspaceTurn != nil {
@@ -144,7 +144,7 @@ func (h *assistantHandlers) conversationExecutor(s *AgentToolSession, root strin
 				// gone. The run loaded above would still look foreign.
 				run, ok = h.repo.RunState(runID)
 				if !ok {
-					return "", fmt.Errorf("工作区不存在")
+					return "", fmt.Errorf("workspace not found")
 				}
 			}
 			request, err = h.engine.TrustedWorkspaceRequest(runID, request)
@@ -152,14 +152,14 @@ func (h *assistantHandlers) conversationExecutor(s *AgentToolSession, root strin
 				return "", err
 			}
 			if request.Sandbox == nil || !domain.ConversationSandboxDriver(request.Sandbox.Profile.Driver) {
-				return "", fmt.Errorf("对话工作区只支持 Docker 或 native 沙箱")
+				return "", fmt.Errorf("conversation workspace only supports Docker or native sandboxes")
 			}
 			if len(s.projectCredentialIDs) > 0 {
 				project, ok := h.repo.Project(s.ProjectID)
 				platformAdmin := h.repo.IsPlatformAdmin(s.User.LoginName)
 				if !ok || project.ID != s.ProjectID || run.ExecutionContext.ProjectID != s.ProjectID ||
 					!workbenchProjectAllowsUser(project, s.UserID, platformAdmin) {
-					return "", fmt.Errorf("无权在该工作区使用项目凭据")
+					return "", fmt.Errorf("not authorized to use project credentials in this workspace")
 				}
 				if use, _ := domain.ProjectCredentialAccess(project, s.UserID, platformAdmin); use {
 					projectCredentialEnv, err = h.repo.ResolveAvailableProjectCredentialEnv(ctx, project.ID, s.projectCredentialIDs)
@@ -173,7 +173,7 @@ func (h *assistantHandlers) conversationExecutor(s *AgentToolSession, root strin
 				var reason string
 				workspace, reason = h.engine.LocalRunWorkspace(run)
 				if workspace == "" {
-					return "", fmt.Errorf("工作区暂不可用：%s", reason)
+					return "", fmt.Errorf("workspace temporarily unavailable: %s", reason)
 				}
 			}
 			preparingWorkspace = false
@@ -238,11 +238,11 @@ func (h *assistantHandlers) conversationExecutor(s *AgentToolSession, root strin
 					return preDispatchError(runnerErr)
 				}
 				if len(projectCredentialEnv) > 0 && !runner.SupportsProjectCredentials() {
-					return preDispatchError(&runtime.ConversationWorkspaceSetupError{Cause: fmt.Errorf("执行机器需升级至 %s 才能使用项目凭据", domain.RunnerVersionProjectCredentials)})
+					return preDispatchError(&runtime.ConversationWorkspaceSetupError{Cause: fmt.Errorf("runner must be upgraded to %s to use project credentials", domain.RunnerVersionProjectCredentials)})
 				}
 				if req.Command != nil && req.Command.Provider == assistantEngineCodeBuddy &&
 					req.Command.Credentials.CodeBuddy.BaseURL != "" && !runner.SupportsCodeBuddyBaseURL() {
-					return preDispatchError(fmt.Errorf("执行机器需升级至 %s 才能使用 CodeBuddy Base URL", domain.RunnerVersionCodeBuddyBaseURL))
+					return preDispatchError(fmt.Errorf("runner must be upgraded to %s to use CodeBuddy Base URL", domain.RunnerVersionCodeBuddyBaseURL))
 				}
 				response, err = h.runnerControls.requestWorkspace(callCtx, s.ExecutionRunnerID, envelope)
 				// The runner returned 429 before handling the request. Retry
@@ -308,7 +308,7 @@ func (h *assistantHandlers) conversationExecutor(s *AgentToolSession, root strin
 			if !prepared.PromptInputFiles {
 				for _, file := range files {
 					if runtime.ConversationPromptInputAsset(file.Path) {
-						return "", fmt.Errorf("执行机器需要升级以支持该执行器的长对话输入")
+						return "", fmt.Errorf("runner must be upgraded to support long conversation input for this executor")
 					}
 				}
 			}
@@ -353,7 +353,7 @@ func (h *assistantHandlers) conversationExecutor(s *AgentToolSession, root strin
 				stopCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), conversationProcessStopTimeout)
 				defer cancel()
 				if err := waitConversationProcessStop(stopCtx, id, call, nil); err != nil {
-					assistantDiagnosticsFrom(ctx).platform("cli.stop_abandoned", fmt.Sprintf("停止原生进程超过 %s 仍未确认（%v），放弃等待", conversationProcessStopTimeout, err), s.User)
+					assistantDiagnosticsFrom(ctx).platform("cli.stop_abandoned", fmt.Sprintf("stopping native process timed out after %s without confirmation (%v); giving up", conversationProcessStopTimeout, err), s.User)
 				}
 			})
 		}
@@ -396,7 +396,7 @@ func (h *assistantHandlers) conversationExecutor(s *AgentToolSession, root strin
 					for len(data) > 0 {
 						end := conversationInputChunkLen(data, workspacePath, rootPath)
 						if _, writeErr := call(ioCtx, runtime.ConversationProcessRequest{Operation: "write", ID: started.ID, Data: data[:end]}); writeErr != nil {
-							fail(fmt.Errorf("原生进程输入失败：%w", writeErr))
+							fail(fmt.Errorf("native process input failed: %w", writeErr))
 							return
 						}
 						data = data[end:]
@@ -404,10 +404,10 @@ func (h *assistantHandlers) conversationExecutor(s *AgentToolSession, root strin
 					if readErr != nil {
 						if readErr == io.EOF {
 							if _, err := call(ioCtx, runtime.ConversationProcessRequest{Operation: "write", ID: started.ID, EOF: true}); err != nil {
-								fail(fmt.Errorf("关闭原生进程输入失败：%w", err))
+								fail(fmt.Errorf("failed to close native process input: %w", err))
 							}
 						} else if ioCtx.Err() == nil {
-							fail(fmt.Errorf("读取原生进程输入失败：%w", readErr))
+							fail(fmt.Errorf("failed to read native process input: %w", readErr))
 						}
 						return
 					}
@@ -489,11 +489,11 @@ func reportRemovedConversationSkillLinks(ctx context.Context, user domain.User, 
 	for _, path := range paths[:min(len(paths), maxDisplayedPaths)] {
 		names = append(names, fmt.Sprintf("%q", truncateRunes(path, 250)))
 	}
-	summary := strings.Join(names, "、")
+	summary := strings.Join(names, ", ")
 	if len(paths) > maxDisplayedPaths {
-		summary += fmt.Sprintf(" 等 %d 项", len(paths))
+		summary += fmt.Sprintf(" and %d more", len(paths))
 	}
-	message := fmt.Sprintf("技能目录不支持符号链接。已移除链接并继续执行（%s）。", summary)
+	message := fmt.Sprintf("Symlinks are not supported in the skills directory. Removed links and continued (%s).", summary)
 	assistantDiagnosticsFrom(ctx).platform("conversation.skill_links_removed", message, user)
 	if notify != nil {
 		notify("thought", assistantStreamEvent{Kind: "status", Text: sanitizeAssistantDiagnostic(message, user, 2048)})
@@ -528,7 +528,7 @@ func conversationInputFiles(root string) ([]runtime.ConversationFile, error) {
 			return err
 		}
 		if info.Size() > 10<<20 {
-			return fmt.Errorf("会话资产超过 10MB：%s", rel)
+			return fmt.Errorf("session asset exceeds 10MB: %s", rel)
 		}
 		data, err := os.ReadFile(path)
 		if err != nil {
@@ -621,7 +621,7 @@ func (h *assistantHandlers) bindWorkspaceGit(ctx context.Context, s *AgentToolSe
 			}
 		}
 		if len(hosts) > 0 && !runner.SupportsGitHTTP() {
-			assistantDiagnosticsFrom(ctx).platform("git.http_unavailable", fmt.Sprintf("执行机器需升级至 %s 才能在工作区使用 Git 访问令牌", domain.RunnerVersionGitHTTP), s.User)
+			assistantDiagnosticsFrom(ctx).platform("git.http_unavailable", fmt.Sprintf("runner must be upgraded to %s to use Git access tokens in workspaces", domain.RunnerVersionGitHTTP), s.User)
 			hosts = nil
 		}
 	}

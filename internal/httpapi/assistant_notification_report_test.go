@@ -79,27 +79,27 @@ func TestSOPReportUsesResponsibleUserAndMCPSubmission(t *testing.T) {
 		}
 		g := gin.New()
 		g.POST("/internal/agent-tools/:token/mcp", gateway.ServeHTTP)
-		payload := `{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"submit_notification_report","arguments":{"body":"最终验证通过 executor-key"}}}`
+		payload := `{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"submit_notification_report","arguments":{"body":"Final verification passed executor-key"}}}`
 		rec := httptest.NewRecorder()
 		g.ServeHTTP(rec, httptest.NewRequest("POST", "/internal/agent-tools/"+session.Token+"/mcp", strings.NewReader(payload)))
-		if rec.Code != 200 || !strings.Contains(rec.Body.String(), "提交成功") {
+		if rec.Code != 200 || strings.Contains(rec.Body.String(), `"isError":true`) {
 			t.Fatal(rec.Body.String())
 		}
-		if _, err := gateway.callTool(ctx, session, json.RawMessage(`{"name":"submit_notification_report","arguments":{"body":"重复"}}`)); err == nil {
+		if _, err := gateway.callTool(ctx, session, json.RawMessage(`{"name":"submit_notification_report","arguments":{"body":"Duplicate"}}`)); err == nil {
 			t.Fatal("duplicate accepted")
 		}
 		return "not a JSON result", context.Canceled // The committed tool result survives CLI cancellation.
 	}
 	run := domain.Run{ID: "run-report", ExecutionContext: domain.TelemetryContext{ResponsibleUserID: 42, ProjectID: "report-project"}}
-	report, err := h.generateSOPReport(context.Background(), run, domain.DefaultNotificationReportModel, "资料")
-	if err != nil || report.Body != "最终验证通过 [redacted]" || calls != 1 {
+	report, err := h.generateSOPReport(context.Background(), run, domain.DefaultNotificationReportModel, "Context")
+	if err != nil || report.Body != "Final verification passed [redacted]" || calls != 1 {
 		t.Fatalf("report=%+v calls=%d err=%v", report, calls, err)
 	}
 	run.ExecutionContext.ResponsibleUserID = 99
-	if _, err = h.generateSOPReport(context.Background(), run, domain.DefaultNotificationReportModel, "资料"); !errors.Is(err, notification.ErrReportCredentials) {
+	if _, err = h.generateSOPReport(context.Background(), run, domain.DefaultNotificationReportModel, "Context"); !errors.Is(err, notification.ErrReportCredentials) {
 		t.Fatal("borrowed owner key")
 	}
-	command, err := prepareAssistantCommand(assistantCommandOpts{Bin: "codebuddy", Config: "{}", Prompt: "资料", ReportOnly: true, Native: true})
+	command, err := prepareAssistantCommand(assistantCommandOpts{Bin: "codebuddy", Config: "{}", Prompt: "Context", ReportOnly: true, Native: true})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -121,7 +121,7 @@ func TestSOPReportMissingSubmissionRetriesWithoutParsingText(t *testing.T) {
 		calls++
 		return "```notification\n{\"body\":\"looks valid\"}\n```", nil
 	}
-	_, err := h.generateSOPReport(context.Background(), domain.Run{ExecutionContext: domain.TelemetryContext{ResponsibleUserID: 42}}, domain.DefaultNotificationReportModel, "资料")
+	_, err := h.generateSOPReport(context.Background(), domain.Run{ExecutionContext: domain.TelemetryContext{ResponsibleUserID: 42}}, domain.DefaultNotificationReportModel, "Context")
 	if !errors.Is(err, notification.ErrReportFormat) || calls != nativeTerminalMaxRetries+1 {
 		t.Fatalf("calls=%d err=%v", calls, err)
 	}
@@ -132,13 +132,13 @@ func TestSOPReportMissingSubmissionRetriesWithoutParsingText(t *testing.T) {
 		gateway := &agentToolGateway{deps: h.deps}
 		args := json.RawMessage(`{"name":"submit_notification_report","arguments":{"body":" "}}`)
 		if calls > 1 {
-			args = json.RawMessage(`{"name":"submit_notification_report","arguments":{"body":"补交成功"}}`)
+			args = json.RawMessage(`{"name":"submit_notification_report","arguments":{"body":"Resubmitted successfully"}}`)
 		}
 		_, err := gateway.callTool(ctx, session, args)
 		return "", err
 	}
-	report, err := h.generateSOPReport(context.Background(), domain.Run{ExecutionContext: domain.TelemetryContext{ResponsibleUserID: 42}}, domain.DefaultNotificationReportModel, "资料")
-	if err != nil || calls != 2 || report.Body != "补交成功" {
+	report, err := h.generateSOPReport(context.Background(), domain.Run{ExecutionContext: domain.TelemetryContext{ResponsibleUserID: 42}}, domain.DefaultNotificationReportModel, "Context")
+	if err != nil || calls != 2 || report.Body != "Resubmitted successfully" {
 		t.Fatalf("repair report=%+v calls=%d err=%v", report, calls, err)
 	}
 
@@ -147,7 +147,7 @@ func TestSOPReportMissingSubmissionRetriesWithoutParsingText(t *testing.T) {
 func TestSubmitNotificationReportValidationAndModeIsolation(t *testing.T) {
 	gateway := &agentToolGateway{}
 	session := &AgentToolSession{Mode: AgentToolReport, Final: make(chan AgentTerminalResult, 1)}
-	for _, body := range []string{`{"body":" "}`, `{"body":"报告","runId":"other-run"}`, `{"body":2}`, `{"body":"报告"} {}`} {
+	for _, body := range []string{`{"body":" "}`, `{"body":"Report","runId":"other-run"}`, `{"body":2}`, `{"body":"Report"} {}`} {
 		args := json.RawMessage(`{"name":"submit_notification_report","arguments":` + body + `}`)
 		// The trailing object is directly tested by the argument decoder below.
 		if json.Valid(args) {
@@ -165,11 +165,11 @@ func TestSubmitNotificationReportValidationAndModeIsolation(t *testing.T) {
 	}
 	for _, mode := range []AgentToolMode{AgentToolAssistant, AgentToolClarify, AgentToolScheduled} {
 		other := &AgentToolSession{Mode: mode, Final: make(chan AgentTerminalResult, 1)}
-		if _, err := gateway.callTool(context.Background(), other, json.RawMessage(`{"name":"submit_notification_report","arguments":{"body":"报告"}}`)); err == nil {
+		if _, err := gateway.callTool(context.Background(), other, json.RawMessage(`{"name":"submit_notification_report","arguments":{"body":"Report"}}`)); err == nil {
 			t.Fatalf("mode %s accepted report", mode)
 		}
 	}
-	valid := json.RawMessage(`{"name":"submit_notification_report","arguments":{"body":"报告"}}`)
+	valid := json.RawMessage(`{"name":"submit_notification_report","arguments":{"body":"Report"}}`)
 	if result, err := gateway.callTool(context.Background(), session, valid); err != nil || result["isError"] == true {
 		t.Fatalf("valid failed %v", err)
 	}

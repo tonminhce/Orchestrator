@@ -122,7 +122,7 @@ func TestAdoptedTemplateRolesAreDeletableOnceTheCopyIsGone(t *testing.T) {
 	h, s := newGenericTemplateServer(t)
 	requestJSON[domain.WorkflowDefinition](t, h, http.MethodPost,
 		"/api/workflows/"+repo.GenericBackendDeliveryWorkflowID+"/clone",
-		map[string]any{"id": "alpha-backend-delivery", "name": "后端交付（复制）", "projectId": "alpha"},
+		map[string]any{"id": "alpha-backend-delivery", "name": "Backend delivery (copy)", "projectId": "alpha"},
 		http.StatusCreated)
 	if agent, ok := s.Agent(repo.GenericAgentMR); !ok || agent.ProjectID != "alpha" {
 		t.Fatalf("expected alpha to own the plain template role id, got %+v ok=%v", agent, ok)
@@ -184,7 +184,7 @@ func TestGenericTemplateCloneCreatesProjectRolesAndRemapsNodes(t *testing.T) {
 	clone := func(id string) domain.WorkflowDefinition {
 		return requestJSON[domain.WorkflowDefinition](t, h, http.MethodPost,
 			"/api/workflows/"+repo.GenericBackendDeliveryWorkflowID+"/clone",
-			map[string]any{"id": id, "name": "后端交付（复制）", "owner": "alpha-team", "projectId": "alpha"},
+			map[string]any{"id": id, "name": "Backend delivery (copy)", "owner": "alpha-team", "projectId": "alpha"},
 			http.StatusCreated)
 	}
 	copied := clone("alpha-backend-delivery")
@@ -291,7 +291,7 @@ func TestGenericTemplateCloneCreatesProjectRolesAndRemapsNodes(t *testing.T) {
 	// Gongfeng MCP into beta and wires the MR role to that project copy.
 	betaCopy := requestJSON[domain.WorkflowDefinition](t, h, http.MethodPost,
 		"/api/workflows/"+repo.GenericBackendDeliveryWorkflowID+"/clone",
-		map[string]any{"id": "beta-backend-delivery", "name": "后端交付（beta）", "projectId": "beta"},
+		map[string]any{"id": "beta-backend-delivery", "name": "Backend delivery (beta)", "projectId": "beta"},
 		http.StatusCreated)
 	if betaCopy.ProjectID != "beta" {
 		t.Fatalf("beta copy = %+v", betaCopy)
@@ -322,7 +322,7 @@ func TestGenericTemplateCloneCreatesProjectRolesAndRemapsNodes(t *testing.T) {
 	betaAssetsBefore := len(s.Agents()) + len(s.Rules()) + len(s.Skills())
 	requestJSON[domain.WorkflowDefinition](t, h, http.MethodPost,
 		"/api/workflows/"+repo.GenericBackendDeliveryWorkflowID+"/clone",
-		map[string]any{"id": "beta-backend-delivery-2", "name": "后端交付（beta 2）", "projectId": "beta"},
+		map[string]any{"id": "beta-backend-delivery-2", "name": "Backend delivery (beta 2)", "projectId": "beta"},
 		http.StatusCreated)
 	betaCopy2 := requestEmptyJSON[domain.WorkflowDefinition](t, h, http.MethodGet,
 		"/api/workflows/beta-backend-delivery-2", http.StatusOK)
@@ -353,7 +353,7 @@ func TestGenericTemplateCloneCreatesProjectRolesAndRemapsNodes(t *testing.T) {
 func TestGenericTemplateIDCannotBeTakenByAnyClone(t *testing.T) {
 	h, s := newGenericTemplateServer(t)
 	requestJSON[domain.WorkflowDefinition](t, h, http.MethodPut, "/api/workflows", domain.WorkflowDefinition{
-		ID: "regular-sop", Name: "普通 LOOP", SandboxProfileID: "test-native", ProjectID: "alpha", Nodes: []domain.WorkflowNode{}, Edges: []domain.WorkflowEdge{},
+		ID: "regular-sop", Name: "Regular LOOP", SandboxProfileID: "test-native", ProjectID: "alpha", Nodes: []domain.WorkflowNode{}, Edges: []domain.WorkflowEdge{},
 	}, http.StatusOK)
 	requestJSON[map[string]string](t, h, http.MethodPost,
 		"/api/workflows/regular-sop/clone",
@@ -381,7 +381,7 @@ func TestGenericTemplateIDCannotBeTakenByAnyClone(t *testing.T) {
 func TestGenericTemplateSurvivesLegacyCollidingRow(t *testing.T) {
 	h, s := newGenericTemplateServer(t)
 	legacy := domain.WorkflowDefinition{
-		ID: repo.GenericBackendDeliveryWorkflowID, Name: "历史同 ID LOOP", SandboxProfileID: "test-native",
+		ID: repo.GenericBackendDeliveryWorkflowID, Name: "Historical same-ID LOOP", SandboxProfileID: "test-native",
 		ProjectID: "alpha", Status: "draft", Version: 1, Nodes: []domain.WorkflowNode{}, Edges: []domain.WorkflowEdge{},
 	}
 	if err := s.PutWorkflow(legacy); err != nil {
@@ -456,7 +456,7 @@ func TestGenericTemplateRunsDirectlyByReference(t *testing.T) {
 		t.Fatal(err)
 	}
 	legacy := domain.WorkflowDefinition{
-		ID: repo.GenericBackendDeliveryWorkflowID, Name: "历史同 ID LOOP", SandboxProfileID: "test-native",
+		ID: repo.GenericBackendDeliveryWorkflowID, Name: "Historical same-ID LOOP", SandboxProfileID: "test-native",
 		ProjectID: "alpha", Status: "draft", Version: 1, Nodes: []domain.WorkflowNode{}, Edges: []domain.WorkflowEdge{},
 	}
 	if err := s.PutWorkflow(legacy); err != nil {
@@ -605,7 +605,7 @@ func TestGenericTemplateAdoptFailureKeepsAssetsForRetry(t *testing.T) {
 	// A colliding row with a higher revision makes PutWorkflow fail with a
 	// revision conflict after the assets were already cloned.
 	if err := s.PutWorkflow(domain.WorkflowDefinition{
-		ID: "conflicting-id", Name: "已有 LOOP", SandboxProfileID: "test-native", ProjectID: "alpha", Revision: 5,
+		ID: "conflicting-id", Name: "Existing LOOP", SandboxProfileID: "test-native", ProjectID: "alpha", Revision: 5,
 	}); err != nil {
 		t.Fatal(err)
 	}
@@ -651,11 +651,11 @@ func TestGenericTemplateCloneThenEditIsAllowed(t *testing.T) {
 	h, s := newGenericTemplateServer(t)
 	copied := requestJSON[domain.WorkflowDefinition](t, h, http.MethodPost,
 		"/api/workflows/"+repo.GenericBackendDeliveryWorkflowID+"/clone",
-		map[string]any{"id": "alpha-backend-delivery", "name": "后端交付", "projectId": "alpha"},
+		map[string]any{"id": "alpha-backend-delivery", "name": "Backend delivery", "projectId": "alpha"},
 		http.StatusCreated)
-	copied.Description = "本地调整"
+	copied.Description = "Local adjustments"
 	saved := requestJSON[domain.WorkflowDefinition](t, h, http.MethodPut, "/api/workflows", copied, http.StatusOK)
-	if saved.Description != "本地调整" {
+	if saved.Description != "Local adjustments" {
 		t.Fatalf("adopted workflow is not editable: %+v", saved)
 	}
 	if _, ok := s.Workflow(copied.ID); !ok {
@@ -688,7 +688,7 @@ func TestPlatformAdminCanEditGenericTemplate(t *testing.T) {
 	if !ok || got.Workflow.Description != "admin patched the platform template" {
 		t.Fatalf("stored template was not updated: %+v", got.Workflow)
 	}
-	if err := s.PutUser(domain.User{LoginName: "alice", ChineseName: "爱丽丝"}); err != nil {
+	if err := s.PutUser(domain.User{LoginName: "alice", ChineseName: "Alice"}); err != nil {
 		t.Fatal(err)
 	}
 	alice, _ := s.UserByLoginName("alice")
@@ -723,7 +723,7 @@ func TestPutGenericTemplateAgentRequiresExplicitModel(t *testing.T) {
 	invalid := saved
 	invalid.Model = ""
 	errBody := requestJSONAuthed[map[string]string](t, h, admin, http.MethodPut, path, invalid, http.StatusBadRequest)
-	if !strings.Contains(errBody["error"], "需要指定模型") {
+	if !strings.Contains(strings.ToLower(errBody["error"]), "model") {
 		t.Fatalf("missing model error = %q", errBody["error"])
 	}
 	// The invalid update must not advance the version or otherwise change the role.
@@ -738,7 +738,7 @@ func TestGenericTemplateAgentsAreNotTheCurrentProjectCatalog(t *testing.T) {
 		t.Fatal(err)
 	}
 	if err := s.PutAgent(domain.AgentDefinition{
-		ID: repo.GenericAgentReview, Name: "SkillHub 独立评审", ProjectID: "alpha",
+		ID: repo.GenericAgentReview, Name: "SkillHub Independent Review", ProjectID: "alpha",
 		Prompt: "this is the project copy", Version: 3,
 	}); err != nil {
 		t.Fatal(err)
@@ -751,7 +751,7 @@ func TestGenericTemplateAgentsAreNotTheCurrentProjectCatalog(t *testing.T) {
 			review = &listed[index]
 		}
 	}
-	if review == nil || review.ProjectID != "" || review.Name == "SkillHub 独立评审" || review.Prompt == "this is the project copy" {
+	if review == nil || review.ProjectID != "" || review.Name == "SkillHub Independent Review" || review.Prompt == "this is the project copy" {
 		t.Fatalf("editor must load the bundled template role, not the project catalog: %+v", listed)
 	}
 	admin, _ := s.UserByLoginName("example-admin")
@@ -765,7 +765,7 @@ func TestGenericTemplateAgentsAreNotTheCurrentProjectCatalog(t *testing.T) {
 	if projectCopy.Prompt != "this is the project copy" {
 		t.Fatalf("saving the template role overwrote the project catalog: %+v", projectCopy)
 	}
-	if err := s.PutUser(domain.User{LoginName: "alice", ChineseName: "爱丽丝"}); err != nil {
+	if err := s.PutUser(domain.User{LoginName: "alice", ChineseName: "Alice"}); err != nil {
 		t.Fatal(err)
 	}
 	alice, _ := s.UserByLoginName("alice")
@@ -780,7 +780,7 @@ func TestPlatformAdminsAPIIsConfigurable(t *testing.T) {
 	if err := s.PutUser(domain.User{LoginName: "example-admin", ChineseName: "Robert"}); err != nil {
 		t.Fatal(err)
 	}
-	if err := s.PutUser(domain.User{LoginName: "alice", ChineseName: "爱丽丝"}); err != nil {
+	if err := s.PutUser(domain.User{LoginName: "alice", ChineseName: "Alice"}); err != nil {
 		t.Fatal(err)
 	}
 	admin, _ := s.UserByLoginName("example-admin")
@@ -809,7 +809,7 @@ func TestPlatformAdminsAPIIsConfigurable(t *testing.T) {
 func TestPutDeletedWorkflowIsRejected(t *testing.T) {
 	h, s := newGenericTemplateServer(t)
 	created := requestJSON[domain.WorkflowDefinition](t, h, http.MethodPut, "/api/workflows", domain.WorkflowDefinition{
-		ID: "deleted-sop", Name: "Issue修复·沙箱", ProjectID: "alpha", SandboxProfileID: "test-native",
+		ID: "deleted-sop", Name: "Issue fix · sandbox", ProjectID: "alpha", SandboxProfileID: "test-native",
 	}, http.StatusOK)
 	if err := s.DeleteWorkflow(created.ID); err != nil {
 		t.Fatal(err)

@@ -21,7 +21,7 @@ import (
 func (h *assistantHandlers) nativeApprovals(c *gin.Context) {
 	user, ok := h.requestUser(c.Request, true)
 	if !ok {
-		c.JSON(401, gin.H{"error": "请先登录"})
+		c.JSON(401, gin.H{"error": "Please sign in first"})
 		return
 	}
 	owner, _, err := h.conversationScope(c, c.Param("id"), "", "", user.ID)
@@ -47,13 +47,13 @@ func (h *assistantHandlers) nativeApprovals(c *gin.Context) {
 	}
 	item, ok := h.repo.NativeApproval(owner, c.Param("id"), c.Param("approvalId"))
 	if !ok {
-		c.JSON(404, gin.H{"error": "审批不存在"})
+		c.JSON(404, gin.H{"error": "Approval not found"})
 		return
 	}
 	if item.GenerationID != "" {
 		g, ok := h.readGeneration(owner, c.Param("id"))
 		if !ok || g.ID != item.GenerationID || g.Status != "running" || g.CancelRequested {
-			c.JSON(409, gin.H{"error": "本轮已结束，审批已失效"})
+			c.JSON(409, gin.H{"error": "This turn has ended; the approval is no longer valid"})
 			return
 		}
 	}
@@ -189,10 +189,10 @@ func (h *agentToolGateway) approveNativeTool(ctx context.Context, s *AgentToolSe
 		Input json.RawMessage `json:"input"`
 	}
 	if len(raw) > 256<<10 || json.Unmarshal(raw, &action) != nil || strings.TrimSpace(action.Name) == "" || len(action.ID) > 128 {
-		return deny("原生工具审批参数无效")
+		return deny("Invalid native tool approval arguments")
 	}
 	if !h.nativeToolTurnActive(ctx, s) {
-		return deny("会话正在停止或交接，请结束本阶段")
+		return deny("Session is stopping or handing off; end this phase")
 	}
 	if h.nativeGatewayTool(ctx, s, action.Name, action.Input) {
 		return nativeToolApprovalResult{Allow: true}
@@ -202,7 +202,7 @@ func (h *agentToolGateway) approveNativeTool(ctx context.Context, s *AgentToolSe
 		return nativeToolApprovalResult{Allow: true}
 	}
 	if s.RuntimeMode != domain.AssistantModeWorkspace {
-		return deny("平台模式禁用原生命令和写入工具，请先打开工作区")
+		return deny("Native commands and write tools are disabled in platform mode; open a workspace first")
 	}
 	// Files and commands inside the sandbox run in every approval mode. Only
 	// commands that write to outside systems follow the approval mode.
@@ -212,7 +212,7 @@ func (h *agentToolGateway) approveNativeTool(ctx context.Context, s *AgentToolSe
 	}
 	var compact bytes.Buffer
 	if json.Compact(&compact, action.Input) != nil {
-		return deny("原生工具审批参数无效")
+		return deny("Invalid native tool approval arguments")
 	}
 	action.Input = compact.Bytes()
 	generation := ""
@@ -226,17 +226,17 @@ func (h *agentToolGateway) approveNativeTool(ctx context.Context, s *AgentToolSe
 	if h.repo != nil && action.ID != "" {
 		if old, ok := h.repo.NativeApproval(s.ChatOwnerID, s.ChatSessionID, id); ok {
 			if old.GenerationID != generation || old.ActorID != s.UserID || old.Tool != action.Name || old.InputDigest != nativeApprovalPhase(string(action.Input)) {
-				return deny("审批调用标识已被其他操作使用")
+				return deny("Approval call ID is already in use by another operation")
 			}
 			switch old.Decision {
 			case "allow":
 				return nativeToolApprovalResult{Allow: true}
 			case "deny":
-				return deny("用户拒绝了本次外部写入，不要换一种方式重试；先问用户怎么处理")
+				return deny("User rejected this external write; do not retry with another method, ask the user how to proceed first")
 			}
 			if time.Since(old.CreatedAt) > nativeApprovalWait {
 				_ = h.repo.DecideNativeApproval(s.ChatOwnerID, old.ActorID, s.ChatSessionID, old.ID, "deny")
-				return deny("等待用户批准超时，操作未执行；告诉用户需要批准什么，等用户回复后再试")
+				return deny("Timed out waiting for user approval; operation was not executed. Tell the user what needs approval and retry after they reply")
 			}
 			return nativeToolApprovalResult{Pending: true}
 		}
@@ -249,20 +249,20 @@ func (h *agentToolGateway) approveNativeTool(ctx context.Context, s *AgentToolSe
 		// a card for the speaker. The review outlives one hook request (20s),
 		// so it runs in the background and the hook polls for the verdict.
 		if action.ID == "" {
-			return deny("缺少审批调用标识")
+			return deny("Missing approval call ID")
 		}
 		review, done, ok := s.nativeReview(ctx, nativeReviewPoll, id, nativeApprovalPhase(string(action.Input)), func(reviewCtx context.Context) assistantApprovalReview {
 			args := map[string]any{"tool": action.Name, "input": action.Input, "runId": s.workspaceRun()}
-			return reviewAssistantAction(withApprovalActionSource(withAssistantApprovalReviewer(reviewCtx, s.approvalReviewer), approvalSourceNativeCommand), "native_"+action.Name, "工作区命令（"+label+"），会写入沙箱外的系统", args)
+			return reviewAssistantAction(withApprovalActionSource(withAssistantApprovalReviewer(reviewCtx, s.approvalReviewer), approvalSourceNativeCommand), "native_"+action.Name, "Workspace command ("+label+") that writes outside the sandbox", args)
 		})
 		switch {
 		case !ok:
-			return deny("审批调用标识已被其他操作使用")
+			return deny("Approval call ID is already in use by another operation")
 		case !done:
 			return nativeToolApprovalResult{Pending: true}
 		case review.allows():
 			if !h.nativeToolTurnActive(ctx, s) {
-				return deny("本轮已结束，审批已失效")
+				return deny("This turn has ended; the approval is no longer valid")
 			}
 			return nativeToolApprovalResult{Allow: true, Reason: review.Rationale}
 		default:
@@ -271,15 +271,15 @@ func (h *agentToolGateway) approveNativeTool(ctx context.Context, s *AgentToolSe
 	}
 	// Ask the speaker; the hook polls until they decide or the turn ends.
 	if h.repo == nil || s.ChatSessionID == "" || s.ChatOwnerID == 0 || generation == "" || action.ID == "" {
-		return deny("缺少审批上下文或调用标识")
+		return deny("Missing approval context or call ID")
 	}
 	item := domain.AssistantNativeApproval{ID: id, GenerationID: generation, ActorID: s.UserID, Tool: action.Name, Summary: label, Input: action.Input}
 	if err := h.repo.CreateNativeApproval(s.ChatOwnerID, s.ChatSessionID, phase, item); err != nil {
-		return deny("无法保存审批请求")
+		return deny("Failed to save approval request")
 	}
 	if !h.nativeToolTurnActive(ctx, s) {
 		_ = h.repo.ReleaseNativeApprovals(s.ChatOwnerID, s.ChatSessionID, generation, phase)
-		return deny("本阶段已结束，审批已失效")
+		return deny("This phase has ended; the approval is no longer valid")
 	}
 	if s.Notify != nil {
 		s.Notify("native_approval", map[string]string{"id": item.ID})
@@ -292,7 +292,7 @@ func (h *agentToolGateway) approveNativeTool(ctx context.Context, s *AgentToolSe
 // workflow as native external writes.
 func (h *agentToolGateway) approveKnowledgeWrite(ctx context.Context, s *AgentToolSession, toolName string, rawArgs json.RawMessage) (string, bool) {
 	if s == nil {
-		return "缺少会话上下文，已拒绝知识库写入操作", false
+		return "Missing session context; knowledge write operation rejected", false
 	}
 	if s.ExecMode.AutoWrite && !s.ExecMode.ReviewWrites {
 		return "", true
@@ -309,7 +309,7 @@ func (h *agentToolGateway) approveKnowledgeWrite(ctx context.Context, s *AgentTo
 		review := reviewAssistantAction(
 			withAssistantApprovalReviewer(ctx, s.approvalReviewer),
 			toolName,
-			"知识库 MCP 写入操作（"+toolName+"）",
+			"Knowledge MCP write operation ("+toolName+")",
 			map[string]any{"tool": toolName, "arguments": json.RawMessage(input)},
 		)
 		if review.allows() {
@@ -323,7 +323,7 @@ func (h *agentToolGateway) approveKnowledgeWrite(ctx context.Context, s *AgentTo
 		generation = assistantControlScopeFrom(s.ctx).GenerationID
 	}
 	if h.repo == nil || s.ChatSessionID == "" || s.ChatOwnerID == 0 || generation == "" {
-		return "当前操作可能写入外部知识库，但缺少交互审批上下文，已拒绝执行；请先向用户确认后再试", false
+		return "This operation may write to an external knowledge base, but interactive approval context is missing; execution rejected. Confirm with the user first and retry", false
 	}
 	phase := nativeApprovalPhase(s.Token)
 	callID := fmt.Sprintf("kbw-%d", time.Now().UTC().UnixNano())
@@ -333,15 +333,15 @@ func (h *agentToolGateway) approveKnowledgeWrite(ctx context.Context, s *AgentTo
 		GenerationID: generation,
 		ActorID:      s.UserID,
 		Tool:         toolName,
-		Summary:      "知识库写入操作：" + toolName,
+		Summary:      "Knowledge write operation: " + toolName,
 		Input:        input,
 	}
 	if err := h.repo.CreateNativeApproval(s.ChatOwnerID, s.ChatSessionID, phase, item); err != nil {
-		return "无法创建知识库写入审批请求，操作未执行", false
+		return "Failed to create knowledge write approval request; operation was not executed", false
 	}
 	if !h.nativeToolTurnActive(ctx, s) {
 		_ = h.repo.ReleaseNativeApprovals(s.ChatOwnerID, s.ChatSessionID, generation, phase)
-		return "本轮已结束，知识库写入审批已失效", false
+		return "This turn has ended; the knowledge write approval is no longer valid", false
 	}
 	if s.Notify != nil {
 		s.Notify("native_approval", map[string]string{"id": item.ID})
@@ -355,24 +355,24 @@ func (h *agentToolGateway) approveKnowledgeWrite(ctx context.Context, s *AgentTo
 		select {
 		case <-ctx.Done():
 			_ = h.repo.DecideNativeApproval(s.ChatOwnerID, s.UserID, s.ChatSessionID, item.ID, "deny")
-			return "会话已取消，知识库写入操作未执行", false
+			return "Conversation was cancelled; knowledge write operation was not executed", false
 		case <-deadline.C:
 			_ = h.repo.DecideNativeApproval(s.ChatOwnerID, s.UserID, s.ChatSessionID, item.ID, "deny")
-			return "等待用户批准知识库写入超时，操作未执行；请告知用户需要确认的内容", false
+			return "Timed out waiting for user approval of knowledge write; operation was not executed. Inform the user what needs confirmation", false
 		case <-ticker.C:
 			if !h.nativeToolTurnActive(ctx, s) {
 				_ = h.repo.DecideNativeApproval(s.ChatOwnerID, s.UserID, s.ChatSessionID, item.ID, "deny")
-				return "本轮已结束，知识库写入操作未执行", false
+				return "This turn has ended; knowledge write operation was not executed", false
 			}
 			cur, ok := h.repo.NativeApproval(s.ChatOwnerID, s.ChatSessionID, item.ID)
 			if !ok {
-				return "审批记录已失效，知识库写入操作未执行", false
+				return "Approval record is no longer valid; knowledge write operation was not executed", false
 			}
 			switch cur.Decision {
 			case "allow":
 				return "", true
 			case "deny":
-				return "用户拒绝了本次知识库写入操作，不要换一种方式重试；请先询问用户如何处理", false
+				return "User rejected this knowledge write operation; do not retry with another method, ask the user how to proceed first", false
 			}
 		}
 	}
@@ -384,15 +384,15 @@ func (h *agentToolGateway) approveKnowledgeWrite(ctx context.Context, s *AgentTo
 func nativeReviewRefusal(review assistantApprovalReview) string {
 	reason := strings.TrimSpace(review.Rationale)
 	if review.Outcome != "allow" && review.Outcome != "deny" {
-		if reason != "" && !strings.Contains(reason, "手动确认") {
-			return "帮我批准：自动审查暂不可用（" + reason + "），已拒绝本次外部写入，操作未执行；告诉用户需要执行什么，不要换一种方式重试"
+		if reason != "" && !strings.Contains(strings.ToLower(reason), "manual confirmation") {
+			return "Assist approve: automatic review is temporarily unavailable (" + reason + "); this external write was rejected and not executed. Tell the user what needs to be done; do not retry with another method"
 		}
-		return "帮我批准：自动审查暂不可用，已拒绝本次外部写入，操作未执行；告诉用户需要执行什么，不要换一种方式重试"
+		return "Assist approve: automatic review is temporarily unavailable; this external write was rejected and not executed. Tell the user what needs to be done; do not retry with another method"
 	}
 	if reason == "" {
-		reason = "审查未通过"
+		reason = "review did not pass"
 	}
-	return "帮我批准：审查拒绝了本次外部写入（" + reason + "），操作未执行；不要换一种方式重试，先告诉用户原因"
+	return "Assist approve: review rejected this external write (" + reason + "); operation was not executed. Do not retry with another method; explain the reason to the user first"
 }
 
 // nativeReviewBudget bounds one background review. The reviewer stops at 5

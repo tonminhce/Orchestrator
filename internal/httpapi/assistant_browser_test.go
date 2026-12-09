@@ -65,14 +65,14 @@ func TestMainBotBrowserRejectsExampleDomainsOnly(t *testing.T) {
 		"https://git.example.com/org/repo", "HTTPS://Git.Example.Com.:8433/org/repo", "//sample.example.org/path",
 		"git.example.net:8443/path", "https://host.example/docs", "https://host.invalid",
 	} {
-		if _, err := mainBotBrowserRequest(mainBotBrowserPrefix+"navigate", map[string]any{"url": address}); err == nil || !strings.Contains(err.Error(), "示例域名") {
+		if _, err := mainBotBrowserRequest(mainBotBrowserPrefix+"navigate", map[string]any{"url": address}); err == nil || !strings.Contains(err.Error(), "example domain") {
 			t.Errorf("%q: got %v, want reserved example error", address, err)
 		}
 	}
 	for _, address := range []string{
 		"https://not-example.com/?source=git.example.com", "https://example.com.docs.team.test",
 		"https://github.com/example.org/template", "http://localhost:7777", "file:///workspace/demo.html",
-		"查找示例文档",
+		"search example docs",
 	} {
 		req, err := mainBotBrowserRequest(mainBotBrowserPrefix+"navigate", map[string]any{"url": address})
 		if err != nil || req.Operation != "navigate" || req.URL != address {
@@ -83,13 +83,13 @@ func TestMainBotBrowserRejectsExampleDomainsOnly(t *testing.T) {
 
 func TestFormatBrowserStateListsRefsBeforeText(t *testing.T) {
 	text := formatBrowserState(domain.BrowserState{URL: "https://a.test", Title: "A", Tabs: []domain.BrowserTab{{ID: "T1", Title: "A", Active: true}, {ID: "T2", Title: "B"}},
-		Snapshot: &domain.BrowserSnapshot{Text: "正文", Truncated: true, Elements: []domain.BrowserElement{{Ref: "e1", Role: "text", Name: "搜索", Value: "x"}, {Ref: "e2", Role: "checkbox", Name: "记住", Checked: true}}}}, "")
-	for _, want := range []string{"URL: https://a.test", "* T1", `[e1] text "搜索" value="x"`, `[e2] checkbox "记住" checked`, "正文", "已截断"} {
+		Snapshot: &domain.BrowserSnapshot{Text: "Body text", Truncated: true, Elements: []domain.BrowserElement{{Ref: "e1", Role: "text", Name: "Search", Value: "x"}, {Ref: "e2", Role: "checkbox", Name: "Remember", Checked: true}}}}, "")
+	for _, want := range []string{"URL: https://a.test", "* T1", `[e1] text "Search" value="x"`, `[e2] checkbox "Remember" checked`, "Body text", "truncated"} {
 		if !strings.Contains(text, want) {
 			t.Fatalf("missing %q in:\n%s", want, text)
 		}
 	}
-	if strings.Index(text, "[e1]") > strings.Index(text, "正文") {
+	if strings.Index(text, "[e1]") > strings.Index(text, "Body text") {
 		t.Fatal("elements must precede page text")
 	}
 }
@@ -105,7 +105,7 @@ func TestMainBotBrowserStartsAndDrivesRunBrowser(t *testing.T) {
 	}
 	page := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		fmt.Fprint(w, `<title>测试页</title><h1>Main Bot 看到了</h1><button onclick="document.body.append('已点击')">点我</button>`)
+		fmt.Fprint(w, `<title>Test Page</title><h1>Main Bot saw this</h1><button onclick="document.body.append('Clicked')">Click me</button>`)
 	}))
 	defer page.Close()
 	a, owner, peer, _, _ := sharedWorkbenchFixture(t)
@@ -145,11 +145,11 @@ func TestMainBotBrowserStartsAndDrivesRunBrowser(t *testing.T) {
 		return content[0]["text"].(string), result["isError"] == true
 	}
 	text, failed := call("navigate", map[string]any{"url": page.URL})
-	if failed || !strings.Contains(text, "Main Bot 看到了") || !strings.Contains(text, `button "点我"`) {
+	if failed || !strings.Contains(text, "Main Bot saw this") || !strings.Contains(text, `button "Click me"`) {
 		t.Fatalf("navigate failed=%v:\n%q", failed, text)
 	}
-	ref := text[strings.Index(text, "[e")+1 : strings.Index(text, `] button "点我"`)]
-	if text, failed = call("click", map[string]any{"ref": ref}); failed || !strings.Contains(text, "已点击") {
+	ref := text[strings.Index(text, "[e")+1 : strings.Index(text, `] button "Click me"`)]
+	if text, failed = call("click", map[string]any{"ref": ref}); failed || !strings.Contains(text, "Clicked") {
 		t.Fatalf("click failed=%v:\n%s", failed, text)
 	}
 	shot, err := h.callMainBotBrowser(context.Background(), s, mainBotBrowserPrefix+"screenshot", nil)
@@ -160,7 +160,7 @@ func TestMainBotBrowserStartsAndDrivesRunBrowser(t *testing.T) {
 		t.Fatalf("screenshot was not kept for the reply: %+v", replyFiles)
 	}
 	s.User, s.UserID = peer, peer.ID
-	if text, failed = call("navigate", map[string]any{"url": page.URL}); failed || !strings.Contains(text, "Main Bot 看到了") {
+	if text, failed = call("navigate", map[string]any{"url": page.URL}); failed || !strings.Contains(text, "Main Bot saw this") {
 		t.Fatalf("project participant could not drive the shared browser:\n%s", text)
 	}
 }
@@ -188,9 +188,9 @@ func TestAssistantReplyCarriesTurnScreenshotsAndFiles(t *testing.T) {
 		if err := turn.attachReplyFile("sidebar-demo.html", "text/html", []byte("<h1>Demo</h1>")); err != nil {
 			return "", err
 		}
-		return "两张图在下面", nil
+		return "Two images are below", nil
 	}
-	c, w := workbenchContext(u, "POST", "/api/assistant/chat", bytes.NewBufferString(`{"sessionId":"`+sessionID+`","projectId":"workbench","messages":[{"role":"user","content":"做个侧栏 demo"}]}`))
+	c, w := workbenchContext(u, "POST", "/api/assistant/chat", bytes.NewBufferString(`{"sessionId":"`+sessionID+`","projectId":"workbench","messages":[{"role":"user","content":"Make a sidebar demo"}]}`))
 	h.chat(c)
 	if w.Code != http.StatusOK {
 		t.Fatalf("chat %d: %s", w.Code, w.Body.String())

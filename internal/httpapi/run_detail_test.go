@@ -45,12 +45,12 @@ func TestRunDetailAndPublicLiveIncludeAutoAssignFailure(t *testing.T) {
 			}
 			var want []domain.RunEvent
 			if scenario.autoSelectSandbox {
-				selected := domain.RunEvent{ID: "sandbox", RunID: run.ID, Type: domain.RunEventSandboxSelected, Message: "已选择沙箱", Timestamp: now}
+				selected := domain.RunEvent{ID: "sandbox", RunID: run.ID, Type: domain.RunEventSandboxSelected, Message: "Sandbox selected", Timestamp: now}
 				run.Events = append(run.Events, selected)
 				want = append(want, selected)
 			}
 			run.Events = append(run.Events, domain.RunEvent{
-				ID: "first-failure", RunID: run.ID, Type: domain.RunEventFailed, Message: "上次自动分配失败", Timestamp: now,
+				ID: "first-failure", RunID: run.ID, Type: domain.RunEventFailed, Message: "Previous auto-assignment failed", Timestamp: now,
 			})
 			// Published snapshots may contain more events than the detail history cap.
 			for i := range 80 {
@@ -58,7 +58,7 @@ func TestRunDetailAndPublicLiveIncludeAutoAssignFailure(t *testing.T) {
 			}
 			failed := domain.RunEvent{
 				ID: "latest-failure", RunID: run.ID, Type: domain.RunEventFailed, Timestamp: now,
-				Message: "兼容的项目执行机器已离线超过 2 分钟，请启动执行机器后重试",
+				Message: "Compatible project runner has been offline for over 2 minutes; start the runner and retry",
 			}
 			run.Events = append(run.Events, failed)
 			if scenario.executionMode == "" {

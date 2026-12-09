@@ -16,24 +16,24 @@ import (
 func (h *runnersHandlers) runnerMaintenance(c *gin.Context) {
 	user, authenticated := h.requestUser(c.Request, true)
 	if !authenticated {
-		c.JSON(http.StatusUnauthorized, gin.H{"error": "请先登录后管理执行机器"})
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "please sign in first to manage runners"})
 		return
 	}
 	runner, found := h.repo.Runner(strings.TrimSpace(c.Param("id")))
 	if !found {
-		c.JSON(http.StatusNotFound, gin.H{"error": "执行机器不存在"})
+		c.JSON(http.StatusNotFound, gin.H{"error": "runner not found"})
 		return
 	}
 	if runner.OwnerUserID != user.ID {
-		c.JSON(http.StatusForbidden, gin.H{"error": "只能更新自己绑定的执行机器"})
+		c.JSON(http.StatusForbidden, gin.H{"error": "you can only update runners linked to your account"})
 		return
 	}
 	if runner.Status != domain.RunnerStatusOnline || h.runnerControls == nil {
-		c.JSON(http.StatusServiceUnavailable, gin.H{"error": "执行机器暂未连接，请稍后重试"})
+		c.JSON(http.StatusServiceUnavailable, gin.H{"error": "runner is not connected yet; please try again later"})
 		return
 	}
 	if !runner.SupportsCLISettings() {
-		c.JSON(http.StatusConflict, gin.H{"error": fmt.Sprintf("网页更新需要 Runner %s 或以上版本，请先在执行机器上升级", domain.RunnerVersionCLISettings)})
+		c.JSON(http.StatusConflict, gin.H{"error": fmt.Sprintf("web updates require Runner %s or later; please upgrade on the runner machine first", domain.RunnerVersionCLISettings)})
 		return
 	}
 	input := domain.RunnerMaintenanceRequest{
@@ -45,7 +45,7 @@ func (h *runnersHandlers) runnerMaintenance(c *gin.Context) {
 			return rt.Provider == input.Provider && (rt.SupportsCLIUpdate() || input.StatusOnly)
 		})
 		if !canUpdate {
-			c.JSON(http.StatusConflict, gin.H{"error": "请在执行机器上使用该 CLI 原来的安装方式更新"})
+			c.JSON(http.StatusConflict, gin.H{"error": "please update on the runner machine using the original installation method for this CLI"})
 			return
 		}
 	}
@@ -55,7 +55,7 @@ func (h *runnersHandlers) runnerMaintenance(c *gin.Context) {
 		Operation: domain.RunnerWorkspaceOperationMaintenance, Maintenance: &input,
 	})
 	if err != nil {
-		c.JSON(http.StatusServiceUnavailable, gin.H{"error": "暂时无法连接 Runner，请稍后重试"})
+		c.JSON(http.StatusServiceUnavailable, gin.H{"error": "temporarily unable to connect to the runner; please try again later"})
 		return
 	}
 	if response.Error != "" {

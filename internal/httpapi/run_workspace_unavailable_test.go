@@ -6,8 +6,9 @@ import (
 	"agentflow/internal/domain"
 )
 
-// 面板靠这四个字段判断「工作区不可用」并展示只读提示；它们之前由 5 处
-// 内联 gin.H 各自复制，抽成 helper 后必须保持完全一致的取值。
+// The panel uses these four fields to detect "Workspace unavailable" and show a
+// read-only notice; they were previously duplicated across 5 inline gin.H literals
+// and must keep identical values after extracting the helper.
 func TestWorkspaceUnavailablePayloadKeepsShape(t *testing.T) {
 	run := domain.Run{
 		ID:     "run-1",
@@ -19,7 +20,7 @@ func TestWorkspaceUnavailablePayloadKeepsShape(t *testing.T) {
 			WorkBranch: "feat/x",
 		}},
 	}
-	payload := workspaceUnavailablePayload(run, "工作区尚未创建或已被清理")
+	payload := workspaceUnavailablePayload(run, "Workspace has not been created yet or has been cleaned up")
 
 	if payload["available"] != false {
 		t.Fatalf("available = %v, want false", payload["available"])
@@ -27,7 +28,7 @@ func TestWorkspaceUnavailablePayloadKeepsShape(t *testing.T) {
 	if payload["readOnly"] != true {
 		t.Fatalf("readOnly = %v, want true", payload["readOnly"])
 	}
-	if payload["reason"] != "工作区尚未创建或已被清理" {
+	if payload["reason"] != "Workspace has not been created yet or has been cleaned up" {
 		t.Fatalf("reason = %v", payload["reason"])
 	}
 	if payload["runStatus"] != "succeeded" {
@@ -40,7 +41,7 @@ func TestWorkspaceUnavailablePayloadKeepsShape(t *testing.T) {
 	if details[0].Name != "orqestra" || details[0].WorkBranch != "feat/x" || details[0].BaseBranch != "main" {
 		t.Fatalf("repository detail = %#v", details[0])
 	}
-	// 与 workspaceRepositoryDetails 一致：凭据不能出现在面板响应里。
+	// Consistent with workspaceRepositoryDetails: credentials must not appear in the panel response.
 	if details[0].CloneURL != "https://example.com/orqestra.git" {
 		t.Fatalf("cloneUrl leaked credentials: %q", details[0].CloneURL)
 	}

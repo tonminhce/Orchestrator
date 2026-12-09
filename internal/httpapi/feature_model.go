@@ -25,8 +25,8 @@ func normalizeFeatureModel(requested string) (string, error) {
 }
 
 var (
-	errFeatureModel       = errors.New("请选择有效的 CLI 模型")
-	errFeatureCredentials = errors.New("请先在个人配置中配置至少一个 CLI 的凭据")
+	errFeatureModel       = errors.New("select a valid CLI model")
+	errFeatureCredentials = errors.New("configure credentials for at least one CLI in Personal settings first")
 )
 
 func assistantModelUnspecified(model string) bool {

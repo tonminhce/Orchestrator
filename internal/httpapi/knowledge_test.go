@@ -64,9 +64,9 @@ func (f *fakeKB) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		f.mu.Unlock()
 		switch p.Name {
 		case "kb_list_sources":
-			result = text(map[string]any{"sources": []map[string]any{{"id": "a", "name": "研发规范", "status": "ready", "doc_count": 2}, {"id": "b", "name": "私有草稿", "status": "ready", "doc_count": 1}}})
+			result = text(map[string]any{"sources": []map[string]any{{"id": "a", "name": "Engineering standards", "status": "ready", "doc_count": 2}, {"id": "b", "name": "Private draft", "status": "ready", "doc_count": 1}}})
 		case "kb_search":
-			result = text(map[string]any{"query": p.Arguments["query"], "mode": "hybrid", "results": []map[string]any{{"source": "a", "source_name": "研发规范", "path": "x.md", "file_name": "x.md", "start_line": 1, "end_line": 3, "snippet": "hit"}}})
+			result = text(map[string]any{"query": p.Arguments["query"], "mode": "hybrid", "results": []map[string]any{{"source": "a", "source_name": "Engineering standards", "path": "x.md", "file_name": "x.md", "start_line": 1, "end_line": 3, "snippet": "hit"}}})
 		case "kb_fetch":
 			result = text(map[string]any{"source": p.Arguments["source"], "path": p.Arguments["path"], "lines": []map[string]any{{"number": 1, "text": "# X"}}})
 		}
@@ -220,7 +220,7 @@ func TestKnowledgeConnectorCRUDAndUserIsolation(t *testing.T) {
 		t.Fatalf("check failed: %d %s", chk.Code, chk.Body.String())
 	}
 	srcs := doJSONAsUser(t, h, alice, http.MethodGet, "/api/knowledge/connectors/"+aliceConn.ID+"/sources", "")
-	if srcs.Code != http.StatusOK || !strings.Contains(srcs.Body.String(), "研发规范") {
+	if srcs.Code != http.StatusOK || !strings.Contains(srcs.Body.String(), "Engineering standards") {
 		t.Fatalf("sources failed: %d %s", srcs.Code, srcs.Body.String())
 	}
 	upd := doJSONAsUser(t, h, alice, http.MethodPut, "/api/knowledge/connectors/"+aliceConn.ID, `{"name":"Alice Docs v2"}`)
@@ -312,14 +312,14 @@ func TestKnowledgeProxyIsReadOnlyAndUserConnectorScoped(t *testing.T) {
 	if rec.Code != http.StatusOK || strings.Contains(rec.Body.String(), "kb_write_document") || !strings.Contains(rec.Body.String(), "kb_search") {
 		t.Fatalf("proxy exposed write tool or missed read tool: %d %s", rec.Code, rec.Body.String())
 	}
-	if text, isErr, _ := rpcText(t, call(token, `{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"kb_write_document","arguments":{"source":"a","path":"x.md","content":"bad"}}}`)); !isErr || !strings.Contains(text, "未开放只读工具") {
+	if text, isErr, _ := rpcText(t, call(token, `{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"kb_write_document","arguments":{"source":"a","path":"x.md","content":"bad"}}}`)); !isErr || !strings.Contains(text, "only allow read-only knowledge tools") {
 		t.Fatalf("write call was not blocked: isErr=%v text=%s", isErr, text)
 	}
 	text, isErr, rpcErr := rpcText(t, call(token, `{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"kb_search","arguments":{"query":"dns"}}}`))
 	if isErr || rpcErr != "" {
 		t.Fatalf("kb_search failed: text=%s rpcErr=%s", text, rpcErr)
 	}
-	if !strings.Contains(text, "[[knowledge:") || !strings.Contains(text, "研发规范") {
+	if !strings.Contains(text, "[[knowledge:") || !strings.Contains(text, "Engineering standards") {
 		t.Fatalf("expected citation suffix and source name, got: %s", text)
 	}
 	if got := kb.lastCall("kb_search")["sources"]; got == nil {

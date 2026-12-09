@@ -23,7 +23,7 @@ func TestImportTAPDRepositorySwitchDropsPreviousBaseBranch(t *testing.T) {
 		}
 	}
 	const storyID = "1010000000100007160"
-	h := newTAPDImportHandler(t, st, t.TempDir(), `{"data":[{"id":"`+storyID+`","name":"切换仓库重新导入","status":"open"}]}`)
+	h := newTAPDImportHandler(t, st, t.TempDir(), `{"data":[{"id":"`+storyID+`","name":"Switch repository and reimport","status":"open"}]}`)
 	payload := map[string]any{"projectId": "platform", "repositoryId": "switch-old-repo", "baseBranch": "feature/old-repo-work",
 		"url": "https://tapd.example.com/tapd_fe/10000000/story/detail/" + storyID}
 	imported := requestJSON[domain.Issue](t, h, http.MethodPost, "/api/issues/import-tapd", payload, http.StatusOK)

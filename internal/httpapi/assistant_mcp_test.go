@@ -41,7 +41,7 @@ func TestAssistantMCPStaysInProjectAndRejectsStdio(t *testing.T) {
 		case "tools/list":
 			_, _ = w.Write([]byte(`{"jsonrpc":"2.0","id":2,"result":{"tools":[{"name":"stories_list","description":"list TAPD stories"}]}}`))
 		case "tools/call":
-			_, _ = w.Write([]byte(`{"jsonrpc":"2.0","id":3,"result":{"content":[{"type":"text","text":"story-1 待办"}]}}`))
+			_, _ = w.Write([]byte(`{"jsonrpc":"2.0","id":3,"result":{"content":[{"type":"text","text":"story-1 todo"}]}}`))
 		default:
 			_, _ = w.Write([]byte(`{"jsonrpc":"2.0","id":1,"result":{}}`))
 		}
@@ -97,15 +97,15 @@ func TestAssistantChatRecoversWithoutJSONFollowup(t *testing.T) {
 	rounds := 0
 	h := &assistantHandlers{deps: &deps{repo: st}, generate: func(ctx context.Context, prompt string, u domain.User) (string, error) {
 		rounds++
-		if strings.Contains(prompt, "你是 AgentFlow") {
+		if strings.Contains(prompt, "collaboration assistant") || strings.Contains(prompt, "You are Orqestra") {
 			t.Fatal("system prompt must stay on --system-prompt, not -p")
 		}
 		if rounds > 1 && !strings.Contains(prompt, "submit_assistant_reply") {
 			t.Fatalf("retry should ask for submit_assistant_reply: %s", prompt)
 		}
-		return `{"message":"已查到待办","drafts":[]}`, nil
+		return `{"message":"Found pending items","drafts":[]}`, nil
 	}}
-	req := httptest.NewRequest("POST", "/api/assistant/chat", strings.NewReader(`{"projectId":"platform","messages":[{"role":"user","content":"用 TAPD 看待办"}]}`))
+	req := httptest.NewRequest("POST", "/api/assistant/chat", strings.NewReader(`{"projectId":"platform","messages":[{"role":"user","content":"Use TAPD to check pending items"}]}`))
 	req = req.WithContext(context.WithValue(req.Context(), requestUserContextKey{}, domainUserToAuth(user)))
 	rec := httptest.NewRecorder()
 	c, _ := gin.CreateTestContext(rec)
@@ -115,7 +115,7 @@ func TestAssistantChatRecoversWithoutJSONFollowup(t *testing.T) {
 		t.Fatalf("got %d: %s", rec.Code, rec.Body.String())
 	}
 	var reply assistantReply
-	if err := json.Unmarshal(rec.Body.Bytes(), &reply); err != nil || reply.Message != "已查到待办" {
+	if err := json.Unmarshal(rec.Body.Bytes(), &reply); err != nil || reply.Message != "Found pending items" {
 		t.Fatalf("%s %v", rec.Body.String(), err)
 	}
 	if rounds != 1 {
@@ -124,7 +124,7 @@ func TestAssistantChatRecoversWithoutJSONFollowup(t *testing.T) {
 }
 
 func TestNormalizeAssistantTaskRequiresProject(t *testing.T) {
-	if _, err := normalizeAssistantTask(assistantTask{Name: "巡检", Prompt: "看一下", IntervalSec: 60}, assistantTask{}); err == nil {
+	if _, err := normalizeAssistantTask(assistantTask{Name: "Inspection", Prompt: "Take a look", IntervalSec: 60}, assistantTask{}); err == nil {
 		t.Fatal("project id required")
 	}
 }
@@ -142,25 +142,25 @@ func TestAssistantPlatformReadsCurrentProjectIssues(t *testing.T) {
 	if err := st.PutProject(domain.Project{ID: "other", Name: "Other"}); err != nil {
 		t.Fatal(err)
 	}
-	if err := st.PutIssue(domain.Issue{ID: "iss-p", ProjectID: "platform", Title: "当前项目需求", Status: "todo"}); err != nil {
+	if err := st.PutIssue(domain.Issue{ID: "iss-p", ProjectID: "platform", Title: "Current project requirement", Status: "todo"}); err != nil {
 		t.Fatal(err)
 	}
-	if err := st.PutIssue(domain.Issue{ID: "iss-other", ProjectID: "other", Title: "其他项目需求", Status: "todo"}); err != nil {
+	if err := st.PutIssue(domain.Issue{ID: "iss-other", ProjectID: "other", Title: "Other project requirement", Status: "todo"}); err != nil {
 		t.Fatal(err)
 	}
 	api := New(st, engine.New(st, runtime.NewManager(filepath.Join(t.TempDir(), "workspaces"))), tracker.NewService(), "", "")
 	h := &assistantHandlers{deps: &deps{repo: st}, api: api}
 	listed, err := h.callAssistantPlatform(context.Background(), user, "platform", assistantMCPCall{Server: "agentflow", Tool: "issues_list"})
-	if err != nil || !strings.Contains(listed, "当前项目需求") {
+	if err != nil || !strings.Contains(listed, "Current project requirement") {
 		t.Fatalf("issues_list: %s %v", listed, err)
 	}
-	if strings.Contains(listed, "其他项目需求") {
+	if strings.Contains(listed, "Other project requirement") {
 		t.Fatal("issues_list must stay in the current project")
 	}
 	if !strings.Contains(listed, `"items"`) || !strings.Contains(listed, `"hasMore"`) {
 		t.Fatalf("issues_list should paginate: %s", listed)
 	}
-	if _, err := h.callAssistantPlatform(context.Background(), user, "platform", assistantMCPCall{Tool: "issues_get", Arguments: map[string]any{"path": map[string]any{"id": "iss-other"}}}); err == nil || !strings.Contains(err.Error(), "当前项目") {
+	if _, err := h.callAssistantPlatform(context.Background(), user, "platform", assistantMCPCall{Tool: "issues_get", Arguments: map[string]any{"path": map[string]any{"id": "iss-other"}}}); err == nil || !strings.Contains(err.Error(), "current project") {
 		t.Fatalf("foreign issues_get should be rejected: %v", err)
 	}
 	if _, err := h.callAssistantPlatform(context.Background(), user, "platform", assistantMCPCall{Tool: "issues_save"}); err == nil || !strings.Contains(err.Error(), "drafts") {
@@ -213,7 +213,7 @@ func TestAssistantScheduledWritesApplyIssuePatches(t *testing.T) {
 		t.Fatalf("partial issues_save should merge: %+v", got)
 	}
 	deferCtx := withAssistantExecMode(context.Background(), assistantExecMode{AutoWrite: true, DeferSOP: true})
-	if _, err := h.callAssistantPlatform(deferCtx, user, "platform", assistantMCPCall{Tool: "issues_dispatch", Arguments: map[string]any{"path": map[string]any{"id": "iss-triage"}}}); err == nil || !strings.Contains(err.Error(), "提示词执行结束后") {
+	if _, err := h.callAssistantPlatform(deferCtx, user, "platform", assistantMCPCall{Tool: "issues_dispatch", Arguments: map[string]any{"path": map[string]any{"id": "iss-triage"}}}); err == nil || !strings.Contains(err.Error(), "after the prompt finishes") {
 		t.Fatalf("combined job must defer dispatch: %v", err)
 	}
 }
@@ -239,15 +239,15 @@ func TestScheduledTaskKeepsPlaintextAndDoesNotParseJSON(t *testing.T) {
 	}
 	api := New(st, engine.New(st, runtime.NewManager(filepath.Join(t.TempDir(), "workspaces"))), tracker.NewService(), "", "")
 	h := &assistantHandlers{deps: &deps{repo: st}, api: api, generate: func(ctx context.Context, prompt string, u domain.User) (string, error) {
-		if strings.Contains(prompt, "drafts=[]") || strings.Contains(prompt, "走 mcpCalls") || strings.Contains(prompt, "只用 message") {
+		if strings.Contains(prompt, "drafts=[]") || strings.Contains(prompt, "mcpCalls") {
 			t.Fatalf("native scheduled prompt should not mention JSON protocol: %s", prompt)
 		}
-		if !strings.Contains(prompt, "agentflow__") && !strings.Contains(prompt, "直接调用") {
+		if !strings.Contains(prompt, "agentflow__") {
 			t.Fatalf("native scheduled prompt should tell the model to call platform MCP: %s", prompt)
 		}
 		return `{"message":"should not parse","drafts":[{"tool":"issues_save","body":{"id":"iss-native","title":"hijacked"}}]}`, nil
 	}}
-	task := assistantTask{Name: "提示词", Prompt: "标 ignored", IntervalSec: 60, Enabled: true, ProjectID: "platform"}
+	task := assistantTask{Name: "Prompt", Prompt: "Mark ignored", IntervalSec: 60, Enabled: true, ProjectID: "platform"}
 	if err := h.executeAssistantTask(context.Background(), user, &task); err != nil {
 		t.Fatal(err)
 	}
@@ -276,20 +276,20 @@ func TestAssistantPlatformReadsSessionByLink(t *testing.T) {
 	if err := st.PutAssistantSession(user.ID, domain.AssistantSession{
 		ID:        "chat-link",
 		UserID:    user.ID,
-		Title:     "跨项目对话",
+		Title:     "Cross-project conversation",
 		ProjectID: "other",
-		Messages:  []domain.AssistantMessage{{Role: "user", Content: "帮我看看构建失败的原因"}},
+		Messages:  []domain.AssistantMessage{{Role: "user", Content: "Help me check why the build failed"}},
 	}); err != nil {
 		t.Fatal(err)
 	}
 	api := New(st, engine.New(st, runtime.NewManager(filepath.Join(t.TempDir(), "workspaces"))), tracker.NewService(), "", "")
 	h := &assistantHandlers{deps: &deps{repo: st}, api: api}
 	got, err := h.callAssistantPlatform(context.Background(), user, "platform", assistantMCPCall{Server: "agentflow", Tool: "assistant_sessions_get", Arguments: map[string]any{"path": map[string]any{"id": "chat-link"}}})
-	if err != nil || !strings.Contains(got, "帮我看看构建失败的原因") {
+	if err != nil || !strings.Contains(got, "Help me check why the build failed") {
 		t.Fatalf("assistant_sessions_get: %s %v", got, err)
 	}
 	listed, err := h.callAssistantPlatform(context.Background(), user, "platform", assistantMCPCall{Server: "agentflow", Tool: "assistant_sessions_list"})
-	if err != nil || !strings.Contains(listed, "跨项目对话") {
+	if err != nil || !strings.Contains(listed, "Cross-project conversation") {
 		t.Fatalf("assistant_sessions_list: %s %v", listed, err)
 	}
 
@@ -298,8 +298,8 @@ func TestAssistantPlatformReadsSessionByLink(t *testing.T) {
 	if err := st.PutAssistantSession(user.ID, domain.AssistantSession{
 		ID:       "chat-private",
 		UserID:   user.ID,
-		Title:    "私人对话",
-		Messages: []domain.AssistantMessage{{Role: "user", Content: "只给自己看的内容"}},
+		Title:    "Private conversation",
+		Messages: []domain.AssistantMessage{{Role: "user", Content: "Private content only for owner"}},
 	}); err != nil {
 		t.Fatal(err)
 	}
@@ -311,15 +311,15 @@ func TestAssistantPlatformReadsSessionByLink(t *testing.T) {
 		t.Fatal("stranger user")
 	}
 	leaked, err := h.callAssistantPlatform(context.Background(), stranger, "platform", assistantMCPCall{Server: "agentflow", Tool: "assistant_sessions_get", Arguments: map[string]any{"path": map[string]any{"id": "chat-private"}}})
-	if err == nil || strings.Contains(leaked, "只给自己看的内容") {
+	if err == nil || strings.Contains(leaked, "Private content only for owner") {
 		t.Fatalf("stranger must not read another user's personal conversation: %s %v", leaked, err)
 	}
 	strangerList, err := h.callAssistantPlatform(context.Background(), stranger, "platform", assistantMCPCall{Server: "agentflow", Tool: "assistant_sessions_list"})
-	if err != nil || strings.Contains(strangerList, "私人对话") {
+	if err != nil || strings.Contains(strangerList, "Private conversation") {
 		t.Fatalf("stranger list must not include another user's personal conversation: %s %v", strangerList, err)
 	}
 	own, err := h.callAssistantPlatform(context.Background(), user, "platform", assistantMCPCall{Server: "agentflow", Tool: "assistant_sessions_get", Arguments: map[string]any{"path": map[string]any{"id": "chat-private"}}})
-	if err != nil || !strings.Contains(own, "只给自己看的内容") {
+	if err != nil || !strings.Contains(own, "Private content only for owner") {
 		t.Fatalf("owner reads own personal conversation: %s %v", own, err)
 	}
 }

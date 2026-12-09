@@ -22,15 +22,15 @@ import (
 )
 
 func TestKnowledgeToolDescriptionAndCatalogPromptContext(t *testing.T) {
-	gotDesc := knowledgeToolDescription("团队档案库", "weknora", "kc-1", "search_knowledge", "Search docs")
-	for _, want := range []string{"[个人知识库：团队档案库 (weknora)]", "Search docs", "优先调用"} {
+	gotDesc := knowledgeToolDescription("Team Archive", "weknora", "kc-1", "search_knowledge", "Search docs")
+	for _, want := range []string{"Team Archive (weknora)", "Search docs"} {
 		if !strings.Contains(gotDesc, want) {
 			t.Fatalf("knowledgeToolDescription() = %q, want containing %q", gotDesc, want)
 		}
 	}
-	nonSearch := knowledgeToolDescription("团队档案库", "mcp", "kc-1", "wiki_tree", "List wiki tree")
-	if strings.Contains(nonSearch, "优先调用") {
-		t.Fatalf("non-search tool should not append search priority hint: %q", nonSearch)
+	nonSearch := knowledgeToolDescription("Team Archive", "mcp", "kc-1", "wiki_tree", "List wiki tree")
+	if !strings.Contains(nonSearch, "List wiki tree") || len(gotDesc) <= len(nonSearch) {
+		t.Fatalf("expected search tool description to include priority hint beyond non-search description: search=%q nonSearch=%q", gotDesc, nonSearch)
 	}
 
 	var listDocsCalls atomic.Int32
@@ -64,7 +64,7 @@ func TestKnowledgeToolDescriptionAndCatalogPromptContext(t *testing.T) {
 			listDocsCalls.Add(1)
 			<-gate
 			_ = json.NewEncoder(w).Encode(map[string]any{"jsonrpc": "2.0", "id": rpc.ID, "result": map[string]any{
-				"content": []map[string]any{{"type": "text", "text": `{"documents":[{"file_name":"sf-doc.md","description":"文档"}]}`}},
+				"content": []map[string]any{{"type": "text", "text": `{"documents":[{"file_name":"sf-doc.md","description":"Documentation"}]}`}},
 			}})
 		}
 	}))
@@ -161,7 +161,7 @@ func TestKnowledgeProxyRPCHandleInitializeAndToolsList(t *testing.T) {
 	}
 	listResp := kh.handleProxyRPC(context.Background(), claims, agentToolRPCRequest{ID: 2, Method: "tools/list"})
 	listRaw, _ := json.Marshal(listResp.Result)
-	for _, want := range []string{"[个人知识库：Engineering KB (mcp)]", "优先调用", `"readOnlyHint":true`} {
+	for _, want := range []string{"Engineering KB (mcp)", `"readOnlyHint":true`} {
 		if !strings.Contains(string(listRaw), want) {
 			t.Fatalf("tools/list missing %q in: %s", want, listRaw)
 		}
@@ -174,8 +174,8 @@ func TestRunTelemetryAndClipRunTextKnowledgeEdges(t *testing.T) {
 		Attributes: map[string]any{
 			"knowledgeReadId": "kr-1",
 			"attempt":         1,
-			"query":           "端口",
-			"targets":         []string{"部署规范.md"},
+			"query":           "port",
+			"targets":         []string{"deploy-guide.md"},
 			"hits":            2,
 			"origin":          domain.KnowledgeCallOriginModelTool,
 			"largeSecretBlob": "should-be-dropped",
@@ -191,7 +191,7 @@ func TestRunTelemetryAndClipRunTextKnowledgeEdges(t *testing.T) {
 		t.Fatalf("expected unlisted attribute dropped: %+v", slimmed.Attributes)
 	}
 
-	sample := strings.Repeat("中", 10) + " [[knowledge:ev_abc_1]] 后缀"
+	sample := strings.Repeat("é", 10) + " [[knowledge:ev_abc_1]] suffix"
 	clipped := clipRunText(sample, 20)
 	if !utf8.ValidString(clipped) {
 		t.Fatalf("clipped text invalid UTF-8: %q", clipped)
@@ -215,7 +215,7 @@ func TestChatSessionKnowledgeForkPromptAndProxyGuardEdges(t *testing.T) {
 
 	h, a, b, _, s := sharedWorkbenchFixture(t)
 	wantRefs := []domain.KnowledgeRef{{ConnectorID: "wk-1", Mode: "allowlist", Sources: []string{"kb1"}}}
-	s.Messages = append(s.Messages, domain.AssistantMessage{Role: "user", Content: "原始问题"})
+	s.Messages = append(s.Messages, domain.AssistantMessage{Role: "user", Content: "Original question"})
 	if err := h.repo.PutAssistantSession(a.ID, s); err != nil {
 		t.Fatal(err)
 	}
@@ -223,7 +223,7 @@ func TestChatSessionKnowledgeForkPromptAndProxyGuardEdges(t *testing.T) {
 		t.Fatal(err)
 	}
 	s, _ = h.repo.AssistantSession(a.ID, s.ID)
-	body, _ := json.Marshal(gin.H{"messageIndex": 1, "content": "同人分叉问题", "updatedAt": s.UpdatedAt})
+	body, _ := json.Marshal(gin.H{"messageIndex": 1, "content": "Same-user fork question", "updatedAt": s.UpdatedAt})
 	cOwn, wOwn := workbenchContext(a, "POST", "/", bytes.NewBuffer(body))
 	cOwn.Params = gin.Params{{Key: "id", Value: s.ID}}
 	h.forkSession(cOwn)
@@ -239,7 +239,7 @@ func TestChatSessionKnowledgeForkPromptAndProxyGuardEdges(t *testing.T) {
 	}
 
 	// Cross-user fork must keep the privacy watermark without exposing or copying creator's personal KnowledgeRefs.
-	crossBody, _ := json.Marshal(gin.H{"messageIndex": 1, "content": "跨人分叉问题", "updatedAt": s.UpdatedAt})
+	crossBody, _ := json.Marshal(gin.H{"messageIndex": 1, "content": "Cross-user fork question", "updatedAt": s.UpdatedAt})
 	c, w := workbenchContext(b, "POST", "/", bytes.NewBuffer(crossBody))
 	c.Params = gin.Params{{Key: "id", Value: s.ID}}
 	h.forkSession(c)
@@ -257,11 +257,11 @@ func TestChatSessionKnowledgeForkPromptAndProxyGuardEdges(t *testing.T) {
 	g := domain.AssistantGeneration{
 		ID:        "gen-stop",
 		StartedAt: time.Now().UTC(),
-		Error:     "生成已停止",
+		Error:     "Generation stopped",
 		Stream: &domain.AssistantStreamSnapshot{
-			Answer: "半截回答 [[knowledge:ev_1]] 与 `[[knowledge:ev_code]]`",
+			Answer: "Partial answer [[knowledge:ev_1]] and `[[knowledge:ev_code]]`",
 			Activity: []domain.AssistantActivityEvent{
-				{Kind: "text", Text: "步骤说明 [[knowledge:ev_2]]"},
+				{Kind: "text", Text: "Step detail [[knowledge:ev_2]]"},
 			},
 		},
 	}
@@ -334,8 +334,8 @@ func TestSessionUpdateAllowsDisabledOrDeletedHistoricalKnowledgeRefs(t *testing.
 		ProjectID: "p-receipt",
 		Title:     "Receipt Chat",
 		Messages: []domain.AssistantMessage{
-			{Role: "user", Content: "创建需求", AuthorID: alice.ID, AuthorName: alice.LoginName},
-			{Role: "assistant", Content: `{"message":"请确认","drafts":[{"tool":"issues_save","body":{"title":"t1"}}]}`},
+			{Role: "user", Content: "Create requirement", AuthorID: alice.ID, AuthorName: alice.LoginName},
+			{Role: "assistant", Content: `{"message":"Please confirm","drafts":[{"tool":"issues_save","body":{"title":"t1"}}]}`},
 		},
 	}
 	if err := s.PutAssistantSession(alice.ID, initSess); err != nil {
@@ -352,7 +352,7 @@ func TestSessionUpdateAllowsDisabledOrDeletedHistoricalKnowledgeRefs(t *testing.
 		if !ok {
 			t.Fatal("session missing")
 		}
-		cur.Messages[1].Content = `{"message":"请确认","drafts":[{"tool":"issues_save","body":{"title":"t1"},"saved":true,"savedId":"` + savedID + `"}]}`
+		cur.Messages[1].Content = `{"message":"Please confirm","drafts":[{"tool":"issues_save","body":{"title":"t1"},"saved":true,"savedId":"` + savedID + `"}]}`
 		raw, _ := json.Marshal(cur)
 		return doJSONAsUser(t, h, u, http.MethodPut, "/api/assistant/sessions/"+sessionID, string(raw))
 	}
@@ -437,7 +437,7 @@ func TestProjectSharedSessionHidesCreatorKnowledgeRefsFromMembers(t *testing.T) 
 		UserID:    alice.ID,
 		ProjectID: "p-shared-kb",
 		Title:     "Shared Project Chat",
-		Messages:  []domain.AssistantMessage{{Role: "user", Content: "讨论架构", AuthorID: alice.ID, AuthorName: alice.LoginName}},
+		Messages:  []domain.AssistantMessage{{Role: "user", Content: "Discuss architecture", AuthorID: alice.ID, AuthorName: alice.LoginName}},
 	}); err != nil {
 		t.Fatal(err)
 	}

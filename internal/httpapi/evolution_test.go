@@ -39,22 +39,22 @@ func newEvoTestEnv(t *testing.T) *evoTestEnv {
 	}
 	t.Cleanup(s.Close)
 	e := engine.New(s, runtime.NewManager(filepath.Join(t.TempDir(), "workspaces")))
-	if err := s.PutUser(domain.User{StaffID: 3101, LoginName: "evo-owner", ChineseName: "进化"}); err != nil {
+	if err := s.PutUser(domain.User{StaffID: 3101, LoginName: "evo-owner", ChineseName: "Evolution"}); err != nil {
 		t.Fatal(err)
 	}
 	user, _ := s.UserByLoginName("evo-owner")
 	if _, err := s.UpdateUserCredentials(user.ID, repo.UserCredentialUpdate{CodeBuddyAPIKey: "ck_evo_test"}); err != nil {
 		t.Fatal(err)
 	}
-	if err := s.PutProject(domain.Project{ID: "evo-p", Name: "进化测试"}); err != nil {
+	if err := s.PutProject(domain.Project{ID: "evo-p", Name: "Evolution Test"}); err != nil {
 		t.Fatal(err)
 	}
-	agent := domain.AgentDefinition{ID: "evo-coder", Name: "进化开发", ProjectID: "evo-p", ExecutorID: "mock", Prompt: "原始正文：请完成开发任务并自测。"}
+	agent := domain.AgentDefinition{ID: "evo-coder", Name: "Evolution Dev", ProjectID: "evo-p", ExecutorID: "mock", Prompt: "Original body: complete the development task and self-test."}
 	if err := s.PutAgent(agent); err != nil {
 		t.Fatal(err)
 	}
-	wf := domain.WorkflowDefinition{ID: "evo-wf", Name: "进化流程", ProjectID: "evo-p", SandboxProfileID: repo.TestNativeSandboxID, Nodes: []domain.WorkflowNode{
-		{ID: "code", Name: "开发", Type: "agent", AgentID: agent.ID, ExecutorID: "mock", MaxAttempts: 1},
+	wf := domain.WorkflowDefinition{ID: "evo-wf", Name: "Evolution LOOP", ProjectID: "evo-p", SandboxProfileID: repo.TestNativeSandboxID, Nodes: []domain.WorkflowNode{
+		{ID: "code", Name: "Development", Type: "agent", AgentID: agent.ID, ExecutorID: "mock", MaxAttempts: 1},
 	}}
 	if err := s.PutWorkflow(wf); err != nil {
 		t.Fatal(err)
@@ -80,7 +80,7 @@ func (env *evoTestEnv) seedRun(t *testing.T, id, status, nodeStatus, nodeError s
 	t.Helper()
 	now := time.Now().UTC()
 	run := domain.Run{
-		ID: id, WorkflowID: env.wf.ID, Status: status, Input: "实现登录页 " + id,
+		ID: id, WorkflowID: env.wf.ID, Status: status, Input: "Implement login page " + id,
 		WorkflowSnapshot: env.wf,
 		ExecutionContext: domain.TelemetryContext{ProjectID: "evo-p"},
 		Nodes:            map[string]*domain.NodeRun{"code": {NodeID: "code", Status: nodeStatus, Error: nodeError, FinishedAt: now}},
@@ -124,8 +124,8 @@ func (env *evoTestEnv) waitProposal(t *testing.T, id string, want ...string) dom
 
 func TestEvolutionDiagnoseMergesSnoozesAndArchives(t *testing.T) {
 	env := newEvoTestEnv(t)
-	env.seedRun(t, "evo-m-1", "failed", "failed", "编译失败")
-	env.seedRun(t, "evo-m-2", "failed", "failed", "编译失败")
+	env.seedRun(t, "evo-m-1", "failed", "failed", "build failed")
+	env.seedRun(t, "evo-m-2", "failed", "failed", "build failed")
 	type diagResp struct {
 		Findings []domain.EvoFinding `json:"findings"`
 		Archived int                 `json:"archived"`
@@ -153,7 +153,7 @@ func TestEvolutionDiagnoseMergesSnoozesAndArchives(t *testing.T) {
 	if err := env.store.PutEvoFinding(proposed); err != nil {
 		t.Fatal(err)
 	}
-	ghost := domain.EvoFinding{ID: "evf-ghost", ProjectID: "evo-p", AssetKind: domain.EvoAssetRule, AssetID: "gone", Status: domain.EvoFindingOpen, Title: "旧问题"}
+	ghost := domain.EvoFinding{ID: "evf-ghost", ProjectID: "evo-p", AssetKind: domain.EvoAssetRule, AssetID: "gone", Status: domain.EvoFindingOpen, Title: "Old issue"}
 	if err := env.store.PutEvoFinding(ghost); err != nil {
 		t.Fatal(err)
 	}
@@ -170,8 +170,8 @@ func TestEvolutionDiagnoseMergesSnoozesAndArchives(t *testing.T) {
 
 	ghost.ID, ghost.Status = "evf-ghost-2", domain.EvoFindingOpen
 	_ = env.store.PutEvoFinding(ghost)
-	dismissed := requestJSON[domain.EvoFinding](t, env.router, http.MethodPost, "/api/evolution/findings/evf-ghost-2/dismiss", map[string]any{"reason": "外部依赖故障"}, http.StatusOK)
-	if dismissed.Status != domain.EvoFindingDismissed || dismissed.CloseNote != "外部依赖故障" {
+	dismissed := requestJSON[domain.EvoFinding](t, env.router, http.MethodPost, "/api/evolution/findings/evf-ghost-2/dismiss", map[string]any{"reason": "External dependency outage"}, http.StatusOK)
+	if dismissed.Status != domain.EvoFindingDismissed || dismissed.CloseNote != "External dependency outage" {
 		t.Fatalf("dismiss reason = %+v", dismissed)
 	}
 	requestJSON[map[string]any](t, env.router, http.MethodPost, "/api/evolution/findings/evf-ghost-2/snooze", map[string]any{"days": 3}, http.StatusConflict)
@@ -186,8 +186,8 @@ func TestEvolutionProposalReplayReleaseRollback(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	env.seedRun(t, "evo-src-fail-1", "failed", "failed", "单元测试失败：缺少边界校验")
-	env.seedRun(t, "evo-src-fail-2", "failed", "failed", "编译失败")
+	env.seedRun(t, "evo-src-fail-1", "failed", "failed", "Unit test failed: missing boundary check")
+	env.seedRun(t, "evo-src-fail-2", "failed", "failed", "build failed")
 	env.seedRun(t, "evo-src-ok", "succeeded", "succeeded", "")
 
 	var mu sync.Mutex
@@ -199,7 +199,7 @@ func TestEvolutionProposalReplayReleaseRollback(t *testing.T) {
 		if user.CodeBuddyAPIKey != "" || user.ClaudeCodeAPIKey != "fixture" || proposal.Model != model {
 			t.Errorf("improver must use the requester's Claude credential and model, got %q", proposal.Model)
 		}
-		return `{"title":"补充自测要求","rationale":"失败都缺少自测","content":"原始正文：请完成开发任务并自测。\n提交前必须运行单元测试。` + evoTestCandidateMark + `","review":{"problem":"提交前缺少自测","reason":"增加测试步骤","changes":[{"title":"提交前执行测试","before":"","after":"提交前必须运行单元测试。","sourceRunIds":["evo-src-fail-1","evo-src-ok"]}]}}`, nil
+		return `{"title":"Add self-test requirement","rationale":"Failures lacked self-tests","content":"Original body: complete the development task and self-test.\nMust run unit tests before submitting.` + evoTestCandidateMark + `","review":{"problem":"Missing self-test before submission","reason":"Add testing step","changes":[{"title":"Run tests before submission","before":"","after":"Must run unit tests before submitting.","sourceRunIds":["evo-src-fail-1","evo-src-ok"]}]}}`, nil
 	})
 	t.Cleanup(func() { setEvoImproveForTest(nil) })
 
@@ -219,7 +219,7 @@ func TestEvolutionProposalReplayReleaseRollback(t *testing.T) {
 	if p.Status != domain.EvoProposalPending || !p.Summary.Passed || p.Summary.Fixed != 2 || p.Summary.Unchanged != 1 {
 		t.Fatalf("proposal should pass replay: status=%s error=%q summary=%+v", p.Status, p.Error, p.Summary)
 	}
-	if p.Review == nil || len(p.Review.Changes) != 1 || p.Review.Changes[0].After != "提交前必须运行单元测试。" {
+	if p.Review == nil || len(p.Review.Changes) != 1 || p.Review.Changes[0].After != "Must run unit tests before submitting." {
 		t.Fatalf("grounded review must survive proposal storage: %+v", p.Review)
 	}
 	for _, id := range p.Review.Changes[0].SourceRunIDs {
@@ -230,7 +230,7 @@ func TestEvolutionProposalReplayReleaseRollback(t *testing.T) {
 	mu.Lock()
 	prompt := seenPrompt
 	mu.Unlock()
-	if !strings.Contains(prompt, "缺少边界校验") || strings.Contains(prompt, "evo-src-ok") {
+	if !strings.Contains(prompt, "missing boundary check") || strings.Contains(prompt, "evo-src-ok") {
 		t.Fatalf("improver must see diagnosis failures only:\n%s", prompt)
 	}
 
@@ -307,15 +307,15 @@ func TestEvolutionProposalReplayReleaseRollback(t *testing.T) {
 
 func TestEvolutionProposalFailsStaticCheckAndReopensFinding(t *testing.T) {
 	env := newEvoTestEnv(t)
-	env.seedRun(t, "evo-src-fail-a", "failed", "failed", "缺少测试")
+	env.seedRun(t, "evo-src-fail-a", "failed", "failed", "missing tests")
 	setEvoImproveForTest(func(context.Context, domain.EvoProposal, string, string, domain.User) (string, error) {
-		return `{"title":"原样","content":"原始正文：请完成开发任务并自测。"}`, nil
+		return `{"title":"Unchanged","content":"Original body: complete the development task and self-test."}`, nil
 	})
 	t.Cleanup(func() { setEvoImproveForTest(nil) })
 
 	created := requestJSONAuthed[domain.EvoProposal](t, env.router, env.user, http.MethodPost, "/api/evolution/proposals", map[string]any{"projectId": "evo-p", "assetKind": "agent", "assetId": env.agent.ID}, http.StatusAccepted)
 	p := env.waitProposal(t, created.ID, domain.EvoProposalFailed)
-	if !strings.Contains(p.Error, "静态检查") {
+	if !strings.Contains(p.Error, "static check") {
 		t.Fatalf("expected static check failure, got %q", p.Error)
 	}
 	if f, ok := env.store.EvoFinding(p.FindingID); !ok || f.Status != domain.EvoFindingOpen || f.ProposalID != "" {
@@ -329,10 +329,10 @@ func TestEvolutionProposalFailsStaticCheckAndReopensFinding(t *testing.T) {
 
 func TestEvolutionQueueAPIStartsFreshAndReauthorizes(t *testing.T) {
 	env := newEvoTestEnv(t)
-	env.seedRun(t, "queue-source", "failed", "failed", "缺少单测")
+	env.seedRun(t, "queue-source", "failed", "failed", "missing unit tests")
 	current := env.seedPendingProposal(t, "queue-current")
 	f := domain.EvoFinding{ID: "queue-finding", ProjectID: "evo-p", AssetKind: "agent", AssetID: env.agent.ID, AssetName: env.agent.Name,
-		Title: "另一个问题", Status: domain.EvoFindingOpen, SampleRunIDs: []string{"queue-source"}}
+		Title: "Another issue", Status: domain.EvoFindingOpen, SampleRunIDs: []string{"queue-source"}}
 	if err := env.store.PutEvoFinding(f); err != nil {
 		t.Fatal(err)
 	}
@@ -344,7 +344,7 @@ func TestEvolutionQueueAPIStartsFreshAndReauthorizes(t *testing.T) {
 		calls++
 		seenBase = p.BaseContent
 		mu.Unlock()
-		return fmt.Sprintf(`{"title":"队列改进","content":%q}`, p.BaseContent+"\n补充验证。"+evoTestCandidateMark), nil
+		return fmt.Sprintf(`{"title":"Queued improvement","content":%q}`, p.BaseContent+"\nAdd verification."+evoTestCandidateMark), nil
 	})
 	t.Cleanup(func() { setEvoImproveForTest(nil) })
 	type queuedResponse struct {
@@ -379,7 +379,7 @@ func TestEvolutionQueueAPIStartsFreshAndReauthorizes(t *testing.T) {
 		t.Fatal(err)
 	}
 	live, _ := env.store.Agent(env.agent.ID)
-	live.Prompt = "最新正文：请开发、完整校验并自测。"
+	live.Prompt = "Latest body: implement, fully verify, and self-test."
 	if err := env.store.PutAgent(live); err != nil {
 		t.Fatal(err)
 	}
@@ -418,12 +418,12 @@ func TestEvolutionQueuePermissionsAndCrossProjectIsolation(t *testing.T) {
 		t.Fatal(err)
 	}
 	current := domain.EvoProposal{ID: "private-current", ProjectID: "private-project", AssetKind: "agent", AssetID: env.agent.ID,
-		Title: "其他项目私有改进", Status: domain.EvoProposalPending, BaseContent: shared.Prompt, BaseHash: domain.ContentHash(shared.Prompt),
-		CandidateContent: shared.Prompt + "\n私有候选", Summary: domain.EvoReplaySummary{Passed: true}}
+		Title: "Other project private improvement", Status: domain.EvoProposalPending, BaseContent: shared.Prompt, BaseHash: domain.ContentHash(shared.Prompt),
+		CandidateContent: shared.Prompt + "\nPrivate candidate", Summary: domain.EvoReplaySummary{Passed: true}}
 	if err := env.store.PutEvoProposal(current); err != nil {
 		t.Fatal(err)
 	}
-	f := domain.EvoFinding{ID: "permission-finding", ProjectID: "evo-p", AssetKind: "agent", AssetID: env.agent.ID, Title: "本项目问题", Status: domain.EvoFindingOpen}
+	f := domain.EvoFinding{ID: "permission-finding", ProjectID: "evo-p", AssetKind: "agent", AssetID: env.agent.ID, Title: "Current project issue", Status: domain.EvoFindingOpen}
 	if err := env.store.PutEvoFinding(f); err != nil {
 		t.Fatal(err)
 	}
@@ -450,7 +450,7 @@ func TestEvolutionQueuePermissionsAndCrossProjectIsolation(t *testing.T) {
 
 func TestEvolutionDiagnosisPreservesCurrentEvidenceAndQueuesNewIntent(t *testing.T) {
 	env := newEvoTestEnv(t)
-	env.seedRun(t, "intent-old", "failed", "failed", "编译失败")
+	env.seedRun(t, "intent-old", "failed", "failed", "build failed")
 	type diagnosis struct {
 		Findings []domain.EvoFinding `json:"findings"`
 	}
@@ -463,7 +463,7 @@ func TestEvolutionDiagnosisPreservesCurrentEvidenceAndQueuesNewIntent(t *testing
 	if err := env.store.PutEvoProposal(p); err != nil {
 		t.Fatal(err)
 	}
-	env.seedRun(t, "intent-new", "failed", "failed", "缺少端到端测试")
+	env.seedRun(t, "intent-new", "failed", "failed", "missing end-to-end tests")
 	second := requestJSON[diagnosis](t, env.router, http.MethodPost, "/api/evolution/diagnose", map[string]any{"projectId": "evo-p"}, http.StatusOK)
 	if len(second.Findings) != 1 || second.Findings[0].ID == first.Findings[0].ID || second.Findings[0].ProposalID != "" {
 		t.Fatalf("new problem fingerprint must not merge into validated coverage: %+v", second.Findings)
@@ -513,11 +513,11 @@ func TestEvolutionPolicyFeedbackAndSamples(t *testing.T) {
 	requestJSONAuthed[map[string]any](t, env.router, env.user, http.MethodPost, "/api/evolution/proposals", map[string]any{"projectId": "evo-p", "assetKind": "agent", "assetId": env.agent.ID}, http.StatusConflict)
 
 	requestJSON[map[string]any](t, env.router, http.MethodPost, "/api/runs/"+ok.ID+"/feedback", map[string]any{"detail": " "}, http.StatusBadRequest)
-	sig := requestJSON[domain.EvoSignal](t, env.router, http.MethodPost, "/api/runs/"+ok.ID+"/feedback", map[string]any{"detail": "命名不规范"}, http.StatusCreated)
+	sig := requestJSON[domain.EvoSignal](t, env.router, http.MethodPost, "/api/runs/"+ok.ID+"/feedback", map[string]any{"detail": "Inconsistent naming"}, http.StatusCreated)
 	if sig.ProjectID != "evo-p" || sig.Kind != "user_feedback" {
 		t.Fatalf("signal = %+v", sig)
 	}
-	requestJSON[domain.EvoSample](t, env.router, http.MethodPost, "/api/runs/"+ok.ID+"/pin-sample", map[string]any{"note": "典型"}, http.StatusCreated)
+	requestJSON[domain.EvoSample](t, env.router, http.MethodPost, "/api/runs/"+ok.ID+"/pin-sample", map[string]any{"note": "Representative"}, http.StatusCreated)
 	samples := requestJSON[[]domain.EvoSample](t, env.router, http.MethodGet, "/api/evolution/samples?projectId=evo-p", nil, http.StatusOK)
 	if len(samples) != 1 || samples[0].RunID != ok.ID {
 		t.Fatalf("samples = %+v", samples)
@@ -551,7 +551,7 @@ func (env *evoTestEnv) seedValidatingProposal(t *testing.T, id string) {
 	t.Helper()
 	if err := env.store.PutEvoProposal(domain.EvoProposal{
 		ID: id, ProjectID: "evo-p", AssetKind: domain.EvoAssetAgent, AssetID: env.agent.ID, AssetName: env.agent.Name,
-		Status: domain.EvoProposalValidating, CandidateContent: env.agent.Prompt + "\n补充 e2e 检查", BaseHash: domain.ContentHash(env.agent.Prompt),
+		Status: domain.EvoProposalValidating, CandidateContent: env.agent.Prompt + "\nAdd e2e checks", BaseHash: domain.ContentHash(env.agent.Prompt),
 	}); err != nil {
 		t.Fatal(err)
 	}
@@ -565,14 +565,14 @@ func TestEvolutionFeedbackReplayDeliberateRejectIsNotRegression(t *testing.T) {
 	env.seedReplay(t, "evp-fb", "evo-fb-src", domain.Run{
 		ID: "evo-fb-replay", WorkflowID: env.wf.ID, Status: "failed", WorkflowSnapshot: env.wf,
 		Nodes: map[string]*domain.NodeRun{"code": {NodeID: "code", Status: "failed", FinishedAt: now,
-			Error:      "agent submitted terminal failure: 缺少端到端验收用例",
-			GateResult: &domain.GateResult{Decision: "fail", Reason: "缺少端到端验收用例"}}},
+			Error:      "agent submitted terminal failure: Missing end-to-end acceptance tests",
+			GateResult: &domain.GateResult{Decision: "fail", Reason: "Missing end-to-end acceptance tests"}}},
 	})
 	p := env.h.sweepProposal(domain.EvoProposal{ID: "evp-fb"}, now)
-	if len(p.Replays) != 1 || p.Replays[0].Outcome != domain.EvoOutcomeChanged || !strings.Contains(p.Replays[0].Error, "阻断结论") {
+	if len(p.Replays) != 1 || p.Replays[0].Outcome != domain.EvoOutcomeChanged || !strings.Contains(p.Replays[0].Error, "blocking verdict") {
 		t.Fatalf("deliberate reject on a feedback sample should not regress: %+v", p.Replays)
 	}
-	if p.Status != domain.EvoProposalPending || !p.Summary.Passed || p.Summary.Changed != 1 || !strings.Contains(p.Summary.Verdict, "改变了结论") {
+	if p.Status != domain.EvoProposalPending || !p.Summary.Passed || p.Summary.Changed != 1 || !strings.Contains(p.Summary.Verdict, "conclusions changed") {
 		t.Fatalf("proposal should await review: status=%s summary=%+v", p.Status, p.Summary)
 	}
 
@@ -592,10 +592,10 @@ func TestEvolutionFeedbackReplayReworkIsAChangedVerdict(t *testing.T) {
 	env := newEvoTestEnv(t)
 	env.seedRun(t, "evo-rw-src", "succeeded", "succeeded", "")
 	wf := env.wf
-	wf.Nodes = append([]domain.WorkflowNode{{ID: "design", Name: "方案设计", Type: "agent"}}, wf.Nodes...)
+	wf.Nodes = append([]domain.WorkflowNode{{ID: "design", Name: "Design", Type: "agent"}}, wf.Nodes...)
 	for i := range wf.Nodes {
 		if wf.Nodes[i].ID == "code" {
-			wf.Nodes[i].Name, wf.Nodes[i].RejectTo, wf.Nodes[i].MaxReworks = "独立评审", "design", 1
+			wf.Nodes[i].Name, wf.Nodes[i].RejectTo, wf.Nodes[i].MaxReworks = "Independent review", "design", 1
 		}
 	}
 	now := time.Now().UTC()
@@ -604,7 +604,7 @@ func TestEvolutionFeedbackReplayReworkIsAChangedVerdict(t *testing.T) {
 	env.seedReplay(t, "evp-rw", "evo-rw-src", domain.Run{ID: "evo-rw-replay", WorkflowID: wf.ID, Status: "succeeded", WorkflowSnapshot: wf,
 		Nodes: map[string]*domain.NodeRun{"design": {NodeID: "design", Status: "succeeded", ReworkCount: 1}, "code": {NodeID: "code", Status: "succeeded"}}})
 	p := env.h.sweepProposal(domain.EvoProposal{ID: "evp-rw"}, now)
-	if p.Replays[0].Outcome != domain.EvoOutcomeChanged || !strings.Contains(p.Replays[0].Error, "打回「方案设计」返工 1 次后通过") || !p.Summary.Passed {
+	if p.Replays[0].Outcome != domain.EvoOutcomeChanged || !strings.Contains(p.Replays[0].Error, `rejected back to "Design" for rework 1 time(s)`) || !p.Summary.Passed {
 		t.Fatalf("a rework sent by the improved node is the change under test: %+v summary=%+v", p.Replays, p.Summary)
 	}
 
@@ -612,9 +612,9 @@ func TestEvolutionFeedbackReplayReworkIsAChangedVerdict(t *testing.T) {
 	env.seedValidatingProposal(t, "evp-budget")
 	env.seedReplay(t, "evp-budget", "evo-rw-src", domain.Run{ID: "evo-budget-replay", WorkflowID: wf.ID, Status: "waiting", WorkflowSnapshot: wf,
 		Nodes: map[string]*domain.NodeRun{"design": {NodeID: "design", Status: "succeeded", ReworkCount: 1},
-			"code": {NodeID: "code", Status: "waiting_approval", GateResult: &domain.GateResult{Decision: "rework", Reason: "仍缺少 e2e 用例"}}}})
+			"code": {NodeID: "code", Status: "waiting_approval", GateResult: &domain.GateResult{Decision: "rework", Reason: "Still missing e2e test cases"}}}})
 	p = env.h.sweepProposal(domain.EvoProposal{ID: "evp-budget"}, now)
-	if p.Replays[0].Outcome != domain.EvoOutcomeChanged || !strings.Contains(p.Replays[0].Error, "返工后仍给出阻断结论") || p.Status != domain.EvoProposalPending {
+	if p.Replays[0].Outcome != domain.EvoOutcomeChanged || !strings.Contains(p.Replays[0].Error, "blocking verdict after rework") || p.Status != domain.EvoProposalPending {
 		t.Fatalf("a spent rework budget with a standing reject should settle as changed: status=%s %+v", p.Status, p.Replays)
 	}
 }
@@ -622,7 +622,7 @@ func TestEvolutionFeedbackReplayReworkIsAChangedVerdict(t *testing.T) {
 func TestEvolutionReplayAutoApprovesGatesTheSourcePassed(t *testing.T) {
 	env := newEvoTestEnv(t)
 	wf := env.wf
-	wf.Nodes = append([]domain.WorkflowNode{{ID: "accept", Name: "验收", Type: "approval"}}, wf.Nodes...)
+	wf.Nodes = append([]domain.WorkflowNode{{ID: "accept", Name: "Acceptance", Type: "approval"}}, wf.Nodes...)
 	now := time.Now().UTC()
 	source := domain.Run{ID: "evo-gate-src", WorkflowID: wf.ID, Status: "succeeded", WorkflowSnapshot: wf, ExecutionContext: domain.TelemetryContext{ProjectID: "evo-p"},
 		Nodes:     map[string]*domain.NodeRun{"accept": {NodeID: "accept", Status: "succeeded"}, "code": {NodeID: "code", Status: "succeeded"}},
@@ -655,7 +655,7 @@ func TestEvolutionReplayAutoApprovesGatesTheSourcePassed(t *testing.T) {
 // happened and the finding reappears on the next read.
 func TestEvolutionDismissFindingRefusesWhileImprovementIsInFlight(t *testing.T) {
 	env := newEvoTestEnv(t)
-	env.seedRun(t, "evo-dismiss-src", "failed", "failed", "单元测试失败")
+	env.seedRun(t, "evo-dismiss-src", "failed", "failed", "unit test failed")
 	diag := requestJSON[struct {
 		Findings []domain.EvoFinding `json:"findings"`
 	}](t, env.router, http.MethodPost, "/api/evolution/diagnose", map[string]any{"projectId": "evo-p"}, http.StatusOK)
@@ -666,7 +666,7 @@ func TestEvolutionDismissFindingRefusesWhileImprovementIsInFlight(t *testing.T) 
 
 	// No proposal yet: dismissing works and stores the reason.
 	dismissed := requestJSON[domain.EvoFinding](t, env.router, http.MethodPost, "/api/evolution/findings/"+finding.ID+"/dismiss",
-		map[string]any{"reason": "误报"}, http.StatusOK)
+		map[string]any{"reason": "False positive"}, http.StatusOK)
 	if dismissed.Status != domain.EvoFindingDismissed {
 		t.Fatalf("dismiss = %+v", dismissed)
 	}
@@ -674,13 +674,13 @@ func TestEvolutionDismissFindingRefusesWhileImprovementIsInFlight(t *testing.T) 
 	// Open proposal: the request is refused and the stored finding is untouched.
 	if err := env.store.PutEvoProposal(domain.EvoProposal{
 		ID: "evp-dismiss", ProjectID: "evo-p", FindingID: finding.ID, AssetKind: domain.EvoAssetAgent, AssetID: env.agent.ID,
-		AssetName: env.agent.Name, Status: domain.EvoProposalValidating, CandidateContent: env.agent.Prompt + "\n补充检查",
+		AssetName: env.agent.Name, Status: domain.EvoProposalValidating, CandidateContent: env.agent.Prompt + "\nAdd checks",
 		BaseHash: domain.ContentHash(env.agent.Prompt),
 	}); err != nil {
 		t.Fatal(err)
 	}
 	requestJSONAuthed[map[string]any](t, env.router, env.user, http.MethodPost, "/api/evolution/findings/"+finding.ID+"/dismiss",
-		map[string]any{"reason": "误报"}, http.StatusConflict)
+		map[string]any{"reason": "False positive"}, http.StatusConflict)
 	if stored, _ := env.store.EvoFinding(finding.ID); stored.Status != domain.EvoFindingProposed || stored.ProposalID != "evp-dismiss" {
 		t.Fatalf("a refused dismiss must not change the finding: %+v", stored)
 	}
@@ -691,8 +691,8 @@ func TestEvolutionDismissFindingRefusesWhileImprovementIsInFlight(t *testing.T) 
 		t.Fatalf("reject should reopen the finding: %+v", stored)
 	}
 	requestJSON[domain.EvoFinding](t, env.router, http.MethodPost, "/api/evolution/findings/"+finding.ID+"/dismiss",
-		map[string]any{"reason": "确认误报"}, http.StatusOK)
-	if stored, _ := env.store.EvoFinding(finding.ID); stored.Status != domain.EvoFindingDismissed || stored.CloseNote != "确认误报" {
+		map[string]any{"reason": "Confirmed false positive"}, http.StatusOK)
+	if stored, _ := env.store.EvoFinding(finding.ID); stored.Status != domain.EvoFindingDismissed || stored.CloseNote != "Confirmed false positive" {
 		t.Fatalf("dismiss after reject = %+v", stored)
 	}
 }
@@ -725,10 +725,10 @@ func TestEvolutionDismissBlockedReasonForReleased(t *testing.T) {
 // queued improvement is removed.
 func TestEvolutionDismissFindingRefusesWhileQueued(t *testing.T) {
 	env := newEvoTestEnv(t)
-	env.seedRun(t, "dismiss-queue-source", "failed", "failed", "缺少单测")
+	env.seedRun(t, "dismiss-queue-source", "failed", "failed", "missing unit tests")
 	env.seedPendingProposal(t, "dismiss-queue-current")
 	f := domain.EvoFinding{ID: "dismiss-queue-finding", ProjectID: "evo-p", AssetKind: domain.EvoAssetAgent, AssetID: env.agent.ID,
-		AssetName: env.agent.Name, Title: "排队的问题", Status: domain.EvoFindingOpen, SampleRunIDs: []string{"dismiss-queue-source"}}
+		AssetName: env.agent.Name, Title: "Queued issue", Status: domain.EvoFindingOpen, SampleRunIDs: []string{"dismiss-queue-source"}}
 	if err := env.store.PutEvoFinding(f); err != nil {
 		t.Fatal(err)
 	}
@@ -741,15 +741,15 @@ func TestEvolutionDismissFindingRefusesWhileQueued(t *testing.T) {
 	}
 
 	requestJSONAuthed[map[string]any](t, env.router, env.user, http.MethodPost, "/api/evolution/findings/"+f.ID+"/dismiss",
-		map[string]any{"reason": "误报"}, http.StatusConflict)
+		map[string]any{"reason": "False positive"}, http.StatusConflict)
 	if stored, _ := env.store.EvoFinding(f.ID); stored.Status != domain.EvoFindingOpen || stored.CloseNote != "" {
 		t.Fatalf("a refused dismiss must not change the queued finding: %+v", stored)
 	}
 
 	requestJSONAuthed[domain.EvoQueueItem](t, env.router, env.user, http.MethodPost, "/api/evolution/queue/"+queued.QueueID+"/reject", nil, http.StatusOK)
 	requestJSONAuthed[domain.EvoFinding](t, env.router, env.user, http.MethodPost, "/api/evolution/findings/"+f.ID+"/dismiss",
-		map[string]any{"reason": "确认误报"}, http.StatusOK)
-	if stored, _ := env.store.EvoFinding(f.ID); stored.Status != domain.EvoFindingDismissed || stored.CloseNote != "确认误报" {
+		map[string]any{"reason": "Confirmed false positive"}, http.StatusOK)
+	if stored, _ := env.store.EvoFinding(f.ID); stored.Status != domain.EvoFindingDismissed || stored.CloseNote != "Confirmed false positive" {
 		t.Fatalf("dismiss after removing the queued improvement = %+v", stored)
 	}
 }

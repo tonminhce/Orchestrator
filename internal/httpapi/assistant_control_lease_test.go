@@ -31,7 +31,7 @@ func mainBotControlFixture(t *testing.T, saved bool, operation string) (http.Han
 		run.Status = "waiting"
 		run.PauseRequested = true
 		run.Nodes["step"].Status = "waiting_approval"
-		run.Nodes["step"].Activity = "已由用户暂停，继续后脚本将从头执行"
+		run.Nodes["step"].Activity = "Paused by user; the script will restart from the beginning when resumed"
 	}
 	if err := a.repo.PutRun(run); err != nil {
 		t.Fatal(err)
@@ -158,7 +158,7 @@ func TestNativeMainBotControlDoesNotBorrowAnotherRunOrWriterLease(t *testing.T) 
 			if checkpoint.LeaseToken != token {
 				t.Fatal("unrelated workspace lease changed")
 			}
-			if !strings.Contains(text, "deadline") && !strings.Contains(text, "工作区") {
+			if !strings.Contains(text, "deadline") && !strings.Contains(text, "workspace") {
 				t.Fatal("unexpected unrelated lease error", text)
 			}
 		})

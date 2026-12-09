@@ -16,8 +16,8 @@ func TestAssistantCLIReportsResultUsage(t *testing.T) {
 	bin := filepath.Join(dir, "codebuddy")
 	script := `#!/bin/sh
 cat <<'JSON'
-{"type":"assistant","message":{"content":[{"type":"text","text":"完成"}]}}
-{"type":"result","result":"完成","usage":{"input_tokens":4,"output_tokens":493,"cache_read_input_tokens":253736,"cache_creation_input_tokens":454},"total_cost_usd":0.12}
+{"type":"assistant","message":{"content":[{"type":"text","text":"Done"}]}}
+{"type":"result","result":"Done","usage":{"input_tokens":4,"output_tokens":493,"cache_read_input_tokens":253736,"cache_creation_input_tokens":454},"total_cost_usd":0.12}
 JSON
 `
 	if err := os.WriteFile(bin, []byte(script), 0o700); err != nil {
@@ -25,8 +25,8 @@ JSON
 	}
 	t.Setenv("AGENTFLOW_CODEBUDDY_BIN", bin)
 	var got []domain.TokenUsage
-	raw, _, err := runAssistantCLI(context.Background(), assistantCLIRequest{Prompt: "检查", SessionRoot: dir, OnUsage: func(u domain.TokenUsage) { got = append(got, u) }}, domain.User{ID: 1, CodeBuddyAPIKey: "test-key"}, nil)
-	if err != nil || raw != "完成" {
+	raw, _, err := runAssistantCLI(context.Background(), assistantCLIRequest{Prompt: "Check", SessionRoot: dir, OnUsage: func(u domain.TokenUsage) { got = append(got, u) }}, domain.User{ID: 1, CodeBuddyAPIKey: "test-key"}, nil)
+	if err != nil || raw != "Done" {
 		t.Fatalf("raw=%q err=%v", raw, err)
 	}
 	if len(got) != 1 {
@@ -44,13 +44,13 @@ JSON
 func TestAssistantCLISkipsUsageWithoutTokens(t *testing.T) {
 	dir := t.TempDir()
 	bin := filepath.Join(dir, "codebuddy")
-	script := "#!/bin/sh\necho '{\"type\":\"result\",\"result\":\"完成\",\"usage\":{\"input_tokens\":0,\"output_tokens\":0}}'\n"
+	script := "#!/bin/sh\necho '{\"type\":\"result\",\"result\":\"Done\",\"usage\":{\"input_tokens\":0,\"output_tokens\":0}}'\n"
 	if err := os.WriteFile(bin, []byte(script), 0o700); err != nil {
 		t.Fatal(err)
 	}
 	t.Setenv("AGENTFLOW_CODEBUDDY_BIN", bin)
 	called := false
-	if _, _, err := runAssistantCLI(context.Background(), assistantCLIRequest{Prompt: "检查", SessionRoot: dir, OnUsage: func(domain.TokenUsage) { called = true }}, domain.User{ID: 1, CodeBuddyAPIKey: "test-key"}, nil); err != nil {
+	if _, _, err := runAssistantCLI(context.Background(), assistantCLIRequest{Prompt: "Check", SessionRoot: dir, OnUsage: func(domain.TokenUsage) { called = true }}, domain.User{ID: 1, CodeBuddyAPIKey: "test-key"}, nil); err != nil {
 		t.Fatal(err)
 	}
 	if called {
@@ -69,7 +69,7 @@ func generateWithFakeCLI(t *testing.T, script string) (assistantMessage, []byte)
 	}
 	t.Setenv("AGENTFLOW_CODEBUDDY_BIN", bin)
 	sid := "usage-" + filepath.Base(t.TempDir())
-	body, _ := json.Marshal(assistantRequest{SessionID: sid, ProjectID: "workbench", Messages: []assistantMessage{{Role: "user", Content: "检查文件"}}})
+	body, _ := json.Marshal(assistantRequest{SessionID: sid, ProjectID: "workbench", Messages: []assistantMessage{{Role: "user", Content: "Check files"}}})
 	c, rec := workbenchContext(user, "POST", "/api/assistant/generations", bytes.NewBuffer(body))
 	h.startGeneration(c)
 	if rec.Code != 202 {
@@ -103,12 +103,12 @@ exit 0
 fi
 if [ -f "` + counter + `" ]; then
 cat <<'JSON'
-{"type":"result","result":"检查结果正常，没有问题。","usage":{"input_tokens":21,"output_tokens":32,"cache_read_input_tokens":500,"cache_creation_input_tokens":8}}
+{"type":"result","result":"Check passed with no issues.","usage":{"input_tokens":21,"output_tokens":32,"cache_read_input_tokens":500,"cache_creation_input_tokens":8}}
 JSON
 else
 touch "` + counter + `"
 cat <<'JSON'
-{"type":"result","result":"我先查看一下文件。","usage":{"input_tokens":1,"output_tokens":2,"cache_read_input_tokens":100,"cache_creation_input_tokens":3}}
+{"type":"result","result":"Let me first check the files.","usage":{"input_tokens":1,"output_tokens":2,"cache_read_input_tokens":100,"cache_creation_input_tokens":3}}
 JSON
 fi
 `
@@ -126,7 +126,7 @@ fi
 }
 
 func TestAssistantReplyOmitsUnreportedUsage(t *testing.T) {
-	msg, raw := generateWithFakeCLI(t, "#!/bin/sh\necho '{\"type\":\"result\",\"result\":\"检查结果正常。\"}'\n")
+	msg, raw := generateWithFakeCLI(t, "#!/bin/sh\necho '{\"type\":\"result\",\"result\":\"Check passed.\"}'\n")
 	if msg.Usage != nil || bytes.Contains(raw, []byte(`"usage"`)) {
 		t.Fatalf("usage should be omitted: %s", raw)
 	}

@@ -25,7 +25,7 @@ func TestRecentSessionViewReturnsOnlyTheTail(t *testing.T) {
 	messages[0].Content = `OLDEST-TURN {"role":"user","content":"not-a-boundary"}`
 	messages[len(messages)-1].Content = "LATEST-TURN"
 	if err := h.repo.PutAssistantSession(owner.ID, domain.AssistantSession{
-		ID: "long-chat", Title: "长会话", ParticipantsVersion: 1,
+		ID: "long-chat", Title: "Long conversation", ParticipantsVersion: 1,
 		Participants: []domain.AssistantParticipant{{ID: owner.ID, Name: "workbench-owner"}},
 		Messages:     messages,
 	}); err != nil {
@@ -72,7 +72,7 @@ func TestRecentSessionViewReturnsOnlyTheTail(t *testing.T) {
 	}
 
 	if err := h.repo.PutAssistantSession(owner.ID, domain.AssistantSession{
-		ID: "short-chat", Title: "短会话",
+		ID: "short-chat", Title: "Short conversation",
 		Messages: []domain.AssistantMessage{{Role: "user", Content: "only-turn"}},
 	}); err != nil {
 		t.Fatal(err)
@@ -101,7 +101,7 @@ func TestRecentSessionViewCannotOverwriteTheTranscript(t *testing.T) {
 		}
 		messages[i] = domain.AssistantMessage{Role: role, Content: fmt.Sprintf("MSG-%03d", i)}
 	}
-	if err := h.repo.PutAssistantSession(owner.ID, domain.AssistantSession{ID: id, Title: "长会话", Messages: messages}); err != nil {
+	if err := h.repo.PutAssistantSession(owner.ID, domain.AssistantSession{ID: id, Title: "Long conversation", Messages: messages}); err != nil {
 		t.Fatal(err)
 	}
 	call := func(method, path, body string) (int, string) {

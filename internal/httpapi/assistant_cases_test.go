@@ -39,7 +39,7 @@ func cvAContext(t *testing.T, method, target, body string, user *domain.User) (*
 }
 
 func TestAssistantTaskValidationPersistenceAndDue(t *testing.T) {
-	valid := assistantTask{Name: "巡检", Prompt: "检查", ProjectID: "platform", IntervalSec: 60, Enabled: true}
+	valid := assistantTask{Name: "Inspection", Prompt: "Check", ProjectID: "platform", IntervalSec: 60, Enabled: true}
 	got, err := normalizeAssistantTask(valid, assistantTask{})
 	if err != nil || got.ID == "" || got.LastStatus != "idle" || got.CreatedAt.IsZero() {
 		t.Fatalf("normalize new = %+v, %v", got, err)
@@ -51,7 +51,7 @@ func TestAssistantTaskValidationPersistenceAndDue(t *testing.T) {
 	}
 	for _, tc := range []assistantTask{
 		{Prompt: "p", ProjectID: "p", IntervalSec: 60},
-		{Name: strings.Repeat("名", 81), Prompt: "p", ProjectID: "p", IntervalSec: 60},
+		{Name: strings.Repeat("n", 81), Prompt: "p", ProjectID: "p", IntervalSec: 60},
 		{Name: "n", Prompt: "p", ProjectID: "p", IntervalSec: 59},
 		{Name: "n", Prompt: "p", ProjectID: "p", IntervalSec: assistantTaskMaxInterval + 1},
 		{Name: "n", Prompt: "p", ProjectID: "p", Cron: "bad cron"},
@@ -74,7 +74,7 @@ func TestAssistantTaskValidationPersistenceAndDue(t *testing.T) {
 	if err := saveAssistantTask(st, 7, got); err != nil {
 		t.Fatal(err)
 	}
-	if item, err := loadAssistantTask(st, 7, got.ID); err != nil || item.Name != "巡检" {
+	if item, err := loadAssistantTask(st, 7, got.ID); err != nil || item.Name != "Inspection" {
 		t.Fatalf("load = %+v, %v", item, err)
 	}
 	if items, err := listAssistantTasks(st, 7); err != nil || len(items) != 1 {
@@ -168,7 +168,7 @@ func TestAssistantTaskHandlersAndExecution(t *testing.T) {
 	var nilHandler *assistantHandlers
 	nilHandler.tickAssistantTasks()
 
-	h.generate = func(context.Context, string, domain.User) (string, error) { return "完成 secret", nil }
+	h.generate = func(context.Context, string, domain.User) (string, error) { return "done secret", nil }
 	task, _ := loadAssistantTask(st, user.ID, "job1")
 	if err := h.executeAssistantTask(context.Background(), user, &task); err != nil {
 		t.Fatal(err)
@@ -182,7 +182,7 @@ func TestAssistantTaskHandlersAndExecution(t *testing.T) {
 	}
 	// Another task of the same owner is not blocked by this one.
 	other := assistantTask{ID: "job-other", Name: "other", ProjectID: task.ProjectID, Prompt: "other"}
-	h.generate = func(context.Context, string, domain.User) (string, error) { return "完成", nil }
+	h.generate = func(context.Context, string, domain.User) (string, error) { return "done", nil }
 	if err := h.executeAssistantTask(context.Background(), user, &other); err != nil {
 		t.Fatalf("other task blocked by a running one: %v", err)
 	}
@@ -232,16 +232,16 @@ func TestAssistantAcceptanceAndDraftWarnings(t *testing.T) {
 	}
 
 	h := &assistantHandlers{deps: &deps{repo: st}}
-	for tool, wantPart := range map[string]string{
-		"agents_delete":    "不存在",
-		"rules_delete":     "不存在",
-		"skills_delete":    "不存在",
-		"sandboxes_delete": "不存在",
-		"workflows_delete": "不存在",
+	for _, tool := range []string{
+		"agents_delete",
+		"rules_delete",
+		"skills_delete",
+		"sandboxes_delete",
+		"workflows_delete",
 	} {
 		d := assistantDraft{Tool: tool, Body: json.RawMessage(`{"id":"missing"}`)}
 		warnings := h.assistantDraftWarnings(d)
-		if len(warnings) == 0 || !strings.Contains(warnings[0], wantPart) {
+		if len(warnings) == 0 || !strings.Contains(warnings[0], "missing") {
 			t.Fatalf("%s warnings=%v", tool, warnings)
 		}
 	}
@@ -252,7 +252,7 @@ func TestAssistantAcceptanceAndDraftWarnings(t *testing.T) {
 	if warnings := h.assistantDraftWarnings(wf); len(warnings) != 4 {
 		t.Fatalf("workflow warnings=%v", warnings)
 	}
-	if got := sharedAssetWarnings("规则", true, []string{"A"}, "角色"); len(got) != 2 {
+	if got := sharedAssetWarnings("Rule", true, []string{"A"}, "Role"); len(got) != 2 {
 		t.Fatalf("shared warnings=%v", got)
 	}
 	const projectID = assistantAcceptanceProjectID

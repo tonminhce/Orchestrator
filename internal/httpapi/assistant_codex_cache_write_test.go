@@ -26,7 +26,7 @@ func TestScheduledCodexCacheWriteUsage(t *testing.T) {
 			}
 			bin := filepath.Join(t.TempDir(), "codex")
 			t.Setenv("AGENTFLOW_CODEX_BIN", bin)
-			job := domain.ScheduleJob{ID: "cache-write-job", ProjectID: "workbench", OwnerUserID: user.ID, RunAsUserID: user.ID, Name: "inspect", SkipDispatch: true, AssistantPrompt: "检查文件", AssistantModel: "codex:gpt-5.6-sol", SessionMode: domain.ScheduleSessionFixed, Enabled: true}
+			job := domain.ScheduleJob{ID: "cache-write-job", ProjectID: "workbench", OwnerUserID: user.ID, RunAsUserID: user.ID, Name: "inspect", SkipDispatch: true, AssistantPrompt: "Inspect files", AssistantModel: "codex:gpt-5.6-sol", SessionMode: domain.ScheduleSessionFixed, Enabled: true}
 			if err := h.repo.PutScheduleJob(job); err != nil {
 				t.Fatal(err)
 			}
@@ -48,7 +48,7 @@ func TestScheduledCodexCacheWriteUsage(t *testing.T) {
 				if withTotal {
 					events += "\n" + second
 				}
-				end := `{"method":"item/completed","params":{"threadId":"write-thread","turnId":"write-turn","item":{"type":"agentMessage","id":"answer","text":"检查完成，没有问题。"}}}
+				end := `{"method":"item/completed","params":{"threadId":"write-thread","turnId":"write-turn","item":{"type":"agentMessage","id":"answer","text":"Inspection complete, no issues found."}}}
 {"method":"turn/completed","params":{"threadId":"write-thread","turn":{"id":"write-turn","status":"completed"}}}`
 				if attempt == 1 {
 					end = `{"method":"turn/completed","params":{"threadId":"write-thread","turn":{"id":"write-turn","status":"failed","error":{"message":"request failed"}}}}`

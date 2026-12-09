@@ -16,14 +16,14 @@ import (
 
 func TestAssistantVisibleReplyKeepsParagraphsBetweenTools(t *testing.T) {
 	var log assistantActivityLog
-	log.add(assistantStreamEvent{Kind: "answer", Text: "第一"})
-	log.add(assistantStreamEvent{Kind: "answer", Text: "段。"})
-	log.add(assistantStreamEvent{Kind: "answer", Text: "第一段。", Full: true})
+	log.add(assistantStreamEvent{Kind: "answer", Text: "First "})
+	log.add(assistantStreamEvent{Kind: "answer", Text: "paragraph."})
+	log.add(assistantStreamEvent{Kind: "answer", Text: "First paragraph.", Full: true})
 	log.add(assistantStreamEvent{Kind: "tool", ID: "a", Tool: "issues_list"})
 	log.add(assistantStreamEvent{Kind: "toolDone", ID: "a"})
 	// The finished block is streamed again after the tool. It stays where it was.
-	log.add(assistantStreamEvent{Kind: "answer", Text: "第一段。", Full: true})
-	log.add(assistantStreamEvent{Kind: "answer", Text: "第二段。"})
+	log.add(assistantStreamEvent{Kind: "answer", Text: "First paragraph.", Full: true})
+	log.add(assistantStreamEvent{Kind: "answer", Text: "Second paragraph."})
 	events := log.snapshot()
 	var kinds []string
 	for _, event := range events {
@@ -32,40 +32,40 @@ func TestAssistantVisibleReplyKeepsParagraphsBetweenTools(t *testing.T) {
 	if strings.Join(kinds, ",") != "text,tool,toolDone,text" {
 		t.Fatalf("order: %s", strings.Join(kinds, ","))
 	}
-	if got := assistantVisibleReply("第二段。", events); got != "第一段。\n\n第二段。" {
+	if got := assistantVisibleReply("Second paragraph.", events); got != "First paragraph.\n\nSecond paragraph." {
 		t.Fatalf("joined reply: %q", got)
 	}
-	if got := assistantVisibleReply("第二段。\n\n汇总", events); got != "第一段。\n\n第二段。\n\n汇总" {
+	if got := assistantVisibleReply("Second paragraph.\n\nSummary", events); got != "First paragraph.\n\nSecond paragraph.\n\nSummary" {
 		t.Fatalf("tail reply: %q", got)
 	}
 	log.add(assistantStreamEvent{Kind: "answerReset"})
 	left := log.snapshot()
-	if len(left) != 2 || left[0].Kind != "tool" || strings.Contains(assistantVisibleReply("", left), "第一段") {
+	if len(left) != 2 || left[0].Kind != "tool" || strings.Contains(assistantVisibleReply("", left), "First paragraph") {
 		t.Fatalf("reset kept paragraphs: %+v", left)
 	}
 	h := &assistantHandlers{}
 	prompt := h.turnPrompt(assistantRequest{Messages: []assistantMessage{
-		{Role: "user", Content: "先查项目"},
-		{Role: "assistant", Content: `{"message":"第一段。","drafts":[]}`},
-		{Role: "user", Content: "改查仓库", Trigger: "steer"},
+		{Role: "user", Content: "Check project first"},
+		{Role: "assistant", Content: `{"message":"First paragraph.","drafts":[]}`},
+		{Role: "user", Content: "Check repo instead", Trigger: "steer"},
 	}}, "", true)
-	if !strings.Contains(prompt, "第一段。") || !strings.Contains(prompt, "改查仓库") || !strings.Contains(prompt, "新的要求") {
+	if !strings.Contains(prompt, "First paragraph.") || !strings.Contains(prompt, "Check repo instead") || !strings.Contains(prompt, "New instruction") {
 		t.Fatalf("steer prompt: %s", prompt)
 	}
 }
 
 func TestCLIParagraphsSurviveTheFinalResult(t *testing.T) {
 	lines := []string{
-		`{"type":"stream_event","event":{"type":"content_block_delta","delta":{"type":"text_delta","text":"第 1 段。"}}}`,
-		`{"type":"assistant","message":{"content":[{"type":"text","text":"第 1 段。"}]}}`,
+		`{"type":"stream_event","event":{"type":"content_block_delta","delta":{"type":"text_delta","text":"Paragraph 1."}}}`,
+		`{"type":"assistant","message":{"content":[{"type":"text","text":"Paragraph 1."}]}}`,
 		`{"type":"stream_event","event":{"type":"content_block_start","content_block":{"type":"tool_use","id":"t1","name":"Bash","input":{"command":"ls"}}}}`,
-		`{"type":"assistant","message":{"content":[{"type":"text","text":"第 1 段。"},{"type":"tool_use","id":"t1","name":"Bash","input":{"command":"ls"}}]}}`,
+		`{"type":"assistant","message":{"content":[{"type":"text","text":"Paragraph 1."},{"type":"tool_use","id":"t1","name":"Bash","input":{"command":"ls"}}]}}`,
 		`{"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"t1","content":"ok"}]}}`,
-		`{"type":"stream_event","event":{"type":"content_block_delta","delta":{"type":"text_delta","text":"第 2 段。"}}}`,
-		`{"type":"assistant","message":{"content":[{"type":"text","text":"第 2 段。"}]}}`,
+		`{"type":"stream_event","event":{"type":"content_block_delta","delta":{"type":"text_delta","text":"Paragraph 2."}}}`,
+		`{"type":"assistant","message":{"content":[{"type":"text","text":"Paragraph 2."}]}}`,
 		`{"type":"stream_event","event":{"type":"content_block_start","content_block":{"type":"tool_use","id":"t2","name":"Bash","input":{"command":"pwd"}}}}`,
 		`{"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"t2","content":"ok"}]}}`,
-		`{"type":"assistant","message":{"content":[{"type":"text","text":"第 10 段。\n\n| 项 | 结果 |\n| 轮次 | 10 |"}]}}`,
+		`{"type":"assistant","message":{"content":[{"type":"text","text":"Paragraph 10.\n\n| Item | Result |\n| Turn | 10 |"}]}}`,
 	}
 	var filter assistantStreamFilter
 	var log assistantActivityLog
@@ -83,62 +83,62 @@ func TestCLIParagraphsSurviveTheFinalResult(t *testing.T) {
 			texts = append(texts, strings.TrimSpace(event.Text))
 		}
 	}
-	if strings.Join(texts, "|") != "第 1 段。|第 2 段。|第 10 段。\n\n| 项 | 结果 |\n| 轮次 | 10 |" {
+	if strings.Join(texts, "|") != "Paragraph 1.|Paragraph 2.|Paragraph 10.\n\n| Item | Result |\n| Turn | 10 |" {
 		t.Fatalf("paragraphs: %#v\nevents: %+v", texts, events)
 	}
-	final := "第 10 段。\n\n| 项 | 结果 |\n| 轮次 | 10 |"
+	final := "Paragraph 10.\n\n| Item | Result |\n| Turn | 10 |"
 	got := assistantVisibleReply(final, events)
-	for _, part := range []string{"第 1 段。", "第 2 段。", "第 10 段。", "轮次"} {
+	for _, part := range []string{"Paragraph 1.", "Paragraph 2.", "Paragraph 10.", "Turn"} {
 		if !strings.Contains(got, part) {
 			t.Fatalf("visible reply lost %q: %s", part, got)
 		}
 	}
-	if strings.Count(got, "第 1 段。") != 1 || strings.Count(got, "第 10 段。") != 1 {
+	if strings.Count(got, "Paragraph 1.") != 1 || strings.Count(got, "Paragraph 10.") != 1 {
 		t.Fatalf("paragraph repeated or dropped: %s", got)
 	}
 }
 
 func TestAssistantVisibleReplyDropsARepeatedParagraph(t *testing.T) {
-	events := []domain.AssistantActivityEvent{{Kind: "text", Text: "收到，这是一个新测试对话。"}}
-	once := "收到，这是一个新测试对话。"
-	for _, final := range []string{once, once + "\n\n" + once, "收到，这是一个新测试对话。 "} {
+	events := []domain.AssistantActivityEvent{{Kind: "text", Text: "Got it, this is a new test conversation."}}
+	once := "Got it, this is a new test conversation."
+	for _, final := range []string{once, once + "\n\n" + once, "Got it, this is a new test conversation. "} {
 		if got := assistantVisibleReply(final, events); got != once {
 			t.Fatalf("final %q stored %q", final, got)
 		}
 	}
 	parts := []domain.AssistantActivityEvent{
-		{Kind: "text", Text: "第一段。"},
+		{Kind: "text", Text: "First paragraph."},
 		{Kind: "tool", ID: "a"},
-		{Kind: "text", Text: "第二段。"},
+		{Kind: "text", Text: "Second paragraph."},
 	}
-	if got := assistantVisibleReply("第一段。\n\n第二段。\n\n第一段。\n\n第二段。", parts); got != "第一段。\n\n第二段。" {
+	if got := assistantVisibleReply("First paragraph.\n\nSecond paragraph.\n\nFirst paragraph.\n\nSecond paragraph.", parts); got != "First paragraph.\n\nSecond paragraph." {
 		t.Fatalf("whole reply repeated: %q", got)
 	}
-	if got := assistantVisibleReply("第二段。\n\n汇总", parts); got != "第一段。\n\n第二段。\n\n汇总" {
+	if got := assistantVisibleReply("Second paragraph.\n\nSummary", parts); got != "First paragraph.\n\nSecond paragraph.\n\nSummary" {
 		t.Fatalf("new tail dropped: %q", got)
 	}
 }
 
 func TestAssistantReplyKeepsMarkdownSpacing(t *testing.T) {
 	var log assistantActivityLog
-	for _, piece := range []string{"##", " ", "合入结果", "\n", "| 项 | 值 |", "\n", "|---|---|"} {
+	for _, piece := range []string{"##", " ", "Merge Result", "\n", "| Item | Value |", "\n", "|---|---|"} {
 		log.add(assistantStreamEvent{Kind: "answer", Text: piece})
 	}
 	events := log.snapshot()
-	const want = "## 合入结果\n| 项 | 值 |\n|---|---|"
+	const want = "## Merge Result\n| Item | Value |\n|---|---|"
 	if len(events) != 1 || events[0].Kind != "text" || events[0].Text != want {
 		t.Fatalf("stream dropped markdown space: %#v", events)
 	}
-	broken := []domain.AssistantActivityEvent{{Kind: "text", Text: "##合入结果|项 |值 |\n|---|---|"}}
+	broken := []domain.AssistantActivityEvent{{Kind: "text", Text: "##Merge Result|Item |Value |\n|---|---|"}}
 	if got := assistantVisibleReply(want, broken); got != want {
 		t.Fatalf("stored the copy without spaces: %q", got)
 	}
 	spacedLast := []domain.AssistantActivityEvent{
-		{Kind: "text", Text: "第一段。"},
+		{Kind: "text", Text: "First paragraph."},
 		{Kind: "tool", ID: "a"},
-		{Kind: "text", Text: "##合入结果|项 |"},
+		{Kind: "text", Text: "##Merge Result|Item |"},
 	}
-	if got := assistantVisibleReply("## 合入结果\n| 项 |", spacedLast); got != "第一段。\n\n## 合入结果\n| 项 |" {
+	if got := assistantVisibleReply("## Merge Result\n| Item |", spacedLast); got != "First paragraph.\n\n## Merge Result\n| Item |" {
 		t.Fatalf("earlier paragraph lost while restoring the heading: %q", got)
 	}
 }
@@ -176,13 +176,13 @@ func TestStoppedGenerationKeepsPartialTranscript(t *testing.T) {
 	started := make(chan struct{})
 	h.generate = func(ctx context.Context, _ string, _ domain.User) (string, error) {
 		sink := ctx.Value(assistantGenerationSinkKey{}).(func(string, any))
-		sink("thought", assistantStreamEvent{Kind: "answer", Text: "已经写到这里"})
-		sink("thought", assistantStreamEvent{Kind: "tool", ID: "t1", Tool: "issues_list", Text: "正在查看需求"})
+		sink("thought", assistantStreamEvent{Kind: "answer", Text: "Written up to here"})
+		sink("thought", assistantStreamEvent{Kind: "tool", ID: "t1", Tool: "issues_list", Text: "Checking requirements"})
 		close(started)
 		<-ctx.Done()
 		return "", ctx.Err()
 	}
-	c, rec := workbenchContext(user, "POST", "/api/assistant/generations", bytes.NewBufferString(`{"projectId":"workbench","sessionId":"partial-chat","messages":[{"role":"user","content":"查一下项目"}]}`))
+	c, rec := workbenchContext(user, "POST", "/api/assistant/generations", bytes.NewBufferString(`{"projectId":"workbench","sessionId":"partial-chat","messages":[{"role":"user","content":"Check project"}]}`))
 	h.startGeneration(c)
 	if rec.Code != 202 {
 		t.Fatalf("start: %d %s", rec.Code, rec.Body.String())
@@ -202,7 +202,7 @@ func TestStoppedGenerationKeepsPartialTranscript(t *testing.T) {
 		current, _ := h.repo.AssistantGeneration(user.ID, "partial-chat")
 		if current.Status == "cancelled" && len(saved.Messages) == 2 {
 			body := saved.Messages[1].Content
-			if !strings.Contains(body, "已经写到这里") || !strings.Contains(body, `"stopped":true`) {
+			if !strings.Contains(body, "Written up to here") || !strings.Contains(body, `"stopped":true`) {
 				t.Fatalf("partial reply: %s", body)
 			}
 			var sawTool bool
@@ -269,7 +269,7 @@ func TestSteerContinuesFromPartialTranscript(t *testing.T) {
 			if tc.cli != "codebuddy" {
 				initialModel, selectedModel, initialEffort = tc.cli+":initial", tc.cli+":selected", ""
 			}
-			messages := []assistantMessage{{Role: "user", Content: "上一轮"}, {Role: "assistant", Content: "上一轮已完成", Model: initialModel}}
+			messages := []assistantMessage{{Role: "user", Content: "Previous turn"}, {Role: "assistant", Content: "Previous turn completed", Model: initialModel}}
 			if err := h.repo.PutAssistantSession(user.ID, domain.AssistantSession{ID: "steer-chat", ProjectID: "workbench", Executor: tc.cli, Model: initialModel, ExecutionTarget: &target, Messages: messages}); err != nil {
 				t.Fatal(err)
 			}
@@ -283,14 +283,14 @@ func TestSteerContinuesFromPartialTranscript(t *testing.T) {
 				mu.Unlock()
 				if n == 1 {
 					sink := ctx.Value(assistantGenerationSinkKey{}).(func(string, any))
-					sink("thought", assistantStreamEvent{Kind: "answer", Text: "第一段说明"})
+					sink("thought", assistantStreamEvent{Kind: "answer", Text: "First explanation"})
 					close(started)
 					<-ctx.Done()
 					return "", ctx.Err()
 				}
-				return "已改为查看仓库", nil
+				return "Switched to checking repository", nil
 			}
-			messages = append(messages, assistantMessage{Role: "user", Content: "先查项目"})
+			messages = append(messages, assistantMessage{Role: "user", Content: "Check project first"})
 			request, _ := json.Marshal(assistantRequest{ProjectID: "workbench", SessionID: "steer-chat", Model: initialModel, Effort: initialEffort, Messages: messages})
 			c, rec := workbenchContext(user, "POST", "/api/assistant/generations", bytes.NewBuffer(request))
 			h.startGeneration(c)
@@ -307,7 +307,7 @@ func TestSteerContinuesFromPartialTranscript(t *testing.T) {
 			if tc.cli != "codebuddy" && !tc.prefixed {
 				requestedModel = "selected"
 			}
-			body, _ := json.Marshal(gin.H{"content": "改查仓库", "model": requestedModel, "effort": "", "approvalMode": "confirm"})
+			body, _ := json.Marshal(gin.H{"content": "Check repo instead", "model": requestedModel, "effort": "", "approvalMode": "confirm"})
 			c, rec = workbenchContext(user, "POST", "/api/assistant/sessions/steer-chat/generation/steer?generationId="+g.ID, bytes.NewBuffer(body))
 			c.Params = gin.Params{{Key: "id", Value: "steer-chat"}}
 			h.steerGeneration(c)
@@ -325,19 +325,19 @@ func TestSteerContinuesFromPartialTranscript(t *testing.T) {
 					if saved.Executor != tc.cli || saved.Model != selectedModel || saved.Execution() != target || saved.Messages[5].Model != selectedModel {
 						t.Fatalf("follow-up changed CLI, model or execution target: %+v", saved)
 					}
-					if saved.Messages[3].Model != initialModel || !strings.Contains(saved.Messages[3].Content, "第一段说明") {
+					if saved.Messages[3].Model != initialModel || !strings.Contains(saved.Messages[3].Content, "First explanation") {
 						t.Fatalf("partial missing: %+v", saved.Messages[3])
 					}
-					if saved.Messages[4].Content != "改查仓库" || saved.Messages[4].Trigger != "steer" {
+					if saved.Messages[4].Content != "Check repo instead" || saved.Messages[4].Trigger != "steer" {
 						t.Fatalf("steer message: %+v", saved.Messages[4])
 					}
-					if !strings.Contains(saved.Messages[5].Content, "已改为查看仓库") {
+					if !strings.Contains(saved.Messages[5].Content, "Switched to checking repository") {
 						t.Fatalf("follow-up: %s", saved.Messages[5].Content)
 					}
 					mu.Lock()
 					got := append([]string(nil), prompts...)
 					mu.Unlock()
-					if len(got) < 2 || !strings.Contains(got[1], "第一段说明") || !strings.Contains(got[1], "改查仓库") {
+					if len(got) < 2 || !strings.Contains(got[1], "First explanation") || !strings.Contains(got[1], "Check repo instead") {
 						t.Fatalf("follow-up prompt: %v", got)
 					}
 					return
@@ -370,7 +370,7 @@ func TestSteerRefreshesTheModelListBeforeFallingBack(t *testing.T) {
 		<-release
 		return "", ctx.Err()
 	}
-	c, rec := workbenchContext(user, "POST", "/api/assistant/generations", bytes.NewBufferString(`{"projectId":"workbench","sessionId":"steer-model","messages":[{"role":"user","content":"先查项目"}]}`))
+	c, rec := workbenchContext(user, "POST", "/api/assistant/generations", bytes.NewBufferString(`{"projectId":"workbench","sessionId":"steer-model","messages":[{"role":"user","content":"Check project first"}]}`))
 	h.startGeneration(c)
 	if rec.Code != 202 {
 		t.Fatalf("start: %d %s", rec.Code, rec.Body.String())
@@ -385,7 +385,7 @@ func TestSteerRefreshesTheModelListBeforeFallingBack(t *testing.T) {
 	cliModelCache = map[string]cliModelEntry{}
 	cliModelMu.Unlock()
 	g, _ := h.repo.AssistantGeneration(user.ID, "steer-model")
-	c, rec = workbenchContext(user, "POST", "/api/assistant/sessions/steer-model/generation/steer?generationId="+g.ID, bytes.NewBufferString(`{"content":"改查仓库","model":"claude-opus-5.5","approvalMode":"confirm"}`))
+	c, rec = workbenchContext(user, "POST", "/api/assistant/sessions/steer-model/generation/steer?generationId="+g.ID, bytes.NewBufferString(`{"content":"Check repo instead","model":"claude-opus-5.5","approvalMode":"confirm"}`))
 	c.Params = gin.Params{{Key: "id", Value: "steer-model"}}
 	h.steerGeneration(c)
 	if rec.Code != 200 {

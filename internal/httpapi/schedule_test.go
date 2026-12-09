@@ -35,7 +35,7 @@ func TestScheduleJobCRUD(t *testing.T) {
 		"projectId": "platform", "workflowId": "scheduled-wf",
 		"useIssueWorkflow": true, "intervalSec": 3600, "enabled": true,
 	}, http.StatusOK)
-	if created.ID == "" || created.Name != "触发配置" || created.IntervalSec != 3600 || created.Cron != "" || !created.Enabled || created.SkipDispatch || !created.UseIssueWorkflow || created.AssistantPrompt != "" {
+	if created.ID == "" || created.Name != "LOOP trigger" || created.IntervalSec != 3600 || created.Cron != "" || !created.Enabled || created.SkipDispatch || !created.UseIssueWorkflow || created.AssistantPrompt != "" {
 		t.Fatalf("unexpected dispatch job: %+v", created)
 	}
 	if got := strings.Join(created.IssueStatuses, ","); got != "backlog,todo" {
@@ -48,20 +48,20 @@ func TestScheduleJobCRUD(t *testing.T) {
 		t.Fatalf("unconfigured dispatch limit = %+v", created)
 	}
 	requestJSON[map[string]string](t, h, http.MethodPost, "/api/schedule-jobs", map[string]any{
-		"name": "重复配置", "projectId": "platform", "workflowId": "scheduled-wf",
+		"name": "Duplicate config", "projectId": "platform", "workflowId": "scheduled-wf",
 	}, http.StatusConflict)
 	gongfengOnly := requestJSON[domain.ScheduleJob](t, h, http.MethodPost, "/api/schedule-jobs", map[string]any{
-		"id": created.ID, "name": "只跑工蜂", "projectId": "platform", "workflowId": "scheduled-wf",
+		"id": created.ID, "name": "Gongfeng only", "projectId": "platform", "workflowId": "scheduled-wf",
 		"source": "gongfeng", "intervalSec": 3600, "enabled": true,
 	}, http.StatusOK)
 	if gongfengOnly.Source != "gongfeng" {
 		t.Fatalf("gongfeng source = %q", gongfengOnly.Source)
 	}
 	requestJSON[map[string]string](t, h, http.MethodPost, "/api/schedule-jobs", map[string]any{
-		"name": "坏来源", "projectId": "platform", "workflowId": "scheduled-wf", "source": "local",
+		"name": "Invalid source", "projectId": "platform", "workflowId": "scheduled-wf", "source": "local",
 	}, http.StatusBadRequest)
 	custom := requestJSON[domain.ScheduleJob](t, h, http.MethodPost, "/api/schedule-jobs", map[string]any{
-		"id": created.ID, "name": "只扫进行中", "projectId": "platform", "workflowId": "scheduled-wf",
+		"id": created.ID, "name": "In-progress only", "projectId": "platform", "workflowId": "scheduled-wf",
 		"issueStatuses": []string{"in_progress", "done", "todo"}, "maxDispatch": 3, "intervalSec": 300, "enabled": true,
 	}, http.StatusOK)
 	if custom.MaxDispatch != 3 {
@@ -78,8 +78,8 @@ func TestScheduleJobCRUD(t *testing.T) {
 		t.Fatalf("normalized issue statuses = %q", got)
 	}
 	promptOnly := requestJSON[domain.ScheduleJob](t, h, http.MethodPost, "/api/schedule-jobs", map[string]any{
-		"name": "工作日巡检", "projectId": "platform", "skipDispatch": true,
-		"cron": "0 9 * * 1-5", "assistantPrompt": "列出未完成事项", "enabled": true,
+		"name": "Weekday inspection", "projectId": "platform", "skipDispatch": true,
+		"cron": "0 9 * * 1-5", "assistantPrompt": "List unfinished items", "enabled": true,
 		"issueStatuses": []string{"todo"}, "maxDispatch": 3,
 	}, http.StatusOK)
 	if promptOnly.ID == "" || promptOnly.Cron != "0 9 * * 1-5" || promptOnly.IntervalSec != 0 || !promptOnly.SkipDispatch {
@@ -138,21 +138,21 @@ func TestAIScheduleReferencesPersistIdentityAndRefreshDisplayData(t *testing.T) 
 		t.Fatal(err)
 	}
 	t.Cleanup(st.Close)
-	issue := domain.Issue{ID: "scheduled-ref-issue", ProjectID: "platform", Title: "初始标题", Description: "详情", Status: "todo"}
+	issue := domain.Issue{ID: "scheduled-ref-issue", ProjectID: "platform", Title: "Initial title", Description: "Details", Status: "todo"}
 	if err := st.PutIssue(issue); err != nil {
 		t.Fatal(err)
 	}
 	if err := st.PutProject(domain.Project{ID: "scheduled-ref-foreign", Name: "Foreign", OwnerID: 99}); err != nil {
 		t.Fatal(err)
 	}
-	if err := st.PutIssue(domain.Issue{ID: "scheduled-ref-foreign-issue", ProjectID: "scheduled-ref-foreign", Title: "跨项目"}); err != nil {
+	if err := st.PutIssue(domain.Issue{ID: "scheduled-ref-foreign-issue", ProjectID: "scheduled-ref-foreign", Title: "Cross-project"}); err != nil {
 		t.Fatal(err)
 	}
 	h := New(st, engine.New(st, runtime.NewManager(filepath.Join(t.TempDir(), "workspaces"))), tracker.NewService(), "", "")
 	saved := requestJSON[domain.ScheduleJob](t, h, http.MethodPost, "/api/schedule-jobs", map[string]any{
-		"name": "引用需求", "projectId": "platform", "skipDispatch": true,
-		"intervalSec": 3600, "assistantPrompt": "读取需求", "enabled": true,
-		"references": []map[string]any{{"type": "issue", "id": issue.ID, "name": "伪造名称", "projectId": "别的项目"}},
+		"name": "Reference requirement", "projectId": "platform", "skipDispatch": true,
+		"intervalSec": 3600, "assistantPrompt": "Read requirement", "enabled": true,
+		"references": []map[string]any{{"type": "issue", "id": issue.ID, "name": "Forged name", "projectId": "other-project"}},
 	}, http.StatusOK)
 	if len(saved.References) != 1 || saved.References[0].Type != "issue" || saved.References[0].ID != issue.ID {
 		t.Fatalf("saved references = %+v", saved.References)
@@ -164,7 +164,7 @@ func TestAIScheduleReferencesPersistIdentityAndRefreshDisplayData(t *testing.T) 
 	if !ok || len(stored.References) != 1 || stored.References[0].Name != "" || stored.References[0].ProjectID != "" {
 		t.Fatalf("stored references must keep only identity: %+v", stored.References)
 	}
-	issue.Title = "更新后的标题"
+	issue.Title = "Updated title"
 	if err := st.PutIssue(issue); err != nil {
 		t.Fatal(err)
 	}
@@ -173,7 +173,7 @@ func TestAIScheduleReferencesPersistIdentityAndRefreshDisplayData(t *testing.T) 
 	if err != nil {
 		t.Fatal(err)
 	}
-	if canonical.Name != issue.Title || !strings.Contains(data, "更新后的标题") {
+	if canonical.Name != issue.Title || !strings.Contains(data, "Updated title") {
 		t.Fatalf("runtime reference did not refresh: canonical=%+v data=%s", canonical, data)
 	}
 	if _, err := assistant.normalizeScheduledReferences("platform", []domain.AssistantReference{{Type: "issue", ID: "missing"}}); err == nil {
@@ -184,17 +184,17 @@ func TestAIScheduleReferencesPersistIdentityAndRefreshDisplayData(t *testing.T) 
 	}
 	for _, typ := range []string{"element", "unknown"} {
 		response := requestJSON[map[string]string](t, h, http.MethodPost, "/api/schedule-jobs", map[string]any{
-			"name": "不可复用的引用", "projectId": "platform", "skipDispatch": true,
-			"intervalSec": 3600, "assistantPrompt": "读取资产",
+			"name": "Invalid reference", "projectId": "platform", "skipDispatch": true,
+			"intervalSec": 3600, "assistantPrompt": "Read asset",
 			"references": []map[string]any{{"type": typ, "id": "legacy-reference"}},
 		}, http.StatusBadRequest)
-		if !strings.Contains(response["error"], "无效") {
+		if !strings.Contains(response["error"], "invalid") {
 			t.Fatalf("unsupported type %s: %+v", typ, response)
 		}
 	}
 	requestJSON[map[string]string](t, h, http.MethodPost, "/api/schedule-jobs", map[string]any{
-		"name": "跨项目引用", "projectId": "platform", "skipDispatch": true,
-		"intervalSec": 3600, "assistantPrompt": "读取需求", "enabled": true,
+		"name": "Cross-project reference", "projectId": "platform", "skipDispatch": true,
+		"intervalSec": 3600, "assistantPrompt": "Read requirement", "enabled": true,
 		"references": []map[string]any{{"type": "issue", "id": "scheduled-ref-foreign-issue"}},
 	}, http.StatusBadRequest)
 }
@@ -276,8 +276,8 @@ func TestSingleSOPDispatchReplacesStaleBinding(t *testing.T) {
 	if err := st.PutProject(project); err != nil {
 		t.Fatal(err)
 	}
-	bound := domain.WorkflowDefinition{ID: "issue-fix-production", Name: "生产闭环", SandboxProfileID: "test-native", Nodes: []domain.WorkflowNode{{ID: "approval", Type: "approval"}}}
-	started := domain.WorkflowDefinition{ID: "sop-sandbox", Name: "沙箱", SandboxProfileID: "test-native", Nodes: []domain.WorkflowNode{{ID: "approval", Type: "approval"}}}
+	bound := domain.WorkflowDefinition{ID: "issue-fix-production", Name: "Production loop", SandboxProfileID: "test-native", Nodes: []domain.WorkflowNode{{ID: "approval", Type: "approval"}}}
+	started := domain.WorkflowDefinition{ID: "sop-sandbox", Name: "Sandbox", SandboxProfileID: "test-native", Nodes: []domain.WorkflowNode{{ID: "approval", Type: "approval"}}}
 	for _, wf := range []domain.WorkflowDefinition{bound, started} {
 		if err := st.PutWorkflow(wf); err != nil {
 			t.Fatal(err)
@@ -395,7 +395,7 @@ func TestScheduledJobWaitsWhenIntegrateConflictsWithDefault(t *testing.T) {
 	if err != nil {
 		t.Fatalf("conflict must wait, not fail the job: %v", err)
 	}
-	if job.LastStatus != "waiting" || !strings.Contains(job.LastError, "存在冲突") || job.LastDispatched != 0 {
+	if job.LastStatus != "waiting" || !strings.Contains(job.LastError, "conflicts with default branch") || job.LastDispatched != 0 {
 		t.Fatalf("expected waiting baseline gate, got %+v", job)
 	}
 	if st.IssueHasTask(issue.ID) {
@@ -449,17 +449,17 @@ func TestEnsureBaselineAlignWorkflowUsesPlatformAgentNotProjectFixer(t *testing.
 		t.Fatal(err)
 	}
 	t.Cleanup(st.Close)
-	if err := st.PutAgent(domain.AgentDefinition{ID: "issue-fix-engineer", Name: "修复并提交", ProjectID: "skillhub", ExecutorID: "codebuddy"}); err != nil {
+	if err := st.PutAgent(domain.AgentDefinition{ID: "issue-fix-engineer", Name: "Fix and commit", ProjectID: "skillhub", ExecutorID: "codebuddy"}); err != nil {
 		t.Fatal(err)
 	}
 	if err := st.PutWorkflow(domain.WorkflowDefinition{
-		ID: "issue-fix-production", Name: "Issue 修复", ProjectID: "skillhub", SandboxProfileID: "test-native",
-		Nodes: []domain.WorkflowNode{{ID: "fix", Type: "agent", AgentID: "issue-fix-engineer", Name: "修复并提交"}},
+		ID: "issue-fix-production", Name: "Issue Fix", ProjectID: "skillhub", SandboxProfileID: "test-native",
+		Nodes: []domain.WorkflowNode{{ID: "fix", Type: "agent", AgentID: "issue-fix-engineer", Name: "Fix and commit"}},
 	}); err != nil {
 		t.Fatal(err)
 	}
 	if err := st.PutWorkflow(domain.WorkflowDefinition{
-		ID: engine.BaselineAlignWorkflowID, Name: "对齐默认分支到基线", ProjectID: "skillhub",
+		ID: engine.BaselineAlignWorkflowID, Name: "Align default branch with baseline", ProjectID: "skillhub",
 		Version: 3, Status: "published", SandboxProfileID: "test-native",
 		Nodes: []domain.WorkflowNode{{ID: "resolve", Type: "agent", AgentID: "issue-fix-engineer"}},
 	}); err != nil {
@@ -499,11 +499,11 @@ func TestEnsureBaselineAlignWorkflowUpgradesExistingRevision(t *testing.T) {
 	}
 	t.Cleanup(st.Close)
 	if err := st.PutWorkflow(domain.WorkflowDefinition{
-		ID: engine.BaselineAlignWorkflowID, Name: "对齐默认分支到基线", ProjectID: "platform",
+		ID: engine.BaselineAlignWorkflowID, Name: "Align default branch with baseline", ProjectID: "platform",
 		Version: 1, Status: "published", SandboxProfileID: "test-native",
 		Nodes: []domain.WorkflowNode{
-			{ID: "resolve", Name: "解决冲突", Type: "agent", AgentID: "developer"},
-			{ID: "confirm", Name: "确认对齐", Type: "approval"},
+			{ID: "resolve", Name: "Resolve merge conflicts", Type: "agent", AgentID: "developer"},
+			{ID: "confirm", Name: "Confirm alignment", Type: "approval"},
 		},
 	}); err != nil {
 		t.Fatal(err)
@@ -564,7 +564,7 @@ func TestScheduleJobRunAcceptedBeforeFinish(t *testing.T) {
 	t.Cleanup(st.Close)
 	if err := st.PutScheduleJob(domain.ScheduleJob{
 		ID: "job-slow", Name: "slow", ProjectID: "platform", SkipDispatch: true,
-		AssistantPrompt: "巡检", Enabled: true, IntervalSec: 3600,
+		AssistantPrompt: "Inspection", Enabled: true, IntervalSec: 3600,
 	}); err != nil {
 		t.Fatal(err)
 	}
@@ -623,7 +623,7 @@ func TestScheduleUIDemoServer(t *testing.T) {
 	t.Cleanup(st.Close)
 	now := time.Now().UTC()
 	if err := st.PutProject(domain.Project{
-		ID: "dp", Key: "DP", Name: "DemoDNS", Description: "本地预分诊验收", Color: "#3867f4",
+		ID: "dp", Key: "DP", Name: "DemoDNS", Description: "Local pre-triage verification", Color: "#3867f4",
 		WorkflowID: "demodns-feature-dev", OwnerID: 1,
 		Members:   []domain.ProjectMember{{UserID: 1, Role: "maintainer"}},
 		CreatedAt: now, UpdatedAt: now,
@@ -631,8 +631,8 @@ func TestScheduleUIDemoServer(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, wf := range []domain.WorkflowDefinition{
-		{ID: "demodns-issue-fix", Name: "Issue 修复", ProjectID: "dp", Status: "published", SandboxProfileID: "test-native", Version: 1, Nodes: []domain.WorkflowNode{{ID: "work", Name: "处理", Type: "approval"}}},
-		{ID: "demodns-feature-dev", Name: "功能开发", ProjectID: "dp", Status: "published", SandboxProfileID: "test-native", Version: 1, Nodes: []domain.WorkflowNode{{ID: "work", Name: "处理", Type: "approval"}}},
+		{ID: "demodns-issue-fix", Name: "Issue Fix", ProjectID: "dp", Status: "published", SandboxProfileID: "test-native", Version: 1, Nodes: []domain.WorkflowNode{{ID: "work", Name: "Handle", Type: "approval"}}},
+		{ID: "demodns-feature-dev", Name: "Feature Dev", ProjectID: "dp", Status: "published", SandboxProfileID: "test-native", Version: 1, Nodes: []domain.WorkflowNode{{ID: "work", Name: "Handle", Type: "approval"}}},
 	} {
 		if err := st.PutWorkflow(wf); err != nil {
 			t.Fatal(err)
@@ -645,20 +645,20 @@ func TestScheduleUIDemoServer(t *testing.T) {
 		t.Fatal(err)
 	}
 	issues := []domain.Issue{
-		{ID: "iss-fix-unbound", ProjectID: "dp", Title: "demodns 解析失败：NXDOMAIN 误报", Status: "backlog", Kind: "issue", Source: "gongfeng", WorkflowID: "demodns-issue-fix", ExternalRef: &domain.ExternalRef{Source: "gongfeng", ExternalID: "1001", ExternalIID: 1}},
-		{ID: "iss-fix-bound", ProjectID: "dp", Title: "demodns 缓存刷新超时", Status: "backlog", Kind: "issue", Source: "gongfeng", WorkflowID: "demodns-issue-fix", RepositoryID: "repo-demodns", RepositoryIDs: []string{"repo-demodns"}, ExternalRef: &domain.ExternalRef{Source: "gongfeng", ExternalID: "1002", ExternalIID: 2}},
-		{ID: "tapd-feature", ProjectID: "dp", Title: "支持批量添加解析记录", Status: "backlog", Kind: "requirement", Source: "tapd", ExternalRef: &domain.ExternalRef{Source: "tapd", ExternalID: "1024", ExternalType: "story"}},
-		{ID: "tapd-low", ProjectID: "dp", Title: "下周同步一下文档", Status: "backlog", Kind: "requirement", Source: "tapd", ExternalRef: &domain.ExternalRef{Source: "tapd", ExternalID: "2048", ExternalType: "story"}},
-		{ID: "iss-todo", ProjectID: "dp", Title: "已在 todo 不应被 backlog 扫描", Status: "todo", Kind: "issue", Source: "gongfeng", WorkflowID: "demodns-issue-fix", ExternalRef: &domain.ExternalRef{Source: "gongfeng", ExternalID: "1003", ExternalIID: 3}},
+		{ID: "iss-fix-unbound", ProjectID: "dp", Title: "demodns resolution failure: NXDOMAIN false positive", Status: "backlog", Kind: "issue", Source: "gongfeng", WorkflowID: "demodns-issue-fix", ExternalRef: &domain.ExternalRef{Source: "gongfeng", ExternalID: "1001", ExternalIID: 1}},
+		{ID: "iss-fix-bound", ProjectID: "dp", Title: "demodns cache refresh timeout", Status: "backlog", Kind: "issue", Source: "gongfeng", WorkflowID: "demodns-issue-fix", RepositoryID: "repo-demodns", RepositoryIDs: []string{"repo-demodns"}, ExternalRef: &domain.ExternalRef{Source: "gongfeng", ExternalID: "1002", ExternalIID: 2}},
+		{ID: "tapd-feature", ProjectID: "dp", Title: "Support batch adding DNS records", Status: "backlog", Kind: "requirement", Source: "tapd", ExternalRef: &domain.ExternalRef{Source: "tapd", ExternalID: "1024", ExternalType: "story"}},
+		{ID: "tapd-low", ProjectID: "dp", Title: "Sync docs next week", Status: "backlog", Kind: "requirement", Source: "tapd", ExternalRef: &domain.ExternalRef{Source: "tapd", ExternalID: "2048", ExternalType: "story"}},
+		{ID: "iss-todo", ProjectID: "dp", Title: "Already in todo and should not be scanned by backlog", Status: "todo", Kind: "issue", Source: "gongfeng", WorkflowID: "demodns-issue-fix", ExternalRef: &domain.ExternalRef{Source: "gongfeng", ExternalID: "1003", ExternalIID: 3}},
 	}
 	for _, issue := range issues {
 		if err := st.PutIssue(issue); err != nil {
 			t.Fatal(err)
 		}
 	}
-	prompt := `你是项目 DP（projectId: dp）的需求预分诊助手。调用 issues_list，query={"status":"backlog","limit":50}，按 offset 翻页直到 hasMore=false。没有 backlog 则输出“无待处理需求”。对 source=gongfeng / kind=issue：确认 workflowId=demodns-issue-fix，仓库缺失时结合标题与 repositories_list 判断，仅高把握用 issues_save。不要 issues_dispatch。对 source=tapd：无 TAPD MCP 时跳过处理人同步，仓库与 LOOP 置信度不足则跳过。写操作只允许 issues_save，每轮最多 12 个。输出 Markdown 表格：需求编号 | 标题 | 来源 | 处理动作 | 置信度 | 说明。`
+	prompt := `You are the requirement pre-triage assistant for project DP (projectId: dp). Call issues_list with query={"status":"backlog","limit":50} and paginate by offset until hasMore=false. If there is no backlog, output "No pending requirements". For source=gongfeng / kind=issue: verify workflowId=demodns-issue-fix, infer missing repository from title and repositories_list, and only use issues_save when highly confident. Do not call issues_dispatch. For source=tapd: skip assignee sync when TAPD MCP is unavailable, and skip if confidence in repository or LOOP is insufficient. Only write with issues_save, at most 12 per round. Output a Markdown table: Requirement ID | Title | Source | Action | Confidence | Notes.`
 	if err := st.PutScheduleJob(domain.ScheduleJob{
-		ID: "job-triage", Name: "DP backlog 需求预分诊", ProjectID: "dp", SkipDispatch: true,
+		ID: "job-triage", Name: "DP backlog requirement pre-triage", ProjectID: "dp", SkipDispatch: true,
 		AssistantPrompt: prompt, AssistantModel: "default", Enabled: true, IntervalSec: 3600,
 		CreatedAt: now, UpdatedAt: now,
 	}); err != nil {
@@ -666,8 +666,8 @@ func TestScheduleUIDemoServer(t *testing.T) {
 	}
 	h := New(st, engine.New(st, runtime.NewManager(filepath.Join(t.TempDir(), "workspaces"))), tracker.NewService(), "", "")
 	if err := st.PutScheduleJob(domain.ScheduleJob{
-		ID: "job-running-demo", Name: "模拟运行中（关页也不会停）", ProjectID: "dp", SkipDispatch: true,
-		AssistantPrompt: "占位", AssistantModel: "default", Enabled: true, IntervalSec: 3600,
+		ID: "job-running-demo", Name: "Simulated running (keeps running after closing page)", ProjectID: "dp", SkipDispatch: true,
+		AssistantPrompt: "Placeholder", AssistantModel: "default", Enabled: true, IntervalSec: 3600,
 		LastRunAt: now, LastStatus: "running", CreatedAt: now, UpdatedAt: now,
 	}); err != nil {
 		t.Fatal(err)
@@ -677,7 +677,7 @@ func TestScheduleUIDemoServer(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = ln.Close() })
-	log.Printf("local Studio http://127.0.0.1:18092  project=dp  定时任务里可点「立即运行」")
+	log.Printf("local Studio http://127.0.0.1:18092  project=dp  click 'Run now' in Scheduled tasks")
 	if err := http.Serve(ln, h); err != nil && !strings.Contains(err.Error(), "closed") {
 		t.Fatal(err)
 	}

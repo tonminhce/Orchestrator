@@ -27,7 +27,7 @@ func (d deps) requireProjectWriter(c *gin.Context, projectIDs ...string) bool {
 	}
 	for _, id := range projectIDs {
 		if !d.projectWriterAllowed(c, id, user.ID) {
-			c.JSON(403, gin.H{"error": "只有项目成员、项目 Owner 或平台管理员可以修改该项目的内容"})
+			c.JSON(403, gin.H{"error": "Only project members, the project owner or a platform administrator can change this project's content"})
 			return false
 		}
 	}
@@ -129,7 +129,7 @@ func (d deps) requireProjectReader(c *gin.Context, projectIDs ...string) bool {
 		if !found || (p.OwnerID == 0 && len(p.Members) == 0) || p.HasMember(user.ID) {
 			continue
 		}
-		c.JSON(http.StatusForbidden, gin.H{"error": "只有项目成员、项目 Owner 或平台管理员可以查看该项目的内容"})
+		c.JSON(http.StatusForbidden, gin.H{"error": "only project members, project owners, or platform administrators can view this project"})
 		return false
 	}
 	return true
@@ -184,7 +184,7 @@ func (d deps) runWriteGuard() gin.HandlerFunc {
 		if run.IsPersonalWorkspace() {
 			user, ok := d.requestUser(c.Request, true)
 			if !ok || user.ID <= 0 || user.ID != run.ExecutionContext.ResponsibleUserID {
-				c.AbortWithStatusJSON(http.StatusForbidden, gin.H{"error": "无权访问个人工作区"})
+				c.AbortWithStatusJSON(http.StatusForbidden, gin.H{"error": "no permission to access personal workspace"})
 				return
 			}
 		}
@@ -219,7 +219,7 @@ func (d deps) runWriteGuard() gin.HandlerFunc {
 					}
 				} else if path != "/api/runs/:id/preview" && path != "/api/runs/:id/preview/download" && authRequired() && !d.isPlatformAdmin(c.Request) {
 					if user, ok := d.requestUser(c.Request, true); ok && run.ExecutionContext.ResponsibleUserID != user.ID {
-						c.AbortWithStatusJSON(http.StatusForbidden, gin.H{"error": "只有项目成员、项目 Owner 或平台管理员可以查看该项目的内容"})
+						c.AbortWithStatusJSON(http.StatusForbidden, gin.H{"error": "only project members, project owners, or platform administrators can view this project"})
 						return
 					}
 				}
@@ -242,7 +242,7 @@ func (d deps) requirePlatformAdmin(c *gin.Context) bool {
 	if _, ok := d.requestUser(c.Request, true); !ok {
 		return true
 	}
-	c.JSON(403, gin.H{"error": "只有平台管理员可以修改平台级配置"})
+	c.JSON(403, gin.H{"error": "Only a platform administrator can change platform-wide settings"})
 	return false
 }
 

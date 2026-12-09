@@ -168,8 +168,8 @@ func studioFileServer(static fs.FS) http.Handler {
 			return
 		}
 		if r.URL.Path == "/" || r.URL.Path == "/index.html" || r.URL.Path == "/vscode.html" {
-			// 每次请求实时读取并重新计算版本哈希，
-			// 保证前端文件修改后无需重启服务即可生效。
+			// Read from disk on each request and recompute version hashes so
+			// frontend file updates take effect without restarting the server.
 			name := "index.html"
 			if r.URL.Path == "/vscode.html" {
 				name = "vscode.html"
@@ -181,7 +181,7 @@ func studioFileServer(static fs.FS) http.Handler {
 			}
 			w.Header().Set("Content-Type", "text/html; charset=utf-8")
 			w.Header().Set("Cache-Control", "no-cache")
-			// 显式写状态码：gin 的 NoRoute 预设 404，隐式 WriteHeader 会沿用。
+			// Write status explicitly: gin's NoRoute presets 404, which an implicit WriteHeader would preserve.
 			w.WriteHeader(http.StatusOK)
 			_, _ = w.Write(stampStudioIndex(static, raw))
 			return

@@ -178,7 +178,7 @@ func TestRunWorkspaceReportsCleanedWorkspace(t *testing.T) {
 		Available bool   `json:"available"`
 		Reason    string `json:"reason"`
 	}](t, handler, http.MethodGet, "/api/runs/run-cleaned/workspace", http.StatusOK)
-	if info.Available || !strings.Contains(info.Reason, "已回收") {
+	if info.Available || !strings.Contains(info.Reason, "reclaimed") {
 		t.Fatalf("unexpected workspace info: %+v", info)
 	}
 }
@@ -206,14 +206,14 @@ func TestRunWorkspaceReportsRemoteRunnerBoundary(t *testing.T) {
 		Available bool   `json:"available"`
 		Reason    string `json:"reason"`
 	}](t, handler, http.MethodGet, "/api/runs/run-remote-workspace/workspace", http.StatusOK)
-	if info.Available || !strings.Contains(info.Reason, "Daemon 已卸载") || !strings.Contains(info.Reason, "无法恢复") {
+	if info.Available || !strings.Contains(info.Reason, "uninstalled") || !strings.Contains(info.Reason, "cannot restore") {
 		t.Fatalf("unexpected remote workspace info: %+v", info)
 	}
 
 	file := requestEmptyJSON[struct {
 		Error string `json:"error"`
 	}](t, handler, http.MethodGet, "/api/runs/run-remote-workspace/workspace/file?path=README.md", http.StatusGone)
-	if !strings.Contains(file.Error, "Daemon 已卸载") {
+	if !strings.Contains(file.Error, "uninstalled") {
 		t.Fatalf("unexpected remote workspace file error: %+v", file)
 	}
 }
@@ -275,9 +275,9 @@ func TestReadWorkspaceBaseFileForNewAndTrackedFiles(t *testing.T) {
 	}
 }
 
-// The 「改动」view names the branch pair of the run's repositories: the
+// The Changes view names the branch pair of the run's repositories: the
 // workspace itself only reports repository names, so the branches come from
-// the run record (and feed the 工蜂 link for committed work).
+// the run record (and feed the Gongfeng link for committed work).
 func TestWorkspaceInfoReportsRepositoryBranches(t *testing.T) {
 	root := filepath.Join(t.TempDir(), "workspaces")
 	workspace := filepath.Join(root, "run-repo")
@@ -316,7 +316,7 @@ func TestWorkspaceInfoReportsRepositoryBranches(t *testing.T) {
 		t.Fatalf("clone url = %q", detail.CloneURL)
 	}
 	// Once reclaimed (the usual state after the work is pushed) the panel
-	// still gets the branch, so it can point at 工蜂.
+	// still gets the branch, so it can point at Gongfeng.
 	run.WorkspaceCleanedAt = time.Now().UTC()
 	if err := store.PutRun(run); err != nil {
 		t.Fatal(err)

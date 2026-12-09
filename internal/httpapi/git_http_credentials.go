@@ -81,7 +81,7 @@ func (h *usersHandlers) gitHTTPCredentialOwner(c *gin.Context) (int64, bool) {
 		return 0, false
 	}
 	if user, ok := h.requestUser(c.Request, false); !ok || user.ID != id {
-		c.JSON(http.StatusForbidden, gin.H{"error": "只能管理当前登录用户的 Git 访问令牌"})
+		c.JSON(http.StatusForbidden, gin.H{"error": "Can only manage Git access tokens for the signed-in user"})
 		return 0, false
 	}
 	return id, true
@@ -96,7 +96,7 @@ func respondGitHTTPCredentialError(c *gin.Context, err error) {
 	case errors.Is(err, repo.ErrGitHTTPHostUnauthorized):
 		c.JSON(http.StatusForbidden, gin.H{"error": err.Error()})
 	case errors.Is(err, gorm.ErrRecordNotFound):
-		c.JSON(http.StatusNotFound, gin.H{"error": "此主机的访问令牌已不存在"})
+		c.JSON(http.StatusNotFound, gin.H{"error": "Access token for this host no longer exists"})
 	default:
 		respond(c, err)
 	}
@@ -111,7 +111,7 @@ func (h *usersHandlers) gitHTTPCredentialFromInput(ctx context.Context, userID i
 	}
 	name := strings.TrimSpace(input.Name)
 	if name == "" || utf8.RuneCountInString(name) > 80 {
-		return domain.GitHTTPCredentialSecret{}, errors.New("请输入 1 到 80 个字符的凭据名称")
+		return domain.GitHTTPCredentialSecret{}, errors.New("Enter a credential name between 1 and 80 characters")
 	}
 	host := endpoint.Scope()
 	platform := domain.GitPlatformOther
@@ -121,16 +121,16 @@ func (h *usersHandlers) gitHTTPCredentialFromInput(ctx context.Context, userID i
 	if endpoint.Scheme != "http" && strings.TrimSpace(input.Platform) != "" {
 		var ok bool
 		if platform, ok = domain.NormalizeGitPlatform(input.Platform); !ok {
-			return domain.GitHTTPCredentialSecret{}, errors.New("平台只能是 github、gitlab 或 other")
+			return domain.GitHTTPCredentialSecret{}, errors.New("Platform must be github, gitlab, or other")
 		}
 	}
 	username := strings.TrimSpace(input.Username)
 	if len(username) > 128 || strings.ContainsRune(username, ':') || strings.IndexFunc(username, unicode.IsControl) >= 0 {
-		return domain.GitHTTPCredentialSecret{}, errors.New("用户名不超过 128 个字符，且不能包含冒号或控制字符")
+		return domain.GitHTTPCredentialSecret{}, errors.New("Username must be at most 128 characters and cannot contain colons or control characters")
 	}
 	token := strings.TrimSpace(input.Token)
 	if len(token) > 4096 || strings.IndexFunc(token, func(r rune) bool { return unicode.IsSpace(r) || unicode.IsControl(r) }) >= 0 {
-		return domain.GitHTTPCredentialSecret{}, errors.New("访问令牌不超过 4096 个字符，且不能包含空白或控制字符")
+		return domain.GitHTTPCredentialSecret{}, errors.New("Access token must be at most 4096 characters and cannot contain whitespace or control characters")
 	}
 	return domain.GitHTTPCredentialSecret{
 		GitHTTPCredential: domain.GitHTTPCredential{
@@ -148,7 +148,7 @@ func (h *usersHandlers) verifyGitHTTPCredential(c *gin.Context) {
 	}
 	cred, ok := h.repo.GitHTTPCredentialByID(c.Request.Context(), id, c.Param("credID"))
 	if !ok {
-		c.JSON(http.StatusNotFound, gitTokenVerifyResult{Error: "此主机的访问令牌已不存在"})
+		c.JSON(http.StatusNotFound, gitTokenVerifyResult{Error: "Access token for this host no longer exists"})
 		return
 	}
 	ctx, cancel := context.WithTimeout(c.Request.Context(), 15*time.Second)
@@ -173,25 +173,25 @@ func (h *usersHandlers) verifyPlainGitRepository(ctx context.Context, cred domai
 	}
 	endpoint, ok := gitwork.GitHTTPRemoteEndpoint(remote)
 	if !ok || endpoint.Scope() != cred.Host || endpoint.Scheme != "http" {
-		return gitTokenVerifyResult{Error: "仓库地址必须与此令牌的 HTTP 主机和端口一致"}
+		return gitTokenVerifyResult{Error: "Repository URL must match this token's HTTP host and port"}
 	}
 	authorized, err := h.repo.PlatformGitHTTPHostAuthorized(ctx, endpoint.Authority)
 	if err != nil {
-		return gitTokenVerifyResult{Error: "暂时无法读取 Git 主机授权，请稍后重试"}
+		return gitTokenVerifyResult{Error: "Temporarily unable to read Git host authorization; please try again later"}
 	}
 	if !authorized {
 		return gitTokenVerifyResult{Error: repo.ErrGitHTTPHostUnauthorized.Error()}
 	}
 	workspace, err := os.MkdirTemp("", "orqestra-git-access-")
 	if err != nil {
-		return gitTokenVerifyResult{Error: "暂时无法创建 Git 校验目录"}
+		return gitTokenVerifyResult{Error: "Temporarily unable to create Git verification directory"}
 	}
 	defer os.RemoveAll(workspace)
 	ctx = gitwork.WithHTTPCredentials(ctx, map[string]gitwork.HTTPCredential{
 		cred.Host: {Username: cred.GitUsername(), Token: cred.Token},
 	})
 	if _, err := gitwork.Run(ctx, workspace, "ls-remote", "--", remote); err != nil {
-		return gitTokenVerifyResult{Error: "无法读取仓库，请检查仓库地址、HTTP 主机授权与令牌的读取权限"}
+		return gitTokenVerifyResult{Error: "Unable to read repository; check the repository URL, HTTP host authorization, and token read permission"}
 	}
 	return gitTokenVerifyResult{RepositoryReadable: true}
 }
@@ -214,26 +214,26 @@ func verifyGitHTTPToken(ctx context.Context, cred domain.GitHTTPCredentialSecret
 	}
 	base := cred.APIBase()
 	if base == "" {
-		return gitTokenVerifyResult{Error: "该平台不支持在线校验，令牌会在 Git 操作时使用"}
+		return gitTokenVerifyResult{Error: "Online verification is not supported for this platform; the token will be used during Git operations"}
 	}
 	login, commitName, commitEmail, err := fetchGitHTTPCommitIdentityWithBase(ctx, cred, base, client)
 	if err != nil {
 		var statusErr gitHTTPAPIStatusError
 		switch {
 		case errors.Is(err, gitegress.ErrNonPublicAddress):
-			return gitTokenVerifyResult{Error: "此 Git HTTPS 主机尚未授权，请联系平台管理员在「Git 主机信任」中登记。"}
+			return gitTokenVerifyResult{Error: "This Git HTTPS host is not authorized yet; ask a platform administrator to register it in Git Host Trust."}
 		case errors.Is(err, gitegress.ErrHTTPSAddressChanged):
-			return gitTokenVerifyResult{Error: "Git 主机解析地址已变更，请联系平台管理员更新该主机的 HTTPS 授权。"}
+			return gitTokenVerifyResult{Error: "The resolved address for this Git host changed; ask a platform administrator to update its HTTPS authorization."}
 		case errors.Is(err, gitegress.ErrHTTPSHostLookup):
-			return gitTokenVerifyResult{Error: "暂时无法读取 Git 主机授权，请稍后重试。"}
+			return gitTokenVerifyResult{Error: "Temporarily unable to read Git host authorization; please try again later."}
 		case errors.As(err, &statusErr):
-			return gitTokenVerifyResult{Error: fmt.Sprintf("%s 返回 HTTP %d，请检查令牌", cred.Host, statusErr.status)}
+			return gitTokenVerifyResult{Error: fmt.Sprintf("%s returned HTTP %d; check your token", cred.Host, statusErr.status)}
 		case errors.Is(err, errInvalidGitHostResponse):
-			return gitTokenVerifyResult{Error: fmt.Sprintf("%s 返回了无法识别的响应", cred.Host)}
+			return gitTokenVerifyResult{Error: fmt.Sprintf("%s returned an unrecognized response", cred.Host)}
 		case errors.Is(err, errInvalidGitHostRequest):
-			return gitTokenVerifyResult{Error: "无效的校验请求"}
+			return gitTokenVerifyResult{Error: "Invalid verification request"}
 		default:
-			return gitTokenVerifyResult{Error: fmt.Sprintf("无法连接 %s：%v", cred.Host, err)}
+			return gitTokenVerifyResult{Error: fmt.Sprintf("Could not connect to %s: %v", cred.Host, err)}
 		}
 	}
 	if commitEmail != "" {

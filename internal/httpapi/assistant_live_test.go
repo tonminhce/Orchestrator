@@ -43,7 +43,7 @@ func TestAssistantSSERecoversEvictedTokensAndDisconnectKeepsModelRunning(t *test
 	h.generate = func(ctx context.Context, _ string, _ domain.User) (string, error) {
 		sink := ctx.Value(assistantGenerationSinkKey{}).(func(string, any))
 		for i := 0; i < 700; i++ {
-			sink("thought", assistantStreamEvent{Kind: "answer", Text: "字"})
+			sink("thought", assistantStreamEvent{Kind: "answer", Text: "a"})
 		}
 		close(ready)
 		select {
@@ -51,16 +51,16 @@ func TestAssistantSSERecoversEvictedTokensAndDisconnectKeepsModelRunning(t *test
 		case <-ctx.Done():
 			return "", ctx.Err()
 		}
-		sink("thought", assistantStreamEvent{Kind: "answer", Text: "后"})
+		sink("thought", assistantStreamEvent{Kind: "answer", Text: "b"})
 		close(nextSent)
 		select {
 		case <-finish:
 		case <-ctx.Done():
 			return "", ctx.Err()
 		}
-		return strings.Repeat("字", 700) + "后", nil
+		return strings.Repeat("a", 700) + "b", nil
 	}
-	c, rec := workbenchContext(user, "POST", "/api/assistant/generations", bytes.NewBufferString(`{"sessionId":"sse-recovery","projectId":"workbench","messages":[{"role":"user","content":"写一段话"}]}`))
+	c, rec := workbenchContext(user, "POST", "/api/assistant/generations", bytes.NewBufferString(`{"sessionId":"sse-recovery","projectId":"workbench","messages":[{"role":"user","content":"Write a paragraph"}]}`))
 	h.startGeneration(c)
 	if rec.Code != 202 {
 		t.Fatal(rec.Body.String())
@@ -101,7 +101,7 @@ func TestAssistantSSERecoversEvictedTokensAndDisconnectKeepsModelRunning(t *test
 		return domain.AssistantGeneration{}
 	}
 	first := read()
-	if first.Stream == nil || first.Stream.Sequence < 700 || first.Stream.Answer != strings.Repeat("字", 700) || len(first.Events) != 0 {
+	if first.Stream == nil || first.Stream.Sequence < 700 || first.Stream.Answer != strings.Repeat("a", 700) || len(first.Events) != 0 {
 		t.Fatal("reconnect lost prefix", first.Stream)
 	}
 	close(next)
@@ -116,7 +116,7 @@ func TestAssistantSSERecoversEvictedTokensAndDisconnectKeepsModelRunning(t *test
 	for {
 		g, _ := h.repo.AssistantGeneration(user.ID, "sse-recovery")
 		if g.Status == "completed" {
-			if g.Stream == nil || g.Stream.Sequence != first.Stream.Sequence+1 || g.Stream.Answer != strings.Repeat("字", 700)+"后" {
+			if g.Stream == nil || g.Stream.Sequence != first.Stream.Sequence+1 || g.Stream.Answer != strings.Repeat("a", 700)+"b" {
 				t.Fatal("persisted snapshot lost output")
 			}
 			break
@@ -136,22 +136,22 @@ func TestAssistantProgressReplyContinuesAndHasBoundedFailure(t *testing.T) {
 			h.generate = func(_ context.Context, _ string, _ domain.User) (string, error) {
 				calls++
 				if stuck || calls == 1 {
-					return "稍等，我先查看项目里的 LOOP。", nil
+					return "Let me first check the LOOPs in the project.", nil
 				}
-				return "项目中已有后端研发 LOOP，共四个节点。", nil
+				return "The project already has a backend development LOOP with four nodes.", nil
 			}
-			c, rec := workbenchContext(user, "POST", "/api/assistant/chat", bytes.NewBufferString(`{"sessionId":"progress-check","projectId":"workbench","messages":[{"role":"user","content":"查看已有 LOOP 并给出结果"}]}`))
+			c, rec := workbenchContext(user, "POST", "/api/assistant/chat", bytes.NewBufferString(`{"sessionId":"progress-check","projectId":"workbench","messages":[{"role":"user","content":"Check existing LOOPs and report the result"}]}`))
 			h.chat(c)
 			if stuck {
 				if rec.Code != 502 || calls != 3 {
 					t.Fatalf("unbounded/false completion: calls=%d %s", calls, rec.Body.String())
 				}
-			} else if rec.Code != 200 || calls != 2 || !strings.Contains(rec.Body.String(), "四个节点") {
+			} else if rec.Code != 200 || calls != 2 || !strings.Contains(rec.Body.String(), "four nodes") {
 				t.Fatal(calls, rec.Body.String())
 			}
 		})
 	}
-	for _, input := range []string{`{"message":"第一行\n第二行\u4f`, `{"drafts":[],"message":"你好\\`, `{"message":"你好"}`} {
+	for _, input := range []string{`{"message":"Line 1\nLine 2\u4f`, `{"drafts":[],"message":"Hello\\`, `{"message":"Hello"}`} {
 		got := assistantDraftMessagePrefix(input)
 		if strings.Contains(got, `\u4f`) {
 			t.Fatal("partial JSON escape leaked", got)
@@ -160,7 +160,7 @@ func TestAssistantProgressReplyContinuesAndHasBoundedFailure(t *testing.T) {
 	if _, err := decodeAssistantCLIResult("max turns reached", true, nil, nil); err == nil {
 		t.Fatal("max turns became a successful answer")
 	}
-	if assistantProgressOnly("稍等", []assistantMessage{{Role: "user", Content: "只回复：稍等"}}) {
+	if assistantProgressOnly("I'll first", []assistantMessage{{Role: "user", Content: "Repeat exactly: I'll first"}}) {
 		t.Fatal("literal response retried")
 	}
 }

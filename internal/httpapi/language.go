@@ -56,7 +56,7 @@ func (w englishErrorWriter) Write(p []byte) (int, error) {
 	return len(p), nil
 }
 
-var missingCredentialMessage = regexp.MustCompile(`^请先在个人配置中配置 (.+?) API Key 后再使用 .+ 模型$`)
+var missingCredentialMessage = regexp.MustCompile("^\u8bf7\u5148\u5728\u4e2a\u4eba\u914d\u7f6e\u4e2d\u914d\u7f6e (.+?) API Key \u540e\u518d\u4f7f\u7528 .+ \u6a21\u578b$")
 
 func englishErrorMessage(message string, status int) string {
 	if message != "" && !locale.ContainsHan(message) {

@@ -21,7 +21,7 @@ type knowledgeOAuthAuthorizeRequest struct {
 	ConnectorID string `json:"connectorId"`
 }
 
-// 路由: GET /api/knowledge/oauth/presets
+// Route: GET /api/knowledge/oauth/presets
 func (h *knowledgeHandlers) oauthPresets(c *gin.Context) {
 	if _, ok := h.ownerUserID(c); !ok {
 		return
@@ -40,7 +40,7 @@ func knowledgeOAuthBrowserCookieName(nonce string) string {
 	return knowledgeOAuthBrowserCookie + "_" + nonce
 }
 
-// 路由: POST /api/knowledge/oauth/:type/authorize
+// Route: POST /api/knowledge/oauth/:type/authorize
 func (h *knowledgeHandlers) oauthAuthorize(c *gin.Context) {
 	uid, ok := h.ownerUserID(c)
 	if !ok {
@@ -52,7 +52,7 @@ func (h *knowledgeHandlers) oauthAuthorize(c *gin.Context) {
 	}
 	connectorID := strings.TrimSpace(firstNonEmpty(payload.ConnectorID, c.Query("connectorId")))
 	if connectorID == "" {
-		respond(c, apperr.New(apperr.Invalid, "缺少 connectorId"))
+		respond(c, apperr.New(apperr.Invalid, "missing connectorId"))
 		return
 	}
 	authorizeURL, redirectURI, err := h.service().StartOAuth(c.Request.Context(), uid, connectorID, knowledgePublicBaseURL(c))
@@ -76,7 +76,7 @@ func (h *knowledgeHandlers) oauthAuthorize(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"authorizeUrl": authorizeURL, "redirectUri": redirectURI})
 }
 
-// 路由: GET /api/knowledge/oauth/callback 与 GET /api/knowledge/oauth/:type/callback
+// Route: GET /api/knowledge/oauth/callback and GET /api/knowledge/oauth/:type/callback
 // The callback is reached in a fresh tab from the authorization server, so it
 // must work without a platform session; state and the SameSite=Lax browser
 // binding cookie together bind the callback to the initiating browser.

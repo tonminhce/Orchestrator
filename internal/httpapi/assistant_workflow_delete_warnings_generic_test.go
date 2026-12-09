@@ -20,7 +20,7 @@ func TestWorkflowDeleteWarningsGenericTemplateAndOtherWorkflowsIgnored(t *testin
 		t.Fatal(err)
 	}
 	if err := st.PutGenericTemplate(repo.GenericTemplate{Workflow: domain.WorkflowDefinition{
-		ID: "gen-wf", Name: "通用", Version: 1, Status: "published", Generic: true,
+		ID: "gen-wf", Name: "Generic", Version: 1, Status: "published", Generic: true,
 	}}); err != nil {
 		t.Fatal(err)
 	}
@@ -30,7 +30,7 @@ func TestWorkflowDeleteWarningsGenericTemplateAndOtherWorkflowsIgnored(t *testin
 	h := &assistantHandlers{deps: &deps{repo: st}}
 
 	warnings := h.workflowDeleteWarnings("gen-wf")
-	if len(warnings) != 1 || !strings.Contains(warnings[0], "通用模板不可删除") {
+	if len(warnings) != 1 || !strings.Contains(warnings[0], "Built-in generic templates cannot be deleted") {
 		t.Fatalf("generic template warnings = %#v", warnings)
 	}
 
@@ -52,20 +52,20 @@ func TestWorkflowDeleteWarningsGenericTemplateAndOtherWorkflowsIgnored(t *testin
 	if len(warnings) != 2 {
 		t.Fatalf("generic template with a waiting run warnings = %#v", warnings)
 	}
-	if !strings.Contains(warnings[0], "通用模板不可删除") || !strings.Contains(warnings[1], "还有 1 个进行中的运行") {
+	if !strings.Contains(warnings[0], "Built-in generic templates cannot be deleted") || !strings.Contains(warnings[1], "still has 1 active run") {
 		t.Fatalf("warnings order/content = %#v", warnings)
 	}
 	for _, w := range warnings {
-		if strings.Contains(w, "Issue") {
+		if strings.Contains(w, "Requirement") {
 			t.Fatalf("issue bound to another LOOP leaked into gen-wf warnings: %#v", warnings)
 		}
 	}
 
 	otherWarnings := h.workflowDeleteWarnings("other")
-	if len(otherWarnings) != 2 || strings.Contains(strings.Join(otherWarnings, "|"), "通用模板") {
+	if len(otherWarnings) != 2 || strings.Contains(strings.Join(otherWarnings, "|"), "generic template") {
 		t.Fatalf("other workflow warnings = %#v", otherWarnings)
 	}
-	if !strings.Contains(otherWarnings[0], "还有 1 个进行中的运行") || !strings.Contains(otherWarnings[1], "1 个未关闭的 Issue 绑定（i-other）") {
+	if !strings.Contains(otherWarnings[0], "still has 1 active run") || !strings.Contains(otherWarnings[1], "1 open Requirement(s) (i-other)") {
 		t.Fatalf("other workflow warnings = %#v", otherWarnings)
 	}
 }

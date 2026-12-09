@@ -40,7 +40,7 @@ func TestSharedScheduleSubscriptionUsesPinnedVersionAndTargetOwner(t *testing.T)
 	if err := st.PutProject(domain.Project{ID: "subscriber", Name: "Target", OwnerID: owner.ID, Members: []domain.ProjectMember{{UserID: viewer.ID, Role: "viewer"}}}); err != nil {
 		t.Fatal(err)
 	}
-	source := domain.ScheduleJob{ID: "publish-source", ProjectID: "workbench", Name: "巡检", SkipDispatch: true, AssistantPrompt: "Source prompt", IntervalSec: 3600, TimeoutMinutes: 90, AssistantModel: "glm-5.3-flash-ioa", OwnerUserID: sourceOwner.ID}
+	source := domain.ScheduleJob{ID: "publish-source", ProjectID: "workbench", Name: "Inspection", SkipDispatch: true, AssistantPrompt: "Source prompt", IntervalSec: 3600, TimeoutMinutes: 90, AssistantModel: "glm-5.3-flash-ioa", OwnerUserID: sourceOwner.ID}
 	privateSkill := domain.SkillDefinition{ID: "private-source-skill", Name: "Private source skill", ProjectID: source.ProjectID}
 	if err := st.PutSkill(privateSkill); err != nil {
 		t.Fatal(err)
@@ -53,7 +53,7 @@ func TestSharedScheduleSubscriptionUsesPinnedVersionAndTargetOwner(t *testing.T)
 		t.Fatal(err)
 	}
 	server := New(st, engine.New(st, runtime.NewManager(filepath.Join(t.TempDir(), "workspaces"))), tracker.NewService(), "", "")
-	publish := map[string]any{"baseVersion": 0, "name": "共享巡检", "prompt": "old: {{params.days}} days", "parameters": []domain.ScheduleParameter{{Name: "days", Label: "天数", Type: "integer", Required: true, Default: "3"}}}
+	publish := map[string]any{"baseVersion": 0, "name": "Shared inspection", "prompt": "old: {{params.days}} days", "parameters": []domain.ScheduleParameter{{Name: "days", Label: "Days", Type: "integer", Required: true, Default: "3"}}}
 	requestJSONAuthed[map[string]any](t, server, owner, http.MethodPost, "/api/schedule-jobs/publish-source/publish", publish, 403)
 	requestJSONAuthed[map[string]any](t, server, sourceOwner, http.MethodPost, "/api/schedule-jobs/publish-source/publish", map[string]any{"baseVersion": -1}, 400)
 	requestJSONAuthed[map[string]any](t, server, sourceOwner, http.MethodPost, "/api/schedule-jobs/publish-source/publish", map[string]any{}, 400)
@@ -126,7 +126,7 @@ func TestSharedScheduleSubscriptionUsesPinnedVersionAndTargetOwner(t *testing.T)
 	// Publishing does not mutate any subscription. New required inputs are checked on explicit upgrade.
 	publish["baseVersion"] = 1
 	publish["prompt"] = "new: {{params.team}} / {{params.days}}"
-	publish["parameters"] = []domain.ScheduleParameter{{Name: "days", Label: "天数", Type: "integer", Required: true, Default: "3"}, {Name: "team", Label: "业务", Type: "string", Required: true}}
+	publish["parameters"] = []domain.ScheduleParameter{{Name: "days", Label: "Days", Type: "integer", Required: true, Default: "3"}, {Name: "team", Label: "Team", Type: "string", Required: true}}
 	v2 := requestJSONAuthed[domain.SharedScheduleVersion](t, server, sourceOwner, http.MethodPost, "/api/schedule-jobs/publish-source/publish", publish, 201)
 	versions := requestJSONAuthed[[]domain.SharedScheduleVersion](t, server, owner, http.MethodGet, "/api/shared-schedule-tasks/"+v1.ID+"/versions", nil, 200)
 	if len(versions) != 2 || versions[0].Version != 2 || versions[1].Prompt != v1.Prompt {

@@ -88,7 +88,7 @@ func (f *fakeSkillhub) serveAPI(w http.ResponseWriter, r *http.Request) {
 	switch {
 	case r.URL.Path == "/api/skills":
 		writeJSON(map[string]any{"code": 0, "data": map[string]any{"total": 1234, "skills": []map[string]any{{
-			"slug": "pdf-tools", "name": "PDF 处理", "description": "Read PDFs", "description_zh": "读取 PDF",
+			"slug": "pdf-tools", "name": "PDF Tools", "description": "Read PDFs", "description_zh": "Read PDF files",
 			"ownerName": "root", "category": "office-efficiency", "version": "1.3.0", "downloads": 98000, "stars": 412,
 			"labels": map[string]any{"requires_api_key": "true"}, "namespace": map[string]any{"handle": "team", "displayName": "PDF Team"},
 		}, {
@@ -96,7 +96,7 @@ func (f *fakeSkillhub) serveAPI(w http.ResponseWriter, r *http.Request) {
 			"namespace": map[string]any{"handle": "solo"},
 		}}}})
 	case r.URL.Path == "/api/v1/categories":
-		writeJSON(map[string]any{"count": 2, "items": []map[string]any{{"key": "office-efficiency", "name": "办公效率", "active": true}, {"key": "gone", "name": "下线", "active": false}}})
+		writeJSON(map[string]any{"count": 2, "items": []map[string]any{{"key": "office-efficiency", "name": "Office Efficiency", "active": true}, {"key": "gone", "name": "Deprecated", "active": false}}})
 	case r.URL.Path == "/api/v1/download":
 		key := ns + "/" + q.Get("slug")
 		version := q.Get("version")
@@ -133,14 +133,14 @@ func (f *fakeSkillhub) serveAPI(w http.ResponseWriter, r *http.Request) {
 			writeJSON(map[string]any{
 				"namespace": map[string]any{"handle": ns, "displayName": ns}, "owner": map[string]any{"displayName": "Owner " + ns, "handle": ns},
 				"latestVersion": map[string]any{"version": latest, "changelog": "latest changes", "createdAt": 1700000000000},
-				"skill": map[string]any{"slug": slug, "displayName": "Display " + slug, "summary": "summary en", "summary_zh": "中文简介",
+				"skill": map[string]any{"slug": slug, "displayName": "Display " + slug, "summary": "summary en", "summary_zh": "Localized summary",
 					"category": "office-efficiency", "stats": map[string]any{"downloads": 10, "stars": 2, "versions": 2}},
 			})
 		case "versions":
 			writeJSON(map[string]any{"versions": []map[string]any{
 				{"version": latest, "changelog": "new", "createdAt": 2, "securityReports": map[string]any{
-					"keen":  map[string]any{"status": "benign", "statusText": "安全，无风险", "reportUrl": "https://report.example/1"},
-					"other": map[string]any{"status": "suspicious", "statusText": "可疑", "reportUrl": "javascript:alert(1)"},
+					"keen":  map[string]any{"status": "benign", "statusText": "Safe, no risks found", "reportUrl": "https://report.example/1"},
+					"other": map[string]any{"status": "suspicious", "statusText": "Suspicious", "reportUrl": "javascript:alert(1)"},
 				}},
 				{"version": "1.0.0", "changelog": "Initial", "createdAt": 1},
 			}})
@@ -168,7 +168,7 @@ func (f *fakeSkillhub) serveAPI(w http.ResponseWriter, r *http.Request) {
 				return
 			}
 			writeJSON(map[string]any{"dimensions": map[string]any{"trust": map[string]any{"items": map[string]any{"scan": map[string]any{"score": 5, "userReason": "ok"}}}},
-				"summary": "internal", "userSummary": "整体良好", "updatedAt": 1700000000000})
+				"summary": "internal", "userSummary": "Generally good", "updatedAt": 1700000000000})
 		default:
 			w.WriteHeader(http.StatusNotFound)
 		}
@@ -211,7 +211,7 @@ func newSkillhubTestServer(t *testing.T, apiKey string) (*fakeSkillhub, *repo.St
 	t.Setenv("SKILLHUB_BASE_URL", f.api.URL)
 	t.Setenv("SKILLHUB_API_KEY", apiKey)
 	s := newSkillFileServer(t)
-	if err := s.PutProject(domain.Project{ID: "other", Key: "OTH", Name: "数据中台", WorkflowID: "requirement-development-production"}); err != nil {
+	if err := s.PutProject(domain.Project{ID: "other", Key: "OTH", Name: "Data Hub", WorkflowID: "requirement-development-production"}); err != nil {
 		t.Fatal(err)
 	}
 	return f, s, skillFileHandler(t, s)
@@ -275,7 +275,7 @@ func TestSkillhubListWhitelistsParamsAndNormalizes(t *testing.T) {
 		t.Fatalf("unexpected body %+v", body)
 	}
 	first, second := body.Items[0], body.Items[1]
-	if first.Description != "读取 PDF" || first.Namespace != "team" || first.OwnerName != "PDF Team" || first.Labels["requires_api_key"] != "true" {
+	if first.Description != "Read PDF files" || first.Namespace != "team" || first.OwnerName != "PDF Team" || first.Labels["requires_api_key"] != "true" {
 		t.Fatalf("first item not normalised: %+v", first)
 	}
 	if first.Homepage != "https://skillhub.cn/skills/team/pdf-tools" {
@@ -365,7 +365,7 @@ func TestSkillhubClientTimeoutMapsTo504(t *testing.T) {
 	client.timeout = 50 * time.Millisecond
 	_, err := client.categoryList(context.Background(), "")
 	se, ok := err.(*skillhubError)
-	if !ok || se.Status != http.StatusGatewayTimeout || !strings.Contains(se.Message, "超时") {
+	if !ok || se.Status != http.StatusGatewayTimeout || !strings.Contains(se.Message, "SkillHub") {
 		t.Fatalf("timeout error = %#v", err)
 	}
 }
@@ -377,7 +377,7 @@ func TestSkillhubCategoriesCachedAndFiltered(t *testing.T) {
 		if rec.Code != http.StatusOK {
 			t.Fatalf("status %d", rec.Code)
 		}
-		if !strings.Contains(rec.Body.String(), "办公效率") || strings.Contains(rec.Body.String(), "下线") {
+		if !strings.Contains(rec.Body.String(), "Office Efficiency") || strings.Contains(rec.Body.String(), "Deprecated") {
 			t.Fatalf("inactive categories must be dropped: %s", rec.Body.String())
 		}
 	}
@@ -396,7 +396,7 @@ func TestSkillhubDetailVersionsFilesAndPreview(t *testing.T) {
 	}
 	detail := decodeJSONMap(t, rec)
 	skill := detail["skill"].(map[string]any)
-	if skill["summary"] != "中文简介" || skill["namespace"] != "team" || skill["homepage"] != "https://skillhub.cn/skills/team/pdf-tools" {
+	if skill["summary"] != "Localized summary" || skill["namespace"] != "team" || skill["homepage"] != "https://skillhub.cn/skills/team/pdf-tools" {
 		t.Fatalf("detail not normalised: %v", skill)
 	}
 	if detail["latestVersion"].(map[string]any)["version"] != "1.3.0" {
@@ -415,7 +415,7 @@ func TestSkillhubDetailVersionsFilesAndPreview(t *testing.T) {
 		t.Fatalf("versions: %s", rec.Body.String())
 	}
 	reports := versions.Versions[0].SecurityReports
-	if !reports["keen"].Safe || reports["keen"].StatusText != "安全，无风险" || reports["keen"].ReportURL != "https://report.example/1" {
+	if !reports["keen"].Safe || reports["keen"].StatusText != "Safe, no risks found" || reports["keen"].ReportURL != "https://report.example/1" {
 		t.Fatalf("keen report: %+v", reports["keen"])
 	}
 	if reports["other"].Safe || reports["other"].ReportURL != "" {
@@ -467,7 +467,7 @@ func TestSkillhubEvaluationAvailability(t *testing.T) {
 	f.publish("team", "pdf-tools", "1.3.0", map[string]string{"SKILL.md": "# pdf"})
 	rec := skillhubRequest(t, h, http.MethodGet, "/api/skillhub/skills/pdf-tools/evaluation?namespace=team", nil)
 	body := decodeJSONMap(t, rec)
-	if rec.Code != http.StatusOK || body["available"] != true || body["userSummary"] != "整体良好" || body["dimensions"] == nil {
+	if rec.Code != http.StatusOK || body["available"] != true || body["userSummary"] != "Generally good" || body["dimensions"] == nil {
 		t.Fatalf("evaluation %d: %s", rec.Code, rec.Body.String())
 	}
 	f.mu.Lock()
@@ -495,7 +495,7 @@ func TestSkillhubInstallSnapshotsLatestAndHistoricalVersions(t *testing.T) {
 		t.Fatalf("install %d: %s", rec.Code, rec.Body.String())
 	}
 	skill := decodeSkillResponse(t, rec)
-	if skill.ID != "pdf-tools" || skill.Name != "Display pdf-tools" || skill.ProjectID != "platform" || skill.Description != "中文简介" {
+	if skill.ID != "pdf-tools" || skill.Name != "Display pdf-tools" || skill.ProjectID != "platform" || skill.Description != "Localized summary" {
 		t.Fatalf("installed skill: %+v", skill)
 	}
 	if len(skill.FileRefs) != 3 {
@@ -513,12 +513,12 @@ func TestSkillhubInstallSnapshotsLatestAndHistoricalVersions(t *testing.T) {
 	}
 
 	// A historical version, custom id and name, top-level dir stripped.
-	rec = installSkillhub(t, h, map[string]any{"slug": "pdf-tools", "namespace": "team", "version": "1.0.0", "projectId": "other", "id": "pdf-legacy", "name": "旧版 PDF"})
+	rec = installSkillhub(t, h, map[string]any{"slug": "pdf-tools", "namespace": "team", "version": "1.0.0", "projectId": "other", "id": "pdf-legacy", "name": "Legacy PDF"})
 	if rec.Code != http.StatusCreated {
 		t.Fatalf("historical install %d: %s", rec.Code, rec.Body.String())
 	}
 	legacy := decodeSkillResponse(t, rec)
-	if legacy.Source.Version != "1.0.0" || legacy.Name != "旧版 PDF" || legacy.ID != "pdf-legacy" {
+	if legacy.Source.Version != "1.0.0" || legacy.Name != "Legacy PDF" || legacy.ID != "pdf-legacy" {
 		t.Fatalf("historical install: %+v", legacy)
 	}
 	if _, ok := s.SkillFileContent("pdf-legacy", "SKILL.md"); !ok {
@@ -532,13 +532,13 @@ func TestSkillhubInstallConflicts(t *testing.T) {
 	if err := s.PutSkill(domain.SkillDefinition{ID: "taken", Name: "Taken", ProjectID: "other"}); err != nil {
 		t.Fatal(err)
 	}
-	if rec := installSkillhub(t, h, map[string]any{"slug": "pdf-tools", "namespace": "team", "projectId": "platform", "id": "taken"}); rec.Code != http.StatusConflict || !strings.Contains(rec.Body.String(), "数据中台") {
+	if rec := installSkillhub(t, h, map[string]any{"slug": "pdf-tools", "namespace": "team", "projectId": "platform", "id": "taken"}); rec.Code != http.StatusConflict || !strings.Contains(rec.Body.String(), "Data Hub") {
 		t.Fatalf("id taken by another project: %d %s", rec.Code, rec.Body.String())
 	}
 	if rec := installSkillhub(t, h, map[string]any{"slug": "pdf-tools", "namespace": "team", "projectId": "platform"}); rec.Code != http.StatusCreated {
 		t.Fatalf("first install %d: %s", rec.Code, rec.Body.String())
 	}
-	if rec := installSkillhub(t, h, map[string]any{"slug": "pdf-tools", "namespace": "team", "projectId": "platform", "id": "pdf-again"}); rec.Code != http.StatusConflict || !strings.Contains(rec.Body.String(), "已安装") {
+	if rec := installSkillhub(t, h, map[string]any{"slug": "pdf-tools", "namespace": "team", "projectId": "platform", "id": "pdf-again"}); rec.Code != http.StatusConflict || !strings.Contains(rec.Body.String(), "already has this skill installed") {
 		t.Fatalf("same slug twice in a project: %d %s", rec.Code, rec.Body.String())
 	}
 	for _, body := range []map[string]any{
@@ -624,11 +624,11 @@ func TestSkillhubUpdateReplacesFilesAndKeepsMetadata(t *testing.T) {
 		t.Fatalf("install %d: %s", rec.Code, rec.Body.String())
 	}
 	installed, _ := s.Skill("my-review")
-	installed.Name, installed.Description, installed.Shared = "团队评审", "自定义描述", true
+	installed.Name, installed.Description, installed.Shared = "Team Review", "Custom description", true
 	if err := s.PutSkill(installed); err != nil {
 		t.Fatal(err)
 	}
-	if err := s.PutAgent(domain.AgentDefinition{ID: "reviewer", Name: "评审员", ProjectID: "platform", Skills: []string{"my-review"}, ExecutorID: "codebuddy"}); err != nil {
+	if err := s.PutAgent(domain.AgentDefinition{ID: "reviewer", Name: "Reviewer", ProjectID: "platform", Skills: []string{"my-review"}, ExecutorID: "codebuddy"}); err != nil {
 		t.Fatal(err)
 	}
 
@@ -638,7 +638,7 @@ func TestSkillhubUpdateReplacesFilesAndKeepsMetadata(t *testing.T) {
 		t.Fatalf("update %d: %s", rec.Code, rec.Body.String())
 	}
 	updated := decodeSkillResponse(t, rec)
-	if updated.Source.Version != "1.1.0" || updated.Name != "团队评审" || updated.Description != "自定义描述" || !updated.Shared {
+	if updated.Source.Version != "1.1.0" || updated.Name != "Team Review" || updated.Description != "Custom description" || !updated.Shared {
 		t.Fatalf("update lost metadata: %+v", updated)
 	}
 	if !updated.Source.InstalledAt.Equal(installed.Source.InstalledAt) || !updated.Source.UpdatedAt.After(installed.Source.UpdatedAt) {
@@ -692,7 +692,7 @@ func TestSkillhubSourcedSkillIsReadOnlyAndSourceTamperProof(t *testing.T) {
 	rec := requestMultipart(t, h, http.MethodPost, "/api/skills/pdf-tools/files", func(w *multipart.Writer) {
 		addFilePartWithPath(w, "SKILL.md", []byte("# hacked"))
 	})
-	if rec.Code != http.StatusConflict || !strings.Contains(rec.Body.String(), "只读") {
+	if rec.Code != http.StatusConflict || !strings.Contains(rec.Body.String(), "read-only") {
 		t.Fatalf("upload to sourced skill %d: %s", rec.Code, rec.Body.String())
 	}
 	rec = skillhubRequest(t, h, http.MethodDelete, "/api/skills/pdf-tools/files/SKILL.md", nil)
@@ -707,9 +707,9 @@ func TestSkillhubSourcedSkillIsReadOnlyAndSourceTamperProof(t *testing.T) {
 	// are refused. A forged or dropped source on an allowed save is ignored.
 	installed, _ := s.Skill("pdf-tools")
 	rec = skillhubRequest(t, h, http.MethodPut, "/api/skills", map[string]any{
-		"id": "pdf-tools", "name": "改名", "description": "新描述", "projectId": "platform",
+		"id": "pdf-tools", "name": "Renamed", "description": "New description", "projectId": "platform",
 	})
-	if rec.Code != http.StatusConflict || !strings.Contains(rec.Body.String(), "只读") {
+	if rec.Code != http.StatusConflict || !strings.Contains(rec.Body.String(), "SkillHub") {
 		t.Fatalf("renaming a sourced skill %d: %s", rec.Code, rec.Body.String())
 	}
 	rec = skillhubRequest(t, h, http.MethodPut, "/api/skills", map[string]any{

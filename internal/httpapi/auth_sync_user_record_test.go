@@ -20,7 +20,7 @@ func newSyncAuthUserHandlers(t *testing.T) (*authHandlers, *repo.Store) {
 
 func TestSyncAuthUserRecordMergesExistingRow(t *testing.T) {
 	h, st := newSyncAuthUserHandlers(t)
-	if err := st.PutUser(domain.User{LoginName: "alice", StaffID: 42, ChineseName: "爱丽丝", DeptID: 7, DeptName: "平台部"}); err != nil {
+	if err := st.PutUser(domain.User{LoginName: "alice", StaffID: 42, ChineseName: "Alice", DeptID: 7, DeptName: "Platform Dept"}); err != nil {
 		t.Fatal(err)
 	}
 	stored, ok := st.UserByLoginName("alice")
@@ -30,7 +30,7 @@ func TestSyncAuthUserRecordMergesExistingRow(t *testing.T) {
 
 	user := &auth.User{LoginName: "alice", ChineseName: "alice"}
 	h.syncAuthUserRecord(user, "gateway")
-	if user.ID != stored.ID || user.ChineseName != "爱丽丝" || user.DeptID != 7 || user.DeptName != "平台部" || user.StaffID != 42 {
+	if user.ID != stored.ID || user.ChineseName != "Alice" || user.DeptID != 7 || user.DeptName != "Platform Dept" || user.StaffID != 42 {
 		t.Fatalf("merged user = %+v, stored = %+v", user, stored)
 	}
 
@@ -52,16 +52,16 @@ func TestSyncAuthUserRecordKeepsFieldsWhenStoredEmpty(t *testing.T) {
 		t.Fatalf("seeded profile should be empty: %+v", stored)
 	}
 
-	user := &auth.User{LoginName: "bob", ChineseName: "鲍勃", DeptID: 3, DeptName: "研发", StaffID: 5}
+	user := &auth.User{LoginName: "bob", ChineseName: "Bob", DeptID: 3, DeptName: "R&D", StaffID: 5}
 	h.syncAuthUserRecord(user, "cookie")
-	if user.ID != stored.ID || user.ChineseName != "鲍勃" || user.DeptID != 3 || user.DeptName != "研发" || user.StaffID != 5 {
+	if user.ID != stored.ID || user.ChineseName != "Bob" || user.DeptID != 3 || user.DeptName != "R&D" || user.StaffID != 5 {
 		t.Fatalf("empty stored fields must not overwrite request values: %+v", user)
 	}
 }
 
 func TestSyncAuthUserRecordPersistsMissingUser(t *testing.T) {
 	h, st := newSyncAuthUserHandlers(t)
-	user := &auth.User{LoginName: "carol", StaffID: 11, ChineseName: "卡罗尔", DeptID: 2, DeptName: "运营"}
+	user := &auth.User{LoginName: "carol", StaffID: 11, ChineseName: "Carol", DeptID: 2, DeptName: "Operations"}
 	h.syncAuthUserRecord(user, "gateway")
 
 	saved, ok := st.UserByLoginName("carol")
@@ -71,7 +71,7 @@ func TestSyncAuthUserRecordPersistsMissingUser(t *testing.T) {
 	if user.ID == 0 || user.ID != saved.ID {
 		t.Fatalf("persisted ID not read back: user=%d saved=%d", user.ID, saved.ID)
 	}
-	if saved.StaffID != 11 || saved.ChineseName != "卡罗尔" || saved.DeptID != 2 || saved.DeptName != "运营" {
+	if saved.StaffID != 11 || saved.ChineseName != "Carol" || saved.DeptID != 2 || saved.DeptName != "Operations" {
 		t.Fatalf("persisted row = %+v", saved)
 	}
 }

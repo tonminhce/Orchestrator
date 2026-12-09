@@ -35,7 +35,7 @@ func callSession(h *assistantHandlers, u domain.User, method, sessionID string, 
 
 func generationReadPaths() []readPathCase {
 	return []readPathCase{
-		{name: "session PUT", busy: "生成期间不能改写会话", call: func(t *testing.T, h *assistantHandlers, u domain.User, id string) (int, string) {
+		{name: "session PUT", busy: "Cannot modify the session while generating", call: func(t *testing.T, h *assistantHandlers, u domain.User, id string) (int, string) {
 			stored, ok := h.repo.AssistantSession(u.ID, id)
 			if !ok {
 				t.Fatalf("session %s missing", id)
@@ -43,27 +43,27 @@ func generationReadPaths() []readPathCase {
 			body, _ := json.Marshal(stored)
 			return callSession(h, u, "PUT", id, body)
 		}},
-		{name: "session DELETE", busy: "请先停止生成后删除会话", call: func(t *testing.T, h *assistantHandlers, u domain.User, id string) (int, string) {
+		{name: "session DELETE", busy: "Please stop generation before deleting the session", call: func(t *testing.T, h *assistantHandlers, u domain.User, id string) (int, string) {
 			return callSession(h, u, "DELETE", id, nil)
 		}},
-		{name: "fork", busy: "请先停止原会话的生成", call: func(t *testing.T, h *assistantHandlers, u domain.User, id string) (int, string) {
+		{name: "fork", busy: "stop generation in the source conversation before creating a branch", call: func(t *testing.T, h *assistantHandlers, u domain.User, id string) (int, string) {
 			stored, ok := h.repo.AssistantSession(u.ID, id)
 			if !ok {
 				t.Fatalf("session %s missing", id)
 			}
-			body, _ := json.Marshal(gin.H{"messageIndex": 0, "content": "换个问法", "updatedAt": stored.UpdatedAt})
+			body, _ := json.Marshal(gin.H{"messageIndex": 0, "content": "Ask another way", "updatedAt": stored.UpdatedAt})
 			c, rec := workbenchContext(u, "POST", "/api/assistant/sessions/"+id+"/fork", bytes.NewBuffer(body))
 			c.Params = gin.Params{{Key: "id", Value: id}}
 			h.forkSession(c)
 			return rec.Code, rec.Body.String()
 		}},
-		{name: "execution mode switch", busy: "请先停止当前生成再切换模式", call: func(t *testing.T, h *assistantHandlers, u domain.User, id string) (int, string) {
+		{name: "execution mode switch", busy: "Stop the active generation before switching modes", call: func(t *testing.T, h *assistantHandlers, u domain.User, id string) (int, string) {
 			c, rec := workbenchContext(u, "PUT", "/api/assistant/sessions/"+id+"/mode", bytes.NewBufferString(`{"mode":"platform"}`))
 			c.Params = gin.Params{{Key: "id", Value: id}}
 			h.sessionMode(c)
 			return rec.Code, rec.Body.String()
 		}},
-		{name: "proposal decision", busy: "请等待回复结束后再处理建议", call: func(t *testing.T, h *assistantHandlers, u domain.User, id string) (int, string) {
+		{name: "proposal decision", busy: "wait for the reply to finish before responding to the suggestion", call: func(t *testing.T, h *assistantHandlers, u domain.User, id string) (int, string) {
 			c, rec := workbenchContext(u, "POST", "/api/assistant/sessions/"+id+"/proposals", bytes.NewBufferString(`{"messageIndex":0,"draftIndex":0,"decision":"declined"}`))
 			c.Params = gin.Params{{Key: "id", Value: id}}
 			h.decideProposal(c)
@@ -156,12 +156,12 @@ func TestStartGenerationRecordsTheWorkspaceLeaseItHolds(t *testing.T) {
 		close(entered)
 		select {
 		case <-release:
-			return "完成", nil
+			return "Done", nil
 		case <-ctx.Done():
 			return "", ctx.Err()
 		}
 	}
-	messages := append(append([]assistantMessage(nil), session.Messages...), assistantMessage{Role: "user", Content: "后台执行"})
+	messages := append(append([]assistantMessage(nil), session.Messages...), assistantMessage{Role: "user", Content: "Run in background"})
 	body, _ := json.Marshal(assistantRequest{ProjectID: session.ProjectID, RunID: session.RunID, SessionID: session.ID, Messages: messages})
 	c, rec := workbenchContext(a, "POST", "/api/assistant/generations", bytes.NewBuffer(body))
 	h.startGeneration(c)

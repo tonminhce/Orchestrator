@@ -57,8 +57,8 @@ func TestSpaceFeaturesLifecycleAndAuthorization(t *testing.T) {
 		{owner, http.MethodGet, "/api/spaces?projectId=missing", nil, http.StatusNotFound},
 		{outsider, http.MethodGet, "/api/spaces?projectId=" + project.ID, nil, http.StatusForbidden},
 		{owner, http.MethodPost, "/api/spaces", "{", http.StatusBadRequest},
-		{owner, http.MethodPost, "/api/spaces", map[string]any{"projectId": project.ID, "title": strings.Repeat("界", 81)}, http.StatusBadRequest},
-		{owner, http.MethodPost, "/api/spaces", map[string]any{"projectId": project.ID, "title": "x", "summary": strings.Repeat("界", 4001)}, http.StatusBadRequest},
+		{owner, http.MethodPost, "/api/spaces", map[string]any{"projectId": project.ID, "title": strings.Repeat("\u754c", 81)}, http.StatusBadRequest},
+		{owner, http.MethodPost, "/api/spaces", map[string]any{"projectId": project.ID, "title": "x", "summary": strings.Repeat("\u754c", 4001)}, http.StatusBadRequest},
 		{owner, http.MethodPost, "/api/spaces", map[string]any{"projectId": "missing", "title": "x"}, http.StatusBadRequest},
 		{owner, http.MethodPost, "/api/spaces", map[string]any{"projectId": project.ID, "title": "x", "issueId": "missing"}, http.StatusBadRequest},
 		{owner, http.MethodPost, "/api/spaces", map[string]any{"projectId": project.ID, "title": "x", "issueId": foreignIssue.ID}, http.StatusBadRequest},
@@ -104,7 +104,7 @@ func TestSpaceFeaturesLifecycleAndAuthorization(t *testing.T) {
 		{viewer, http.MethodPatch, base, map[string]any{"pinned": true}, http.StatusForbidden},
 		{outsider, http.MethodGet, base, nil, http.StatusForbidden},
 		{owner, http.MethodPatch, base, "{", http.StatusBadRequest},
-		{owner, http.MethodPatch, base, map[string]any{"title": strings.Repeat("界", 81)}, http.StatusBadRequest},
+		{owner, http.MethodPatch, base, map[string]any{"title": strings.Repeat("\u754c", 81)}, http.StatusBadRequest},
 		{owner, http.MethodPatch, base, map[string]any{"title": " Updated ", "summary": " updated ", "pinned": true}, http.StatusOK},
 		{owner, http.MethodPost, base + "/requirement", map[string]any{"title": "again"}, http.StatusConflict},
 		{owner, http.MethodPost, base + "/members", "{", http.StatusBadRequest},
@@ -160,7 +160,7 @@ func TestSpaceFeaturesThreadsMessagesAndDefaults(t *testing.T) {
 	}{
 		{http.MethodPost, base + "/threads", "{", http.StatusBadRequest},
 		{http.MethodPost, base + "/threads", map[string]any{"messageId": child.ID}, http.StatusBadRequest},
-		{http.MethodPost, base + "/threads", map[string]any{"title": strings.Repeat("界", 81)}, http.StatusBadRequest},
+		{http.MethodPost, base + "/threads", map[string]any{"title": strings.Repeat("\u754c", 81)}, http.StatusBadRequest},
 		{http.MethodPost, base + "/threads", map[string]any{"messageId": main.ID}, http.StatusOK},
 		{http.MethodPost, base + "/threads", map[string]any{"messageId": main.ID}, http.StatusOK},
 	} {
