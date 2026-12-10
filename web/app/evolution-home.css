@@ -111,3 +111,36 @@
 .evo-sop-setting input[role=switch]:checked::before{transform:translateX(14px)}
 @media(prefers-reduced-motion:reduce){.evo-sop-setting input[role=switch]::before{transition:none}}
 @media(max-width:580px){.evo-sop-setting:not(:first-child){align-items:start;flex-direction:column}.evo-sop-model{justify-content:start}}
+
+
+/* === Orqestra Studio — Evolution Lab Bento Ledger === */
+#evolutionView .evo-workspace-metrics {
+  gap: 12px;
+}
+#evolutionView .evo-workspace-stat {
+  border: 1px solid var(--hui-border);
+  border-left: 3px solid var(--stat-tone, var(--hui-accent));
+  border-radius: 9px;
+  background: var(--hui-surface);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, .03);
+}
+#evolutionView .evo-workspace-stat h2 {
+  font-family: var(--hui-mono);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--hui-tertiary);
+}
+#evolutionView .evo-workspace-tasks {
+  border: 1px solid var(--hui-border);
+  border-top: 2px solid var(--hui-accent);
+  border-radius: 9px;
+  background: var(--hui-surface);
+}
+#evolutionView .evo-home-tabs {
+  background: color-mix(in srgb, var(--hui-soft) 65%, transparent);
+}
+#evolutionView .evo-home-empty-mark {
+  border-radius: 9px;
+}

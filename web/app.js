@@ -1440,7 +1440,7 @@ function bind(){
   if($('#sopCreateForm')){$('#sopCreateForm').onsubmit=createSOPFromWizard;$('#sopPrev').onclick=()=>setSOPWizardStep(state.sopWizardStep-1);$('#sopNext').onclick=()=>setSOPWizardStep(state.sopWizardStep+1);$$('[data-wizard-steps="sop"] [data-step-target]').forEach(b=>b.onclick=()=>setSOPWizardStep(Number(b.dataset.stepTarget)));$$('.sop-create-close').forEach(b=>b.onclick=()=>$('#sopCreateModal').classList.remove('open'))}
   $('#newSOP')&&($('#newSOP').onclick=openSOPWizard);
   $('#newSOPFromFlow')&&($('#newSOPFromFlow').onclick=openSOPWizard);
-  ['#sopHealthFilter','#sopSort'].forEach(sel=>{const el=$(sel);if(el)window.enhanceSelect?.(el)});
+  ['#sopHealthFilter','#sopSort','#runWorkflowFilter'].forEach(sel=>{const el=$(sel);if(el)window.enhanceSelect?.(el)});
   $('#sopHealthFilter').onchange=renderSOPCatalog;$('#sopSort').onchange=renderSOPCatalog;
   if($('#manageRepositories'))$('#manageRepositories').onclick=openRepositoryModal;
   $$('.repository-close').forEach(b=>b.onclick=()=>$('#repositoryModal').classList.remove('open'));
@@ -2105,7 +2105,7 @@ function setSettingsSidebarExpanded(expanded,focusToggle=false){
     });
   }
 }
-function viewTitles(){return {management:"Settings",collaboration:"AI workspace",issues:"Requirements",aiSchedules:"Scheduled task",bots:"Channels",assistant:"AI assistant",runs:"Runs",approvals:"Needs review",sops:"Templates",flow:"Designer",agents:"Roles",mcp:"Capability assets",rules:"Capability assets",skills:"Capability assets",knowledge:"My knowledge",sandboxes:"Sandboxes",observability:"Usage",projects:"Project configuration",projectCredentials:"Credentials",platform:"Platform admin",runners:"Runners",settings:"Personal settings",access:"Access keys",guide:"Access keys",evolution:"RSI Workbench"}}
+function viewTitles(){return {management:"Settings",collaboration:"AI workspace",issues:"Requirements",aiSchedules:"Automations",bots:"Channels",assistant:"AI assistant",runs:"Pipeline Runs",approvals:"Needs review",sops:"Flow Blueprints",flow:"Blueprint Studio",agents:"Agent Personas",mcp:"Tools & Skills",rules:"Tools & Skills",skills:"Tools & Skills",knowledge:"My knowledge",sandboxes:"Runtime Envs",observability:"Usage",projects:"Project configuration",projectCredentials:"Project Secrets",platform:"Cluster Admin",runners:"Worker Nodes",settings:"Personal settings",access:"API & MCP Tokens",guide:"API & MCP Tokens",evolution:"Evolution Lab"}}
 // Flow Designer opened from a template highlights its parent entry via data-nav-match.
 function settingsNavMatches(btn,name){return btn.dataset.view===name||String(btn.dataset.navMatch||'').split(/\s+/).includes(name)}
 const assetTypeGroups={capability:['mcp','rules','skills']};

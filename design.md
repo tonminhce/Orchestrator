@@ -135,8 +135,8 @@ Unmigrated legacy pages in Settings (Personal settings, Project settings, Runner
 | --- | --- |
 | Buttons | Three tiers: solid accent (`.button.primary` / `.button.dark`, text `--hui-on-accent`), soft lavender (`.hui-btn-soft`, inline primary actions), white with strong border (default). Plus red text/outline `.danger-outline` and borderless icon button `.hui-icon-btn`. 7px radius, `--hui-focus-ring` focus, 45% opacity disabled; hover changes color only. Heights follow existing elements; page-level 32px and `.small` 28px on Requirements, Assets, Needs review, MCP, and Bot pages |
 | Status Badge | `.hui-badge[data-tone]`, tones neutral / info / success / error / warn / accent / muted; pill shape, 8% status tint + 23% border. Default 26px; `data-size="sm"` is 24px with 12px text. Preceded by `.hui-lamp` (breathing dot, `.is-hollow` for hollow) or `.hui-badge-glyph` icon slot, text in `.hui-badge-label`. Output by `issueStageTone`, `runStatusBadgeHTML` (including SSE patching), `botBadge` / `botPatchDeliveryRow`, `kbBadge`, and `credentialBadgeHTML`; original `data-status` preserved |
-| Panels / Cards | 14px radius, `--hui-border` thin border, `--hui-surface` fill, `--hui-panel-shadow`; no colored bottom borders, colored left borders, or gradient fills |
-| Page Header | H1 22px/600, subtitle 13px secondary text; no eyebrow label |
+| Panels / Cards | 7–8px crisp radius, `--hui-border` thin border, `--hui-surface` fill, flat hairline shadows; ordinary panels keep neutral borders while execution cards use `[data-tone]` status rails |
+| Page Header | `.page-heading`: H1 22px/600, subtitle 13px secondary text; `.page-view > .page-heading` carries a subtle left accent rule and bottom hairline divider; no eyebrow label |
 | Inputs | Strong border, 7-8px radius, focus shows accent border + 3px soft lavender ring; active switch uses accent color |
 | Selector / Menus | `.hui-select-*` and `.hui-menu*`: 8px radius, thin border, `--hui-popover-shadow`, 36px options, at most one popover open at a time |
 | Charts | Single-series primary color `--hui-accent`; multi-series charts retain distinct colors |
@@ -173,7 +173,7 @@ Under reduced motion, transitions and popup animations on all controls above are
 
 ## Requirements List
 
-The Requirements list page (`#issuesView`: header, project bar, filter bar, list, board, pagination) follows Harness UI conventions while keeping data, columns, and filter logic unchanged. Tokens, buttons, Status Badges, Selectors, and menus follow "Design System"; page-specific styles live in `web/app/issues-list.css`, loaded last in `index.html` and scoped to `#issuesView` and its two popovers mounted to `<body>`.
+The Requirements list page (`#issuesView`: architectural header with bottom rule, split project context Bento deck with left cobalt rule and uppercase monospace stat tiles, docked filter shelf with sharp segmented List/Board toggle, and monospace ledger rows / top-accented Kanban columns) follows Harness UI conventions while keeping data, columns, and filter logic unchanged. Tokens, buttons, Status Badges, Selectors, and menus follow "Design System"; page-specific styles live in `web/app/issues-list.css`, loaded last in `index.html` and scoped to `#issuesView` and its two popovers mounted to `<body>`.
 
 - Buttons have three tiers: only "New Requirement" on the entire page uses solid accent; inline primary actions use soft lavender; everything else uses white with strong border. "Handle failure" uses red text/outline, and "..." is a borderless icon button. Page-level buttons are 32px, inline buttons 28px, and hover changes color only.
 - Header right side offers Refresh, "More", "Import TAPD", and "New Requirement". "More" retains external sync and trigger config, showing sync status and trigger count on the right side of menu items; a red dot appears on "More" when sync fails. AI Scheduled Tasks sits separately in the global icon rail, scoped by current project and managing prompt tasks only; Trigger Config manages automatic LOOP dispatch only (one per project, modal edits existing config directly and saves on first entry, with no New button or task name). Both preserve existing APIs, data, and button IDs.
@@ -205,7 +205,7 @@ The Needs review page (`#approvalsView`: header, stats bar, cards, empty state) 
 | --- | --- |
 | Page Header | No eyebrow label; H1 28px/600 + 14px description. Right "Updated HH:MM" has unbacked breathing lamp + 12px muted text (`--hui-success` when items are pending); Refresh is a 32px white button with strong border and leading `refresh` icon |
 | Stats Bar | Borderless muted text "N awaiting review", count in primary text 500 |
-| Cards | Vertical: title row -> body -> button group. 1px `--hui-border`, 13px radius, solid `--hui-surface` fill, no gradients or shadows, padding 16px 18px |
+| Cards | Vertical: header band -> decision body -> button group. 1px `--hui-border` with `3px` `--hui-warn` left accent rail, `9px` radius, solid `--hui-surface` fill, padding 16px 18px; hover elevates border contrast and `--hui-card-shadow` |
 | Title Row | Left title 14px/500 + Status Badge, metadata 12.5px muted below separated by "·", monospace requirement ID; right actions in order: "Open requirement" (or "Inspect logs" / "View alignment details"), "Update to latest LOOP (vX #Y)" when a newer version exists and run is not paused, "...". Secondary buttons 28px, 7px radius, strong border |
 | ... Menu | Borderless 28px icon button (`more-horizontal`, `aria-haspopup="menu"`, `aria-expanded`), opens a right-aligned action popover inside the card matching the Requirements inline popover spec; sole item "Cancel run" is red danger item, dismissing popover before opening the existing confirm dialog. Only one open at a time; closes on outside click, Escape, scroll, or list redraw |
 | Body | Decision rationale uses a block with `--hui-canvas` fill, `--hui-border-soft` thin border, 9px radius, and 12px muted subheadings; paused panels drop their own header bar and border, merging title and description into the same block style. Additional context input uses strong border, 8px radius, focus accent border + soft lavender ring |
@@ -306,7 +306,7 @@ When the server has no sessions, editable local sessions stored in the browser m
 
 ## Knowledge Center
 
-The Knowledge Center in Settings (`#knowledgeView`) adopts the same Harness panel language as Bot management and Runs: page header, overview metrics, underline tabs, and tab content inside panels. Tokens, buttons, badges, and inputs follow "Design System"; overrides to sliding-tabs are scoped strictly within `#knowledgeView`.
+The Knowledge Center in Settings (`#knowledgeView`, Obsidian-only vendor mode) shares the compact Harness panel language with a single-row `.kb-metrics` strip and Workspace Console panels. Built-in external vendor connectors (`notion`, `siyuan`, `feishu`, `weknora`, `mcp`) are hidden from the vendor gallery, empty-state cards, and connector type selector so only `Obsidian` is exposed alongside user-configured vaults. Tokens, buttons, badges, and inputs follow "Design System"; overrides to sliding-tabs are scoped strictly within `#knowledgeView`.
 
 | Area | Convention |
 | --- | --- |
@@ -382,16 +382,16 @@ Publish, reject, rollback, force publish, start canary, stop canary, and full ro
 
 ## Runs List
 
-The list page (`#runsView` non-detail state) uses a unified panel: below the header sits a single panel containing filter header, list, and pagination footer. Entering details hides both header and panel so detail page layout is unaffected by list styles.
+The Pipeline Runs page (`#runsView` non-detail state) replaces the flat wrapper box with a separated telemetry-and-deck layout while preserving `.run-row` grid geometry and pagination behavior. Entering details hides both header and panel so detail page layout stays independent.
 
 | Area | Convention |
 | --- | --- |
-| Header Row | "Runs" 22px/600, concurrency rule info icon, live status (breathing dot + 12px text); right-aligned borderless light-weight Success Rate and Cumulative Tokens metrics (12px label/note, 15px/600 value) and 32px refresh icon button |
-| Panel | 14px radius, thin border, subtle shadow; filter header padding 10px 12px with bottom divider |
-| Filter Header | Left sliding tabs (34px track, 28px buttons, 13px text, with counts); right search box 220x34 and LOOP dropdown 170x34 (in-place Harness Selector). At <=1180px width, search and dropdown wrap to row 2 with search stretching |
-| List Rows | No column headers; grid columns: 28px icon, flexible title area, 104px status, 148px progress, 64px duration, 64px actions; 12px column gap, min row height 54px, padding 8px 14px |
+| Header Row | "Runs" 22px/600, concurrency rule info icon, live status pill (breathing dot + 12px text); `#refreshRuns` (32px icon trigger) aligns to the right of the title row, separated from the Bento telemetry strip below |
+| Telemetry Deck | `#runOverview` renders 4 independent Bento cards (`Active & Queued`, `Completion Rate`, `Total Executions`, `Token Spend`) in a 4-column grid (`2x2` at <=1180px), each with uppercase label, tabular figure, and muted note |
+| Control Bar | Transparent `.run-panel` with a distinct bordered `.run-panel-head` deck (`34px` sliding tabs with counts on the left; `220x34` search input + `184x34` `enhanceSelect` `#runWorkflowFilter` `"All blueprints"` trigger on the right) |
+| Execution Cards | `#runList` stacks spaced cards (`8px` gap) with thin borders, 8px radius, `[data-tone]` `3px` status-colored left accent rail, `5px` progress track, resting `.45` hover-reveal actions, and `"Completed"` / `"Queued"` status badges |
 | Footer | 44px height, left "N total", right shared paginator |
-| Narrow Screens | <=860px metrics wrap below title, list keeps only icon, title area, and status |
+| Narrow Screens | <=860px wraps actions cleanly; list keeps icon, title area, and status |
 
 Tab counts and filtered results share `runMatchesFilter(r, key)`; counts cover project scope + LOOP dropdown + search term without applying the status filter itself. Count changes update only `.sliding-tab-count` text and `is-warn` / `is-danger` / `is-zero` classes without rebuilding buttons, keeping the sliding indicator aligned. Success rate and cumulative tokens depend only on project scope.
 
@@ -468,11 +468,11 @@ Creating and editing roles share `#agentModal` (`web/index.html`, panels in `web
 
 ## LOOP Template Cards
 
-Project, shared, and generic LOOP cards inside `#sopCatalog` on the LOOP Templates page (`#sopsView`) follow Harness UI; top metric cards, toolbar, and generic-template copy modal are outside this scope. Styles live in `web/app/sop-catalog.css`, loaded right after `assets-harness.css` and scoped to `#sopsView` and `.sop-action-popover` mounted to `<body>`; `--hui-*` tokens inherit from `harness-ui.css`.
+Flow Blueprints (`#sopsView`, desktop 2-column grid pairing a `236px` sticky overview & default-workflow rail on the left with the scope tabs, filter toolbar, Grid/List `#sopViewToggle` switcher, and catalog on the right) render project, shared, and generic templates using `web/app/sop-catalog.css` and `web/app/sops-harness.css`. Project cards include a mini step pipeline preview (`.sop-step-preview`) and compact list mode (`#sopCatalog.is-list`). The Flow Designer (`#flowView`) uses docked top/bottom toolbars, 2-column palette tiles (collapsing cleanly into a single hairline-separated icon strip), unclipped circular node ports, dotted failure-loop paths with dynamically sized `"Send back on failure"` pill badges, and stealth dart arrowheads.
 
 | Area | Convention |
 | --- | --- |
-| Card | `--hui-surface` fill, thin border, 14px radius, `--hui-ind-shadow`, min height 286px; grid `minmax(330px, 1fr)`, 280px at <=1050px, single column at <=720px. No health-colored borders or generic-template blue gradients |
+| Card | `--hui-surface` fill, thin border, 8px crisp radius, flat elevation; responsive `minmax(330px, 1fr)` grid (`is-list` stacks full-width horizontal rows) |
 | Header | Left health Status Badge + 12px muted summary (success rate or note), right publish status badge; generic templates show "Generic" on left and version on right |
 | Body | 28px gray `workflow` icon tile (soft lavender for generic) + 16px/600 single-line title; 13px description clamped to 3 lines; KPI area `--hui-soft` fill with 4 monospace columns (failures red when non-zero). Generic template runtime dependencies use success / warn badges |
 | Footer | Below thin divider: metadata (owner · version · last run; shared cards prefix "From <project>", generic cards prefix "Platform"), sole primary action (28px soft lavender), and "..." |
@@ -538,6 +538,8 @@ Motion is controlled by `sopCatalogMotion`:
 | `web/app.js` (`afOpenDialog`, `afConfirm`, `afPrompt`, `afAlert`) | Confirm dialog queueing, focus management, and template |
 | `chatbot/src/HarnessSelect.jsx`, `harness-select-model.js`, `harness-controls.css` | Workbench React select component, testable option/keyboard/positioning logic, and styles |
 | `web/app/sops.js`, `web/app/sop-catalog.css` | LOOP template card templates (`projectSOPCard`, `sharedSOPCard`, `genericSOPCard`), badge mapping, "..." menu popover, `sopCatalogMotion` entrance / FLIP / exit motion |
+| `web/app/observability-*.css`, `web/sync.css`, `web/access.css`, `web/platform.css`, `web/bots.css`, `web/app/evolution-home.css`, `web/app/mcp.css`, `web/app/knowledge.css`, `web/app/project-credentials.css` | Orqestra Studio architectural telemetry & console styling: Usage (`#observabilityView`) Bento hero strip, docked 3px-cobalt filter rail, semantic top-accent cards, uppercase monospace ledger headers, and left-rail hover indicators across Console views |
+| `chatbot/src/App.jsx` | Workbench Home streamlines the welcome & prompt surface by omitting the three onboarding starter cards (`home-starters`) |
 
 ## Verification & Delivery
 

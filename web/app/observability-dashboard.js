@@ -32,9 +32,9 @@ function obsSummaryCard(){
     :stats?.performance?.finishedRuns?'No succeeded or failed runs':'No finished runs';
   const humanSub=stats?.sopRuns?`${stats.humanRuns||0} / ${stats.sopRuns} runs`:'';
   const metrics=obsSummaryValues([
-    ['delivered','Delivered issues',stats?String(stats.delivered):'—','',{icon:'flag',tone:'accent',sub:deliveredSub}],
-    ['sop-success','LOOP success rate',attempts?Math.round(Number(stats.succeededRuns||0)*100/attempts)+'%':'—','',{icon:'check',tone:'success',sub:successSub}],
-    ['human-rate','LOOP intervention rate',stats?.sopRuns?Math.round(Number(stats.humanRuns||0)*100/stats.sopRuns)+'%':'—','',{icon:'user',tone:'warn',sub:humanSub}],
+    ['delivered','Delivered issues',stats?String(stats.delivered):'—','',{icon:'preview-target',tone:'accent',sub:deliveredSub}],
+    ['sop-success','LOOP success rate',attempts?Math.round(Number(stats.succeededRuns||0)*100/attempts)+'%':'—','',{icon:'confirmation-check',tone:'success',sub:successSub}],
+    ['human-rate','LOOP intervention rate',stats?.sopRuns?Math.round(Number(stats.humanRuns||0)*100/stats.sopRuns)+'%':'—','',{icon:'user-hold',tone:'warn',sub:humanSub}],
   ],'is-hero');
   const spec=obsDashboardSpec('delivery',points);
   spec.empty=!points.some(p=>p.sopDelivered||p.vibeDelivered);spec.emptyText='No deliveries';

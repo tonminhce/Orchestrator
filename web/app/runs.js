@@ -267,12 +267,13 @@ function taskTriggerInfo(task){
 function taskTriggerBadge(task){const info=taskTriggerInfo(task);return `<span class="run-trigger ${info.kind}" title="${escapeHTML(info.title||"Trigger")}">${escapeHTML(info.label)}</span>`}
 function renderRunOverview(){
   const live=liveRuns(),runs=scopedRuns(sopRuns(state.data.runs)),active=live.filter(r=>r.status==='running'&&!r.pauseRequested).length,waiting=live.filter(runAwaitsConfirmation).length,queued=runs.filter(r=>r.status==='queued').length,failed=runs.filter(r=>r.status==='failed').length,finished=runs.filter(r=>r.status==='succeeded'),successBase=finished.length+failed,rate=successBase?Math.round(finished.length*100/successBase):0,totalTokens=runs.reduce((n,r)=>n+Number(r.usage?.totalTokens||0),0);
-  const scope=state.projectFilter?'Project totals':'Totals in visible scope';
+  const scope=state.projectFilter?'Project scope':'Visible scope';
+  const liveTotal=active+waiting+queued;
   $('#runOverview').setAttribute('aria-label',scope);
-  $('#runOverview').innerHTML=`<span class="run-scope-label" data-i18n-data>${scope}</span><span class="run-kpi" title="Success rate = Succeeded ÷ (Succeeded + Failed)"><span>Success rate</span><b>${rate}%</b><small>${successBase} finished</small></span><span class="run-kpi"><span>Token</span><b>${formatTokens(totalTokens)}</b><small>${runs.length} ${runs.length===1?'run':'runs'}</small></span>`;
-  const liveState=$('#runsLiveState'),on=active+waiting+queued>0;
+  $('#runOverview').innerHTML=`<div class="run-kpi is-accent${liveTotal?' is-active':''}"><span class="run-kpi-label">Active &amp; Queued</span><b>${liveTotal}</b><small>${active} running · ${waiting} review · ${queued} queued</small></div><div class="run-kpi" title="Success rate = Completed ÷ (Completed + Failed)"><span class="run-kpi-label">Completion Rate</span><b>${rate}%</b><small>${finished.length} completed · ${failed} failed</small></div><div class="run-kpi"><span class="run-kpi-label">Total Executions</span><b>${runs.length}</b><small>${scope}</small></div><div class="run-kpi"><span class="run-kpi-label">Token Spend</span><b>${formatTokens(totalTokens)}</b><small>${runs.length} ${runs.length===1?'run':'runs'} tracked</small></div>`;
+  const liveState=$('#runsLiveState'),on=liveTotal>0;
   liveState.classList.toggle('active',on);
-  const text=liveState.querySelector('[data-live-text]');if(text)text.textContent=on?"Live updates":"No runs in progress";
+  const text=liveState.querySelector('[data-live-text]');if(text)text.textContent=on?"Live updates":"Idle";
 }
 const RUN_FILTER_KEYS=['all','active','queued','paused','waiting','succeeded','failed','cancelled'];
 function runMatchesFilter(r,key){
@@ -298,7 +299,7 @@ const RUN_BADGE_TONES={info:'info',ok:'success',err:'error',warn:'warn',neutral:
 function runStatusBadgeHTML(r){
   const paused=Boolean(r?.pauseRequested||r?.status==='paused');
   const failure=runFailurePhase(r);
-  const [label,icon]=paused?["Paused",'pause']:runIdleCollaboration(r)?(r.kind==='workspace'?(runWorkspaceReclaimed(r)?["Reclaimed",'folder']:["Workspace online",'chat']):["Waiting for instructions",'chat']):failure?[runDisplayStatus(r),'alert']:({queued:["Pending",'clock'],running:["Running",''],waiting:["Needs review",'user-hold'],succeeded:["done",'check'],failed:["Failed",'alert'],cancelled:["Cancelled",'close']}[r?.status])||[runStatus(r?.status),'circle'];
+  const [label,icon]=paused?["Paused",'pause']:runIdleCollaboration(r)?(r.kind==='workspace'?(runWorkspaceReclaimed(r)?["Reclaimed",'folder']:["Workspace online",'chat']):["Waiting for instructions",'chat']):failure?[runDisplayStatus(r),'alert']:({queued:["Queued",'clock'],running:["Running",''],waiting:["Needs review",'user-hold'],succeeded:["Completed",'check'],failed:["Failed",'alert'],cancelled:["Cancelled",'close']}[r?.status])||[runStatus(r?.status),'circle'];
   const mark=icon?runIconSlot(icon,12,'hui-badge-glyph'):'<span class="hui-lamp" aria-hidden="true"><i></i></span>';
   return `<span class="hui-badge" data-size="sm" data-tone="${RUN_BADGE_TONES[runStatusTone(r)]}" data-status="${escapeHTML(runDisplayStatusClass(r))}" title="${escapeHTML(runDisplayStatus(r))}">${mark}${escapeHTML(label)}</span>`;
 }
@@ -312,7 +313,7 @@ function runRowHTML(r,workflows){
   const progress=group?'<div class="run-row-progress is-empty">—</div>':`<div class="run-row-progress"><span class="run-progress-text">${p.done}/${p.total}</span><div class="run-progress tone-${runStatusTone(r)}"><i style="width:${p.pct}%"></i></div></div>`;
   const time=group?'<span class="run-row-time"></span>':`<span class="run-row-time" title="${escapeHTML(runTimingTitle(r))}">${runElapsed(r)}</span>`;
   const actions=`<button type="button" class="run-row-action run-view-btn" data-view-run="${escapeHTML(r.id)}" aria-label="View details" title="View details">${runIconSlot('eye',15)}</button>`;
-  return `<div class="run-card run-row ${state.selectedRun===r.id?'active':''}" data-id="${escapeHTML(r.id)}" role="listitem" tabindex="0">${runIconSlot(group?'chat':'workflow',15,'run-glyph')}<div class="run-row-main"><b class="run-row-title" title="${escapeHTML(title)}" data-i18n-data>${escapeHTML(title)}</b><div class="run-row-meta">${r.workflowSnapshot?.generic?'<span class="run-chip">General</span>':''}${meta}</div></div><span class="run-row-status">${runStatusBadgeHTML(r)}</span>${progress}${time}<div class="run-row-actions">${actions}</div></div>`;
+  return `<div class="run-card run-row ${state.selectedRun===r.id?'active':''}" data-id="${escapeHTML(r.id)}" data-tone="${runStatusTone(r)}" role="listitem" tabindex="0">${runIconSlot(group?'chat':'terminal',15,'run-glyph')}<div class="run-row-main"><b class="run-row-title" title="${escapeHTML(title)}" data-i18n-data>${escapeHTML(title)}</b><div class="run-row-meta">${r.workflowSnapshot?.generic?'<span class="run-chip">Built-in</span>':''}${meta}</div></div><span class="run-row-status">${runStatusBadgeHTML(r)}</span>${progress}${time}<div class="run-row-actions">${actions}</div></div>`;
 }
 function renderRunFilterCounts(base){
   const counts=Object.fromEntries(RUN_FILTER_KEYS.map(k=>[k,0]));
@@ -347,7 +348,7 @@ function renderRuns(){
   const selected=(state.data.workflows||[]).find(w=>w.id===state.runWorkflowFilter);
   if(selected&&!workflows.has(selected.id))workflows.set(selected.id,selected);
   renderRunOverview();
-  $('#runWorkflowFilter').innerHTML='<option value="">All LOOPs</option>'+[...workflows.values()].map(w=>`<option value="${escapeHTML(w.id)}" ${state.runWorkflowFilter===w.id?'selected':''} data-i18n-skip>${escapeHTML(w.name)}</option>`).join('');
+  $('#runWorkflowFilter').innerHTML='<option value="">All blueprints</option>'+[...workflows.values()].map(w=>`<option value="${escapeHTML(w.id)}" ${state.runWorkflowFilter===w.id?'selected':''} data-i18n-skip>${escapeHTML(w.name)}</option>`).join('');
   let base=projectRuns;
   if(state.runWorkflowFilter)base=base.filter(r=>r.workflowId===state.runWorkflowFilter);
   if(state.runQuery)base=base.filter(r=>{const ctx=runContext(r);return `${r.id} ${r.input} ${r.workflowSnapshot?.name||''} ${ctx.issue?.title||''}`.toLowerCase().includes(state.runQuery)});

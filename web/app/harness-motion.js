@@ -400,6 +400,22 @@
     "strokeWidth": 1.7,
     "note": "Lock body stays fixed; shackle presses down lightly and resets"
   },
+  "sandbox-container": {
+    "body": "<rect x=\"3\" y=\"5\" width=\"18\" height=\"14\" rx=\"2\"/><path d=\"M8 8v8m4-8v8m4-8v8\"/>",
+    "duration": 0,
+    "viewBox": "0 0 24 24",
+    "filled": false,
+    "strokeWidth": 1.7,
+    "note": "Container outline with three vertical ribs representing a Docker sandbox"
+  },
+  "sandbox-shield": {
+    "body": "<path d=\"M12 3 4.5 6.5V12c0 4.3 3 7.2 7.5 9 4.5-1.8 7.5-4.7 7.5-9V6.5L12 3Z\"/>",
+    "duration": 0,
+    "viewBox": "0 0 24 24",
+    "filled": false,
+    "strokeWidth": 1.7,
+    "note": "Shield outline representing lightweight OS isolation"
+  },
   "key": {
     "body": "<g><circle cx=\"8\" cy=\"15\" r=\"4\"/><path d=\"M11.5 12.5 21 3M16 8l3 3M18 5l3 3\"/></g>",
     "duration": 530,

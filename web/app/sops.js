@@ -183,7 +183,7 @@ function sopStatusBadge(w){
   return sopBadge("Draft",'neutral','edit');
 }
 function sopCardHead(left,hint,right){return `<div class="sop-card-head"><div>${left}<span class="sop-card-hint">${escapeHTML(hint||'')}</span></div>${right}</div>`}
-function sopCardTitle(w){return `<div class="sop-card-title"><span class="sop-card-tile">${huiIcon('workflow')}</span><h3 title="${escapeHTML(w.name)}">${escapeHTML(w.name)}</h3></div>`}
+function sopCardTitle(w){return `<div class="sop-card-title"><span class="sop-card-tile">${huiIcon('branch')}</span><h3 title="${escapeHTML(w.name)}">${escapeHTML(w.name)}</h3></div>`}
 function sopCardPrimary(attr,id,label,icon='',title=''){return `<button type="button" class="sop-card-primary" ${attr}="${escapeHTML(id)}" data-hover-ink-control${title?` title="${escapeHTML(title)}"`:''}>${icon?huiIcon(icon):''}${escapeHTML(label)}</button>`}
 function sopCardMoreButton(w){if(catalogGeneric(w)&&!issueProjectWritable(state.projectFilter))return '';return `<button type="button" class="sop-card-more" data-sop-menu="${escapeHTML(w.id)}" data-hover-ink-control aria-haspopup="menu" aria-expanded="false" aria-label="More actions" title="More actions">${huiIcon('more-horizontal')}</button>`}
 function sopRunCounts(runs){
@@ -344,6 +344,25 @@ async function renderWorkflowStartPreflight(host,workflow,options={}){
     status.innerHTML=`<p class="sop-readiness-blocker">${escapeHTML(error.message||'Could not check run requirements')}</p><button type="button" class="button ghost small" data-check-retry>${'Check again'}</button>`;
     status.querySelector('[data-check-retry]').onclick=()=>renderWorkflowStartPreflight(host,workflow,options);
   }
+}
+function sopStepPreview(w){
+  const nodes=Array.isArray(w?.nodes)?w.nodes:[];
+  if(!nodes.length)return '';
+  const shown=nodes.slice(0,4).map(n=>{
+    const gate=n.type==='approval';
+    const label=escapeHTML(n.name||n.title||n.type||'Step');
+    return `<span class="sop-pipe-node${gate?' is-gate':''}" title="${label}">${label}</span>`;
+  }).join('<span class="sop-pipe-arr" aria-hidden="true">→</span>');
+  const more=nodes.length>4?`<span class="sop-pipe-more">+${nodes.length-4}</span>`:'';
+  return `<div class="sop-step-preview" data-i18n-skip aria-label="Pipeline steps">${shown}${more}</div>`;
+}
+function sopViewMode(){
+  try{return localStorage.getItem('orqestra.sopViewMode')==='list'?'list':'grid'}catch{return 'grid'}
+}
+function setSOPViewMode(mode){
+  const next=mode==='list'?'list':'grid';
+  try{localStorage.setItem('orqestra.sopViewMode',next)}catch{}
+  renderSOPCatalog();
 }
 function sopRunCardBody(w,m,counts){
   const health=metricHealth(m,counts.active,counts.waiting);
@@ -787,6 +806,21 @@ function renderSOPCatalog(){
   const empty=sopCatalogEmptyMessage(state.sopScope, writable, !!projectDefault);
   const emptyText=filter!=='all'&&scopedWorkflows().length?"No LOOPs match this filter. Switch the health filter to see all of them.":empty;
   const sopCatalog=$('#sopCatalog');
+  const mode=sopViewMode();
+  sopCatalog.classList.toggle('is-list',mode==='list');
+  sopCatalog.dataset.viewMode=mode;
+  const toggle=$('#sopViewToggle');
+  if(toggle){
+    toggle.querySelectorAll('[data-sop-view]').forEach(btn=>{
+      const on=btn.dataset.sopView===mode;
+      btn.classList.toggle('active',on);
+      btn.setAttribute('aria-pressed',on?'true':'false');
+      if(!btn.dataset.boundView){
+        btn.dataset.boundView='1';
+        btn.addEventListener('click',()=>setSOPViewMode(btn.dataset.sopView));
+      }
+    });
+  }
   bindSOPCatalogEvents(sopCatalog);
   const before=sopCatalogMotion.snapshot(sopCatalog),focus=sopCatalogFocus(sopCatalog);
   sopCatalog.innerHTML=workflows.map(w=>sopCatalogCard(w,metrics,live)).join('')||`<div class="empty-properties sop-empty">${huiIcon('workflow-empty')}<b>${emptyText}</b></div>`;

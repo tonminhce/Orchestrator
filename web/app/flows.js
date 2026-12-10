@@ -475,7 +475,7 @@ function flowNodeKind(n){return isPreviewBuildNode(n.id)?'preview':(FLOW_NODE_TY
 function flowNodeTint(n){
   const kind=flowNodeKind(n);
   if(kind==='agent'&&n.agentId)return flowPalette.roleTint(n.agentId);
-  return {agent:'79 107 255',script:'139 92 246',sop:'14 165 233',preview:'217 119 6',approval:'16 163 127'}[kind];
+  return {agent:'47 79 162',script:'15 118 110',sop:'14 165 233',preview:'217 119 6',approval:'16 163 127'}[kind];
 }
 function flowNodeEl(id){return document.querySelector(`#nodes .flow-node[data-id="${CSS.escape(id)}"]`)}
 function nodeMeta(n){
@@ -764,8 +764,8 @@ function nodeBox(n){
 }
 function flowPortPoint(n,kind){
   const m=flowNodeMetrics(n.id),p=n.position;
-  if(!m||kind==='in')return {x:p.x,y:p.y+27};
-  return {x:p.x+m.w,y:p.y+(kind==='reject'?m.rj:m.ok)};
+  if(!m||kind==='in')return {x:p.x-7,y:p.y+27};
+  return {x:p.x+m.w+5,y:p.y+(kind==='reject'?m.rj:m.ok)};
 }
 function scheduleFlowEdges(){
   if(scheduleFlowEdges.raf)return;
@@ -776,8 +776,34 @@ function flowCurve(a,b){const dx=Math.max(50,Math.abs(b.x-a.x)*.45);return `M ${
 function flowRejectPath(src,tgt){
   const a=flowPortPoint(src,'reject'),b=flowPortPoint(tgt,'in');
   if(b.x>a.x+60)return {d:flowCurve(a,b),mx:(a.x+b.x)/2,my:(a.y+b.y)/2};
-  const y=Math.max(nodeBox(src).bottom,nodeBox(tgt).bottom)+46;
-  return {d:`M ${a.x} ${a.y} C ${a.x+44} ${a.y}, ${a.x+44} ${y}, ${a.x} ${y} L ${b.x} ${y} C ${b.x-44} ${y}, ${b.x-44} ${b.y}, ${b.x} ${b.y}`,mx:(a.x+b.x)/2,my:y};
+  const y=Math.max(nodeBox(src).bottom,nodeBox(tgt).bottom)+52;
+  return {d:`M ${a.x} ${a.y} C ${a.x+42} ${a.y}, ${a.x+42} ${y}, ${a.x} ${y} L ${b.x} ${y} C ${b.x-42} ${y}, ${b.x-42} ${b.y}, ${b.x} ${b.y}`,mx:(a.x+b.x)/2,my:y};
+}
+function flowEdgeLabelWidth(text){
+  const est=[...String(text||'')].reduce((w,ch)=>w+(ch.charCodeAt(0)>255?12:6.6),0)+26;
+  return Math.max(66,Math.ceil(est));
+}
+function flowEdgeBadgeHTML(mx,my,text){
+  const w=flowEdgeLabelWidth(text);
+  return {
+    w,
+    html:`<g class="fd-e-label" data-mx="${mx}" data-my="${my}" transform="translate(${mx} ${my})"><rect x="${-w/2}" y="-12" width="${w}" height="24" rx="12"/><text text-anchor="middle" y="3.8">${escapeHTML(text)}</text></g>`,
+  };
+}
+function fitFlowEdgeLabels(svg){
+  svg.querySelectorAll('.fd-e-label').forEach(g=>{
+    const text=g.querySelector('text'),rect=g.querySelector('rect');
+    const tw=typeof text?.getComputedTextLength==='function'?text.getComputedTextLength():0;
+    if(!tw||!rect)return;
+    const w=Math.max(66,Math.ceil(tw+24));
+    rect.setAttribute('x',String(-w/2));
+    rect.setAttribute('width',String(w));
+    const mx=Number(g.dataset.mx||0),my=Number(g.dataset.my||0);
+    const delEl=g.nextElementSibling;
+    if(delEl?.classList?.contains('fd-e-del')){
+      delEl.setAttribute('transform',`translate(${mx+w/2+16} ${my})`);
+    }
+  });
 }
 async function deleteEdgeById(id,source,index){
   const outgoing=state.workflow?.edges.filter(x=>x.source===source)||[];
@@ -798,7 +824,9 @@ async function deleteRejectEdgeByNodeId(nodeId){
 function renderEdges(){
   const svg=$('#edges');if(!svg)return;
   const wf=state.workflow,del=(x,y)=>`<g class="fd-e-del" transform="translate(${x} ${y})"><circle r="9"/><path d="M -3 -3 L 3 3 M 3 -3 L -3 3"/></g>`;
-  let html='<defs><marker id="fdArrow" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="fd-arrow" d="M1 1.5 8.5 5 1 8.5"/></marker><marker id="fdArrowHover" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="fd-arrow hover" d="M1 1.5 8.5 5 1 8.5"/></marker><marker id="fdArrowReject" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="fd-arrow rj" d="M1 1.5 8.5 5 1 8.5"/></marker></defs>';
+  const arrowD='M 1.8 2.2 L 10.5 6 L 1.8 9.8 L 4 6 Z';
+  const marker=(id,cls)=>`<marker id="${id}" viewBox="0 0 12 12" refX="10.2" refY="6" markerWidth="11" markerHeight="11" orient="auto" markerUnits="userSpaceOnUse"><path class="fd-arrow${cls?' '+cls:''}" d="${arrowD}"/></marker>`;
+  let html=`<defs>${marker('fdArrow','')}${marker('fdArrowHover','hover')}${marker('fdArrowReject','rj')}</defs>`;
   if(wf){
     const byId=new Map(wf.nodes.map(n=>[n.id,n]));
     wf.edges.forEach((e,edgeIndex)=>{
@@ -806,12 +834,16 @@ function renderEdges(){
       const p=flowPortPoint(a,'success'),q=flowPortPoint(b,'in'),d=flowCurve(p,q);
       const label=a.defaultTarget===e.target?"Default":e.condition?.type==='route'?`route: ${(e.condition.values||[]).join(', ')}`:e.condition?.type==='artifact'?`${e.condition.artifact}${e.condition.pointer||''} = ${JSON.stringify(e.condition.equals)}`:'';
       const mx=(p.x+q.x)/2,my=(p.y+q.y)/2;
-      html+=`<g class="fd-e" data-edge="${escapeHTML(e.id)}" data-edge-index="${wf.edges.slice(0,edgeIndex).filter(x=>x.source===e.source).length}" data-edge-source="${escapeHTML(e.source)}"><path class="fd-e-hit" d="${d}"/><path class="edge fd-e-path" d="${d}"/>${label?`<g class="fd-e-label" transform="translate(${mx} ${my})"><rect x="-65" y="-10" width="130" height="20" rx="10"/><text text-anchor="middle" y="3.5">${escapeHTML(label.length>24?label.slice(0,24)+'…':label)}</text></g>`:''}${del(mx+75,my)}<title>${escapeHTML(a.name)} → ${escapeHTML(b.name)} · Click to configure condition</title></g>`;
+      const shown=label.length>24?label.slice(0,24)+'…':label;
+      const badge=shown?flowEdgeBadgeHTML(mx,my,shown):null;
+      html+=`<g class="fd-e" data-edge="${escapeHTML(e.id)}" data-edge-index="${wf.edges.slice(0,edgeIndex).filter(x=>x.source===e.source).length}" data-edge-source="${escapeHTML(e.source)}"><path class="fd-e-hit" d="${d}"/><path class="edge fd-e-path" d="${d}"/>${badge?badge.html:''}${del(badge?mx+badge.w/2+16:mx,my)}<title>${escapeHTML(a.name)} → ${escapeHTML(b.name)} · Click to configure condition</title></g>`;
     });
+    const rejectLabel="Send back on failure";
     wf.nodes.forEach(n=>{
       const t=n.rejectTo&&byId.get(n.rejectTo);if(!t)return;
       const {d,mx,my}=flowRejectPath(n,t);
-      html+=`<g class="fd-e rj" data-reject-from="${escapeHTML(n.id)}"><path class="fd-e-hit" d="${d}"/><path class="edge fd-e-path reject-edge" d="${d}"/><g class="fd-e-label" transform="translate(${mx} ${my})"><rect x="-34" y="-10" width="68" height="20" rx="10"/><text text-anchor="middle" y="3.5">Send back</text></g>${del(mx+42,my)}<title>${escapeHTML(n.name)} sends back to ${escapeHTML(t.name)} on failure · Click to remove</title></g>`;
+      const badge=flowEdgeBadgeHTML(mx,my,rejectLabel);
+      html+=`<g class="fd-e rj" data-reject-from="${escapeHTML(n.id)}"><path class="fd-e-hit" d="${d}"/><path class="edge fd-e-path reject-edge" d="${d}"/>${badge.html}${del(mx+badge.w/2+16,my)}<title>${escapeHTML(n.name)} sends back to ${escapeHTML(t.name)} on failure · Click to remove</title></g>`;
     });
     const src=state.connectFrom&&byId.get(state.connectFrom);
     if(src&&state.connectCursor){
@@ -820,6 +852,7 @@ function renderEdges(){
     }
   }
   svg.innerHTML=html;
+  fitFlowEdgeLabels(svg);
   if(svg.dataset.bound)return;
   svg.dataset.bound='1';
   const edgeAt=e=>state.workflow&&!flowReadOnly()?e.target.closest?.('.fd-e'):null;

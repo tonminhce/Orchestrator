@@ -168,7 +168,7 @@
 #botsContent .draw .agent-icon[data-icon="check-draw"] .agent-check-draw{animation:bot-draw var(--bot-t-draw) var(--bot-flow) backwards}
 @keyframes bot-draw{from{stroke-dashoffset:1}}
 .bot-step-fold{position:relative}
-.bot-fields{display:grid;grid-template-columns:1fr 1fr;gap:16px 18px;max-width:820px}
+.bot-fields{display:grid;grid-template-columns:1fr 1fr;gap:16px 24px;max-width:none}
 .bot-fields :is(label,.bot-model-field){display:flex;flex-direction:column;gap:6px;min-width:0;color:var(--hui-secondary);font-size:12px;font-weight:500}
 .bot-fields :is(label,.bot-model-field) small{color:var(--hui-tertiary);font-weight:400;line-height:1.6}
 .bot-fields .bot-check{flex-direction:row;align-items:center;gap:10px;color:var(--hui-text);font-size:13px;font-weight:400;cursor:pointer}
@@ -178,8 +178,8 @@
 #botsContent .select{box-sizing:border-box;height:32px;padding:0 10px;font-size:13px;line-height:30px}
 .bot-shake{animation:bot-shake var(--bot-t-shake) var(--bot-ease-ui)}
 @keyframes bot-shake{20%,60%{transform:translateX(-4px)}40%,80%{transform:translateX(4px)}}
-.bot-save-row{display:flex;flex-wrap:wrap;gap:8px;max-width:820px;margin-top:20px;padding-top:16px;border-top:1px solid var(--bot-line-soft)}
-.bot-editor .bot-bar,.bot-editor .bot-current,.bot-editor #botSessionSearch,.bot-sessions{max-width:820px}
+.bot-save-row{display:flex;flex-wrap:wrap;gap:8px;max-width:none;margin-top:20px;padding-top:16px;border-top:1px solid var(--bot-line-soft)}
+.bot-editor .bot-bar,.bot-editor .bot-current,.bot-editor #botSessionSearch,.bot-sessions{max-width:none}
 .bot-editor .bot-bar b{font-weight:500}
 #botsContent #botSessionSearch{width:100%}
 .bot-current{display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-height:28px;font-size:13px;margin:8px 0 12px;color:var(--hui-secondary)}
@@ -190,10 +190,10 @@
 .bot-session:has(input:checked){border-color:transparent}
 .bot-session>span:nth-child(2){flex:1;min-width:0;overflow-wrap:anywhere}
 .bot-session small{display:block;margin-top:3px;color:var(--hui-tertiary)}
-.bot-summary{display:grid;grid-template-columns:96px minmax(0,1fr);gap:8px 12px;align-items:center;max-width:520px;padding:14px;border:1px solid var(--bot-line);border-radius:10px;background:var(--hui-canvas);font-size:13px}
+.bot-summary{display:grid;grid-template-columns:96px minmax(0,1fr);gap:8px 12px;align-items:center;max-width:560px;padding:14px;border:1px solid var(--bot-line);border-radius:7px;background:var(--hui-canvas);font-size:13px}
 .bot-summary>.muted{color:var(--hui-tertiary)}
-.bot-result-fold{margin-top:14px;max-width:820px}
-.bot-result{display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:10px;color:var(--bot-ok);background:color-mix(in srgb,var(--bot-ok) 8%,var(--bot-surface));border:1px solid color-mix(in srgb,var(--bot-ok) 23%,transparent);font-size:13px}
+.bot-result-fold{margin-top:14px;max-width:none}
+.bot-result{display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:7px;color:var(--bot-ok);background:color-mix(in srgb,var(--bot-ok) 8%,var(--bot-surface));border:1px solid color-mix(in srgb,var(--bot-ok) 23%,transparent);font-size:13px}
 .bot-result .bot-icon svg{width:18px;height:18px}
 #botsContent .bot-spin svg{animation:bot-spin var(--bot-t-spin) var(--bot-ease-linear) infinite!important}
 @keyframes bot-spin{to{transform:rotate(360deg)}}
@@ -240,3 +240,30 @@
 }
 .bot-channel-fixed{display:flex;align-items:center;gap:8px;min-height:32px}
 .bot-entry-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+
+
+/* === Orqestra Studio — Messaging Channels Ledger === */
+#botsView .bot-heading {
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--hui-border);
+}
+#botsContent .bot-panel,
+#botsContent .bot-editor {
+  border-radius: 9px;
+  border-top: 2px solid var(--hui-accent);
+}
+#botsContent .bot-table thead th {
+  background: var(--hui-soft);
+  font-family: var(--hui-mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--hui-tertiary);
+}
+#botsContent .bot-table tbody tr:hover td {
+  background: color-mix(in srgb, var(--hui-accent) 4%, var(--hui-soft));
+}
+#botsContent .bot-table tbody tr:hover td:first-child {
+  box-shadow: inset 3px 0 0 var(--hui-accent);
+}

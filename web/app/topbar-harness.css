@@ -82,8 +82,8 @@ html[data-theme] .topbar {
   height: 34px;
   padding: 0 10px 0 12px;
   border: 1px solid var(--line);
-  border-radius: 9px;
-  background: var(--bg-soft);
+  border-radius: 7px;
+  background: var(--panel);
   color: var(--text);
   font-family: inherit;
   font-size: 12px;
@@ -94,6 +94,15 @@ html[data-theme] .topbar {
   cursor: pointer;
   box-shadow: none;
   transition: background-color .16s ease, border-color .16s ease, box-shadow .16s ease;
+}
+.topbar .hui-select-trigger::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--topbar-accent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--topbar-accent) 18%, transparent);
 }
 .topbar .hui-select-trigger:hover {
   border-color: var(--line-strong);

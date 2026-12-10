@@ -446,3 +446,150 @@ html[data-theme="dark"] .obs-source-dialog::backdrop { background: rgba(0, 0, 0,
   #observabilityView .obs-scopeline .obs-tip,
   :is(#observabilityView, .obs-source-dialog) :is(.hui-select-trigger, .hui-select-chevron, .button, .obs-btn, .obs-icon-btn, .obs-x-btn) { transition: none !important; }
 }
+
+
+/* === Orqestra Studio — Usage & Telemetry Console Architecture === */
+#observabilityView .obs-heading {
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--hui-border);
+  margin-bottom: 14px;
+}
+#observabilityView .obs-title-row h1 {
+  letter-spacing: -0.025em;
+  font-weight: 650;
+}
+#observabilityView #obsLiveState {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 9px;
+  border: 1px solid var(--hui-border);
+  border-radius: 6px;
+  background: var(--hui-soft);
+  color: var(--hui-secondary);
+  font-family: var(--hui-mono);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+#observabilityView .obs-tabs.sliding-tabs[data-sliding-tabs] {
+  border-radius: 8px;
+  border: 1px solid var(--hui-border);
+  background: var(--hui-soft);
+  padding: 3px;
+}
+#observabilityView .obs-seg.sliding-tabs[data-sliding-tabs] {
+  border-radius: 7px;
+  border: 1px solid var(--hui-border);
+  background: var(--hui-soft);
+  padding: 2px;
+}
+#observabilityView :is(.obs-tabs, .obs-seg).sliding-tabs[data-sliding-tabs] > [data-sliding-indicator] {
+  border-radius: 6px;
+  background: var(--hui-surface);
+  border: 1px solid color-mix(in srgb, var(--hui-accent) 22%, var(--hui-border));
+  box-shadow: 0 1px 2px rgba(15, 23, 42, .05);
+}
+#observabilityView :is(.obs-tabs, .obs-seg).sliding-tabs[data-sliding-tabs] > [data-sliding-tab] {
+  border-radius: 6px;
+  font-weight: 550;
+}
+#observabilityView .obs-tab.active,
+#observabilityView .obs-seg > button.active {
+  color: var(--hui-accent);
+}
+#observabilityView .obs-fbar {
+  border: 1px solid var(--hui-border);
+  border-left: 3px solid var(--hui-accent);
+  border-radius: 9px;
+  background: var(--hui-surface);
+  padding: 10px 14px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, .03);
+}
+#observabilityView .obs-fbar .hui-select-trigger,
+#observabilityView .obs-fbar .obs-btn {
+  border-radius: 7px;
+  border-color: var(--hui-border);
+}
+#observabilityView .obs-card2 {
+  border: 1px solid var(--hui-border);
+  border-top: 2px solid var(--hui-border-strong);
+  border-radius: 9px;
+  background: var(--hui-surface);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, .03);
+}
+#observabilityView [data-obs-card="summary"],
+#observabilityView [data-obs-card="trend"],
+#observabilityView [data-obs-card="funnel"],
+#observabilityView [data-obs-card="deliveryFunnel"] {
+  border-top-color: var(--hui-accent);
+}
+#observabilityView [data-obs-card="vibe"],
+#observabilityView [data-obs-card="ranking"],
+#observabilityView [data-obs-card="leaderboard"],
+#observabilityView [data-obs-card="stageWall"] {
+  border-top-color: var(--hui-success, #0f766e);
+}
+#observabilityView [data-obs-card="human"],
+#observabilityView [data-obs-card="cost"],
+#observabilityView [data-obs-card="costBreakdown"],
+#observabilityView [data-obs-card="memberDetail"] {
+  border-top-color: var(--hui-warn, #b45309);
+}
+#observabilityView [data-obs-card="failures"],
+#observabilityView [data-obs-card="failure"],
+#observabilityView [data-obs-card="slowRuns"] {
+  border-top-color: var(--hui-error, #b91c1c);
+}
+#observabilityView .obs-card-head {
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--hui-border-soft);
+}
+#observabilityView .obs-card-heading h3 {
+  font-size: 13.5px;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+}
+#observabilityView .obs-card-heading p {
+  font-family: var(--hui-mono);
+  font-size: 11px;
+  color: var(--hui-tertiary);
+}
+#observabilityView .obs-table {
+  border: 1px solid var(--hui-border-soft);
+  border-radius: 8px;
+  border-collapse: separate;
+  border-spacing: 0;
+  overflow: hidden;
+}
+#observabilityView .obs-table thead th {
+  background: var(--hui-soft);
+  border-bottom: 1px solid var(--hui-border);
+  color: var(--hui-tertiary);
+  font-family: var(--hui-mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 9px 12px;
+}
+#observabilityView .obs-table tbody td {
+  border-bottom: 1px solid var(--hui-border-soft);
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+  padding: 9px 12px;
+}
+#observabilityView .obs-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+#observabilityView .obs-table tbody tr:hover td {
+  background: color-mix(in srgb, var(--hui-accent) 4%, var(--hui-soft));
+}
+#observabilityView .obs-table tbody tr:hover td:first-child {
+  box-shadow: inset 3px 0 0 var(--hui-accent);
+}
+.obs-source-dialog {
+  border-radius: 10px;
+  border: 1px solid var(--hui-border);
+  box-shadow: 0 18px 40px rgba(15, 23, 42, .16);
+}

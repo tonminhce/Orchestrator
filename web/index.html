@@ -83,27 +83,27 @@
   <aside class="platform-rail" id="platformRail" aria-label="Main navigation">
     <nav class="rail-nav">
       <span style="display:none">Daily work</span>
-      <!-- 1. AI workspace (Codex-style Home icon) -->
+      <!-- 1. AI workspace (IDE stage mark) -->
       <button class="rail-btn nav" data-view="collaboration" data-tooltip="Open AI Workbench" aria-label="AI workspace">
-        <svg class="agent-icon harness-icon" data-icon="home-start" data-icon-motion="idle" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m3.5 10 7.3-6a1.9 1.9 0 0 1 2.4 0l7.3 6"/><path d="M5.5 8.4v10.1A1.5 1.5 0 0 0 7 20h3v-5a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v5h3a1.5 1.5 0 0 0 1.5-1.5V8.4"/></svg>
+        <svg class="agent-icon harness-icon" data-icon="stage-ide" data-icon-motion="idle" width="18" height="18" aria-hidden="true" focusable="false"></svg>
         <span class="rail-label">AI workspace</span>
       </button>
 
       <!-- 2. Usage -->
       <button class="rail-btn nav" data-view="observability" data-tooltip="Usage" aria-label="Usage">
-        <svg class="agent-icon harness-icon" data-icon="chart" data-icon-motion="idle" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 19V5"/><path d="M4 19h16"/><path d="M8 17V9"/><path d="M12 17V7"/><path d="M16 17v-5"/></svg>
+        <svg class="agent-icon harness-icon" data-icon="token" data-icon-motion="idle" width="18" height="18" aria-hidden="true" focusable="false"></svg>
         <span class="rail-label">Usage</span>
       </button>
 
       <!-- 3. Requirements -->
       <button class="rail-btn nav" data-view="issues" data-tooltip="Requirements" aria-label="Requirements">
-        <svg class="agent-icon harness-icon" data-icon="form" data-icon-motion="idle" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="4" y="3.5" width="16" height="17" rx="2"/><path d="M8 8h8"/><path class="form-fields" d="M8 12h8M8 16h5"/></svg>
+        <svg class="agent-icon harness-icon" data-icon="board" data-icon-motion="idle" width="18" height="18" aria-hidden="true" focusable="false"></svg>
         <span class="rail-label">Requirements</span>
       </button>
 
       <!-- 4. Needs review (with approval badge) -->
       <button class="rail-btn nav" data-view="approvals" data-tooltip="Needs review" aria-label="Needs review">
-        <svg class="agent-icon harness-icon" data-icon="gate" data-icon-motion="idle" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path class="gate-shield" d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"/><path class="gate-check agent-check-draw" pathLength="1" d="m9 12 2 2 4-4"/></svg>
+        <svg class="agent-icon harness-icon" data-icon="review" data-icon-motion="idle" width="18" height="18" aria-hidden="true" focusable="false"></svg>
         <span class="rail-label">Needs review</span>
         <span id="approvalNavBadge" class="nav-badge" hidden></span>
       </button>
@@ -114,7 +114,7 @@
 
       <!-- Settings -->
       <button class="rail-btn nav" id="railSettingsEntry" data-view="settings" data-tooltip="Settings" aria-label="Settings" aria-controls="settingsSidebar" aria-expanded="false">
-        <svg class="agent-icon harness-icon" data-icon="settings" data-icon-motion="idle" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="3"/><path class="gear" d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        <svg class="agent-icon harness-icon" data-icon="stage-resources" data-icon-motion="idle" width="18" height="18" aria-hidden="true" focusable="false"></svg>
         <span class="rail-label">Settings</span>
       </button>
 
@@ -132,7 +132,7 @@
   <!-- Sidebar: secondary sessions and management navigation -->
   <aside class="platform-sidebar" id="settingsSidebar">
     <header class="settings-navigation-header">
-      <h2 class="settings-navigation-title">Settings</h2>
+      <h2 class="settings-navigation-title">Workspace Console</h2>
       <button type="button" id="settingsSidebarToggle" class="settings-navigation-toggle" aria-label="Collapse settings navigation" title="Collapse settings navigation" aria-controls="settingsSidebar" aria-expanded="false"><svg class="agent-icon harness-icon" data-icon="panel-left" data-icon-motion="idle" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18"/><path d="m16 15-3-3 3-3"/></svg></button>
     </header>
     <nav>
@@ -142,28 +142,28 @@
           </div>
       </div>
       <div id="configurationNav" class="management-navigation">
-      <button class="nav management-back" data-jump="collaboration"><span class="nav-icon"><svg class="agent-icon harness-icon" data-icon="chevron-left" data-icon-motion="idle" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M15 6l-6 6 6 6"/></svg></span><span class="nav-label">Back to workspace</span></button>
-      <button class="nav" data-view="settings"><span class="nav-icon"><svg class="agent-icon harness-icon" data-icon="user" data-icon-motion="idle" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle class="head" cx="12" cy="8" r="4"/><path class="body" d="M4 21a8 8 0 0 1 16 0"/></svg></span><span class="nav-label">Personal settings</span></button>
-      <button class="nav" data-view="assistant" aria-label="AI assistant" title="AI assistant"><span class="nav-icon"><svg class="agent-icon harness-icon" data-icon="sparkles" data-icon-motion="idle" width="15" height="15" aria-hidden="true" focusable="false"></svg></span><span class="nav-label">AI assistant</span></button>
+      <button class="nav management-back" data-jump="collaboration"><span class="nav-icon"><svg class="agent-icon harness-icon" data-icon="arrow-left" data-icon-motion="idle" width="15" height="15" aria-hidden="true" focusable="false"></svg></span><span class="nav-label">Back to workbench</span></button>
+      <button class="nav" data-view="settings"><span class="nav-icon"><svg class="agent-icon harness-icon" data-icon="user-hold" data-icon-motion="idle" width="15" height="15" aria-hidden="true" focusable="false"></svg></span><span class="nav-label">Personal settings</span></button>
+      <button class="nav" data-view="assistant" aria-label="AI assistant" title="AI assistant"><span class="nav-icon"><svg class="agent-icon harness-icon" data-icon="brain" data-icon-motion="idle" width="15" height="15" aria-hidden="true" focusable="false"></svg></span><span class="nav-label">AI assistant</span></button>
       <p>Projects</p>
-      <button class="nav" data-view="projects"><span class="nav-icon"><svg class="agent-icon harness-icon" data-icon="users" data-icon-motion="idle" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><g class="team-front"><circle cx="9" cy="8" r="3"/><path d="M3 20v-1a6 6 0 0 1 12 0v1"/></g><g class="team-back"><path d="M16 5a3 3 0 0 1 0 6M17 14a5 5 0 0 1 4 5v1"/></g></svg></span><span class="nav-label">Project configuration</span></button>
-      <button class="nav" data-view="bots" aria-label="Channels" title="Channels"><span class="nav-icon"><svg class="agent-icon harness-icon" data-icon="robot" data-icon-motion="idle" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="4" y="8" width="16" height="11" rx="2"/><path class="antenna" d="M12 3v5"/><path class="eyes" d="M8 13h.01M16 13h.01"/><path class="mouth" d="M9 17h6"/></svg></span><span class="nav-label">Channels</span></button>
-      <button class="nav" data-view="projectCredentials"><span class="nav-icon"><svg class="agent-icon harness-icon" data-icon="key" data-icon-motion="idle" width="15" height="15" aria-hidden="true"></svg></span><span class="nav-label">Credentials</span></button>
+      <button class="nav" data-view="projects"><span class="nav-icon"><svg class="agent-icon harness-icon" data-icon="layout" data-icon-motion="idle" width="15" height="15" aria-hidden="true" focusable="false"></svg></span><span class="nav-label">Project configuration</span></button>
+      <button class="nav" data-view="bots" aria-label="Channels" title="Channels"><span class="nav-icon"><svg class="agent-icon harness-icon" data-icon="integration" data-icon-motion="idle" width="15" height="15" aria-hidden="true" focusable="false"></svg></span><span class="nav-label">Channels</span></button>
+      <button class="nav" data-view="projectCredentials"><span class="nav-icon"><svg class="agent-icon harness-icon" data-icon="lock" data-icon-motion="idle" width="15" height="15" aria-hidden="true" focusable="false"></svg></span><span class="nav-label">Project Secrets</span></button>
       <p>Workflows &amp; jobs</p>
-      <button class="nav" data-view="sops" data-nav-match="flow"><span class="nav-icon"><svg class="agent-icon harness-icon" data-icon="workflow" data-icon-motion="idle" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle class="node-a" cx="6" cy="6" r="2.2" fill="currentColor" fill-opacity="0"/><circle class="node-b" cx="6" cy="18" r="2.2" fill="currentColor" fill-opacity="0"/><circle class="node-c" cx="18" cy="12" r="2.2" fill="currentColor" fill-opacity="0"/><path pathLength="1" d="M8.2 6C12 6 14 8.2 16.45 10.45M8.2 18C12 18 14 15.8 16.45 13.55"/><path class="signal" pathLength="1" d="M8.2 6C12 6 14 8.2 16.45 10.45M8.2 18C12 18 14 15.8 16.45 13.55" opacity="0" stroke-width="2.5"/></svg></span><span class="nav-label">Templates</span></button>
-      <button class="nav" data-view="runs"><span class="nav-icon"><svg class="agent-icon harness-icon" data-icon="runs" data-icon-motion="idle" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path class="motion-target" d="M10 9l5 3-5 3z"/></svg></span><span class="nav-label">Runs</span></button>
-      <button class="nav" data-view="aiSchedules"><span class="nav-icon"><svg class="agent-icon harness-icon" data-icon="clock" data-icon-motion="idle" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><span class="nav-label">Scheduled task</span></button>
+      <button class="nav" data-view="sops" data-nav-match="flow"><span class="nav-icon"><svg class="agent-icon harness-icon" data-icon="branch" data-icon-motion="idle" width="15" height="15" aria-hidden="true" focusable="false"></svg></span><span class="nav-label">Flow Blueprints</span></button>
+      <button class="nav" data-view="runs"><span class="nav-icon"><svg class="agent-icon harness-icon" data-icon="terminal" data-icon-motion="idle" width="15" height="15" aria-hidden="true" focusable="false"></svg></span><span class="nav-label">Pipeline Runs</span></button>
+      <button class="nav" data-view="aiSchedules"><span class="nav-icon"><svg class="agent-icon harness-icon" data-icon="trigger" data-icon-motion="idle" width="15" height="15" aria-hidden="true" focusable="false"></svg></span><span class="nav-label">Automations</span></button>
       <p>Agent capabilities</p>
-      <button class="nav" data-view="agents"><span class="nav-icon"><svg class="agent-icon harness-icon" data-icon="user" data-icon-motion="idle" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle class="head" cx="12" cy="8" r="4"/><path class="body" d="M4 21a8 8 0 0 1 16 0"/></svg></span><span class="nav-label">Roles</span></button>
-      <button class="nav" data-view="mcp" data-nav-match="rules skills" data-nav-icon="skills"><span class="nav-icon"><svg class="agent-icon harness-icon" data-icon="skills" data-icon-motion="idle" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path class="skill-piece" d="M9 4V3a2 2 0 0 1 4 0v1h5a2 2 0 0 1 2 2v4h-1a2 2 0 0 0 0 4h1v4a2 2 0 0 1-2 2h-4v-1a2 2 0 0 0-4 0v1H6a2 2 0 0 1-2-2v-4H3a2 2 0 0 1 0-4h1V6a2 2 0 0 1 2-2h3Z"/></svg></span><span class="nav-label">Capability assets</span></button>
-      <button class="nav" data-view="knowledge"><span class="nav-icon"><svg class="agent-icon harness-icon" data-icon="book" data-icon-motion="idle" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></span><span class="nav-label">My knowledge</span></button>
-      <button class="nav" data-view="evolution"><span class="nav-icon"><svg class="agent-icon harness-icon" data-icon="sparkles" data-icon-motion="idle" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3l1.6 4.4L18 9l-4.4 1.6L12 15l-1.6-4.4L6 9l4.4-1.6z"/><path d="M19 14l.8 2.2L22 17l-2.2.8L19 20l-.8-2.2L16 17l2.2-.8z"/></svg></span><span class="nav-label">RSI Workbench</span></button>
-      <p>Runtime</p>
-      <button class="nav" data-view="runners"><span class="nav-icon"><svg class="agent-icon harness-icon" data-icon="server" data-icon-motion="idle" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="3" width="18" height="7" rx="2"/><rect x="3" y="14" width="18" height="7" rx="2"/><path d="M7 6.5h.01"/><path d="M7 17.5h.01"/></svg></span><span class="nav-label">Runners</span></button>
-      <button class="nav" data-view="sandboxes" data-nav-icon="layers"><span class="nav-icon"><svg class="agent-icon harness-icon" data-icon="layers" data-icon-motion="idle" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></svg></span><span class="nav-label">Sandboxes</span></button>
-      <p>Access &amp; platform</p>
-      <button class="nav" data-view="guide"><span class="nav-icon"><svg class="agent-icon harness-icon" data-icon="key" data-icon-motion="idle" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="8" cy="15" r="4"/><path d="M10.8 12.2 20 3"/><path d="M16 7l3 3"/><path d="M18 5l2 2"/></svg></span><span class="nav-label">Access keys</span></button>
-      <div id="platformNavGroup" hidden><button class="nav" data-view="platform"><span class="nav-icon"><svg class="agent-icon harness-icon" data-icon="gate" data-icon-motion="idle" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path class="gate-shield" d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"/><path class="gate-check agent-check-draw" pathLength="1" d="m9 12 2 2 4-4"/></svg></span><span class="nav-label">Platform admin</span></button></div>
+      <button class="nav" data-view="agents"><span class="nav-icon"><svg class="agent-icon harness-icon" data-icon="robot" data-icon-motion="idle" width="15" height="15" aria-hidden="true" focusable="false"></svg></span><span class="nav-label">Agent Personas</span></button>
+      <button class="nav" data-view="mcp" data-nav-match="rules skills" data-nav-icon="connector"><span class="nav-icon"><svg class="agent-icon harness-icon" data-icon="connector" data-icon-motion="idle" width="15" height="15" aria-hidden="true" focusable="false"></svg></span><span class="nav-label">Tools &amp; Skills</span></button>
+      <button class="nav" data-view="knowledge"><span class="nav-icon"><svg class="agent-icon harness-icon" data-icon="folder" data-icon-motion="idle" width="15" height="15" aria-hidden="true" focusable="false"></svg></span><span class="nav-label">My knowledge</span></button>
+      <button class="nav" data-view="evolution"><span class="nav-icon"><svg class="agent-icon harness-icon" data-icon="flask" data-icon-motion="idle" width="15" height="15" aria-hidden="true" focusable="false"></svg></span><span class="nav-label">Evolution Lab</span></button>
+      <p>Execution Runtime</p>
+      <button class="nav" data-view="runners"><span class="nav-icon"><svg class="agent-icon harness-icon" data-icon="monitor" data-icon-motion="idle" width="15" height="15" aria-hidden="true" focusable="false"></svg></span><span class="nav-label">Worker Nodes</span></button>
+      <button class="nav" data-view="sandboxes" data-nav-icon="sandbox-container"><span class="nav-icon"><svg class="agent-icon harness-icon" data-icon="sandbox-container" data-icon-motion="idle" width="15" height="15" aria-hidden="true" focusable="false"></svg></span><span class="nav-label">Runtime Envs</span></button>
+      <p>API &amp; Governance</p>
+      <button class="nav" data-view="guide"><span class="nav-icon"><svg class="agent-icon harness-icon" data-icon="key" data-icon-motion="idle" width="15" height="15" aria-hidden="true" focusable="false"></svg></span><span class="nav-label">API &amp; MCP Tokens</span></button>
+      <div id="platformNavGroup" hidden><button class="nav" data-view="platform"><span class="nav-icon"><svg class="agent-icon harness-icon" data-icon="globe" data-icon-motion="idle" width="15" height="15" aria-hidden="true" focusable="false"></svg></span><span class="nav-label">Cluster Admin</span></button></div>
       </div>
     </nav>
 
@@ -247,10 +247,10 @@
 
     <section id="aiSchedulesView" class="view page-view">
       <div class="page-heading">
-        <div><h1>Scheduled task</h1><p>Run prompts on a schedule or auto-dispatch LOOPs to triage requirements, check projects, or summarize progress.</p></div>
+        <div><h1>Automations &amp; Triggers</h1><p>Schedule recurring prompt runs or auto-dispatch blueprints to triage requirements, audit projects, and compile reports.</p></div>
         <div class="heading-actions">
           <button id="refreshAISchedules" class="button ghost hui-icon-button" type="button" aria-label="Refresh scheduled jobs" title="Refresh"><svg class="agent-icon harness-icon" data-icon="refresh" width="16" height="16" aria-hidden="true" focusable="false"></svg></button>
-          <button id="newAISchedule" class="button primary" type="button"><svg class="agent-icon harness-icon" data-icon="plus" width="16" height="16" aria-hidden="true" focusable="false"></svg>New AI scheduled task</button>
+          <button id="newAISchedule" class="button primary" type="button"><svg class="agent-icon harness-icon" data-icon="plus" width="16" height="16" aria-hidden="true" focusable="false"></svg>New automation</button>
         </div>
       </div>
       <div class="mcp-toolbar ai-schedule-toolbar">
@@ -371,11 +371,11 @@
       </div>
       <section class="run-panel" aria-label="Run list">
         <div class="run-panel-head">
-          <div id="runFilters" class="run-filters" role="tablist" aria-label="Filter by status" aria-describedby="runFilterScope"><button type="button" class="active" data-run-filter="all">All<span class="sliding-tab-count">0</span></button><button type="button" data-run-filter="active">In progress<span class="sliding-tab-count">0</span></button><button type="button" data-run-filter="queued">Pending<span class="sliding-tab-count">0</span></button><button type="button" data-run-filter="paused">Paused<span class="sliding-tab-count">0</span></button><button type="button" data-run-filter="waiting">Needs review<span class="sliding-tab-count">0</span></button><button type="button" data-run-filter="succeeded">done<span class="sliding-tab-count">0</span></button><button type="button" data-run-filter="failed">Failed<span class="sliding-tab-count">0</span></button><button type="button" data-run-filter="cancelled">Cancelled<span class="sliding-tab-count">0</span></button></div>
+          <div id="runFilters" class="run-filters" role="tablist" aria-label="Filter by status" aria-describedby="runFilterScope"><button type="button" class="active" data-run-filter="all">All<span class="sliding-tab-count">0</span></button><button type="button" data-run-filter="active">Running<span class="sliding-tab-count">0</span></button><button type="button" data-run-filter="queued">Queued<span class="sliding-tab-count">0</span></button><button type="button" data-run-filter="paused">Paused<span class="sliding-tab-count">0</span></button><button type="button" data-run-filter="waiting">Needs review<span class="sliding-tab-count">0</span></button><button type="button" data-run-filter="succeeded">Completed<span class="sliding-tab-count">0</span></button><button type="button" data-run-filter="failed">Failed<span class="sliding-tab-count">0</span></button><button type="button" data-run-filter="cancelled">Cancelled<span class="sliding-tab-count">0</span></button></div>
           <div class="run-tools">
-            <label class="run-search"><span data-run-icon="search" aria-hidden="true"><svg width="14" height="14"></svg></span><input id="runSearch" type="search" placeholder="Search requirement title or LOOP" aria-label="Search requirement title or LOOP"></label>
+            <label class="run-search"><span data-run-icon="search" aria-hidden="true"><svg width="14" height="14"></svg></span><input id="runSearch" type="search" placeholder="Search by run title, issue key, or blueprint" aria-label="Search by run title, issue key, or blueprint"></label>
             <button id="clearRunSearch" class="button ghost small" type="button" hidden></button>
-            <span class="run-select"><select id="runWorkflowFilter" aria-label="Filter by LOOP"><option value="">All LOOPs</option></select><span data-run-icon="chevron-down" aria-hidden="true"><svg width="14" height="14"></svg></span></span>
+            <span class="run-select"><select id="runWorkflowFilter" aria-label="Filter by blueprint"><option value="">All blueprints</option></select><span data-run-icon="chevron-down" aria-hidden="true"><svg width="14" height="14"></svg></span></span>
           </div>
           <span id="runFilterScope" data-i18n-data hidden></span>
         </div>
@@ -414,16 +414,16 @@
             <button type="button" data-scope="generic">Built-in<span data-scope-count="sop-generic">0</span></button>
             <button type="button" data-scope="archived" data-i18n-data>Archived<span data-scope-count="sop-archived">0</span></button>
           </div>
-          <p class="eyebrow">Production LOOPs</p><h1>LOOPs</h1><p class="sop-explainer"><b>LOOP</b>  is a reusable AI workflow made of Agent, script and human-approval steps: give it a requirement and it produces documents, code or a PR step by step.</p><p>LOOPs under “This project” are only used here. Once shared, other projects can pick them under “Team shared”. “Built-in” LOOPs come with the platform; copy one into this project to run and edit it.</p>
+          <p class="eyebrow">Pipeline Catalog</p><h1>Flow Blueprints</h1><p class="sop-explainer">A <b>Flow Blueprint</b> orchestrates Agent personas, scripts, and human-approval gates into repeatable delivery pipelines.</p><p>Blueprints under “This project” stay scoped here; share them to make them reusable across teams under “Team shared”, or clone a “Built-in” blueprint.</p>
         </div>
-        <div class="heading-actions"><button id="refreshSOPs" class="button ghost" type="button">↻ Refresh</button><button id="newSOP" class="button primary" type="button">+ New LOOP</button></div>
+        <div class="heading-actions"><button id="refreshSOPs" class="button ghost" type="button">↻ Refresh</button><button id="newSOP" class="button primary" type="button">+ New Blueprint</button></div>
       </div>
       <div class="sop-page">
         <div id="sopOverview" class="sop-overview"></div>
         <button type="button" id="sopProjectDefault" class="button ghost small" data-i18n-data hidden></button>
         <div class="sop-toolbar">
           <div id="sopStats" class="issue-stats sop-stats"></div>
-          <div class="sop-toolbar-filters"><select id="sopHealthFilter" class="select"><option value="all">All health states</option><option value="active">Running</option><option value="waiting">Needs review</option><option value="closed">Succeeded</option><option value="blocked">Has failures</option><option value="never">Never run</option></select><select id="sopSort" class="select"><option value="recent">Last run</option><option value="runs">Runs</option><option value="closure">Success rate</option><option value="failures">Failures</option></select></div>
+          <div class="sop-toolbar-filters"><div id="sopViewToggle" class="sop-view-toggle" role="group" aria-label="Switch layout"><button type="button" data-sop-view="grid" class="active" aria-pressed="true" title="Grid view">Grid</button><button type="button" data-sop-view="list" aria-pressed="false" title="List view">List</button></div><select id="sopHealthFilter" class="select"><option value="all">All health states</option><option value="active">Running</option><option value="waiting">Needs review</option><option value="closed">Succeeded</option><option value="blocked">Has failures</option><option value="never">Never run</option></select><select id="sopSort" class="select"><option value="recent">Last run</option><option value="runs">Runs</option><option value="closure">Success rate</option><option value="failures">Failures</option></select></div>
         </div>
         <div id="sopCatalog" class="sop-catalog"></div>
       </div>
@@ -652,9 +652,9 @@
     <section id="agentsView" class="view page-view">
       <div class="page-heading">
         <div>
-          <h1>Roles</h1><p>Each role has its own tasks, artifacts, and gates. Project roles can be shared with other projects; LOOPs only pick a role. These aren't edited on the canvas.</p>
+          <h1>Agent Personas</h1><p>Each persona carries its own system instructions, expected artifacts, and approval gates. Share project personas across teams and bind them into Flow Blueprints.</p>
         </div>
-        <button id="newAgent" class="button primary">+ New role</button>
+        <button id="newAgent" class="button primary">+ New Persona</button>
       </div>
       <div class="agent-toolbar">
         <div class="agent-tabs" data-scope-for="agent" role="tablist" aria-label="Role scope">
@@ -712,10 +712,10 @@
       <header class="page-heading">
         <div>
           <div class="project-credential-heading-title">
-            <h1>Credentials</h1>
+            <h1>Project Secrets &amp; Vault</h1>
             <span id="projectCredentialsProject" class="project-credential-project-chip" data-i18n-skip hidden></span>
           </div>
-          <p class="project-credential-page-desc">Encrypt and store project credentials, tokens, and keys. Selected items are injected as sandbox environment variables and redacted from output.</p>
+          <p class="project-credential-page-desc">Encrypt and store project credentials, API keys, and tokens. Selected entries are injected safely into runtime containers and redacted from logs.</p>
         </div>
         <div class="heading-actions">
           <button id="newProjectCredential" type="button" class="button primary" hidden><svg class="agent-icon harness-icon" data-icon="plus" width="14" height="14" aria-hidden="true" focusable="false"></svg>Add credential</button>
@@ -727,7 +727,7 @@
     <!-- Capability assets · MCP -->
     <section id="mcpView" class="view page-view">
       <div class="page-heading mcp-page-heading">
-        <div><p class="eyebrow">Agent capabilities</p><h1>Capability assets</h1><p>Connect tools and data with MCP, set constraints with rules, and reuse task steps with skills.</p></div>
+        <div><p class="eyebrow">Tools &amp; Extensions</p><h1>Tools, Rules &amp; Skills</h1><p>Connect external tools via MCP, enforce agent guardrails with rules, and package reusable skills.</p></div>
         <div class="heading-actions"><a class="button ghost" href="https://github.com/modelcontextprotocol/servers" target="_blank" rel="noopener noreferrer">Browse public MCP servers ↗</a><button id="importMcpConfig" class="button ghost" type="button" hidden></button><button id="newCustomMcp" class="button primary" type="button">+ Add MCP</button></div>
       </div>
       <div class="asset-type-tabs" role="tablist" aria-label="Capability asset types" data-asset-type-group="capability"><button type="button" role="tab" data-asset-type-tab="mcp" class="active" aria-selected="true">MCP</button><button type="button" role="tab" data-asset-type-tab="rules" aria-selected="false" tabindex="-1">Rules</button><button type="button" role="tab" data-asset-type-tab="skills" aria-selected="false" tabindex="-1">Skills</button></div>
@@ -746,7 +746,7 @@
       <div class="kb-page evo-page">
         <header id="evoPageHead" class="kb-head">
           <span class="evo-page-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="m12 3 2.4 6.6L21 12l-6.6 2.4L12 21l-2.4-6.6L3 12l6.6-2.4z"/></svg></span>
-          <div class="kb-head-main"><h1>RSI Workbench</h1></div>
+          <div class="kb-head-main"><h1>Evolution Lab</h1></div>
           <div class="evo-head-actions"><button type="button" class="kb-btn evo-icon-button" data-evo-tab="assets" aria-label="Evolution settings" data-tooltip="Evolution settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16M8 4v4M16 10v4M10 16v4"/></svg></button><button id="evoRefresh" class="kb-btn evo-icon-button" type="button" aria-label="Refresh RSI Workbench" data-tooltip="Refresh RSI Workbench"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M6 7a7 7 0 0 1 12 0l2 5M4 12l2 5a7 7 0 0 0 12 0"/></svg></button><button id="evoDiagnose" class="kb-btn primary" type="button" data-tooltip="Check recent runs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M8 3H3v5M16 3h5v5M3 16v5h5M21 16v5h-5M7 12h10"/></svg><span data-evo-check-label>Run diagnosis</span></button></div>
         </header>
         <section id="evoMetrics" class="evo-attention-host" aria-label="Improvement task overview"></section>
@@ -803,7 +803,7 @@
       <div class="kb-head">
         <div>
           <h1>My knowledge</h1>
-          <p class="kb-head-desc" id="kbHeadDesc">Connect and manage read-only external knowledge connectors that only you can see, for AI chat and SOP runs to cite on demand.</p>
+          <p class="kb-head-desc" id="kbHeadDesc">Connect your personal Obsidian Local REST API vault (private to you) for AI chat and pipeline steps to cite notes on demand.</p>
         </div>
         <div class="kb-head-actions" id="kbHeadActions">
           <button type="button" class="kb-btn" id="kbRefreshBtn"><svg class="agent-icon harness-icon" data-icon="refresh" width="14" height="14" aria-hidden="true" focusable="false"></svg><span>Refresh</span></button>
@@ -818,12 +818,12 @@
     <!-- Runners: local / CVM execution environments -->
     <section id="runnersView" class="view page-view">
       <div class="page-heading">
-        <div><h1>Runners</h1><p>Connect a computer or CVM and share it with multiple projects.</p></div>
+        <div><h1>Worker Nodes</h1><p>Link local machines or cloud VMs to execute agent tasks across projects.</p></div>
         <div class="heading-actions"><button id="refreshRunners" class="button ghost" type="button"><svg class="agent-icon harness-icon" data-icon="refresh" width="14" height="14" aria-hidden="true" focusable="false"></svg><span>Refresh</span></button></div>
       </div>
 
       <div class="runner-onboarding panel">
-        <div class="panel-heading"><h2>Connect runner</h2><span class="runner-platforms">macOS / Linux</span></div>
+        <div class="panel-heading"><h2>Register worker node</h2><span class="runner-platforms">macOS / Linux</span></div>
         <ol class="runner-steps">
           <li><span class="runner-step-no">1</span><div><b>Install a CLI</b><small>claude, codex, etc.</small></div></li>
           <li><span class="runner-step-no">2</span><div><b>Run the connect command</b><small>The bind code is valid for 10 minutes</small></div></li>
@@ -871,14 +871,14 @@
         <div id="platformRunnerHost"></div>
       </div>
 
-      <div class="runner-list-heading"><h2>Available runners</h2><span class="runner-count" id="runnerCount">0</span></div>
+      <div class="runner-list-heading"><h2>Connected nodes</h2><span class="runner-count" id="runnerCount">0</span></div>
       <div id="runnersList" class="runner-grid"></div>
     </section>
 
     <!-- Open platform: access keys -->
     <section id="guideView" class="view page-view">
       <div class="page-heading">
-        <div><p class="eyebrow">Open platform</p><h1>Access tokens</h1><p>Use access tokens to connect AI clients to the Orqestra platform MCP or call REST APIs from scripts.</p></div>
+        <div><p class="eyebrow">Developer Access</p><h1>API &amp; MCP Tokens</h1><p>Generate scoped tokens to connect external AI clients over MCP or automate pipelines via REST API.</p></div>
       </div>
       <div id="accessBody"></div>
     </section>

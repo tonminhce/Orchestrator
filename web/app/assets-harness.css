@@ -48,35 +48,36 @@
 #assetsView .asset-scope-tabs,
 #assetsView .asset-scope-tabs.sliding-tabs[data-sliding-tabs] {
   flex: none;
-  height: 28px !important;
-  min-height: 28px !important;
+  height: 36px !important;
+  min-height: 36px !important;
   padding: 0 !important;
-  gap: 2px !important;
+  gap: 18px !important;
   border: 0 !important;
-  border-radius: 6px !important;
+  border-bottom: 1px solid var(--hui-border) !important;
+  border-radius: 0 !important;
   background: transparent !important;
   overflow: visible;
-  --sliding-surface: var(--hui-accent-soft);
-  --sliding-text: var(--hui-accent);
+  --sliding-surface: transparent;
+  --sliding-text: var(--hui-text);
   --sliding-muted: var(--hui-muted);
 }
-#assetsView .asset-scope-tabs.sliding-tabs[data-sliding-tabs] > [data-sliding-indicator] { border: 0; border-radius: 6px; background: var(--hui-accent-soft); box-shadow: none; }
+#assetsView .asset-scope-tabs.sliding-tabs[data-sliding-tabs] > [data-sliding-indicator] { top: auto !important; bottom: 0; height: 2px !important; border: 0; border-radius: 0; background: var(--hui-accent); box-shadow: none; }
 #assetsView .asset-scope-tabs > button,
 #assetsView .asset-scope-tabs.sliding-tabs[data-sliding-tabs] > [data-sliding-tab] {
   flex: none;
-  height: 28px !important;
-  min-height: 28px !important;
-  padding: 0 11px !important;
+  height: 36px !important;
+  min-height: 36px !important;
+  padding: 0 2px !important;
   gap: 6px !important;
   border: 0 !important;
-  border-radius: 6px !important;
+  border-radius: 0 !important;
   background: transparent !important;
   box-shadow: none !important;
   color: var(--hui-muted) !important;
-  font: 400 13px/1 var(--hui-sans) !important;
+  font: 500 13px/1 var(--hui-sans) !important;
 }
-#assetsView .asset-scope-tabs > button.active { color: var(--hui-accent) !important; font-weight: 500 !important; }
-#assetsView .asset-scope-tabs:not([data-sliding-tabs]) > button.active { background: var(--hui-accent-soft) !important; }
+#assetsView .asset-scope-tabs > button.active { color: var(--hui-text) !important; font-weight: 600 !important; }
+#assetsView .asset-scope-tabs:not([data-sliding-tabs]) > button.active { background: transparent !important; border-bottom: 2px solid var(--hui-accent) !important; }
 #assetsView .asset-scope-tabs.sliding-tabs[data-sliding-tabs] > [data-sliding-tab]:not(.active):hover { color: var(--hui-text) !important; }
 #assetsView .asset-scope-tabs .sliding-tab-count { opacity: 1; color: var(--hui-tertiary); font-size: 11.5px; }
 #assetsView .asset-scope-tabs > button.active .sliding-tab-count { color: var(--hui-accent); }
@@ -112,17 +113,19 @@
   flex-direction: column;
   min-width: 0;
   min-height: 178px;
-  padding: 16px 16px 12px;
+  padding: 0 16px 14px;
+  overflow: hidden;
   border: 1px solid var(--hui-border);
-  border-radius: 12px;
+  border-top: 2px solid color-mix(in srgb, var(--hui-accent) 45%, var(--hui-border));
+  border-radius: 8px;
   background: var(--hui-surface);
   box-shadow: var(--hui-panel-shadow);
   cursor: pointer;
   transition: border-color .2s var(--hui-ease-flow), box-shadow .2s var(--hui-ease-flow), transform .2s var(--hui-ease-flow);
 }
-#assetsView .asset-card:hover { border-color: color-mix(in srgb, var(--hui-accent) 40%, var(--hui-border)); box-shadow: var(--hui-popover-shadow); transform: translateY(-1px); }
+#assetsView .asset-card:hover { border-color: color-mix(in srgb, var(--hui-accent) 44%, var(--hui-border)); box-shadow: var(--hui-card-shadow); transform: none; }
 #assetsView .asset-card:focus-visible { outline: 2px solid color-mix(in srgb, var(--hui-accent) 55%, transparent); outline-offset: 1px; }
-#assetsView .asset-card-top { display: flex; align-items: flex-start; gap: 11px; min-width: 0; }
+#assetsView .asset-card-top { display: flex; align-items: flex-start; gap: 11px; min-width: 0; margin: 0 -16px 12px; padding: 13px 16px; border-bottom: 1px solid var(--hui-border-soft); background: color-mix(in srgb, var(--hui-surface) 96%, var(--hui-accent)); }
 #assetsView .asset-tile {
   flex: none;
   box-sizing: border-box;
@@ -249,7 +252,7 @@
 
 /* ---------- Detail: body ---------- */
 #assetsView .asset-dbody { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 20px; align-items: start; margin: 0; padding: 0; border: 0; background: none; box-shadow: none; }
-#assetsView .asset-panel { min-width: 0; overflow: hidden; border: 1px solid var(--hui-border); border-radius: 14px; background: var(--hui-surface); box-shadow: var(--hui-panel-shadow); }
+#assetsView .asset-panel { min-width: 0; overflow: hidden; border: 1px solid var(--hui-border); border-radius: 8px; background: var(--hui-surface); box-shadow: var(--hui-panel-shadow); }
 #assetsView .asset-panel-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 50px; padding: 8px 18px; border-bottom: 1px solid var(--hui-border); }
 #assetsView .asset-panel-hint { min-width: 0; overflow: hidden; color: var(--hui-tertiary); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
 #assetsView .asset-panel-hint .chip { padding: 0; border: 0; background: none; color: var(--hui-tertiary); font: 400 12px/1 var(--hui-sans); }

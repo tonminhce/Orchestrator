@@ -49,7 +49,7 @@
   bottom: 14px;
   left: 0;
   width: min(var(--sidebar-width), 100%);
-  border-radius: 0 16px 16px 0;
+  border-radius: 0 10px 10px 0;
   background: var(--navigation-rail);
   pointer-events: none;
 }
@@ -64,25 +64,40 @@
   left: 0;
   width: min(var(--sidebar-width), 100%);
   border: 1px solid var(--navigation-border);
-  border-radius: 16px;
+  border-radius: 10px;
   background: var(--surface);
-  box-shadow: 0 2px 8px #00000006;
+  box-shadow: 0 1px 2px rgba(20, 20, 30, .04);
   pointer-events: none;
 }
 
 .chat-shell:not(.sidebar-hidden) .brand {
   z-index: 11;
-  height: 64px;
+  height: 58px;
   margin-top: 14px;
-  padding: 0 16px 0 18px;
-  border: 0;
-  background: transparent;
+  padding: 0 12px 0 16px;
+  border-bottom: 1px solid var(--line);
+  background: color-mix(in srgb, var(--hover) 55%, transparent);
 }
 
 .chat-shell .brand-home {
   gap: 9px;
   color: var(--text);
-  font-size: 18px;
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -.015em;
+}
+.chat-shell .brand-home::after {
+  content: "STUDIO";
+  padding: 2px 6px;
+  border: 1px solid color-mix(in srgb, var(--accent) 28%, var(--line));
+  border-radius: 4px;
+  background: var(--selected);
+  color: var(--accent);
+  font-family: var(--hui-mono, ui-monospace, Menlo, monospace);
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: .08em;
+  line-height: 1.1;
 }
 
 .chat-shell .brand-icon {
@@ -131,28 +146,42 @@
 
 .chat-shell .new-chat-button {
   gap: 9px;
-  min-height: 40px;
-  margin: 6px 0 18px;
-  padding: 8px 10px;
-  border: 0;
-  border-radius: 10px;
-  background: transparent;
+  min-height: 38px;
+  margin: 8px 0 16px;
+  padding: 6px 10px;
+  border: 1px solid color-mix(in srgb, var(--accent) 26%, var(--line));
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--selected) 58%, var(--surface));
   box-shadow: none;
   color: var(--text);
   font-size: 13px;
   font-weight: 600;
+  transition: background-color 160ms ease, border-color 160ms ease;
 }
 
 .chat-shell .new-chat-button:hover {
-  background: var(--hover);
+  border-color: var(--accent);
+  background: var(--selected);
   box-shadow: none;
 }
 
 .chat-shell .section-label {
-  padding: 5px 10px 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px 8px;
   color: var(--muted);
-  font-size: 12px;
+  font-family: var(--hui-mono, ui-monospace, Menlo, monospace);
+  font-size: 10px;
   font-weight: 600;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+}
+.chat-shell .section-label::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--line);
 }
 
 .chat-shell .session-project-group {
@@ -178,7 +207,8 @@
 }
 
 .chat-shell .session-row.active {
-  background: var(--selected);
+  background: linear-gradient(90deg, var(--selected) 0%, color-mix(in srgb, var(--selected) 45%, transparent) 100%);
+  box-shadow: inset 2.5px 0 0 var(--accent);
 }
 
 .chat-shell .session-project-group .session-row {
@@ -277,12 +307,12 @@
   margin: 0 0 12px;
   padding: 3px;
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: 8px;
   background: var(--subtle);
 }
 
 .chat-shell .sidebar-bucket-tabs .sliding-tabs-indicator {
-  border-radius: 7px;
+  border-radius: 5px;
   background: var(--surface);
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
 }

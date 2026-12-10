@@ -47,7 +47,10 @@
   align-items: flex-end !important;
   justify-content: space-between;
   gap: 24px !important;
+  padding: 2px 0 16px 16px;
   margin: 0 0 18px;
+  border-left: 3px solid var(--hui-accent);
+  border-bottom: 1px solid var(--hui-border);
 }
 #sopsView .page-heading > div:first-child { flex: 1 1 auto; min-width: 0; max-width: none !important; }
 #sopsView .page-heading h1 { margin: 0 0 6px; color: var(--hui-text); font-family: var(--hui-display); font-size: 26px; font-weight: 600; line-height: 1.15; letter-spacing: -.025em; }
@@ -64,24 +67,25 @@
 
 /* ---------- Scope switch (Project / Shared / Generic) ---------- */
 #sopsView .scope-switch {
-  --sliding-surface: var(--hui-surface);
+  --sliding-surface: transparent;
   --sliding-text: var(--hui-text);
   --sliding-muted: var(--hui-muted);
-  gap: 2px;
+  gap: 18px;
   margin: 0 0 14px;
-  padding: 3px;
+  padding: 0;
   border: 0;
-  border-radius: 9px;
-  background: var(--hui-soft);
+  border-bottom: 1px solid var(--hui-border);
+  border-radius: 0;
+  background: transparent;
 }
-#sopsView .scope-switch.sliding-tabs[data-sliding-tabs] { border-radius: 9px !important; background: var(--hui-soft) !important; }
-#sopsView .scope-switch.sliding-tabs[data-sliding-tabs] > [data-sliding-indicator] { border: 0; border-radius: 7px; background: var(--hui-surface); box-shadow: var(--hui-ind-shadow); }
+#sopsView .scope-switch.sliding-tabs[data-sliding-tabs] { border-radius: 0 !important; background: transparent !important; }
+#sopsView .scope-switch.sliding-tabs[data-sliding-tabs] > [data-sliding-indicator] { top: auto !important; bottom: 0; height: 2px !important; border: 0; border-radius: 0; background: var(--hui-accent); box-shadow: none; }
 #sopsView .scope-switch button {
-  height: 30px;
-  padding: 0 12px;
+  height: 32px;
+  padding: 0 2px 8px;
   gap: 6px;
   border: 0;
-  border-radius: 7px;
+  border-radius: 0;
   background: transparent;
   box-shadow: none;
   color: var(--hui-muted);
@@ -90,8 +94,8 @@
   font-weight: 500;
   white-space: nowrap;
 }
-#sopsView .scope-switch button.on { background: var(--hui-surface); box-shadow: var(--hui-ind-shadow); color: var(--hui-text); }
-#sopsView .scope-switch.sliding-tabs[data-sliding-tabs] > button.on { background: transparent !important; box-shadow: none !important; color: var(--hui-text) !important; }
+#sopsView .scope-switch button.on { background: transparent; box-shadow: none; color: var(--hui-text); font-weight: 600; border-bottom: 2px solid var(--hui-accent); margin-bottom: -1px; }
+#sopsView .scope-switch.sliding-tabs[data-sliding-tabs] > button.on { border-bottom-color: transparent !important; margin-bottom: 0 !important; background: transparent !important; box-shadow: none !important; color: var(--hui-text) !important; }
 #sopsView .scope-switch button span,
 #sopsView .scope-switch button.on span {
   min-width: 0;
@@ -107,21 +111,73 @@
 }
 
 /* ---------- Overview metrics ---------- */
-#sopsView .sop-overview { gap: 12px; margin: 0; }
+#sopsView .sop-overview {
+  gap: 1px;
+  margin: 0;
+  border: 1px solid var(--hui-border);
+  border-radius: 8px;
+  background: var(--hui-border);
+  overflow: hidden;
+}
+@media (min-width: 1120px) {
+  #sopsView .sop-page {
+    display: grid;
+    grid-template-columns: 236px minmax(0, 1fr);
+    gap: 12px 20px;
+    align-items: start;
+  }
+  #sopsView .sop-page > #sopProjectDefault {
+    grid-column: 1;
+    grid-row: 1;
+    width: 100%;
+    max-width: 100%;
+    height: auto;
+    min-height: 34px;
+    margin: 0;
+    padding: 8px 12px;
+    justify-content: flex-start;
+    text-align: left;
+    white-space: normal;
+    line-height: 1.4;
+  }
+  #sopsView .sop-page > #sopOverview {
+    grid-column: 1;
+    grid-row: 2;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    position: sticky;
+    top: 16px;
+  }
+  #sopsView .sop-page > .sop-toolbar {
+    grid-column: 2;
+    grid-row: 1;
+    flex-wrap: wrap;
+    gap: 8px 10px;
+    margin: 0;
+  }
+  #sopsView .sop-page > .sop-toolbar .sop-toolbar-filters {
+    flex-wrap: wrap;
+    max-width: 100%;
+  }
+  #sopsView .sop-page > #sopCatalog {
+    grid-column: 2;
+    grid-row: 2;
+    align-self: start;
+  }
+}
 #sopsView .overview-metric {
   min-height: 0;
-  padding: 15px 16px;
-  border: 1px solid var(--hui-border);
-  border-radius: 10px;
+  padding: 10px 14px;
+  border: 0;
+  border-radius: 0;
   background: var(--hui-surface);
   box-shadow: none;
   transform: none;
 }
 #sopsView .overview-metric:hover { transform: none; border-color: var(--hui-border); box-shadow: none; }
 #sopsView .overview-metric::before { display: none; }
-#sopsView .overview-metric span { display: block; color: var(--hui-muted); font-size: 11.5px; letter-spacing: -.008em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#sopsView .overview-metric b { display: block; margin: 6px 0 2px; color: var(--hui-text); font-size: 26px; font-weight: 600; line-height: 1.2; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
-#sopsView .overview-metric small { display: block; color: var(--hui-tertiary); font-size: 11.5px; }
+#sopsView .overview-metric span { display: block; color: var(--hui-muted); font-size: 11px; letter-spacing: .01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#sopsView .overview-metric b { display: block; margin: 3px 0 1px; color: var(--hui-text); font-size: 19px; font-weight: 600; line-height: 1.2; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+#sopsView .overview-metric small { display: block; color: var(--hui-tertiary); font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #sopsView .overview-metric.is-bad b { color: var(--hui-error); }
 
 /* ---------- Toolbar ---------- */
@@ -345,7 +401,7 @@
   #sopsView .page-heading > .heading-actions { justify-content: flex-start !important; }
   #sopsView .sop-overview { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   #sopsView .sop-toolbar { flex-direction: column; align-items: stretch; }
-  #sopsView .sop-toolbar-filters { width: 100%; margin-left: 0; }
+  #sopsView .sop-toolbar-filters { width: 100%; margin-left: 0; flex-wrap: wrap; }
   #sopsView .sop-toolbar .select { flex: 1; min-width: 0; }
 }
 @media (prefers-reduced-motion: reduce) {

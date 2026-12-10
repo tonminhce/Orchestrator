@@ -100,13 +100,11 @@ test('My knowledge page displays empty state and registered connector type cards
   assert.ok(lastCall(app, 'GET', '/api/knowledge/connectors'));
 
   const typeCards = [...document.querySelectorAll('#knowledgeRoot .kb-type-card')];
-  assert.equal(typeCards.length, 6);
+  assert.equal(typeCards.length, 1);
   assert.ok(typeCards.some((el) => el.textContent.includes("Obsidian Local Vault")));
-  assert.ok(typeCards.some((el) => el.textContent.includes("Notion Knowledge Base")));
-  assert.ok(typeCards.some((el) => el.textContent.includes("SiYuan Note")));
-  assert.ok(typeCards.some((el) => el.textContent.includes("Feishu Wiki / Docs")));
-  assert.ok(typeCards.some((el) => el.textContent.includes("WeKnora Knowledge Base")));
-  assert.ok(typeCards.some((el) => el.textContent.includes("Generic knowledge MCP")));
+  for (const hiddenName of ["Notion Knowledge Base", "SiYuan Note", "Feishu Wiki / Docs", "WeKnora Knowledge Base", "Generic knowledge MCP"]) {
+    assert.equal(typeCards.some((el) => el.textContent.includes(hiddenName)), false, `${hiddenName} should be hidden`);
+  }
 });
 
 test('extensible dynamic form: third-party plugin type feishu_wiki can be tested and created without frontend changes', async (t) => {
@@ -428,11 +426,12 @@ test('frontend hides OAuth entry and four primary native connector cards prefill
   assert.equal(callsTo(app, 'GET', '/api/knowledge/oauth/presets').length, 0);
   assert.equal(document.querySelector('[data-kb-vendor-auth]'), null);
 
-  // 2. Renders the four primary native personal knowledge base cards
-  for (const key of ['obsidian', 'notion', 'feishu', 'weknora']) {
-    const card = document.querySelector(`.kb-vendor-card[data-vendor-key="${key}"]`);
-    assert.ok(card, `should render ${key} template card`);
-    assert.equal(card.getAttribute('data-vendor-state'), 'unconfigured');
+  // 2. Renders only Obsidian vendor quick-connect card (Notion, Feishu, WeKnora, SiYuan, MCP hidden)
+  const obsCard = document.querySelector('.kb-vendor-card[data-vendor-key="obsidian"]');
+  assert.ok(obsCard, 'should render obsidian template card');
+  assert.equal(obsCard.getAttribute('data-vendor-state'), 'unconfigured');
+  for (const hiddenKey of ['notion', 'feishu', 'weknora', 'siyuan', 'mcp']) {
+    assert.equal(document.querySelector(`.kb-vendor-card[data-vendor-key="${hiddenKey}"]`), null, `${hiddenKey} card should be hidden`);
   }
 
   // 3. Click Obsidian Quick Setup, verify native obsidian type and endpoint + local TLS fields are prefilled
@@ -442,6 +441,7 @@ test('frontend hides OAuth entry and four primary native connector cards prefill
   const drawer = document.querySelector('#kbConnDrawer');
   assert.equal(drawer.querySelector('#kbOAuthCard'), null, 'frontend should completely hide OAuth card');
   assert.equal(drawer.querySelector('#kbConnType').value, 'obsidian');
+  assert.deepEqual([...drawer.querySelectorAll('#kbConnType option')].map((o) => o.value), ['obsidian']);
   assert.equal(drawer.querySelector('#kbField-endpoint').value, 'https://127.0.0.1:27124');
   assert.equal(drawer.querySelector('#kbField-tlsInsecureSkipVerify').value, 'true');
 
@@ -459,50 +459,6 @@ test('frontend hides OAuth entry and four primary native connector cards prefill
   const updatedObsCard = document.querySelector('.kb-vendor-card[data-vendor-key="obsidian"]');
   assert.equal(updatedObsCard.getAttribute('data-vendor-state'), 'configured');
   assert.equal(updatedObsCard.classList.contains('is-authorized'), true);
-
-  // 4. Click Feishu Quick Setup, verify native feishu type and appId + App Secret fields render
-  document.querySelector('[data-kb-vendor-setup="feishu"]').click();
-  await settle(6);
-
-  assert.equal(drawer.querySelector('#kbConnType').value, 'feishu');
-  assert.equal(drawer.querySelector('#kbField-endpoint').value, 'https://open.feishu.cn');
-  assert.ok(drawer.querySelector('#kbField-appId'), 'Feishu drawer should render App ID input');
-  assert.ok(drawer.querySelector('#kbField-token'), 'Feishu drawer should render App Secret input');
-
-  drawer.querySelector('#kbField-appId').value = 'cli_a5829100';
-  drawer.querySelector('#kbField-token').value = 'feishu-test-000';
-  drawer.querySelector('#kbConnDrawerSaveBtn').click();
-  await settle(12);
-
-  const feishuPayload = savedPayloads.at(-1);
-  assert.equal(feishuPayload.type, 'feishu');
-  assert.equal(feishuPayload.endpoint, 'https://open.feishu.cn');
-  assert.equal(feishuPayload.config.extra.appId, 'cli_a5829100');
-  assert.equal(feishuPayload.secret.token, 'feishu-test-000');
-
-  const updatedFeishuCard = document.querySelector('.kb-vendor-card[data-vendor-key="feishu"]');
-  assert.equal(updatedFeishuCard.getAttribute('data-vendor-state'), 'configured');
-  assert.equal(document.querySelector('[data-kb-authorize]'), null);
-
-  // 5. Click WeKnora Quick Setup, verify native weknora type is selected and saved
-  document.querySelector('[data-kb-vendor-setup="weknora"]').click();
-  await settle(6);
-
-  assert.equal(drawer.querySelector('#kbConnType').value, 'weknora');
-  assert.equal(drawer.querySelector('#kbField-endpoint').value, 'https://weknora.example.com');
-  assert.ok(drawer.querySelector('#kbField-token'), 'WeKnora drawer should render API Key input');
-
-  drawer.querySelector('#kbField-token').value = 'wk-api-key-789';
-  drawer.querySelector('#kbConnDrawerSaveBtn').click();
-  await settle(12);
-
-  const wkPayload = savedPayloads.at(-1);
-  assert.equal(wkPayload.type, 'weknora');
-  assert.equal(wkPayload.endpoint, 'https://weknora.example.com');
-  assert.equal(wkPayload.secret.token, 'wk-api-key-789');
-
-  const updatedWkCard = document.querySelector('.kb-vendor-card[data-vendor-key="weknora"]');
-  assert.equal(updatedWkCard.getAttribute('data-vendor-state'), 'configured');
 });
 
 test('knowledge center renders connector and document usage counts, caller events, and supports reset', async (t) => {

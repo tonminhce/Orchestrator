@@ -1,31 +1,31 @@
-/* The settings navigation uses the same floating card as the workbench. */
+/* Architectural console sidebar: crisp structural framing, subtle header band, mono section hairlines. */
 .platform-sidebar {
   --text: #141418;
   --muted: #3c3a47;
   --muted-2: #625a70;
-  --hover: #f3f3ef;
-  --blue: #3458b9;
+  --hover: #f0f0ea;
+  --blue: #2f4fa2;
   --blue-soft: #eceff9;
-  --line: #e4e4df;
+  --line: #e2e2db;
   height: calc(100vh - 28px) !important;
   height: calc(100dvh - 28px) !important;
   margin: 14px 0;
   padding: 0 14px;
-  border: 1px solid #e4e4df;
-  border-radius: 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
   background: #fdfdfc !important;
-  box-shadow: 0 1px 1px rgba(20, 20, 30, .04), 0 4px 12px rgba(20, 20, 30, .04);
+  box-shadow: 0 1px 2px rgba(20, 20, 30, .04);
 }
 
 html[data-theme="dark"] .platform-sidebar {
   --text: #f0f3fb;
   --muted: #c5d0e3;
   --muted-2: #8e9cb4;
-  --hover: #181e27;
+  --hover: #171d26;
   --blue: #7da9ff;
   --blue-soft: #182238;
   --line: #202733;
-  background: #11151b !important;
+  background: #10141a !important;
   border-color: #202733;
 }
 
@@ -41,7 +41,7 @@ body.management-mode .app-shell::before {
     calc(var(--rail-w) + var(--sidebar-w)),
     calc(100% - var(--shell-inset-x))
   );
-  border-radius: 16px;
+  border-radius: 10px;
   background: var(--rail-surface);
   pointer-events: none;
 }
@@ -56,9 +56,11 @@ body.management-mode .app-shell::before {
   display: none;
   align-items: center;
   flex-shrink: 0;
-  height: 64px;
-  margin: -1px -15px 0;
-  padding: 0 16px 0 18px;
+  height: 58px;
+  margin: 0 -14px 10px;
+  padding: 0 12px 0 16px;
+  border-bottom: 1px solid var(--line);
+  background: color-mix(in srgb, var(--hover) 58%, transparent);
 }
 
 body.management-mode .platform-sidebar > .settings-navigation-header {
@@ -67,32 +69,52 @@ body.management-mode .platform-sidebar > .settings-navigation-header {
 
 .settings-navigation-title {
   flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
   margin: 0;
   color: var(--text);
-  font-size: 18px;
+  font-size: 16px;
   font-weight: 600;
+  letter-spacing: -.015em;
   line-height: 1.2;
+}
+.settings-navigation-title::after {
+  content: "ORQ";
+  padding: 2px 6px;
+  border: 1px solid color-mix(in srgb, var(--blue) 28%, var(--line));
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--blue-soft) 72%, transparent);
+  color: var(--blue);
+  font-family: var(--hui-mono, ui-monospace, Menlo, monospace);
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: .08em;
+  line-height: 1.1;
 }
 
 .settings-navigation-toggle {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 44px;
-  height: 44px;
+  width: 34px;
+  height: 34px;
   padding: 0;
-  border: 0;
-  border-radius: 10px;
+  border: 1px solid transparent;
+  border-radius: 7px;
   background: transparent;
   color: var(--muted-2);
   cursor: pointer;
   transition:
     background-color 160ms ease,
+    border-color 160ms ease,
     color 160ms ease;
 }
 
 .settings-navigation-toggle:hover {
-  background: var(--hover);
+  border-color: var(--line);
+  background: var(--hui-surface, #fdfdfc);
   color: var(--text);
 }
 
@@ -188,21 +210,49 @@ body.settings-mode-switch .app-shell::before {
 }
 
 .management-navigation .management-back {
-  margin-bottom: 16px !important;
+  min-height: 36px;
+  margin-bottom: 14px !important;
+  padding: 0 10px !important;
+  border: 1px solid var(--line) !important;
+  border-radius: 7px !important;
+  background: color-mix(in srgb, var(--hover) 68%, transparent) !important;
+  color: var(--text) !important;
+  font-size: 12.5px;
+  font-weight: 500 !important;
+}
+.management-navigation .management-back:hover {
+  border-color: color-mix(in srgb, var(--blue) 32%, var(--line)) !important;
+  background: var(--blue-soft) !important;
+  color: var(--blue) !important;
 }
 
 .management-navigation > p {
-  margin: 18px 8px 8px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 16px 6px 6px;
   color: var(--muted-2);
-  font-size: 11px;
-  font-weight: 500;
+  font-family: var(--hui-mono, ui-monospace, Menlo, monospace);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+}
+.management-navigation > p::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--line);
 }
 
 .platform-sidebar .nav {
-  min-height: 38px;
-  border-radius: 10px;
+  min-height: 34px;
+  border: 1px solid transparent;
+  border-radius: 7px;
   color: var(--muted);
-  font-weight: 400;
+  font-size: 13px;
+  font-weight: 450;
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
 }
 
 .platform-sidebar .nav:hover {
@@ -211,16 +261,41 @@ body.settings-mode-switch .app-shell::before {
 }
 
 html[data-theme] .platform-sidebar .nav.active {
+  border-color: color-mix(in srgb, var(--blue) 22%, var(--line));
   background: var(--blue-soft);
   color: var(--text);
   font-weight: 600;
   box-shadow: inset 3px 0 0 var(--blue);
 }
+html[data-theme] .platform-sidebar .nav.active::after {
+  content: "";
+  width: 5px;
+  height: 5px;
+  margin-left: auto;
+  border-radius: 50%;
+  background: var(--blue);
+  flex: none;
+}
 
-.platform-sidebar .nav .nav-icon,
-html[data-theme] .platform-sidebar .nav.active .nav-icon {
+.platform-sidebar .nav .nav-icon {
+  width: 24px;
+  height: 24px;
+  display: inline-grid;
+  place-items: center;
+  border-radius: 6px;
+  border: 1px solid transparent;
   background: transparent;
   color: inherit;
+  flex: none;
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+}
+html[data-theme] .platform-sidebar .nav.active .nav-icon {
+  background: color-mix(in srgb, var(--blue) 12%, transparent);
+  border-color: color-mix(in srgb, var(--blue) 24%, transparent);
+  color: var(--blue);
+}
+.platform-sidebar .nav .harness-icon {
+  stroke-width: 1.6;
 }
 
 html[data-theme] .platform-sidebar .nav.active::before {

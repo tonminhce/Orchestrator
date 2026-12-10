@@ -288,4 +288,12 @@ click(moreA);
 ctx.hideSOPCardMenu();
 assert.ok(!menuOpen());
 
+const miniPipe = ctx.sopCatalogCard({
+  id: 'pipe-1', name: 'Feature Pipeline', projectId: 'agentflow', status: 'published', version: 2,
+  nodes: [{ id: 's1', name: 'Spec', type: 'agent' }, { id: 's2', name: 'Build', type: 'script' }, { id: 's3', name: 'Approve', type: 'approval' }],
+  edges: [{ source: 's1', target: 's2' }, { source: 's2', target: 's3' }]
+}, new Map(), []);
+assert.ok(miniPipe.includes('sop-step-preview') && miniPipe.includes('sop-pipe-node is-gate'), 'mini-pipeline preview renders nodes & gate');
+assert.ok(typeof ctx.sopViewMode === 'function' && typeof ctx.setSOPViewMode === 'function', 'grid/list mode helpers exported');
+
 console.log('sop catalog ok');

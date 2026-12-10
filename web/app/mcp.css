@@ -45,28 +45,29 @@ html[data-lang="en"] :is(#mcpView, #aiSchedulesView) .hui-select-trigger::before
   flex: none;
   height: 36px !important;
   min-height: 36px !important;
-  padding: 4px !important;
-  gap: 2px !important;
+  padding: 0 !important;
+  gap: 18px !important;
   border: 0 !important;
-  border-radius: 11px !important;
-  background: var(--hui-soft) !important;
-  --sliding-surface: var(--hui-surface);
+  border-bottom: 1px solid var(--hui-border) !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  --sliding-surface: transparent;
   --sliding-text: var(--hui-text);
   --sliding-muted: var(--hui-muted);
 }
 :is(#mcpView, #aiSchedulesView) .mcp-view-tabs[hidden] { display: none !important; }
-:is(#mcpView, #aiSchedulesView) .mcp-view-tabs.sliding-tabs[data-sliding-tabs] > [data-sliding-indicator] { border-radius: 8px; box-shadow: var(--hui-ind-shadow); }
+:is(#mcpView, #aiSchedulesView) .mcp-view-tabs.sliding-tabs[data-sliding-tabs] > [data-sliding-indicator] { top: auto !important; bottom: 0; height: 2px !important; border-radius: 0; background: var(--hui-accent); box-shadow: none; }
 :is(#mcpView, #aiSchedulesView) .mcp-view-tabs > button,
 :is(#mcpView, #aiSchedulesView) .mcp-view-tabs.sliding-tabs[data-sliding-tabs] > [data-sliding-tab] {
-  height: 28px !important;
-  min-height: 28px !important;
-  padding: 0 12px !important;
+  height: 36px !important;
+  min-height: 36px !important;
+  padding: 0 2px !important;
   gap: 6px !important;
-  border-radius: 7px !important;
+  border-radius: 0 !important;
   font: 500 13px/1 var(--hui-sans) !important;
 }
-:is(#mcpView, #aiSchedulesView) .mcp-view-tabs > button.active { color: var(--hui-text) !important; box-shadow: none; }
-:is(#mcpView, #aiSchedulesView) .mcp-view-tabs:not([data-sliding-tabs]) > button.active { background: var(--hui-surface); box-shadow: var(--hui-ind-shadow); }
+:is(#mcpView, #aiSchedulesView) .mcp-view-tabs > button.active { color: var(--hui-text) !important; font-weight: 600 !important; box-shadow: none; }
+:is(#mcpView, #aiSchedulesView) .mcp-view-tabs:not([data-sliding-tabs]) > button.active { background: transparent; border-bottom: 2px solid var(--hui-accent); box-shadow: none; }
 :is(#mcpView, #aiSchedulesView) .mcp-tab-count { color: var(--hui-tertiary); font-size: 12px; font-weight: 400; font-variant-numeric: tabular-nums; }
 :is(#mcpView, #aiSchedulesView) .mcp-view-tabs > button.active .mcp-tab-count { color: var(--hui-muted); }
 
@@ -103,16 +104,18 @@ html[data-lang="en"] :is(#mcpView, #aiSchedulesView) .hui-select-trigger::before
   flex-direction: column;
   min-width: 0;
   min-height: 206px;
-  padding: 18px;
+  padding: 0 18px 16px;
+  overflow: hidden;
   border: 1px solid var(--hui-border);
-  border-radius: 12px;
+  border-top: 2px solid color-mix(in srgb, var(--hui-accent) 45%, var(--hui-border));
+  border-radius: 8px;
   background: var(--hui-surface);
   box-shadow: none;
   transform: none;
   transition: border-color .18s var(--hui-ease-flow), box-shadow .18s var(--hui-ease-flow);
 }
 :is(#mcpView, #aiSchedulesView) .mcp-market-card:hover { border-color: var(--hui-border-strong); box-shadow: var(--hui-card-shadow); transform: none; }
-:is(#mcpView, #aiSchedulesView) .mcp-card-head { display: flex; align-items: flex-start; gap: 12px; }
+:is(#mcpView, #aiSchedulesView) .mcp-card-head { display: flex; align-items: flex-start; gap: 12px; margin: 0 -18px 12px; padding: 14px 18px; border-bottom: 1px solid var(--hui-border-soft); background: color-mix(in srgb, var(--hui-surface) 96%, var(--hui-accent)); }
 :is(#mcpView, #aiSchedulesView) .mcp-card-head > div { flex: 1; min-width: 0; }
 :is(#mcpView, #aiSchedulesView) .mcp-card-head h3 { margin: 0; overflow: hidden; color: var(--hui-text); font: 600 15px/1.35 var(--hui-sans); text-overflow: ellipsis; white-space: nowrap; }
 :is(#mcpView, #aiSchedulesView) .mcp-card-head small { display: block; margin-top: 2px; overflow: hidden; color: var(--hui-tertiary); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
@@ -148,6 +151,12 @@ html[data-lang="en"] :is(#mcpView, #aiSchedulesView) .hui-select-trigger::before
 :is(#mcpView, #aiSchedulesView) .pager-ellipsis { color: var(--hui-tertiary); }
 :is(#mcpView, #aiSchedulesView) :is(.pager-btn, .pager-page):focus-visible { outline: 2px solid color-mix(in srgb, var(--hui-accent) 55%, transparent); outline-offset: 1px; }
 
+:is(#mcpView, #aiSchedulesView) .mcp-market-card { border-radius: 8px; }
+:is(#mcpView, #aiSchedulesView) .mcp-view-tabs,
+:is(#mcpView, #aiSchedulesView) .mcp-view-tabs.sliding-tabs[data-sliding-tabs] { border-radius: 7px !important; }
+:is(#mcpView, #aiSchedulesView) .mcp-view-tabs.sliding-tabs[data-sliding-tabs] > [data-sliding-indicator],
+:is(#mcpView, #aiSchedulesView) .mcp-card-logo { border-radius: 6px; }
+
 /* ---------- Responsive ---------- */
 /* product-v4.css wraps every page heading below 1140px with !important. */
 @media (min-width: 961px) {
@@ -169,4 +178,23 @@ html[data-lang="en"] :is(#mcpView, #aiSchedulesView) .hui-select-trigger::before
 @media (prefers-reduced-motion: reduce) {
   :is(#mcpView, #aiSchedulesView) *,
   :is(#mcpView, #aiSchedulesView) *::before { transition: none !important; animation: none !important; }
+}
+
+
+/* === Orqestra Studio — MCP & Skill Catalog Framing === */
+:is(#mcpView, #aiSchedulesView) .mcp-page-heading {
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--hui-border);
+}
+:is(#mcpView, #aiSchedulesView) .mcp-market-card {
+  border-radius: 9px;
+  border: 1px solid var(--hui-border);
+  border-top: 2px solid var(--hui-border-strong);
+}
+:is(#mcpView, #aiSchedulesView) .mcp-market-card.is-installed {
+  border-top-color: var(--hui-accent);
+}
+:is(#mcpView, #aiSchedulesView) .mcp-market-card:hover {
+  border-color: color-mix(in srgb, var(--hui-accent) 40%, var(--hui-border));
+  border-top-color: var(--hui-accent);
 }

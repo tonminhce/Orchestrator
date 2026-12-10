@@ -17,15 +17,16 @@
   align-items: center;
   justify-content: space-between;
   gap: 20px;
-  margin: 0 0 18px;
-  padding: 0;
+  margin: 0 0 16px;
+  padding: 0 0 14px;
   border: 0;
+  border-bottom: 1px solid var(--hui-border-soft);
   background: none;
 }
 #approvalsView .approvals-heading > div:first-child { min-width: 0; max-width: none; }
 #approvalsView .approvals-heading .eyebrow { display: none; }
-#approvalsView .approvals-heading h1 { margin: 0; color: var(--hui-text); font: 600 28px/1.15 var(--hui-display); letter-spacing: -.025em; }
-#approvalsView .approvals-heading h1 + p { max-width: none; margin: 6px 0 0; color: var(--hui-muted); font-size: 14px; line-height: 1.5; }
+#approvalsView .approvals-heading h1 { margin: 0; color: var(--hui-text); font: 600 24px/1.15 var(--hui-display); letter-spacing: -.025em; }
+#approvalsView .approvals-heading h1 + p { max-width: none; margin: 5px 0 0; color: var(--hui-muted); font-size: 13.5px; line-height: 1.5; }
 #approvalsView .approvals-heading .heading-actions { flex: none; display: flex; align-items: center; gap: 12px; flex-wrap: nowrap; }
 #approvalsView #approvalLiveState {
   display: inline-flex;
@@ -72,20 +73,23 @@
   gap: 12px;
   padding: 16px 18px;
   border: 1px solid var(--hui-border);
-  border-radius: 13px;
+  border-left: 3px solid var(--hui-warn);
+  border-radius: 9px;
   background: var(--hui-surface);
   box-shadow: var(--hui-panel-shadow);
   transition: border-color .18s var(--hui-ease-flow), box-shadow .18s var(--hui-ease-flow);
 }
 #approvalsView .ap-card:hover {
-  border-color: color-mix(in srgb, var(--hui-accent) 32%, var(--hui-border));
+  border-color: color-mix(in srgb, var(--hui-warn) 42%, var(--hui-border));
+  border-left-color: var(--hui-warn);
+  box-shadow: var(--hui-card-shadow);
 }
-#approvalsView .ap-card-head { display: flex; align-items: flex-start; gap: 12px; }
+#approvalsView .ap-card-head { display: flex; align-items: flex-start; gap: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--hui-border-soft); }
 #approvalsView .ap-main { flex: 1 1 auto; min-width: 0; }
 #approvalsView .ap-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-#approvalsView .ap-head > b { min-width: 0; color: var(--hui-text); font-size: 14px; font-weight: 500; line-height: 1.45; overflow-wrap: anywhere; }
+#approvalsView .ap-head > b { min-width: 0; color: var(--hui-text); font-size: 14px; font-weight: 600; line-height: 1.45; overflow-wrap: anywhere; }
 #approvalsView .ap-meta { margin-top: 4px; color: var(--hui-muted); font-size: 12.5px; line-height: 1.5; }
-#approvalsView .ap-meta code.ap-key { padding: 0; border: 0; background: transparent; color: var(--hui-secondary); font: 400 12px/1.5 var(--hui-mono); }
+#approvalsView .ap-meta code.ap-key { padding: 1px 6px; border: 1px solid var(--hui-border); border-radius: 4px; background: var(--hui-canvas); color: var(--hui-secondary); font: 500 11.5px/1.4 var(--hui-mono); }
 #approvalsView .ap-sep { margin: 0 6px; color: var(--hui-tertiary); }
 #approvalsView .ap-side { flex: none; display: flex; align-items: center; gap: 6px; }
 #approvalsView .ap-side > .button {

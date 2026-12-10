@@ -199,7 +199,7 @@
 
 #knowledgeView .kb-vendor-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
 }
 
@@ -208,9 +208,10 @@
   display: flex;
   flex-direction: column;
   min-width: 0;
-  padding: 16px;
+  padding: 18px 20px;
   border: 1px solid var(--hui-border);
-  border-radius: 12px;
+  border-left: 3px solid var(--hui-accent);
+  border-radius: 8px;
   background: var(--hui-surface);
   transition: border-color .18s var(--hui-ease-flow), box-shadow .18s var(--hui-ease-flow);
 }
@@ -765,6 +766,15 @@ html[data-theme="dark"] #knowledgeView .kb-vendor-icon[data-brand="siyuan"] {
   gap: 14px;
 }
 
+#kbConnDrawer .hui-select-native {
+  display: none !important;
+}
+
+#kbConnDrawer .hui-select-trigger {
+  width: 100%;
+  height: 36px;
+}
+
 #kbConnDrawer .kb-dynamic-fields {
   display: flex;
   flex-direction: column;
@@ -1175,4 +1185,25 @@ html[data-theme="dark"] #knowledgeView .kb-vendor-icon[data-brand="siyuan"] {
   #knowledgeView .kb-usage-table tbody tr {
     transition: none;
   }
+}
+
+
+/* === Orqestra Studio — Knowledge Connectors Architecture === */
+#knowledgeView .kb-notice {
+  border: 1px solid var(--hui-border);
+  border-left: 3px solid var(--hui-accent);
+  border-radius: 9px;
+  background: var(--hui-surface);
+}
+#knowledgeView .kb-type-card,
+#knowledgeView .kb-card {
+  border-radius: 9px;
+  border: 1px solid var(--hui-border);
+  border-top: 2px solid var(--hui-accent);
+  background: var(--hui-surface);
+}
+#knowledgeView .kb-type-card-top code {
+  font-family: var(--hui-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.04em;
 }

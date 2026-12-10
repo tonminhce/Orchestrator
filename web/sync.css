@@ -431,3 +431,42 @@
 .schedule-latest-btn[data-tone="info"] { color:var(--hui-info);border-color:color-mix(in srgb,var(--hui-info) 30%,var(--hui-border));background:color-mix(in srgb,var(--hui-info) 8%,var(--hui-surface)); }
 .schedule-latest-btn[data-tone="success"] { color:var(--hui-success);border-color:color-mix(in srgb,var(--hui-success) 30%,var(--hui-border));background:color-mix(in srgb,var(--hui-success) 8%,var(--hui-surface)); }
 .schedule-latest-btn[data-tone="error"] { color:var(--hui-error);border-color:color-mix(in srgb,var(--hui-error) 30%,var(--hui-border));background:color-mix(in srgb,var(--hui-error) 8%,var(--hui-surface)); }
+
+
+/* === Orqestra Studio — Automations & Schedule Executions Architecture === */
+#aiSchedulesView .page-heading {
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--hui-border, var(--line));
+}
+#aiSchedulesView .ai-schedule-toolbar {
+  padding: 10px 14px;
+  border: 1px solid var(--hui-border, var(--line));
+  border-left: 3px solid var(--hui-accent, var(--blue));
+  border-radius: 9px;
+  background: var(--hui-surface, var(--panel));
+}
+#aiSchedulesView .schedule-latest-exec,
+#aiSchedulesView .shared-schedule-version-editor {
+  border-radius: 9px;
+  border: 1px solid var(--hui-border, var(--line));
+  border-top: 2px solid var(--hui-accent, var(--blue));
+}
+#aiSchedulesView .sched-exec-table {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+#aiSchedulesView .sched-exec-table thead th {
+  background: var(--hui-soft, var(--bg-soft));
+  font-family: var(--hui-mono, ui-monospace, Menlo, monospace);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--hui-tertiary, var(--muted-2));
+}
+#aiSchedulesView .sched-exec-row:hover td {
+  background: color-mix(in srgb, var(--hui-accent, var(--blue)) 4%, var(--hui-soft, var(--bg-soft)));
+}
+#aiSchedulesView .sched-exec-row:hover td:first-child {
+  box-shadow: inset 3px 0 0 var(--hui-accent, var(--blue));
+}

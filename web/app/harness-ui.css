@@ -68,10 +68,10 @@
   --hui-surface: #fdfdfc;
   --hui-stage: #eaeae5;
   --hui-on-accent: #fdfdfc;
-  --hui-panel-shadow: 0 1px 1px rgba(20, 20, 30, .05), 0 4px 12px rgba(20, 20, 30, .05);
-  --hui-card-shadow: 0 1px 1px rgba(20, 20, 30, .04), 0 6px 18px rgba(20, 20, 30, .06);
-  --hui-popover-shadow: 0 1px 1px rgba(20, 20, 30, .04), 0 12px 28px rgba(20, 20, 30, .08);
-  --hui-ind-shadow: 0 1px 2px rgba(20, 20, 30, .06), 0 2px 5px rgba(20, 20, 30, .03);
+  --hui-panel-shadow: 0 1px 0 rgba(20, 20, 30, .04);
+  --hui-card-shadow: 0 1px 2px rgba(20, 20, 30, .05);
+  --hui-popover-shadow: 0 4px 16px rgba(20, 20, 30, .10), 0 1px 2px rgba(20, 20, 30, .06);
+  --hui-ind-shadow: 0 1px 2px rgba(20, 20, 30, .06);
   --hui-focus-ring: color-mix(in srgb, var(--hui-accent) 55%, transparent);
   --hui-info: #3e68c8;
   --hui-success: #2e7d5b;
@@ -84,9 +84,9 @@
   --hui-dur-fast: 160ms;
   --hui-dur-base: 260ms;
   --hui-dur-slow: 540ms;
-  --hui-radius-sm: 6px;
-  --hui-radius-md: 10px;
-  --hui-radius-lg: 12px;
+  --hui-radius-sm: 5px;
+  --hui-radius-md: 7px;
+  --hui-radius-lg: 8px;
   --hui-display: "Inter Tight", Inter, "PingFang SC", "Noto Sans CJK SC", ui-sans-serif, sans-serif;
   --hui-serif: "Instrument Serif", Georgia, "Times New Roman", serif;
   --hui-sans: "Inter Tight", Inter, "PingFang SC", "Noto Sans CJK SC", "Microsoft YaHei", ui-sans-serif, sans-serif;
@@ -114,7 +114,7 @@ html[data-theme="dark"] {
   --hui-surface: #11151b;
   --hui-stage: #0e1217;
   --hui-on-accent: #0b0e11;
-  --hui-panel-shadow: 0 2px 8px rgba(0, 0, 0, .42);
+  --hui-panel-shadow: 0 1px 0 rgba(0, 0, 0, .32);
   --hui-card-shadow: 0 10px 28px rgba(0, 0, 0, .5);
   --hui-popover-shadow: 0 18px 46px rgba(0, 0, 0, .56), 0 3px 12px rgba(0, 0, 0, .28);
   --hui-ind-shadow: 0 1px 3px rgba(0, 0, 0, .5);
@@ -189,6 +189,12 @@ html[data-theme="dark"] {
   max-width: 1200px !important;
   margin-left: auto !important;
   margin-right: auto !important;
+}
+:is(#settingsView, #botsView, #assistantView, #aiSchedulesView, #projectsView, #projectCredentialsView, #runnersView, #agentsView, #mcpView, #assetsView, #evolutionView, #knowledgeView, #metricsView, #businessDomainsView, #guideView, #platformView, #businessDomainManagementView).page-view > .page-heading {
+  padding: 2px 0 16px 16px;
+  margin-bottom: 22px;
+  border-left: 3px solid var(--hui-accent);
+  border-bottom: 1px solid var(--hui-border);
 }
 
 /* Settings page header: H1 22px/600, subtitle 13px secondary color */

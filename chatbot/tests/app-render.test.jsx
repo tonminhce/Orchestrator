@@ -832,10 +832,13 @@ describe("App", () => {
 
   test("renders the ready empty state and opens primary controls", async () => {
     const user = userEvent.setup();
-    const view = render(<App />);
+    render(<App />);
 
-    expect(screen.getByText("Quick project setup")).toBeInTheDocument();
-    // The home delivery example entry point is gone, so the starter grid is the only hint row.
+    // Home starter cards are omitted in Orqestra so the workbench opens cleanly.
+    expect(screen.queryByText("Quick project setup")).not.toBeInTheDocument();
+    expect(screen.queryByText("Check the runtime")).not.toBeInTheDocument();
+    expect(screen.queryByText("Choose a delivery LOOP")).not.toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Ways to start" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "View delivery examples" })).not.toBeInTheDocument();
     const settings = screen.queryByLabelText("Settings");
     if (settings) await user.click(settings);
@@ -847,25 +850,8 @@ describe("App", () => {
     fireEvent.keyDown(document, { key: "Escape" });
     // With no project the picker is highlighted so newcomers notice it.
     expect(screen.getByLabelText("Select project")).toHaveClass("is-unset");
-    expect(screen.queryByText(/Select a project first to inspect/)).not.toBeInTheDocument();
-    await user.click(screen.getByText("Check the runtime"));
-    expect(screen.getByRole("listbox", { name: "Projects" })).toBeInTheDocument();
     expect(screen.getByRole("textbox").value).toBe("");
-    expect(screen.queryByText("Connect test environment")).not.toBeInTheDocument();
-    fireEvent.keyDown(document, { key: "Escape" });
-    const previousProject = chat.projectId;
-    try {
-      chat.projectId = "p1";
-      view.rerender(<App />);
-      await user.click(screen.getByText("Check the runtime"));
-      expect(screen.getByRole("textbox").value).toMatch(/^Check this project's runner/);
-      expect(screen.queryByText(/Add the repository and commands you want to run/)).not.toBeInTheDocument();
-      await user.click(screen.getByText("Choose a delivery LOOP"));
-      expect(screen.getByRole("textbox").value).toMatch(/built-in product, frontend, and backend delivery workflows/);
-      expect(chat.send).not.toHaveBeenCalled();
-    } finally {
-      chat.projectId = previousProject;
-    }
+    expect(chat.send).not.toHaveBeenCalled();
   });
 
   test("the CodeBuddy model menu displays the current credential source and personal settings action", async () => {

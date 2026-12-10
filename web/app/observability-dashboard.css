@@ -541,3 +541,97 @@
     transition: none !important;
   }
 }
+
+
+/* === Orqestra Studio — Hero Bento Telemetry & Split Cost Ledger === */
+:is(#observabilityView, #obsExpand) .obs-summary-values.is-hero {
+  gap: 12px;
+}
+:is(#observabilityView, #obsExpand) .obs-summary-values.is-hero .obs-kpi {
+  border: 1px solid var(--hui-border);
+  border-left: 3px solid var(--hui-accent);
+  border-radius: 9px;
+  background: var(--hui-surface);
+  padding: 14px 16px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, .03);
+}
+:is(#observabilityView, #obsExpand) .obs-summary-values.is-hero .obs-kpi:has(.obs-kpi-icon[data-tone="success"]) {
+  border-left-color: var(--hui-success, #0f766e);
+}
+:is(#observabilityView, #obsExpand) .obs-summary-values.is-hero .obs-kpi:has(.obs-kpi-icon[data-tone="warn"]) {
+  border-left-color: var(--hui-warn, #b45309);
+}
+:is(#observabilityView, #obsExpand) .obs-summary-values.is-hero .obs-kpi:has(.obs-kpi-icon[data-tone="info"]) {
+  border-left-color: var(--hui-info, var(--hui-accent));
+}
+:is(#observabilityView, #obsExpand) .obs-summary-values.is-hero .obs-kpi + .obs-kpi {
+  border-left: 3px solid var(--hui-accent);
+}
+:is(#observabilityView, #obsExpand) .obs-summary-values.is-hero .obs-kpi + .obs-kpi:has(.obs-kpi-icon[data-tone="success"]) {
+  border-left-color: var(--hui-success, #0f766e);
+}
+:is(#observabilityView, #obsExpand) .obs-summary-values.is-hero .obs-kpi + .obs-kpi:has(.obs-kpi-icon[data-tone="warn"]) {
+  border-left-color: var(--hui-warn, #b45309);
+}
+:is(#observabilityView, #obsExpand) .obs-kpi-icon {
+  border-radius: 7px;
+  border: 1px solid color-mix(in srgb, var(--obs-tone) 24%, transparent);
+}
+:is(#observabilityView, #obsExpand) .obs-summary-values.is-hero .obs-kpi-label {
+  font-family: var(--hui-mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--hui-tertiary);
+}
+:is(#observabilityView, #obsExpand) .obs-summary-values.is-hero .obs-kpi-value .num {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.025em;
+}
+:is(#observabilityView, #obsExpand) .obs-summary-values:not(.is-hero):not(.obs-cost-head-kpis) {
+  gap: 8px;
+}
+:is(#observabilityView, #obsExpand) .obs-summary-values:not(.is-hero):not(.obs-cost-head-kpis) :is(.obs-kpi, .obs-kpi:first-child, .obs-kpi + .obs-kpi) {
+  border: 1px solid var(--hui-border-soft);
+  border-radius: 8px;
+  background: var(--hui-soft);
+  padding: 10px 12px;
+}
+:is(#observabilityView, #obsExpand) :is(.obs-vibe-values, .obs-sop-values) {
+  gap: 8px;
+}
+:is(#observabilityView, #obsExpand) .obs-summary-cost .obs-cost-head-kpis {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  gap: 8px;
+}
+:is(#observabilityView, #obsExpand) .obs-summary-cost .obs-cost-head-kpis :is(.obs-kpi, .obs-kpi:first-child, .obs-kpi:last-child, .obs-kpi + .obs-kpi) {
+  border: 1px solid var(--hui-border);
+  border-radius: 7px;
+  background: var(--hui-soft);
+  padding: 6px 11px;
+}
+:is(#observabilityView, #obsExpand) .obs-summary-cost .obs-cost-head-kpis .obs-kpi-label {
+  font-family: var(--hui-mono);
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+:is(#observabilityView, #obsExpand) .obs-member-panel {
+  border: 1px solid var(--hui-border-soft);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--hui-soft) 74%, var(--hui-surface));
+  padding: 12px;
+}
+:is(#observabilityView, #obsExpand) .obs-member-row {
+  border-radius: 7px;
+  border: 1px solid transparent;
+}
+:is(#observabilityView, #obsExpand) .obs-member-row.is-selected {
+  border-color: color-mix(in srgb, var(--hui-accent) 28%, var(--hui-border));
+  background: var(--hui-surface);
+  box-shadow: inset 3px 0 0 var(--hui-accent);
+}

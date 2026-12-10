@@ -844,11 +844,33 @@ function credentialGroupHTML(group,user){
 }
 function credentialPanelHTML(user){
   const hasCLI=CREDENTIAL_KINDS.some(kind=>kind.group==='model'&&credentialConfigured(kind,user));
+  const modelConfigured=CREDENTIAL_KINDS.filter(kind=>kind.group==='model'&&credentialConfigured(kind,user)).length;
+  const modelTotal=CREDENTIAL_KINDS.filter(kind=>kind.group==='model').length;
+  const gitReady=[user.gitHubCredentialConfigured,user.gitHttpCredentialsConfigured,user.gitSshKeyConfigured].filter(Boolean).length;
   return `<div class="credential-list">
-    <div class="credential-task-preparation" data-i18n-skip>
-      <div><b data-credential-configured-count>${credentialConfiguredCount(user)}</b>
-      <p>${'Add credentials as needed for the task and execution method. Check repository access when using a private repository or pushing code.'}</p></div>
-      <button type="button" class="button ghost small" data-credential-check-workflow>${'Check run requirements in templates'}</button>
+    <div class="credential-bento">
+      <div class="credential-bento-card is-accent">
+        <span class="credential-bento-kicker">Overview</span>
+        <b data-credential-configured-count>${credentialConfiguredCount(user)}</b>
+        <p>Prepare repository access and model credentials for your pipelines.</p>
+        <button type="button" class="button ghost small" data-credential-check-workflow>Check run requirements in blueprints</button>
+      </div>
+      <div class="credential-bento-card">
+        <span class="credential-bento-kicker">Git Access</span>
+        <b>${gitReady} configured</b>
+        <p>GitHub OAuth, HTTP tokens, and SSH keys.</p>
+      </div>
+      <div class="credential-bento-card">
+        <span class="credential-bento-kicker">AI Executors</span>
+        <b>${modelConfigured} / ${modelTotal} active</b>
+        <p>Configure CLI keys or sign in on a worker node.</p>
+      </div>
+    </div>
+    <div class="credential-nav" role="tablist" aria-label="Credential sections">
+      <button type="button" role="tab" aria-selected="true" class="active" data-credential-tab="all">All</button>
+      <button type="button" role="tab" aria-selected="false" data-credential-tab="platform">Git &amp; Repos</button>
+      <button type="button" role="tab" aria-selected="false" data-credential-tab="model">AI Executors</button>
+      ${hasCLI?`<button type="button" role="tab" aria-selected="false" data-credential-tab="defaults">AI Defaults</button>`:''}
     </div>
     ${CREDENTIAL_GROUPS.map(group=>credentialGroupHTML(group,user)).join('')}
     ${hasCLI?`<section class="credential-group credential-defaults" aria-labelledby="credentialDefaultsTitle" data-credential-defaults>${credentialDefaultsHeader()}<p class="credential-default-status" role="status">${typeof lfT==='function'?'Loading executors…':"Reading executors…"}</p></section>`:''}
@@ -1776,6 +1798,20 @@ async function renderPersonalSettings(){
   host.innerHTML='<section class="credential-panel is-entering" id="credentialPanel"></section>';
   const panel=host.querySelector('#credentialPanel');
   bindCredentialPanel(panel);
+  panel?.addEventListener?.('click',e=>{
+    const tab=e.target.closest?.('[data-credential-tab]');
+    if(!tab)return;
+    const key=tab.dataset.credentialTab||'all';
+    panel.querySelectorAll('[data-credential-tab]').forEach(btn=>{
+      const on=btn===tab;
+      btn.classList.toggle('active',on);
+      btn.setAttribute('aria-selected',on?'true':'false');
+    });
+    panel.querySelectorAll('.credential-group').forEach(sec=>{
+      const groupId=sec.dataset.credentialGroup||'defaults';
+      sec.hidden=key!=='all'&&groupId!==key;
+    });
+  });
   renderCredentialPanel();
   loadCredentialEffortCatalogs().then(()=>panel.querySelectorAll('[data-credential-catalog]').forEach(refreshCredentialCatalogEfforts));
   hydrateCredentialIcons(host);

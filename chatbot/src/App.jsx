@@ -1873,7 +1873,7 @@ export default function App() {
                       )
                     }
                   >
-                    <HarnessIcon name="folder" size={12} interactive={false} />
+                    <HarnessIcon name="layout" size={12} interactive={false} />
                     <span data-i18n-skip={chat.projectId ? "" : undefined}>{projectName}</span>
                     <HarnessIcon name="chevron-down" size={11} interactive={false} />
                   </button>
@@ -1891,7 +1891,7 @@ export default function App() {
                   />
                 </div>
               ) : null}
-              {!chat.local && !chat.readOnly && chat.projectId && !chat.sandboxLocked ? <button className="context-pill knowledge-picker" type="button" title="Link my knowledge: answers in this conversation search the selected personal connectors, read-only" aria-label="Link my knowledge" onClick={()=>window.editKnowledgeRefs(chat.projectId,chat.knowledgeRefs,chat.saveKnowledgeRefs)}><HarnessIcon name="layers" size={13} interactive={false} /><span>Knowledge{chat.knowledgeRefs?.length ? " · "+chat.knowledgeRefs.length : ""}</span><HarnessIcon name="chevron-down" size={12} interactive={false} /></button> : null}
+              {!chat.local && !chat.readOnly && chat.projectId && !chat.sandboxLocked ? <button className="context-pill knowledge-picker" type="button" title="Link my knowledge: answers in this conversation search the selected personal connectors, read-only" aria-label="Link my knowledge" onClick={()=>window.editKnowledgeRefs(chat.projectId,chat.knowledgeRefs,chat.saveKnowledgeRefs)}><HarnessIcon name="folder" size={13} interactive={false} /><span>Knowledge{chat.knowledgeRefs?.length ? " · "+chat.knowledgeRefs.length : ""}</span><HarnessIcon name="chevron-down" size={12} interactive={false} /></button> : null}
               {showEnvironmentPicker ? <SandboxPicker chat={chat} onCreate={() => navigate("sandboxes", { action: "create", projectId: chat.projectId })} /> : null}
               <Participants session={chat.session} users={chat.users} />
             </>
@@ -1969,7 +1969,7 @@ export default function App() {
         >
           <div className="sidebar-create-row">
             <button className="new-chat-button" onClick={startNewChat} title="New chat · Ctrl/⌘ ⇧ O">
-              <HarnessIcon name="edit" size={17} />
+              <HarnessIcon name="new-request" size={17} />
               <span>New chat</span>
             </button>
             <IconButton
@@ -2824,7 +2824,7 @@ export default function App() {
                           )
                         }
                       >
-                        <HarnessIcon name="folder" size={14} />
+                        <HarnessIcon name="layout" size={14} />
                         <span data-i18n-skip={chat.projectId ? "" : undefined}>
                           {chat.projectId
                             ? projectName
@@ -2848,7 +2848,7 @@ export default function App() {
                       />
                     </div>
                     {showEnvironmentPicker && chat.projectId ? <ChevronRightSmall /> : null}
-                    {!chat.local && !chat.readOnly && chat.projectId && !chat.sandboxLocked ? <button className="context-pill knowledge-picker" type="button" title="Link my knowledge: answers in this conversation search the selected personal connectors, read-only" aria-label="Link my knowledge" onClick={()=>window.editKnowledgeRefs(chat.projectId,chat.knowledgeRefs,chat.saveKnowledgeRefs)}><HarnessIcon name="layers" size={13} interactive={false} /><span>Knowledge{chat.knowledgeRefs?.length ? " · "+chat.knowledgeRefs.length : ""}</span><HarnessIcon name="chevron-down" size={12} interactive={false} /></button> : null}
+                    {!chat.local && !chat.readOnly && chat.projectId && !chat.sandboxLocked ? <button className="context-pill knowledge-picker" type="button" title="Link my knowledge: answers in this conversation search the selected personal connectors, read-only" aria-label="Link my knowledge" onClick={()=>window.editKnowledgeRefs(chat.projectId,chat.knowledgeRefs,chat.saveKnowledgeRefs)}><HarnessIcon name="folder" size={13} interactive={false} /><span>Knowledge{chat.knowledgeRefs?.length ? " · "+chat.knowledgeRefs.length : ""}</span><HarnessIcon name="chevron-down" size={12} interactive={false} /></button> : null}
                 {showEnvironmentPicker ? <SandboxPicker chat={chat} onCreate={() => navigate("sandboxes", { action: "create", projectId: chat.projectId })} /> : null}
                   </div>
                   ) : null}
@@ -3119,7 +3119,7 @@ export default function App() {
                         }
                         onClick={submit}
                       >
-                        <HarnessIcon name="chat-send" size={20} />
+                        <HarnessIcon name="arrow-flow" size={18} />
                       </button>
                     ) : null}
                   </footer>
@@ -3129,57 +3129,6 @@ export default function App() {
             )}
           </div>
         </div>
-        {!chat.activeId && !chat.readOnly ? (
-          <section className="home-starters" aria-label="Ways to start">
-            <div className="home-starter-grid">
-              {homeStarters.map((starter, index) => (
-                <button
-                  type="button"
-                  className={`home-starter home-starter-${starter.tone}`}
-                  data-starter={starter.id}
-                  key={starter.id || starter.title}
-                  style={{ "--card-index": index }}
-                  onMouseMove={(e) => {
-                    const rect = e.currentTarget.getBoundingClientRect();
-                    e.currentTarget.style.setProperty("--mx", `${e.clientX - rect.left}px`);
-                    e.currentTarget.style.setProperty("--my", `${e.clientY - rect.top}px`);
-                  }}
-                  onClick={() => handleStarter(starter)}
-                >
-                  <span className="home-starter-top">
-                    <span className="home-starter-icon">
-                      <HarnessIcon name={starter.icon} size={20} />
-                    </span>
-                    <span className="home-starter-index" aria-hidden="true">
-                      {String(index + 1).padStart(2, "0")}
-                    </span>
-                    <HarnessIcon
-                      name="chevron-right"
-                      className="home-starter-arrow"
-                      size={16}
-                      aria-hidden="true"
-                    />
-                  </span>
-                  <strong>{starter.title}</strong>
-                  <span className="home-starter-description">
-                    {starter.description}
-                  </span>
-                  <span className="home-starter-action">
-                    {starter.id === "quick-access" && completedSetupProject && completedSetupProject === chat.projectId
-                      ? "This project is set up · View settings"
-                      : starter.id === "quick-access" && currentProject?.workflowId && currentProject?.defaultRepositoryId
-                        ? "Repository and LOOP already linked · View settings"
-                      : currentStarter?.id === starter.id
-                        ? "Filled in · Add details and send"
-                        : !chat.projectId && starter.id !== "quick-access"
-                          ? "Select a project first"
-                          : starter.action}
-                  </span>
-                </button>
-              ))}
-            </div>
-          </section>
-        ) : null}
       </main>
       {artifactPresence.mounted ? (
         <ArtifactPanel

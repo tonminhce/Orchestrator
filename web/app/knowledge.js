@@ -12,6 +12,8 @@
     'oauthResource',
   ]);
 
+  const HIDDEN_BUILTIN_KB_TYPES = new Set(['notion', 'siyuan', 'feishu', 'weknora', 'mcp']);
+
   const KB_VENDORS = [
     {
       key: 'obsidian',
@@ -26,48 +28,6 @@
       guide: "Install and enable the Local REST API community plugin in Obsidian, then paste its API Key into the key field below. HTTPS uses port 27124 by default (the local self-signed certificate is trusted automatically); for Docker, bind 0.0.0.0 in the plugin settings.",
       brandTone: 'obsidian',
       iconHTML: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 19 7 17 20 12 22 6 18 5 8 12 2"/><polyline points="12 2 11 12 17 20"/><polyline points="5 8 11 12 19 7"/></svg>',
-    },
-    {
-      key: 'notion',
-      name: "Notion Knowledge Base",
-      badge: 'Integration Token',
-      desc: "Read-only search of authorized Notion pages, databases and block content via Internal Integration Token",
-      type: 'notion',
-      defaultEndpoint: 'https://api.notion.com',
-      defaultHeaders: {},
-      defaultExtra: {},
-      defaultAllowedTools: [],
-      guide: "Create a read-only Internal Integration at notion.so/profile/integrations and copy its ntn_... secret, then connect the integration from ••• → Connections at the top right of the target page.",
-      brandTone: 'notion',
-      iconHTML: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M9 16V8l6 8V8"/></svg>',
-    },
-    {
-      key: 'feishu',
-      name: "Feishu Wiki / Docs",
-      badge: "Self-built App Auto-Token",
-      desc: "Read-only access to authorized Feishu Wiki spaces and Docx via self-built app with auto-renewed token",
-      type: 'feishu',
-      defaultEndpoint: 'https://open.feishu.cn',
-      defaultHeaders: {},
-      defaultExtra: {},
-      defaultAllowedTools: [],
-      guide: "Create a custom app on the Feishu Open Platform, enable its bot and grant wiki:wiki:readonly and docx:document:readonly; after publishing, add the bot to the target wiki space as a reader.",
-      brandTone: 'feishu',
-      iconHTML: '<svg viewBox="0 0 48 48" width="22" height="22" aria-hidden="true"><g fill-rule="evenodd" clip-rule="evenodd"><path fill="#00d6b9" d="M41.0716 5.99409L3.31071 16.5187L12.3856 25.8126L20.7998 25.9594L30.4827 16.5187C30.2266 15.9943 30.0985 15.5552 30.0985 15.2013C30.0985 14.4074 30.4104 13.7786 30.8947 13.333C31.7241 12.57 32.7222 12.4558 33.8889 12.9905L41.0716 5.99409Z"/><path fill="#1456f0" d="M42.1021 6.72842L31.5775 44.4893L22.2836 35.4144L22.1367 27.0002L31.5115 17.4816C32.0195 17.8454 32.5743 18.0105 33.1759 17.9769C34.0784 17.9264 34.6614 17.3813 34.9349 17.0602C35.2083 16.7392 35.5293 16.2051 35.5025 15.4113C35.4847 14.8821 35.3109 14.3941 34.9812 13.9472L42.1021 6.72842Z"/></g></svg>',
-    },
-    {
-      key: 'weknora',
-      name: "WeKnora Knowledge Base",
-      badge: "Native REST API",
-      desc: "Connect personal or team WeKnora instances via read-only REST API for knowledge base listing, hybrid search and chunk reading",
-      type: 'weknora',
-      defaultEndpoint: 'https://weknora.example.com',
-      defaultHeaders: {},
-      defaultExtra: {},
-      defaultAllowedTools: [],
-      guide: "Log in to the WeKnora console, generate a read-only or retrieval key under Settings -> API Key, and enter the base URL (e.g. http://host:8080) and API Key authenticated via X-API-Key.",
-      brandTone: 'weknora',
-      iconHTML: '<svg viewBox="0 0 36 36" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M18.6 7.5c2.5 2.7 4 6.2 4.1 9.9-2.8.5-5.6.5-8.1-.1 2.2-2.6 3.5-6 4-9.8Z"/><path fill="currentColor" d="M10.5 19.3c4.6 1.2 10.6.5 17.1-2.5-1.4 3-3.1 4.8-5.1 5.6-3.9.4-8.2-.7-12-3.1Z"/><path fill="#e5b13a" d="M4 23.8c6.7-2.2 13.8-1 22.8 1.5-7.8-.2-15.4-1.3-22.8-1.5Z"/><path fill="currentColor" d="M6.8 25.3c5.6.2 12.6 1.7 19.1 1.4-6.3 2.4-13.2.8-19.1-1.4Z"/></svg>',
     },
   ];
 
@@ -128,6 +88,42 @@
 
   let kbConnDrawerA11yBound = false;
 
+  function normalizeConnectorTypeMeta(meta) {
+    if (!meta || typeof meta !== 'object') return meta;
+    const typeKey = String(meta.type || '').trim().toLowerCase();
+    if (typeKey !== 'obsidian') return meta;
+    const fallback = defaultConnectorTypes().find(t => t.type === 'obsidian');
+    if (!fallback) return meta;
+    const hasHan = v => /[\u4e00-\u9fff]/.test(String(v || ''));
+    const fallbackFields = new Map((fallback.fields || []).map(f => [f.key, f]));
+    const nextFields = Array.isArray(meta.fields) && meta.fields.length
+      ? meta.fields.map(f => {
+          const fb = fallbackFields.get(f?.key);
+          if (!fb) return f;
+          return {
+            ...f,
+            label: hasHan(f.label) ? fb.label : f.label,
+            placeholder: hasHan(f.placeholder) ? fb.placeholder : f.placeholder,
+            help: hasHan(f.help) ? fb.help : f.help,
+          };
+        })
+      : fallback.fields;
+    return {
+      ...meta,
+      name: hasHan(meta.name) ? fallback.name : meta.name,
+      description: hasHan(meta.description) ? fallback.description : meta.description,
+      fields: nextFields,
+    };
+  }
+
+  function visibleConnectorTypes(raw) {
+    const list = Array.isArray(raw) && raw.length ? raw : defaultConnectorTypes();
+    const filtered = list
+      .filter(t => t && !HIDDEN_BUILTIN_KB_TYPES.has(String(t.type || '').trim().toLowerCase()))
+      .map(normalizeConnectorTypeMeta);
+    return filtered.length ? filtered : defaultConnectorTypes();
+  }
+
   function defaultConnectorTypes() {
     return [
       {
@@ -161,161 +157,6 @@
             placeholder: 'true',
             required: false,
             help: "Defaults to true (local/intranet addresses only), for the plugin's default self-signed HTTPS port 27124",
-          },
-        ],
-      },
-      {
-        type: 'notion',
-        name: "Notion Knowledge Base",
-        description: "Read-only search of authorized Notion pages, databases and block content via Internal Integration Token",
-        supportsSubSources: true,
-        defaultAuthType: 'bearer',
-        fields: [
-          {
-            key: 'endpoint',
-            label: "Notion API URL (Optional)",
-            kind: 'url',
-            placeholder: 'https://api.notion.com',
-            required: false,
-            help: "Defaults to https://api.notion.com; leave blank for the official endpoint",
-          },
-          {
-            key: 'token',
-            label: 'Integration Token',
-            kind: 'secret',
-            placeholder: 'ntn_...',
-            required: true,
-            secret: true,
-            help: "Enter the Notion Internal Integration Secret, and add the integration from ••• → Connections at the top right of the target page",
-          },
-        ],
-      },
-      {
-        type: 'siyuan',
-        name: "SiYuan Note",
-        description: "Read-only search of local or LAN SiYuan notebooks, blocks and Markdown via kernel API (:6806)",
-        supportsSubSources: true,
-        defaultAuthType: 'api_key',
-        fields: [
-          {
-            key: 'endpoint',
-            label: "SiYuan Service URL",
-            kind: 'url',
-            placeholder: 'http://127.0.0.1:6806',
-            required: true,
-            help: "SiYuan server URL; for Docker, turn on Settings → About → Network serving in SiYuan",
-          },
-          {
-            key: 'token',
-            label: 'API Token',
-            kind: 'secret',
-            placeholder: "Enter the SiYuan API Token (leave blank when editing to keep the saved key)",
-            required: true,
-            secret: true,
-            help: "Copy it in SiYuan under Settings → About → API token; sent as Authorization: Token",
-          },
-        ],
-      },
-      {
-        type: 'feishu',
-        name: "Feishu Wiki / Docs",
-        description: "Read-only access to authorized Feishu Wiki spaces and Docx via self-built app with auto-renewed token",
-        supportsSubSources: true,
-        defaultAuthType: 'headers',
-        fields: [
-          {
-            key: 'endpoint',
-            label: "Feishu Open API URL (Optional)",
-            kind: 'url',
-            placeholder: 'https://open.feishu.cn',
-            required: false,
-            help: "Defaults to https://open.feishu.cn (use https://open.larksuite.com for Lark)",
-          },
-          {
-            key: 'appId',
-            label: 'App ID',
-            kind: 'text',
-            placeholder: 'cli_a58291...',
-            required: true,
-            help: "App ID of the custom app on the Feishu Open Platform",
-          },
-          {
-            key: 'token',
-            label: 'App Secret',
-            kind: 'secret',
-            placeholder: "Enter the custom app's App Secret (stored encrypted; access tokens are fetched and renewed automatically)",
-            required: true,
-            secret: true,
-            help: "Enable the app's bot and grant wiki:wiki:readonly and docx:document:readonly, then add the bot as a member of the target wiki space",
-          },
-        ],
-      },
-      {
-        type: 'weknora',
-        name: "WeKnora Knowledge Base",
-        description: "Connect a personal or team WeKnora instance through its read-only REST API (lists knowledge bases, hybrid search and chunk reading)",
-        supportsSubSources: true,
-        defaultAuthType: 'api_key',
-        fields: [
-          {
-            key: 'endpoint',
-            label: "WeKnora URL",
-            kind: 'url',
-            placeholder: 'https://weknora.example.com',
-            required: true,
-            help: "Enter the WeKnora base URL (for example http://host:8080, no query string)",
-          },
-          {
-            key: 'token',
-            label: 'API Key',
-            kind: 'secret',
-            placeholder: "Enter the WeKnora API Key (leave blank when editing to keep the saved key)",
-            required: true,
-            secret: true,
-            help: "Sent in the X-API-Key header and stored with AES-GCM encryption",
-          },
-        ],
-      },
-      {
-        type: 'mcp',
-        name: "Generic knowledge MCP (Streamable HTTP)",
-        description: "Connect a read-only knowledge service that speaks Streamable HTTP MCP (no auth, static token or local bridge)",
-        supportsSubSources: true,
-        defaultAuthType: 'bearer',
-        fields: [
-          {
-            key: 'endpoint',
-            label: "MCP server URL",
-            kind: 'url',
-            placeholder: 'https://kb-mcp.example.com/mcp',
-            required: true,
-            help: "Enter the http(s):// Streamable HTTP MCP endpoint (no embedded username or password)",
-          },
-          {
-            key: 'token',
-            label: "Bearer Token (optional)",
-            kind: 'secret',
-            placeholder: "Bearer Token (leave blank to send none or use custom headers)",
-            required: false,
-            secret: true,
-            help: "Sent as an Authorization: Bearer header and stored with AES-GCM encryption",
-          },
-          {
-            key: 'headers',
-            label: "Auth headers (optional)",
-            kind: 'kv',
-            placeholder: 'X-API-Key: your-key',
-            required: false,
-            secret: true,
-            help: 'One Header: Value per line (e.g. Authorization: <TOKEN> or X-Lark-MCP-TAT: xxx). Encrypted on save.',
-          },
-          {
-            key: 'allowedTools',
-            label: "Tool allowlist (optional)",
-            kind: 'text',
-            placeholder: "For example: fetch-doc, search-doc or manage.search_file, get_content",
-            required: false,
-            help: "Comma- or newline-separated. Leave blank to use the default read-only policy; once set, only the listed tools are allowed (recommended for Feishu remote endpoints and Tencent Docs)",
           },
         ],
       },
@@ -715,10 +556,10 @@
       : null;
     const formTargetConn = activeEditingConn || vendorDraft;
 
-    const types = kbState.connectorTypes.length ? kbState.connectorTypes : defaultConnectorTypes();
+    const types = visibleConnectorTypes(kbState.connectorTypes);
     const initialType = formTargetConn
       ? formTargetConn.type
-      : (preselectedType && typeMetaFor(preselectedType) ? preselectedType : (types[0]?.type || 'weknora'));
+      : (preselectedType && typeMetaFor(preselectedType) ? preselectedType : (types[0]?.type || 'obsidian'));
     const initialMeta = typeMetaFor(initialType) || types[0];
     const typeOptions = types.map(t => `<option value="${kbEsc(t.type)}" ${t.type === initialType ? 'selected' : ''}>${kbEsc(t.name)} (${kbEsc(t.type)})</option>`).join('');
 
@@ -740,7 +581,7 @@
       </div>
       <div class="kb-field">
         <label for="kbConnName">Connector name <span class="kb-req">*</span></label>
-        <input id="kbConnName" class="kb-input" type="text" value="${kbEsc(connectorName)}" placeholder="e.g. Obsidian personal notes / Feishu knowledge base" autocomplete="off">
+        <input id="kbConnName" class="kb-input" type="text" value="${kbEsc(connectorName)}" placeholder="e.g. Personal Obsidian Vault" autocomplete="off">
       </div>
       <div id="kbDynamicFields" class="kb-dynamic-fields">${renderDynamicFieldsHTML(initialMeta, formTargetConn)}</div>
       <div class="kb-drawer-row">
@@ -789,18 +630,21 @@
     }
 
     const typeSel = drawer.querySelector('#kbConnType');
-    if (typeSel && !activeEditingConn) {
-      typeSel.addEventListener('change', () => {
-        const nextMeta = typeMetaFor(typeSel.value);
-        const descEl = drawer.querySelector('#kbConnTypeDesc');
-        if (descEl) descEl.textContent = nextMeta?.description || '';
-        const host = drawer.querySelector('#kbDynamicFields');
-        if (host) {
-          host.innerHTML = renderDynamicFieldsHTML(nextMeta, null);
-        }
-        const fb = drawer.querySelector('#kbConnDrawerFeedback');
-        if (fb) fb.innerHTML = '';
-      });
+    if (typeSel) {
+      window.enhanceSelect?.(typeSel);
+      if (!activeEditingConn) {
+        typeSel.addEventListener('change', () => {
+          const nextMeta = typeMetaFor(typeSel.value);
+          const descEl = drawer.querySelector('#kbConnTypeDesc');
+          if (descEl) descEl.textContent = nextMeta?.description || '';
+          const host = drawer.querySelector('#kbDynamicFields');
+          if (host) {
+            host.innerHTML = renderDynamicFieldsHTML(nextMeta, null);
+          }
+          const fb = drawer.querySelector('#kbConnDrawerFeedback');
+          if (fb) fb.innerHTML = '';
+        });
+      }
     }
 
     const feedbackEl = drawer.querySelector('#kbConnDrawerFeedback');
@@ -987,11 +831,11 @@
     }).join('');
 
     return `
-      <section class="kb-vendor-section" aria-label="Popular knowledge base templates">
+      <section class="kb-vendor-section" aria-label="Obsidian connector">
         <div class="kb-section-head">
           <div>
-            <h2>Popular knowledge bases · Quick connect</h2>
-            <p class="kb-muted">Unified native read-only connectors with zero OAuth callbacks, automatic auth management, sub-source isolation, and source citations. SiYuan Note and generic knowledge MCPs can be added via "Add connector".</p>
+            <h2>Obsidian · Quick connect</h2>
+            <p class="kb-muted">Read-only Local REST API bridge to your Obsidian Vault with folder browsing, full-text search, and citation tracking.</p>
           </div>
         </div>
         <div class="kb-vendor-grid">
@@ -1002,18 +846,18 @@
   }
 
   function renderEmptyStateHTML() {
-    const types = kbState.connectorTypes.length ? kbState.connectorTypes : defaultConnectorTypes();
+    const types = visibleConnectorTypes(kbState.connectorTypes);
     return `
       <section class="kb-panel kb-empty-panel" aria-label="Available connector types">
         <div class="kb-panel-head kb-empty-head">
           <div class="kb-empty-head-main">
             <span class="kb-empty-icon" aria-hidden="true"><svg class="agent-icon harness-icon" data-icon="connector" width="18" height="18" aria-hidden="true" focusable="false"></svg></span>
             <div>
-              <h2>No personal knowledge base connectors yet</h2>
-              <p class="kb-muted">Configure quickly from the templates above, or choose a connector type to connect your own knowledge base. Settings are private to you and can be referenced in AI chat, LOOP nodes, and manual runs.</p>
+              <h2>No personal Obsidian connectors yet</h2>
+              <p class="kb-muted">Set up your Obsidian Local REST API connector above. Settings are private to you and can be cited in AI chat, pipeline nodes, and manual runs.</p>
             </div>
           </div>
-          <span class="kb-panel-meta">${`${types.length} connector types`}</span>
+          <span class="kb-panel-meta">${`${types.length} connector ${types.length === 1 ? 'type' : 'types'}`}</span>
         </div>
         <div class="kb-type-grid">
           ${types.map(t => `
@@ -1693,7 +1537,7 @@
         kbAPI('/api/knowledge/connectors'),
         kbAPI('/api/knowledge/usage').catch(() => null),
       ]);
-      kbState.connectorTypes = Array.isArray(types) && types.length ? types : defaultConnectorTypes();
+      kbState.connectorTypes = visibleConnectorTypes(types);
       kbState.connectors = Array.isArray(connectors) ? connectors : [];
       kbState.usage = usage && typeof usage === 'object' ? usage : null;
       kbState.usageEventsLoaded = false;
