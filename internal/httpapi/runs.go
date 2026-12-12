@@ -1,6 +1,7 @@
 package httpapi
 
 import (
+	"cmp"
 	"errors"
 	"fmt"
 	"net/http"
@@ -323,7 +324,7 @@ func (h *runsHandlers) authorizePreflightDraft(c *gin.Context, draft *domain.Wor
 func (h *runsHandlers) run(c *gin.Context) {
 	id := c.Param("id")
 	switch c.FullPath() {
-	case "/api/runs/:id/approve", "/api/runs/:id/reject", "/api/runs/:id/retry", "/api/runs/:id/decline-retry", "/api/runs/:id/pause", "/api/runs/:id/resume", "/api/runs/:id/refresh-sop", "/api/runs/:id/pass":
+	case "/api/runs/:id/approve", "/api/runs/:id/reject", "/api/runs/:id/retry", "/api/runs/:id/decline-retry", "/api/runs/:id/pause", "/api/runs/:id/resume", "/api/runs/:id/refresh-sop", "/api/runs/:id/pass", "/api/runs/:id/claim", "/api/runs/:id/park-slot":
 		if h.rejectNonSOPControl(c, id) {
 			return
 		}
@@ -487,6 +488,53 @@ func (h *runsHandlers) run(c *gin.Context) {
 			}
 			respond(c, h.engine.Pass(id, req.NodeID, req.Context, decisionExpectation(req.NodeID, req.Expected)...))
 		}
+	case "/api/runs/:id/claim":
+		var req struct {
+			UserID int64 `json:"userId"`
+		}
+		if c.Request.ContentLength > 0 {
+			if !decode(c, &req) {
+				return
+			}
+		}
+		actor, ok := h.requestUser(c.Request, true)
+		if !ok || actor.ID <= 0 {
+			c.JSON(http.StatusUnauthorized, gin.H{"error": "sign in required to claim review"})
+			return
+		}
+		targetID := req.UserID
+		if targetID <= 0 {
+			targetID = actor.ID
+		}
+		assignee, found := h.repo.User(targetID)
+		if !found || assignee.Disabled() {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "target reviewer not found"})
+			return
+		}
+		actorName := cmp.Or(strings.TrimSpace(actor.ChineseName), actor.LoginName)
+		assigneeName := cmp.Or(strings.TrimSpace(assignee.ChineseName), assignee.LoginName)
+		updated, err := h.repo.ReassignRunReviewer(id, assignee.ID, actorName, assigneeName)
+		if err != nil {
+			respond(c, err)
+			return
+		}
+		c.JSON(http.StatusOK, publicRun(updated, true, locale.Request(c.Request)))
+	case "/api/runs/:id/park-slot":
+		var req struct {
+			Reason string `json:"reason"`
+		}
+		if c.Request.ContentLength > 0 {
+			if !decode(c, &req) {
+				return
+			}
+		}
+		parked, err := h.engine.ParkWaitingRunSlot(id, req.Reason)
+		if err != nil {
+			respond(c, err)
+			return
+		}
+		run, _ := h.repo.RunState(id)
+		c.JSON(http.StatusOK, gin.H{"parked": parked, "run": publicRun(run, true, locale.Request(c.Request))})
 	default:
 		c.Status(http.StatusNotFound)
 	}

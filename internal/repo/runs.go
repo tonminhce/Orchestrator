@@ -2549,6 +2549,56 @@ func (r *RunsRepo) RequestRunPause(id string) (domain.Run, error) {
 	return r.requestRunControl(id, false, true)
 }
 
+// ReassignRunReviewer updates the responsible reviewer of an active or waiting
+// LOOP run and appends an audit event.
+func (r *RunsRepo) ReassignRunReviewer(id string, userID int64, actorName, assigneeName string) (domain.Run, error) {
+	var updated domain.Run
+	err := r.DB.Transaction(func(tx *gorm.DB) error {
+		row, err := r.takeRunForUpdate(tx, id)
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return fmt.Errorf("run not found")
+		}
+		if err != nil {
+			return err
+		}
+		run := runFromRow(row)
+		if run.IsWorkspace() || run.HistoricalGroup() {
+			return fmt.Errorf("only LOOP runs can be claimed for review")
+		}
+		if row.Status != "waiting" && row.Status != "running" && row.Status != "queued" {
+			return fmt.Errorf("run is already finished")
+		}
+		prevID := run.ExecutionContext.ResponsibleUserID
+		run.ExecutionContext.ResponsibleUserID = userID
+		if err := tx.Model(&runRow{}).Where("id = ?", id).Updates(map[string]any{
+			"execution_context": jsonBytes(run.ExecutionContext),
+			"revision":          gorm.Expr("revision + 1"),
+		}).Error; err != nil {
+			return err
+		}
+		if prevID != userID {
+			target := strings.TrimSpace(assigneeName)
+			if target == "" {
+				target = fmt.Sprintf("user #%d", userID)
+			}
+			actor := strings.TrimSpace(actorName)
+			msg := fmt.Sprintf("Review assigned to %s", target)
+			if actor != "" && actor == target {
+				msg = fmt.Sprintf("%s claimed review", actor)
+			} else if actor != "" {
+				msg = fmt.Sprintf("%s reassigned review to %s", actor, target)
+			}
+			if err := appendAdmissionRunEvent(tx, id, "run.reviewer_claimed", msg, time.Now().UTC()); err != nil {
+				return err
+			}
+		}
+		updated = run
+		updated.Revision = row.Revision + 1
+		return nil
+	})
+	return updated, err
+}
+
 // RunControlRequested reads only the durable pause/cancel bits. The worker
 // uses this as a lease-heartbeat fallback and to ignore stray interrupts.
 func (r *RunsRepo) RunControlRequested(id string) bool {

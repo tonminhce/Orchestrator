@@ -837,3 +837,81 @@ func checkConversationWorkspaces(t *testing.T, s *Store, project, prefix string)
 	}
 	return ids
 }
+
+func TestSlotParkingFreesSlotAndPrioritizesResume(t *testing.T) {
+	s, err := OpenTest()
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(s.Close)
+	const project = "park-test"
+	for i := range ProjectRunLimit {
+		r := admissionRun(fmt.Sprintf("slot-%d", i), project)
+		if err := s.PutRun(r); err != nil {
+			t.Fatal(err)
+		}
+	}
+	// Move slot-0 to waiting (human approval gate).
+	waiting, _ := s.RunState("slot-0")
+	waiting.Status = "waiting"
+	if err := s.PutRun(waiting); err != nil {
+		t.Fatal(err)
+	}
+	// Queue a brand-new run while all 10 slots are held.
+	fresh1 := admissionRun("fresh-1", project)
+	if err := s.PutRun(fresh1); err != nil {
+		t.Fatal(err)
+	}
+	if got, _ := s.RunState("fresh-1"); got.Status != "queued" {
+		t.Fatalf("expected fresh-1 queued, got %s", got.Status)
+	}
+	// Running runs cannot be parked.
+	if parked, err := s.ParkWaitingRunAdmission("slot-1", "test"); err != nil || parked {
+		t.Fatalf("running run must not park: parked=%v err=%v", parked, err)
+	}
+	// Park slot-0 -> frees its slot while preserving workspace!
+	if parked, err := s.ParkWaitingRunAdmission("slot-0", "awaiting reviewer"); err != nil || !parked {
+		t.Fatalf("expected slot-0 to park: parked=%v err=%v", parked, err)
+	}
+	// Idempotent second call.
+	if parked, err := s.ParkWaitingRunAdmission("slot-0", "duplicate"); err != nil || parked {
+		t.Fatalf("duplicate park must be no-op: parked=%v err=%v", parked, err)
+	}
+	loads, err := s.LoadSnapshots(nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	plat := loads[PlatformAdmissionBucketKey]
+	if plat.OccupiedRuns != ProjectRunLimit-1 || plat.ParkedRuns != 1 || plat.QueuedRuns != 1 {
+		t.Fatalf("unexpected load after parking: %+v", plat)
+	}
+	// Promote wakes fresh-1 into the freed slot.
+	promoted, err := s.PromoteQueuedRuns()
+	if err != nil || !slices.Equal(promoted, []string{"fresh-1"}) {
+		t.Fatalf("expected fresh-1 promoted after park, got %v err=%v", promoted, err)
+	}
+	// Queue another brand-new run (fresh-2) while all 10 slots are full again.
+	fresh2 := admissionRun("fresh-2", project)
+	if err := s.PutRun(fresh2); err != nil {
+		t.Fatal(err)
+	}
+	// Now human approves/resumes the parked run slot-0 -> it must re-queue with priority ahead of fresh-2!
+	resumed, _ := s.RunState("slot-0")
+	resumed.Status = "running"
+	if err := s.PutRun(resumed); err != nil {
+		t.Fatal(err)
+	}
+	if got, _ := s.RunState("slot-0"); got.Status != "queued" || got.AdmissionState != "queued" {
+		t.Fatalf("expected resumed parked run queued while full, got %s / %s", got.Status, got.AdmissionState)
+	}
+	// Free one slot -> slot-0 (human-approved parked run) MUST promote ahead of fresh-2!
+	holder, _ := s.RunState("slot-1")
+	holder.Status = "succeeded"
+	if err := s.PutRun(holder); err != nil {
+		t.Fatal(err)
+	}
+	promoted, err = s.PromoteQueuedRuns()
+	if err != nil || !slices.Equal(promoted, []string{"slot-0"}) {
+		t.Fatalf("expected resumed parked run slot-0 promoted ahead of fresh-2, got %v err=%v", promoted, err)
+	}
+}

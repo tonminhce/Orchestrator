@@ -37,6 +37,7 @@ type RunnerLoad struct {
 	OccupiedRuns int `json:"occupiedRuns"`
 	RunningRuns  int `json:"runningRuns"`
 	QueuedRuns   int `json:"queuedRuns"`
+	ParkedRuns   int `json:"parkedRuns,omitempty"`
 }
 
 type PlatformRunnerStatus struct {

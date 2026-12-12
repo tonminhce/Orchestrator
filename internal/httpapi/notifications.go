@@ -387,7 +387,7 @@ func (h *notificationHandlers) save(c *gin.Context, old *domain.NotificationBot)
 
 // botChannelOpen reports the channels configurable in this release.
 func botChannelOpen(channel string) bool {
-	return channel == domain.BotChannelWeCom || channel == domain.BotChannelFeishu || channel == domain.BotChannelDingTalk
+	return channel == domain.BotChannelWeCom || channel == domain.BotChannelFeishu || channel == domain.BotChannelDingTalk || channel == domain.BotChannelTelegram
 }
 
 func botSaveError(c *gin.Context, err error) {

@@ -350,7 +350,7 @@
 
     <section id="botsView" class="view page-view">
       <div class="page-heading bot-heading">
-        <div><h1>Channels</h1><p>Set up WeCom, Feishu and DingTalk bot channels to query projects in chat and send task updates, then pick them in LOOP settings or scheduled jobs. Choose the channel after clicking Add channel.</p></div>
+        <div><h1>Channels</h1><p>Set up Telegram, WeCom, Feishu and DingTalk bot channels to query projects in chat and send task updates, then pick them in LOOP settings or scheduled jobs. Choose the channel after clicking Add channel.</p></div>
         <div class="heading-actions"><button id="botNew" class="button primary" type="button"><svg class="agent-icon harness-icon" data-icon="plus" width="16" height="16" aria-hidden="true" focusable="false"></svg>Add channel</button></div>
       </div>
       <div id="botsContent"></div>
@@ -398,6 +398,11 @@
           <button id="approvalReminderToggle" class="button ghost" type="button" hidden></button>
           <button id="refreshApprovals" class="button ghost" type="button"><svg class="agent-icon harness-icon" data-icon="refresh" width="14" height="14" aria-hidden="true" focusable="false"></svg>Refresh</button>
         </div>
+      </div>
+      <div id="approvalScopeBar" class="approval-scope-bar" role="tablist" aria-label="Review queue scope">
+        <button type="button" class="ap-scope-tab" role="tab" aria-selected="false" data-ap-scope="mine">Assigned to me<span class="ap-scope-count" data-ap-scope-count="mine">0</span></button>
+        <button type="button" class="ap-scope-tab active" role="tab" aria-selected="true" data-ap-scope="squad">My Squad / Project<span class="ap-scope-count" data-ap-scope-count="squad">0</span></button>
+        <button type="button" class="ap-scope-tab" role="tab" aria-selected="false" data-ap-scope="overdue">Waiting &gt; 1h<span class="ap-scope-count" data-ap-scope-count="overdue">0</span></button>
       </div>
       <div id="approvalStats" class="approval-stats"></div>
       <div id="approvalBatch" class="approval-batch" hidden></div>

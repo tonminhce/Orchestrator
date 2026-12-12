@@ -24,6 +24,17 @@ func ConversationWorkspaceIdleTimeout() time.Duration {
 	return ConversationWorkspaceIdleTTL
 }
 
+// WaitingSlotParkTimeout returns how long a human-waiting LOOP retains its
+// concurrency slot before auto-parking the slot (preserving the workspace).
+// Defaults to 0 (disabled) unless AGENTFLOW_WAITING_SLOT_PARK_AFTER is set.
+func WaitingSlotParkTimeout() time.Duration {
+	raw := procwatch.DurationEnv("AGENTFLOW_WAITING_SLOT_PARK_AFTER", 0)
+	if raw > 0 {
+		return raw
+	}
+	return 0
+}
+
 type conversationWorkspaceTokenKey struct{}
 
 type conversationWorkspaceLease struct {

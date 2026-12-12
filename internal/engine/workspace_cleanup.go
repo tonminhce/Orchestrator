@@ -135,6 +135,15 @@ func (e *Engine) reconcileTerminalWorkspaceCleanup() {
 	for _, run := range e.repo.CleanedSOPRunsHoldingAdmission() {
 		visit(run)
 	}
+	if parkAfter := WaitingSlotParkTimeout(); parkAfter > 0 {
+		for _, run := range e.repo.WaitingRunsEligibleForSlotParking(now.Add(-parkAfter)) {
+			if parked, err := e.ParkWaitingRunSlot(run.ID, "Concurrency slot automatically parked while awaiting human review"); err != nil {
+				log.Printf("auto-park waiting run slot %s: %v", run.ID, err)
+			} else if parked {
+				seen[run.ID] = true
+			}
+		}
+	}
 	if e.sandboxes != nil {
 		for _, id := range e.sandboxes.DependencyCacheRunIDs() {
 			if seen[id] {

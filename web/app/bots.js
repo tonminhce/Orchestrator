@@ -6,7 +6,7 @@ const BOT_TABS=['list','edit','records'],BOT_STEPS=[[1,"Enter credentials"],[2,"
 // Channels: WeCom keeps the three-step notification setup; Feishu replaces
 // target selection with enterprise confirmation followed by a bound member
 // who passed a trial proactive send.
-const BOT_CHANNELS={wecom:{name:'WeCom',app:'Bot ID',secret:'Secret',appHint:"WeCom bot ID",ready:true},feishu:{name:'Feishu',app:'App ID',secret:'App Secret',appHint:"Feishu custom app App ID (starts with cli_)",ready:true},dingtalk:{name:'DingTalk',app:'Client ID',secret:'Client Secret',appHint:"DingTalk internal app Client ID (AppKey)",ready:true}};
+const BOT_CHANNELS={wecom:{name:'WeCom',app:'Bot ID',secret:'Secret',appHint:"WeCom bot ID",ready:true},feishu:{name:'Feishu',app:'App ID',secret:'App Secret',appHint:"Feishu custom app App ID (starts with cli_)",ready:true},dingtalk:{name:'DingTalk',app:'Client ID',secret:'Client Secret',appHint:"DingTalk internal app Client ID (AppKey)",ready:true},telegram:{name:'Telegram',app:'Bot username or ID',secret:'Bot Token',appHint:"@BotFather username (e.g. orqestra_factory_bot)",ready:true}};
 const BOT_TENANT={awaiting_confirmation:["Organization not confirmed",'warn'],locked:["Organization confirmed",'success'],conflict:["Organization conflict",'error']};
 function botChannel(bot){return BOT_CHANNELS[bot?.channel]?bot.channel:'wecom'}
 function botChannelLabel(id){return (BOT_CHANNELS[id]||BOT_CHANNELS.wecom).name}
@@ -115,6 +115,7 @@ function botCredentialPreparationHTML(bot){
   wecom:'In WeCom administration, create an intelligent bot, enable the API long connection, and copy its Bot ID and Secret.',
   feishu:'In Feishu Open Platform, create a self-built enterprise app, add the bot capability, and copy its App ID and App Secret from Credentials & Basic Info.',
   dingtalk:'In DingTalk Open Platform, create an internal enterprise app, enable the bot’s Stream mode, and prepare the Client ID, Client Secret, and CorpId.',
+  telegram:'Create a bot with @BotFather and enter its username/ID plus Bot Token. Uses Telegram getUpdates long-polling (works inside private networks/VPNs without a public webhook) and supports Forum Topics (chatId:threadId) and Inline Keyboard approvals.',
  };
  return `<p class="muted bot-hint">${instructions[botChannel(bot)]} <a href="https://github.com/tonminhce/Orchestrator/blob/main/docs/im-channels.md" target="_blank" rel="noopener noreferrer">${'Setup guide'}</a></p>`;
 }

@@ -183,6 +183,7 @@ function runnerLoadHTML(runner){
   if(runner.load){
     parts.push(`${'Running'} ${Number(runner.load.runningRuns)||0}`);
     parts.push(limit>0?`${'Occupied'} ${Number(runner.load.occupiedRuns)||0} / ${limit}`:'Unlimited');
+    if(runner.load.parkedRuns>0)parts.push(`${'Parked'} ${Number(runner.load.parkedRuns)}`);
     if(runner.load.queuedRuns>0)parts.push(`${'Queued'} ${Number(runner.load.queuedRuns)}`);
   }
   if(runner.cloudPool)parts.push(`Cloud pool: ${Number(runner.cloudPoolOnline)||0} online`);

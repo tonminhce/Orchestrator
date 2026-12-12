@@ -42,7 +42,7 @@ function bindUserSearches(root=document){
   });
 }
 // Project admin has two levels: #/projects lists cards, #/projects/<id>[/<tab>] edits one project.
-const PROJECT_ADMIN_TABS=[{id:'basic',label:"Basic info"},{id:'repos',label:"Repos"},{id:'members',label:"Project members"},{id:'tapd',label:"Advanced settings"}];
+const PROJECT_ADMIN_TABS=[{id:'basic',label:"Basic info"},{id:'repos',label:"Repos"},{id:'members',label:"Project members"},{id:'factory',label:"Factory & Holdouts"},{id:'tapd',label:"Advanced settings"}];
 // TAPD is a legacy tracker: its settings appear only once the platform has a TAPD integration or the project already uses one.
 function tapdIntegrationAvailable(project){
   if(project&&(String(project.tapdWorkspaceId||'').trim()||String(project.tapdIterationId||'').trim()))return true;
@@ -276,7 +276,7 @@ function projectAdminFormHTML(d,ctx){
       ${paRow('Workspace ID',"The number after /tapd_fe/ in the TAPD project URL.",`<input class="pa-input mono" name="tapdWorkspaceId" value="${escapeHTML(d.tapdWorkspaceId||'')}" placeholder="e.g. 20375341" spellcheck="false">`)}
       ${paRow('Iteration ID',"Optional; imports only issues within this iteration.",`<input class="pa-input mono" name="tapdIterationId" value="${escapeHTML(d.tapdIterationId||'')}" placeholder="Leave blank to import all" spellcheck="false">`)}
     </div>`):'')+paSection("Danger zone",'',`<div class="pa-rows">${projectDeleteRow(saved)}${configured?paRow(`Clear saved TAPD configuration${configured?' <span class="pa-chip">Currently configured</span>':''}`,"Saving project settings also clears Workspace and Iteration. Requirements already imported stay as they are.",`<label class="pa-switch-wrap"><input type="checkbox" name="tapdClear" role="switch" ${d.tapdClear?'checked':''} aria-label="Clear saved TAPD configuration"><span class="pa-switch danger"></span></label>`,{attrs:' data-pa-row-inline'}):''}</div>`);
-  const panels={basic,repos:paSection("Repos","Agents clone these repositories when running LOOPs. Repository changes take effect as soon as you save them.",`<div data-pa-repo-box>${projectRepoListHTML(repos,saved?.defaultRepositoryId||'')}</div>`,repos.length?'<button type="button" class="button ghost small" data-repo-add>+ Add repository</button>':''),members:projectMembersPanelHTML(d,saved),tapd:tapdPanel};
+  const panels={basic,repos:paSection("Repos","Agents clone these repositories when running LOOPs. Repository changes take effect as soon as you save them.",`<div data-pa-repo-box>${projectRepoListHTML(repos,saved?.defaultRepositoryId||'')}</div>`,repos.length?'<button type="button" class="button ghost small" data-repo-add>+ Add repository</button>':''),members:projectMembersPanelHTML(d,saved),factory:creating?'':`<div data-pa-factory-box data-project-id="${escapeHTML(saved?.id||d.id||'')}">${projectFactoryPanelHTML(saved?.id||d.id||'')}</div>`,tapd:tapdPanel};
   const tab=state.projectAdminTab||'basic';
   return PROJECT_ADMIN_TABS.map(t=>`<section class="pa-panel" data-pa-panel="${t.id}" id="paPanel-${t.id}" role="tabpanel" aria-labelledby="paTab-${t.id}"${t.id===tab?'':' hidden'}>${creating&&t.id!=='basic'?'':panels[t.id]}</section>`).join('')
     +`<div class="pa-savebar-dock"><div class="pa-savebar" data-pa-savebar inert><span class="pa-savebar-tx"><i></i><span data-pa-savebar-text>Unsaved changes</span></span><button type="button" class="button ghost" data-pa-discard>Discard changes</button><button type="submit" class="button primary" data-pa-submit>Save project settings</button></div></div>`;
@@ -317,7 +317,7 @@ function syncProjectAdminTabs(){
     const id=b.dataset.paTab,on=id===tab,locked=creating&&id!=='basic',n=b.querySelector('.pa-tab-n'),dot=b.querySelector('.pa-tab-dot');
     b.classList.toggle('on',on);b.classList.toggle('locked',locked);b.setAttribute('aria-selected',String(on));b.tabIndex=on?0:-1;
     if(locked){b.setAttribute('aria-disabled','true');b.title="Available after the project is saved"}else{b.removeAttribute('aria-disabled');b.removeAttribute('title')}
-    const count=id==='repos'?repoCount:id==='members'?projectPeopleIds(d).length:null;
+    const count=id==='repos'?repoCount:id==='members'?projectPeopleIds(d).length:id==='factory'?(state.projectFactoryCache?.[state.projectAdminDetailId]?.holdouts?.length??null):null;
     n.hidden=creating||count==null;n.textContent=count==null?'':String(count);dot.hidden=!errors[id];
   });
   moveProjectAdminTabIndicator();
@@ -332,6 +332,7 @@ function setProjectAdminTab(tab,opt={}){
   if(state.projectAdminDetailId==='new'&&tab!=='basic'){if(!opt.silent)toast("Available after the project is saved",'warn');return false}
   state.projectAdminTab=tab;
   $$('#projectAdminForm [data-pa-panel]').forEach(p=>p.hidden=p.dataset.paPanel!==tab);
+  if(tab==='factory'&&state.projectAdminDetailId&&state.projectAdminDetailId!=='new')void loadProjectFactoryData(state.projectAdminDetailId);
   syncProjectAdminTabs();
   if(!opt.silent&&activeViewName()==='projects'){const next=projectAdminHash(state.projectAdminDetailId,tab);if(location.hash!==next)history.replaceState(history.state,'',next)}
   return true;
@@ -392,6 +393,7 @@ function projectAdminFail(form,name,message){
 }
 function onProjectAdminInput(e){
   const t=e.target,form=$('#projectAdminForm');if(!form||!t?.name&&!t?.dataset)return;
+  if(t.dataset?.gl!==undefined||t.dataset?.ho!==undefined)return;
   if(t.matches?.('[data-join-role]')){
     const id=t.closest('[data-join-row]')?.dataset.joinRow;
     if(id)(state.projectJoinRoles||(state.projectJoinRoles={}))[id]=projectMemberRole(t.value);
@@ -474,6 +476,7 @@ function renderProjectDetail(opt={}){
   if(!creating)loadProjectJoinRequests();
   if(!PROJECT_ADMIN_TABS.some(t=>t.id===state.projectAdminTab)||creating&&state.projectAdminTab!=='basic')state.projectAdminTab='basic';
   form.querySelectorAll('[data-pa-panel]').forEach(p=>p.hidden=p.dataset.paPanel!==state.projectAdminTab);
+  if(!creating&&state.projectAdminTab==='factory')void loadProjectFactoryData(id);
   syncProjectAdminTabs();syncProjectAdminSaveBar();
   requestAnimationFrame?.(moveProjectAdminTabIndicator);
 }
@@ -758,6 +761,140 @@ function bindProjectAdmin(){
   $$('#projectAdminFilters [data-project-filter]').forEach(b=>b.onclick=()=>{state.projectAdminFilter=b.dataset.projectFilter;renderProjectList()});
   $('#projectAdminForm').onsubmit=saveProjectAdmin;
   window.addEventListener('resize',moveProjectAdminTabIndicator);
+}
+function projectFactoryState(projectId){
+  if(!state.projectFactoryCache)state.projectFactoryCache={};
+  return state.projectFactoryCache[projectId]||null;
+}
+function projectFactoryPanelHTML(projectId){
+  const data=projectFactoryState(projectId);
+  if(!data)return '<div class="pa-rows-empty">Loading Software Factory settings…</div>';
+  const cfg=data.webhookConfig||{projectId,enabled:false,secretConfigured:false,autoReworkOnMention:true,autoRepairOnPipelineFail:true,maxPipelineRepairs:2,autoIntakeLabel:'ai-factory',autonomyMode:'show',webhookPath:`/api/webhooks/gitlab/${projectId}`};
+  const deliveries=data.deliveries||[];
+  const scenarios=data.holdouts||[];
+  const evals=data.evaluations||[];
+  const fullURL=`${location.origin}${cfg.webhookPath||`/api/webhooks/gitlab/${projectId}`}`;
+  const webhookSection=paSection("Self-Hosted GitLab Webhooks & Ship / Show / Ask","Receive real-time MR @orqestra commands, CI failure auto-repair triggers, and labeled issue intake from your self-hosted GitLab instance.",`<div class="pa-rows pa-factory-form" data-gl-form>
+    ${paRow("Webhook receiver URL","Configure this URL in GitLab Project Settings → Webhooks with X-Gitlab-Token.",`<div class="pa-factory-url"><code data-gl-url>${escapeHTML(fullURL)}</code><button type="button" class="button ghost small" data-gl-copy>Copy URL</button></div>`)}
+    ${paRow("Enable GitLab Webhooks","Verify incoming X-Gitlab-Token headers and process subscribed events.",`<label class="pa-switch-wrap"><input type="checkbox" data-gl="enabled" role="switch" ${cfg.enabled?'checked':''}><span class="pa-switch"></span></label>`,{attrs:' data-pa-row-inline'})}
+    ${paRow("Webhook Secret Token",cfg.secretConfigured?'Secret token is saved (hashed at rest). Enter a new value to rotate it.':'Set the same secret token in GitLab Webhooks to authenticate incoming payloads.',`<input type="password" class="pa-input mono" data-gl="secretToken" autocomplete="new-password" placeholder="${cfg.secretConfigured?'Configured — enter to rotate':'Enter shared X-Gitlab-Token secret'}">`)}
+    ${paRow("Default Autonomy Policy","Ship (auto-merge low-risk), Show (preview + 1 reviewer), or Ask (strict CODEOWNERS sign-off).",`<select class="select" data-gl="autonomyMode"><option value="ship"${cfg.autonomyMode==='ship'?' selected':''}>Ship · Auto-merge when CI + Holdouts pass</option><option value="show"${cfg.autonomyMode==='show'?' selected':''}>Show · Live Preview + Evidence Bundle review</option><option value="ask"${cfg.autonomyMode==='ask'?' selected':''}>Ask · Mandatory CODEOWNERS sign-off</option></select>`)}
+    ${paRow("Auto-intake GitLab label","GitLab issues carrying this label automatically create linked Orqestra requirements.",`<input type="text" class="pa-input mono" data-gl="autoIntakeLabel" value="${escapeHTML(cfg.autoIntakeLabel||'ai-factory')}" placeholder="ai-factory">`)}
+    ${paRow("MR @orqestra commands","Allow @orqestra fix / @orqestra approve comments directly on GitLab MR diff lines.",`<label class="pa-switch-wrap"><input type="checkbox" data-gl="autoReworkOnMention" role="switch" ${cfg.autoReworkOnMention!==false?'checked':''}><span class="pa-switch"></span></label>`,{attrs:' data-pa-row-inline'})}
+    ${paRow("Pipeline failure auto-repair","Automatically bounce waiting runs back to rework on failed GitLab CI pipelines (bounded retries).",`<div class="pa-factory-inline"><label class="pa-switch-wrap"><input type="checkbox" data-gl="autoRepairOnPipelineFail" role="switch" ${cfg.autoRepairOnPipelineFail!==false?'checked':''}><span class="pa-switch"></span></label><input type="number" class="pa-input mono pa-num-sm" data-gl="maxPipelineRepairs" min="1" max="10" value="${Number(cfg.maxPipelineRepairs)||2}" aria-label="Max CI auto-repairs"><span class="muted">max retries</span></div>`)}
+    <div class="pa-factory-actions"><button type="button" class="button primary small" data-gl-save>Save webhook settings</button></div>
+    ${deliveries.length?`<div class="pa-wh-list"><div class="pa-wh-head">Recent webhook deliveries (${deliveries.length})</div>${deliveries.slice(0,8).map(d=>`<div class="pa-wh-row"><span class="hui-badge" data-size="sm" data-tone="${d.status==='processed'?'success':d.status==='failed'?'error':'neutral'}"><span class="hui-badge-label">${escapeHTML(d.status)}</span></span><code class="mono">${escapeHTML(d.eventType||d.action||'event')}</code><span class="pa-wh-sum">${escapeHTML(d.summary||d.action||'—')}</span><small class="muted">${escapeHTML(relativeTime(d.createdAt))}</small></div>`).join('')}</div>`:''}
+  </div>`);
+  const latestEval=evals[0];
+  const evalBanner=latestEval?`<div class="pa-ho-eval ${latestEval.status==='passed'?'is-pass':'is-fail'}"><b>Latest Holdout Check: ${latestEval.passed} / ${latestEval.total} passed</b><small>${escapeHTML(relativeTime(latestEval.createdAt))}</small>${(latestEval.results||[]).map(r=>`<div class="pa-ho-eval-row"><span>${r.passed?'✓':'✗'} ${escapeHTML(r.title)}</span><small>${escapeHTML(r.diagnostic||'')}</small></div>`).join('')}</div>`:'';
+  const hoRows=scenarios.length?scenarios.map(s=>`<div class="pa-ho-item" data-ho-id="${escapeHTML(s.id)}"><div class="pa-ho-main"><div class="pa-ho-top"><b>${escapeHTML(s.title)}</b><span class="pa-chip">${escapeHTML(s.source||'manual')}</span><span class="pa-chip">${escapeHTML(s.checkType||'assertion')}</span>${s.blind?'<span class="pa-chip cur">Blind to Coder</span>':''}<span class="pa-chip">${escapeHTML((s.autonomyTier||'show').toUpperCase())}</span></div>${s.description?`<p class="muted">${escapeHTML(s.description)}</p>`:''}${s.targetUrl?`<code class="mono">${escapeHTML((s.httpMethod||'GET')+' '+s.targetUrl)}</code>`:s.expectedContains?`<code class="mono">${escapeHTML(s.expectedContains.slice(0,140))}</code>`:''}</div><button type="button" class="button ghost small" data-ho-delete="${escapeHTML(s.id)}">Delete</button></div>`).join(''):'<div class="pa-rows-empty">No holdout scenarios yet. Add one below or promote directly from Team Review (Review-to-Holdout).</div>';
+  const holdoutSection=paSection("In-Platform Holdout Verification Suite","Stored inside Orqestra and hidden from Coder agents so they cannot edit tests to pass. Build organically from Specs, Reviews, and Bugs — no external QA repo needed.",`<div class="pa-rows pa-ho-wrap">
+    ${evalBanner}
+    <div class="pa-ho-list">${hoRows}</div>
+    <div class="pa-ho-creator" data-ho-creator>
+      <div class="pa-ho-creator-head">Add holdout scenario</div>
+      <div class="pa-ho-grid">
+        <input type="text" class="pa-input" data-ho="title" placeholder="Scenario title (e.g. JPY zero-decimal rounding)">
+        <select class="select" data-ho="source"><option value="spec">Spec-to-Holdout</option><option value="review">Review-to-Holdout</option><option value="bug">Bug-to-Holdout</option><option value="manual">Manual</option></select>
+        <select class="select" data-ho="checkType"><option value="assertion">Behavioral Assertion</option><option value="http">HTTP Endpoint Check</option><option value="command">Isolated Shell Check</option></select>
+        <select class="select" data-ho="autonomyTier"><option value="show">Show tier</option><option value="ask">Ask tier</option><option value="ship">Ship tier</option></select>
+      </div>
+      <input type="text" class="pa-input mono" data-ho="targetUrl" placeholder="Optional HTTP Target URL (for HTTP checks, e.g. http://localhost:8090/api/health)">
+      <textarea class="pa-input mono" data-ho="expectedContains" rows="2" placeholder="Expected markers (one per line; prefix with ! for forbidden pattern, e.g. !float64)"></textarea>
+      <textarea class="pa-input" data-ho="description" rows="2" placeholder="Optional context / acceptance criteria"></textarea>
+      <div class="pa-factory-actions">
+        <button type="button" class="button primary small" data-ho-add>+ Lock Holdout Scenario</button>
+      </div>
+    </div>
+  </div>`,`<button type="button" class="button ghost small" data-ho-run ${scenarios.length?'':'disabled'}>Run holdout check</button>`);
+  return webhookSection+holdoutSection;
+}
+async function loadProjectFactoryData(projectId){
+  if(!projectId)return;
+  try{
+    const [wh,ho]=await Promise.all([
+      api(`/api/projects/${encodeURIComponent(projectId)}/webhooks/gitlab`,{silent:true}).catch(()=>null),
+      api(`/api/projects/${encodeURIComponent(projectId)}/holdouts`,{silent:true}).catch(()=>null),
+    ]);
+    if(!state.projectFactoryCache)state.projectFactoryCache={};
+    state.projectFactoryCache[projectId]={
+      webhookConfig:wh?.config||null,
+      deliveries:wh?.deliveries||[],
+      holdouts:ho?.scenarios||[],
+      evaluations:ho?.evaluations||[],
+    };
+    const box=$(`#projectAdminForm [data-pa-factory-box][data-project-id="${CSS.escape(projectId)}"]`);
+    if(box){
+      box.innerHTML=projectFactoryPanelHTML(projectId);
+      bindProjectFactoryPanel(box,projectId);
+      syncProjectAdminTabs();
+    }
+  }catch(e){console.warn('loadProjectFactoryData',e)}
+}
+function bindProjectFactoryPanel(root,projectId){
+  if(!root)return;
+  const copyBtn=root.querySelector('[data-gl-copy]');
+  if(copyBtn)copyBtn.onclick=async()=>{
+    const text=root.querySelector('[data-gl-url]')?.textContent||'';
+    try{await navigator.clipboard.writeText(text);toast('Webhook URL copied','ok')}catch{toast('Copy failed','err')}
+  };
+  const saveBtn=root.querySelector('[data-gl-save]');
+  if(saveBtn)saveBtn.onclick=async()=>{
+    const val=k=>root.querySelector(`[data-gl="${k}"]`);
+    const body={
+      enabled:!!val('enabled')?.checked,
+      secretToken:String(val('secretToken')?.value||'').trim(),
+      autonomyMode:String(val('autonomyMode')?.value||'show'),
+      autoIntakeLabel:String(val('autoIntakeLabel')?.value||'ai-factory').trim(),
+      autoReworkOnMention:!!val('autoReworkOnMention')?.checked,
+      autoRepairOnPipelineFail:!!val('autoRepairOnPipelineFail')?.checked,
+      maxPipelineRepairs:Number(val('maxPipelineRepairs')?.value)||2,
+    };
+    try{
+      await api(`/api/projects/${encodeURIComponent(projectId)}/webhooks/gitlab`,{method:'PUT',body:JSON.stringify(body)});
+      toast('GitLab webhook settings saved','ok');
+      await loadProjectFactoryData(projectId);
+    }catch(e){toast(e.message,'err')}
+  };
+  const addHoBtn=root.querySelector('[data-ho-add]');
+  if(addHoBtn)addHoBtn.onclick=async()=>{
+    const val=k=>root.querySelector(`[data-ho="${k}"]`);
+    const title=String(val('title')?.value||'').trim();
+    if(!title)return toast('Enter a holdout scenario title first','err');
+    const body={
+      title,
+      source:String(val('source')?.value||'spec'),
+      checkType:String(val('checkType')?.value||'assertion'),
+      autonomyTier:String(val('autonomyTier')?.value||'show'),
+      targetUrl:String(val('targetUrl')?.value||'').trim(),
+      expectedContains:String(val('expectedContains')?.value||''),
+      description:String(val('description')?.value||'').trim(),
+      blind:true,
+      enabled:true,
+    };
+    try{
+      await api(`/api/projects/${encodeURIComponent(projectId)}/holdouts`,{method:'POST',body:JSON.stringify(body)});
+      toast('Holdout scenario locked (blind to Coder agents)','ok');
+      await loadProjectFactoryData(projectId);
+    }catch(e){toast(e.message,'err')}
+  };
+  const runHoBtn=root.querySelector('[data-ho-run]');
+  if(runHoBtn)runHoBtn.onclick=async()=>{
+    try{
+      const ev=await api(`/api/projects/${encodeURIComponent(projectId)}/holdouts/evaluate`,{method:'POST',body:JSON.stringify({})});
+      toast(`Holdout check finished: ${ev.passed}/${ev.total} passed`,ev.failed?'warn':'ok');
+      await loadProjectFactoryData(projectId);
+    }catch(e){toast(e.message,'err')}
+  };
+  root.querySelectorAll('[data-ho-delete]').forEach(btn=>btn.onclick=async()=>{
+    const sid=btn.dataset.hoDelete;
+    if(!await afConfirm({title:'Delete holdout scenario',message:'Remove this behavioral holdout scenario from the project?',danger:true,confirmText:'Delete'}))return;
+    try{
+      await api(`/api/projects/${encodeURIComponent(projectId)}/holdouts/${encodeURIComponent(sid)}`,{method:'DELETE'});
+      toast('Holdout scenario deleted','ok');
+      await loadProjectFactoryData(projectId);
+    }catch(e){toast(e.message,'err')}
+  });
 }
 function projectAdminAfterSave(projectId,creating){
   state.projectDraft=null;state.projectDraftFor='';state.projectDraftBase=null;state.projectAdminErrors={};

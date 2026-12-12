@@ -207,7 +207,7 @@ func (s *admissionScope) loadSnapshots(keys []string, exclude string) (map[strin
 	}
 	var rows []runRow
 	buckets, args := admissionBuckets(keys)
-	q := s.tx.Select("status", "quota_bucket", "quota_parent_run_id", "quota_exempt",
+	q := s.tx.Select("status", "admission_state", "quota_bucket", "quota_parent_run_id", "quota_exempt",
 		"CASE WHEN quota_bucket IS NULL OR quota_bucket = '' OR quota_parent_run_id IS NULL THEN execution_context END AS execution_context").
 		Where("("+buckets+" OR quota_bucket IS NULL OR quota_bucket = '')", args...).
 		Where("status <> ? AND (status = ? OR admission_state IS NULL OR admission_state NOT IN ?)", "succeeded", "queued", []string{"unstarted", "released"}).
@@ -233,6 +233,8 @@ func (s *admissionScope) loadSnapshots(keys []string, exclude string) (map[strin
 		}
 		if row.Status == "queued" {
 			load.QueuedRuns++
+		} else if row.AdmissionState == "parked" {
+			load.ParkedRuns++
 		} else {
 			load.OccupiedRuns++
 			if row.Status == "running" {
@@ -296,7 +298,7 @@ func (s *admissionScope) wouldQueue(key, exclude string, limit int) (bool, error
 // RunWouldQueueOnAdmission is a preflight for workspace restoration. Only the
 // eventual write under the bucket lock decides admission.
 func (r *RunsRepo) RunWouldQueueOnAdmission(run domain.Run) (bool, error) {
-	if !isTopLevelSOP(run) || run.AdmissionState != "released" && run.AdmissionState != "unstarted" && run.Status != "succeeded" {
+	if !isTopLevelSOP(run) || run.AdmissionState != "released" && run.AdmissionState != "parked" && run.AdmissionState != "unstarted" && run.Status != "succeeded" {
 		return false, nil
 	}
 	s := newAdmissionScope(r.DB)
@@ -403,7 +405,7 @@ func (r *RunsRepo) prepareRunAdmission(tx *gorm.DB, run *domain.Run, current run
 		markRunQueued(run, time.Now().UTC())
 		return nil
 	}
-	if exists && current.Status != "succeeded" && current.AdmissionState != "unstarted" && current.AdmissionState != "released" {
+	if exists && current.Status != "succeeded" && current.AdmissionState != "unstarted" && current.AdmissionState != "released" && current.AdmissionState != "parked" {
 		run.AdmissionState = "held"
 		return r.checkParentAdmission(tx, run)
 	}
@@ -424,7 +426,13 @@ func (r *RunsRepo) prepareRunAdmission(tx *gorm.DB, run *domain.Run, current run
 		return err
 	}
 	if queued {
-		markRunQueued(run, time.Now().UTC())
+		queueAt := time.Now().UTC()
+		if exists && current.AdmissionState == "parked" {
+			// Human-approved parked runs resume ahead of newly queued runs while
+			// preserving relative FIFO ordering among resumed runs.
+			queueAt = priorityResumeQueueTime(*run, queueAt)
+		}
+		markRunQueued(run, queueAt)
 		for i := range run.Events {
 			if run.Events[i].Type == "run.started" && !exists {
 				run.Events[i].Type = "run.queued"
@@ -435,11 +443,80 @@ func (r *RunsRepo) prepareRunAdmission(tx *gorm.DB, run *domain.Run, current run
 	return nil
 }
 
+func priorityResumeQueueTime(run domain.Run, now time.Time) time.Time {
+	base := run.CreatedAt
+	if base.IsZero() {
+		base = now
+	}
+	return base.UTC().Add(-365 * 24 * time.Hour)
+}
+
 func markRunQueued(run *domain.Run, now time.Time) {
 	run.Status, run.AdmissionState = "queued", "queued"
 	run.QueueEnteredAt = now
 	run.OwnerInstanceID, run.LeaseUntil = "", time.Time{}
 	run.CancelRequested, run.PauseRequested = false, false
+}
+
+// ParkWaitingRunAdmission releases a top-level waiting run's concurrency slot
+// without deleting its workspace, so human-blocked runs do not starve runner
+// capacity. Resuming a parked run re-acquires a slot with priority ahead of
+// newly queued runs.
+func (r *RunsRepo) ParkWaitingRunAdmission(runID, reason string) (bool, error) {
+	parked := false
+	err := r.DB.Transaction(func(tx *gorm.DB) error {
+		row, err := r.takeRunForUpdate(tx, runID)
+		if err != nil {
+			return err
+		}
+		run := runFromRow(row)
+		if !isTopLevelSOP(run) || row.Status != "waiting" || row.AdmissionState == "unstarted" || row.AdmissionState == "released" || row.AdmissionState == "parked" {
+			return nil
+		}
+		active, err := r.hasActiveSOPTree(tx, run)
+		if err != nil || active {
+			return err
+		}
+		if err := tx.Model(&runRow{}).Where("id = ?", runID).Updates(map[string]any{
+			"admission_state": "parked",
+			"revision":        gorm.Expr("revision + 1"),
+		}).Error; err != nil {
+			return err
+		}
+		msg := strings.TrimSpace(reason)
+		if msg == "" {
+			msg = "Concurrency slot parked while waiting for human decision"
+		}
+		if err := appendAdmissionRunEvent(tx, runID, "slot.parked", msg, time.Now().UTC()); err != nil {
+			return err
+		}
+		parked = true
+		return nil
+	}, r.admissionTxOptions()...)
+	return parked && err == nil, err
+}
+
+// WaitingRunsEligibleForSlotParking lists top-level waiting LOOP runs that
+// still hold a concurrency slot and have been idle since idleBefore.
+func (r *RunsRepo) WaitingRunsEligibleForSlotParking(idleBefore time.Time) []domain.Run {
+	var rows []runRow
+	if err := r.DB.Where("status = ? AND (admission_state IS NULL OR admission_state = '' OR admission_state = ?)", "waiting", "held").
+		Where("(kind IS NULL OR kind <> ?) AND (workflow_id IS NULL OR workflow_id <> ?)", domain.RunKindWorkspace, domain.FreeCollaborationWorkflowID).
+		Where("(quota_parent_run_id IS NULL OR quota_parent_run_id = '')").
+		Where("updated_at IS NOT NULL AND updated_at <= ?", idleBefore.UTC()).
+		Order("updated_at ASC").
+		Limit(200).
+		Find(&rows).Error; err != nil {
+		return nil
+	}
+	out := make([]domain.Run, 0, len(rows))
+	for _, row := range rows {
+		run := runFromRow(row)
+		if isTopLevelSOP(run) {
+			out = append(out, run)
+		}
+	}
+	return out
 }
 
 // ReleaseCleanedRunAdmission frees a slot after workspace cleanup succeeded.
@@ -527,7 +604,7 @@ func (r *RunsRepo) checkParentAdmission(tx *gorm.DB, run *domain.Run) error {
 		if err != nil {
 			return fmt.Errorf("parent run unavailable: %w", err)
 		}
-		if parent.Status == "succeeded" || parent.Status == "queued" || parent.WorkspaceCleaned != nil || parent.AdmissionState == "unstarted" || parent.AdmissionState == "released" {
+		if parent.Status == "succeeded" || parent.Status == "queued" || parent.WorkspaceCleaned != nil || parent.AdmissionState == "unstarted" || parent.AdmissionState == "released" || parent.AdmissionState == "parked" {
 			return fmt.Errorf("rerun from the top-level LOOP; the parent workflow has not acquired a run slot yet")
 		}
 		if parentID == run.ExecutionContext.ParentRunID && run.ExecutionContext.ExecutionPool == domain.ExecutionPoolProjectAuto {

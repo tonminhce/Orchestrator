@@ -189,7 +189,7 @@ assert.match(empty,/Paste Git HTTP\(S\) URL or Git SSH address[^]*Confirm branch
 assert.match(empty,/Add first repository/);
 
 // Detail panels.
-same(vm.runInContext("PROJECT_ADMIN_TABS.map(t=>t.id)",ctx),["basic","repos","members","tapd"]);
+same(vm.runInContext("PROJECT_ADMIN_TABS.map(t=>t.id)",ctx),["basic","repos","members","factory","tapd"]);
 const draft=ctx.projectDraftFrom(projects[0]);
 same(draft.members.map(m=>m.userId),[2,3,4,5]);
 same([...ctx.projectPeopleIds(draft)],[1,2,3,4,5]);
@@ -235,7 +235,7 @@ same(draft.members.map(m=>m.role),["member","member","member","member"],"missing
   ctx.platformAdmin=undefined;ctx.state.authRequired=false;
 }
 const edit=ctx.projectAdminFormHTML(draft,{creating:false,custom:false,repos:repositories.slice(0,2),saved:projects[0]});
-assert.equal((edit.match(/data-pa-panel="/g)||[]).length,4);
+assert.equal((edit.match(/data-pa-panel="/g)||[]).length,5);
 assert.match(edit,/name="id" value="agentflow" required readonly/);
 assert.match(edit,/Edit key/);
 assert.match(edit,/The project ID is used in APIs and links and is fixed after creation/);

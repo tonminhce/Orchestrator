@@ -56,6 +56,8 @@ func botChannelName(bot domain.NotificationBot) string {
 		return "Feishu"
 	case domain.BotChannelDingTalk:
 		return "DingTalk"
+	case domain.BotChannelTelegram:
+		return "Telegram"
 	default:
 		return "WeCom"
 	}

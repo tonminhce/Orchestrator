@@ -680,6 +680,48 @@ async function cancelRunFlow(runId){
   if(!await afConfirm({title:"Confirm cancel",message:"Cancel this LOOP run? It will be removed from Needs review, and the requirement can be dispatched again.",confirmText:"Cancel run",isDanger:true}))return;
   try{await api(`/api/runs/${encodeURIComponent(runId)}/cancel`,{method:'POST'});toast("LOOP run canceled",'ok');await renderApprovals()}catch(e){toast(e.message,'err')}
 }
+function squadApprovalItems(){
+  return scopedRuns((state.data.runs||[]).filter(r=>{
+    if(r.status!=='waiting')return false;
+    if(r.kind==='workspace'||r.workflowSnapshot?.collaborationMode==='group')return false;
+    return r.workflowId!=='scheduled-baseline-align'&&r.workflowSnapshot?.id!=='scheduled-baseline-align';
+  }));
+}
+function activeApprovalScope(){
+  const s=state.approvalScope||'squad';
+  return (s==='mine'||s==='squad'||s==='overdue')?s:'squad';
+}
+function filteredApprovalItems(){
+  const scope=activeApprovalScope();
+  if(scope==='mine')return approvalItems();
+  const squad=squadApprovalItems();
+  if(scope==='overdue')return squad.filter(r=>approvalOverdue(r));
+  return squad;
+}
+async function claimApprovalReview(runId){
+  try{
+    await api(`/api/runs/${encodeURIComponent(runId)}/claim`,{method:'POST',body:JSON.stringify({})});
+    toast('Review claimed — assigned to you','ok');
+    await renderApprovals(false);
+  }catch(e){toast(e.message,'err')}
+}
+async function parkApprovalSlot(runId){
+  try{
+    const res=await api(`/api/runs/${encodeURIComponent(runId)}/park-slot`,{method:'POST',body:JSON.stringify({reason:'Slot parked manually from Team Review Queue'})});
+    toast(res?.parked?'Execution slot parked — workspace kept intact for resume':'Run slot is already parked or released','ok');
+    await renderApprovals(false);
+  }catch(e){toast(e.message,'err')}
+}
+async function promoteRunHoldout(runId){
+  const title=await afPrompt({title:'Save as Holdout Scenario (Blind to Coder)',message:'Name the behavioral rule or regression check to lock into this project’s Holdout Verification Suite:',defaultValue:'Verify edge case caught in human review'});
+  if(title===null||title===undefined||!String(title).trim())return;
+  const check=await afPrompt({title:'Behavioral assertion (optional)',message:'Enter expected output markers (one per line; prefix with ! for forbidden patterns, e.g. !float64):',defaultValue:''});
+  if(check===null||check===undefined)return;
+  try{
+    await api(`/api/runs/${encodeURIComponent(runId)}/promote-holdout`,{method:'POST',body:JSON.stringify({title:String(title).trim(),source:'review',checkType:'assertion',expectedContains:String(check||'')})});
+    toast('Saved to project Holdout Suite (blind to Coder agents)','ok');
+  }catch(e){toast(e.message,'err')}
+}
 async function approveRun(runId,nodeId,fromEl){if(queuedRunActionBlocked(runId))return;const run=cachedRun(runId),node=run?.nodes?.[nodeId];if(!runAcceptsApproval(run)||(node&&(node.status!=='waiting_approval'||runRecoveryKind(node)||turnsExhausted(node))))return toast('This step needs recovery or has already been handled. Refresh the run.','err');try{await api(`/api/runs/${encodeURIComponent(runId)}/approve`,{method:'POST',body:JSON.stringify(withHumanContext({nodeId,context:readHumanContext(fromEl)}))});toast("Approved. LOOP continues",'ok');await renderApprovals();if(state.drawerOpen&&state.issueDetailData?.issue)openIssueDetail(state.issueDetailData.issue.id,'sop')}catch(e){toast(e.message,'err')}}
 async function rejectRun(runId,nodeId,fromEl){if(queuedRunActionBlocked(runId))return;const target=String(fromEl?.dataset?.target||'').trim(),targetName=String(fromEl?.dataset?.targetName||target).trim();if(!target)return toast('This step has no upstream step to send work back to','err');const reason=await afPrompt({title:`Send work back to “${targetName}”`,titleData:true,message:`This resets “${targetName}” and everything after it. Enter the reason:`,messageData:true,defaultValue:'Verification failed — fix it upstream and resubmit'});if(reason===null||reason===undefined)return;try{await api(`/api/runs/${runId}/reject`,{method:'POST',body:JSON.stringify(withHumanContext({nodeId,targetId:target,reason,context:readHumanContext(fromEl)}))});toast(`Sent back to “${targetName}”. Rerunning downstream`,'ok',undefined,{data:true});await renderApprovals();if(state.drawerOpen&&state.issueDetailData?.issue)openIssueDetail(state.issueDetailData.issue.id,'sop')}catch(e){toast(e.message,'err')}}
 function approvalStatusBadgeHTML(paused){
@@ -796,6 +838,14 @@ function bindApprovalBatch(){
   const reject=host.querySelector('[data-ap-batch-reject]');if(reject)reject.onclick=()=>batchRejectApprovals();
 }
 
+function approvalReviewerLabel(r){
+  const rid=Number(r?.executionContext?.responsibleUserId||0);
+  if(!rid)return {label:'Unassigned',isMe:false,id:0};
+  const uid=state.currentUser&&!state.currentUser.isGuest?Number(state.currentUser.id):0;
+  const u=typeof userById==='function'?userById(rid):null;
+  const display=u?(typeof userDisplay==='function'?userDisplay(u):(u.chineseName||u.loginName||u.displayName||u.username||`User #${rid}`)):(rid===uid?(state.currentUser.chineseName||state.currentUser.loginName||state.currentUser.displayName||'You'):`User #${rid}`);
+  return {label:display,isMe:uid>0&&rid===uid,id:rid};
+}
 // The decision / paused panels are shared with the issue drawer and run detail, so
 // only the card shell changes here; #approvalsView CSS reorders their buttons.
 function approvalCardHTML(r){
@@ -811,12 +861,19 @@ function approvalCardHTML(r){
   const keyHTML=issue&&!alignRun?`<code class="ap-key">${escapeHTML(key)}</code>`:`<span class="ap-key">${escapeHTML(key)}</span>`;
   const sep='<span class="ap-sep" aria-hidden="true">·</span>';
   const sideButton=issue?`<button class="button ghost small" data-open-issue="${escapeHTML(issue.id)}">Open requirement</button>`:`<button class="button ghost small" data-open-logs="${escapeHTML(r.id)}">${alignRun?"View alignment details":"Troubleshoot logs"}</button>`;
-  const more=canDecideRun(r)?`<div class="ap-more"><button type="button" class="ap-more-toggle" data-ap-more title="More actions" aria-label="More actions" aria-haspopup="menu" aria-expanded="false">${huiIcon('more-horizontal')}</button><div class="ap-more-menu" role="menu" hidden><button type="button" class="ap-menu-item danger" role="menuitem" data-cancel-run="${escapeHTML(r.id)}">${huiIcon('close')}<span>Cancel run</span></button></div></div>`:'';
+  const reviewer=approvalReviewerLabel(r);
+  const canClaim=canDecideRun(r)&&state.currentUser&&!state.currentUser.isGuest&&!reviewer.isMe;
+  const claimButton=canClaim?`<button type="button" class="button ghost small" data-claim-run="${escapeHTML(r.id)}">Claim review</button>`:'';
+  const canPark=canDecideRun(r)&&r.admissionState!=='parked'&&r.admissionState!=='released';
+  const parkItem=canPark?`<button type="button" class="ap-menu-item" role="menuitem" data-park-run="${escapeHTML(r.id)}">${huiIcon('pause')}<span>Park slot</span></button>`:'';
+  const parkedBadge=r.admissionState==='parked'?`<span class="hui-badge" data-tone="neutral">${huiIcon('pause')}<span class="hui-badge-label">Slot parked</span></span>`:'';
+  const reviewerPill=`<span class="ap-reviewer-pill${reviewer.isMe?' is-me':''}" data-i18n-data>Reviewer: ${escapeHTML(reviewer.label)}</span>`;
+  const more=canDecideRun(r)?`<div class="ap-more"><button type="button" class="ap-more-toggle" data-ap-more title="More actions" aria-label="More actions" aria-haspopup="menu" aria-expanded="false">${huiIcon('more-horizontal')}</button><div class="ap-more-menu" role="menu" hidden>${parkItem}<button type="button" class="ap-menu-item" role="menuitem" data-promote-holdout="${escapeHTML(r.id)}">${huiIcon('lock')}<span>Save as Holdout</span></button><button type="button" class="ap-menu-item danger" role="menuitem" data-cancel-run="${escapeHTML(r.id)}">${huiIcon('close')}<span>Cancel run</span></button></div></div>`:'';
   const decision=r.pauseRequested?(canDecideRun(r)?pausedRunPanelHTML(r):humanDecisionPanelHTML(r.id,nodeId,r.nodes?.[nodeId],node,r.workflowSnapshot?.nodes||[],r)):humanDecisionPanelHTML(r.id,nodeId,r.nodes?.[nodeId],node,r.workflowSnapshot?.nodes||[],r);
   const overdue=approvalOverdue(r,nodeId);
   const noteKey=`${approvalKey(r.id,nodeId)}:${r.nodes?.[nodeId]?.attempt??0}:${r.pauseRequested?'paused':'waiting'}`;
   const stepName=workflowStepDisplayName(r.workflowSnapshot,node);
-  return `<div class="ap-card${approvalSelectable(r)&&approvalSelection().has(approvalKey(r.id,waitingNodeId(r)))?' is-selected':''}" data-ap-note-key="${escapeHTML(noteKey)}"><div class="ap-card-head">${approvalSelectBoxHTML(r)}<div class="ap-main"><div class="ap-head"><b ${titleAttribute}>${escapeHTML(title)}</b>${approvalStatusBadgeHTML(r.pauseRequested)}</div><div class="ap-meta">${keyHTML}${sep}${approvalStepMetaHTML(r.pauseRequested,stepName)}${sep}<span${overdue?' class="approval-overdue"':''} data-i18n-data>${waitingForText(r,nodeId)}</span></div></div><div class="ap-side">${sideButton}${!r.pauseRequested?refreshRunSOPButtonHTML(r):''}${more}</div></div>${decision?`<div class="ap-body">${decision}</div>`:''}</div>`;
+  return `<div class="ap-card${approvalSelectable(r)&&approvalSelection().has(approvalKey(r.id,waitingNodeId(r)))?' is-selected':''}" data-ap-note-key="${escapeHTML(noteKey)}"><div class="ap-card-head">${approvalSelectBoxHTML(r)}<div class="ap-main"><div class="ap-head"><b ${titleAttribute}>${escapeHTML(title)}</b>${approvalStatusBadgeHTML(r.pauseRequested)}${parkedBadge}</div><div class="ap-meta">${keyHTML}${sep}${approvalStepMetaHTML(r.pauseRequested,stepName)}${sep}${reviewerPill}${sep}<span${overdue?' class="approval-overdue"':''} data-i18n-data>${waitingForText(r,nodeId)}</span></div></div><div class="ap-side">${claimButton}${sideButton}${!r.pauseRequested?refreshRunSOPButtonHTML(r):''}${more}</div></div>${decision?`<div class="ap-body">${decision}</div>`:''}</div>`;
 }
 function closeApprovalMoreMenus(except){
   document.querySelectorAll('#approvalsView .ap-more.is-open').forEach(more=>{
@@ -850,7 +907,20 @@ function bindApprovalMoreMenus(host){
 }
 async function renderApprovals(background=false){
   if(!background){try{const [runs,tasks,issues]=await Promise.all([api('/api/runs'),api('/api/tasks'),api('/api/issues')]);state.data.runs=runs;state.data.tasks=tasks;state.data.issues=issues}catch(e){toast(e.message,'err')}}
-  const items=(await Promise.all(approvalItems().map(async summary=>{
+  const scope=activeApprovalScope();
+  const mineCount=approvalItems().length,squadAll=squadApprovalItems(),overdueAll=squadAll.filter(r=>approvalOverdue(r)).length;
+  const scopeBar=$('#approvalScopeBar');
+  if(scopeBar){
+    scopeBar.querySelectorAll('[data-ap-scope]').forEach(btn=>{
+      const on=btn.dataset.apScope===scope;
+      btn.classList.toggle('active',on);
+      btn.setAttribute('aria-selected',String(on));
+      btn.onclick=()=>{if(state.approvalScope!==btn.dataset.apScope){state.approvalScope=btn.dataset.apScope;renderApprovals(true)}};
+    });
+    const setCount=(k,n)=>{const el=scopeBar.querySelector(`[data-ap-scope-count="${k}"]`);if(el)el.textContent=String(n)};
+    setCount('mine',mineCount);setCount('squad',squadAll.length);setCount('overdue',overdueAll);
+  }
+  const items=(await Promise.all(filteredApprovalItems().map(async summary=>{
     const cached=cachedRun(summary.id);
     if(cached?.workflowSnapshot?.id && (cached.artifacts?.length||0)===(summary.artifactCount||0) &&
       (!summary.artifactCount || cached.updatedAt===summary.updatedAt)){
@@ -897,6 +967,9 @@ async function renderApprovals(background=false){
   });
   host.querySelectorAll('[data-open-issue]').forEach(b=>b.onclick=()=>openIssueDetail(b.dataset.openIssue,'sop'));
   host.querySelectorAll('[data-open-logs]').forEach(b=>b.onclick=()=>openRunFromId(b.dataset.openLogs,{forceRuns:true}));
+  host.querySelectorAll('[data-claim-run]').forEach(b=>b.onclick=()=>claimApprovalReview(b.dataset.claimRun));
+  host.querySelectorAll('[data-park-run]').forEach(b=>b.onclick=()=>{closeApprovalMoreMenus();parkApprovalSlot(b.dataset.parkRun)});
+  host.querySelectorAll('[data-promote-holdout]').forEach(b=>b.onclick=()=>{closeApprovalMoreMenus();promoteRunHoldout(b.dataset.promoteHoldout)});
   host.querySelectorAll('[data-cancel-run]').forEach(b=>b.onclick=()=>{closeApprovalMoreMenus();cancelRunFlow(b.dataset.cancelRun)});
   bindApprovalMoreMenus(host);
   host.querySelectorAll('[data-ap-select]').forEach(box=>{box.onchange=()=>{const key=approvalKey(box.dataset.apSelect,box.dataset.apNode);if(box.checked)approvalSelection().add(key);else approvalSelection().delete(key);refreshApprovalBatchUI()}});

@@ -102,6 +102,8 @@ type Server struct {
 	botIdentities   *botIdentityHandlers
 	know            *knowledgeHandlers // knowledge.go / knowledge_proxy.go
 	evolution       *evolutionHandlers // evolution.go / evolution_jobs.go
+	webhooks        *webhooksHandlers  // webhooks.go
+	holdouts        *holdoutsHandlers  // holdouts.go
 }
 
 func New(s *repo.Store, e *engine.Engine, syncSvc *tracker.Service, basicUser, basicPass string) *gin.Engine {
@@ -193,6 +195,8 @@ func newWithNotifications(s *repo.Store, e *engine.Engine, syncSvc *tracker.Serv
 		syncAPI:         &syncHandlers{deps: d},
 		know:            &knowledgeHandlers{deps: d, svc: knowledgeSvc, exec: knowledgeExec, legacy: knowledge.NewLegacyService(s, randomID), activity: &knowledgeActivityLog{}},
 		evolution:       newEvolutionHandlers(d),
+		webhooks:        &webhooksHandlers{deps: d},
+		holdouts:        &holdoutsHandlers{deps: d},
 	}
 	e.WorkspaceActive = func(run domain.Run) bool { return api.runs.terminals.HasRunScope(run.ID) }
 	e.ResolveGitCommitIdentity = func(ctx context.Context, _ int64, cred domain.GitHTTPCredentialSecret) (string, string) {
@@ -439,6 +443,16 @@ func newWithNotifications(s *repo.Store, e *engine.Engine, syncSvc *tracker.Serv
 	g.GET("/api/project-join-requests", api.projects.joinRequests)
 	g.POST("/api/project-join-requests/:id/approve", api.projects.approveJoinRequest)
 	g.POST("/api/project-join-requests/:id/reject", api.projects.rejectJoinRequest)
+	g.GET("/api/projects/:id/webhooks/gitlab", api.webhooks.getGitLabConfig)
+	g.PUT("/api/projects/:id/webhooks/gitlab", api.webhooks.saveGitLabConfig)
+	g.GET("/api/projects/:id/webhooks/deliveries", api.webhooks.listDeliveries)
+	g.POST("/api/webhooks/gitlab/:projectId", api.webhooks.ingestGitLab)
+	g.GET("/api/projects/:id/holdouts", api.holdouts.list)
+	g.POST("/api/projects/:id/holdouts", api.holdouts.create)
+	g.PUT("/api/projects/:id/holdouts/:scenarioId", api.holdouts.update)
+	g.DELETE("/api/projects/:id/holdouts/:scenarioId", api.holdouts.remove)
+	g.POST("/api/projects/:id/holdouts/evaluate", api.holdouts.evaluate)
+	g.POST("/api/runs/:id/promote-holdout", api.holdouts.promoteFromRun)
 	g.POST("/api/project-join-requests/:id/withdraw", api.projects.withdrawJoinRequest)
 	g.GET("/api/repositories", api.catalog.repositories)
 	g.POST("/api/repositories", api.catalog.repositories)
@@ -653,6 +667,8 @@ func newWithNotifications(s *repo.Store, e *engine.Engine, syncSvc *tracker.Serv
 	g.POST("/api/runs/:id/resume", api.runs.run)
 	g.POST("/api/runs/:id/refresh-sop", api.runs.run)
 	g.POST("/api/runs/:id/pass", api.runs.run)
+	g.POST("/api/runs/:id/claim", api.runs.run)
+	g.POST("/api/runs/:id/park-slot", api.runs.run)
 	g.POST("/api/runs/:id/eval", api.runs.startRunEval)
 	g.GET("/api/runs/:id/eval", api.runs.getRunEval)
 	g.GET("/api/runs/:id/evals", api.runs.listRunEvals)

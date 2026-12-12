@@ -95,6 +95,10 @@ func protectedAccessPath(path string) bool {
 	if path == insightIngestPath {
 		return false
 	}
+	// Inbound GitLab webhooks authenticate via per-project X-Gitlab-Token.
+	if isGitLabWebhookIngestPath(path) {
+		return false
+	}
 	// OAuth callbacks arrive in a fresh tab without a platform session; the
 	// signed state parameter is the credential.
 	if isKnowledgeOAuthCallbackPath(path) {

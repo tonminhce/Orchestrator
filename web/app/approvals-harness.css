@@ -45,7 +45,71 @@
 @keyframes apLampBreath { 50% { opacity: .35; } }
 
 /* ---------- Stats ---------- */
-#approvalsView .approval-stats { display: flex; gap: 8px; margin: 0 0 14px; }
+#approvalsView .approval-scope-bar {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0 0 12px;
+  padding: 3px;
+  border: 1px solid var(--hui-border);
+  border-radius: 9px;
+  background: var(--hui-soft);
+}
+#approvalsView .ap-scope-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--hui-muted);
+  font: 500 12.5px/1 var(--hui-sans);
+  cursor: pointer;
+  transition: background .16s var(--hui-ease-flow), color .16s var(--hui-ease-flow);
+}
+#approvalsView .ap-scope-tab:hover { color: var(--hui-text); }
+#approvalsView .ap-scope-tab.active {
+  background: var(--hui-surface);
+  color: var(--hui-text);
+  box-shadow: var(--hui-panel-shadow);
+}
+#approvalsView .ap-scope-count {
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: var(--hui-canvas);
+  color: var(--hui-muted);
+  font: 600 11px/1 var(--hui-mono);
+  font-variant-numeric: tabular-nums;
+}
+#approvalsView .ap-scope-tab.active .ap-scope-count {
+  background: var(--hui-accent-soft);
+  color: var(--hui-accent);
+}
+#approvalsView .ap-reviewer-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 7px;
+  border: 1px solid var(--hui-border);
+  border-radius: 999px;
+  background: var(--hui-canvas);
+  color: var(--hui-secondary);
+  font: 500 11.5px/1.4 var(--hui-sans);
+}
+#approvalsView .ap-reviewer-pill.is-me {
+  border-color: color-mix(in srgb, var(--hui-accent) 32%, var(--hui-border));
+  background: var(--hui-accent-soft);
+  color: var(--hui-accent);
+}
+#approvalsView .approval-stats { display: flex; gap: 12px; flex-wrap: wrap; margin: 0 0 14px; }
 #approvalsView .approval-stats .issue-stat { padding: 0; border: 0; border-radius: 0; background: transparent; color: var(--hui-muted); font: 400 13px/1.4 var(--hui-sans); }
 #approvalsView .approval-stats .issue-stat b { color: var(--hui-text); font-size: 13px; font-weight: 500; font-variant-numeric: tabular-nums; }
 

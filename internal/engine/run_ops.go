@@ -770,7 +770,21 @@ func (e *Engine) ResumePausedContext(ctx context.Context, runID, humanContext st
 }
 
 func resumeChildrenAfterAdmission(run domain.Run) bool {
-	return run.AdmissionState == "released" || run.AdmissionState == "unstarted" || !run.WorkspaceCleanedAt.IsZero()
+	return run.AdmissionState == "released" || run.AdmissionState == "parked" || run.AdmissionState == "unstarted" || !run.WorkspaceCleanedAt.IsZero()
+}
+
+// ParkWaitingRunSlot releases a waiting LOOP run's execution slot without
+// deleting its workspace and wakes queued run promotion immediately.
+func (e *Engine) ParkWaitingRunSlot(runID, reason string) (bool, error) {
+	unlock := e.lockRunState(runID)
+	defer unlock()
+	parked, err := e.repo.ParkWaitingRunAdmission(runID, reason)
+	if err != nil || !parked {
+		return parked, err
+	}
+	e.publish(runID)
+	e.PromoteQueuedRunsAsync()
+	return true, nil
 }
 
 const resumePausedChildActivity = "Awaiting child LOOP resume"
