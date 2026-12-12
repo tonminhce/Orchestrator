@@ -367,6 +367,7 @@ func newWithNotifications(s *repo.Store, e *engine.Engine, syncSvc *tracker.Serv
 	api.runs.assistant = asst
 	api.runners.assistant = asst
 	api.schedule.assistant = asst
+	api.specKit.assistant = asst
 	api.notifications.service.GenerateReport = asst.generateSOPReport
 	if api.notifications.service.Interactions != nil {
 		api.notifications.service.Interactions.Generate = asst.generateBotReply
@@ -518,6 +519,8 @@ func newWithNotifications(s *repo.Store, e *engine.Engine, syncSvc *tracker.Serv
 	g.GET("/api/issues/:id/spec-kit", api.specKit.getIssueSpecKit)
 	g.PUT("/api/issues/:id/spec-kit", api.specKit.saveIssueSpecKit)
 	g.POST("/api/issues/:id/spec-kit/generate", api.specKit.generatePhase)
+	g.POST("/api/issues/:id/spec-kit/chat", api.specKit.chat)
+	g.DELETE("/api/issues/:id/spec-kit/chat", api.specKit.clearChat)
 	g.POST("/api/issues/:id/spec-kit/sign-off", api.specKit.signOff)
 	g.POST("/api/issues/:id/spec-kit/spec-to-holdout", api.specKit.lockHoldouts)
 	rooms := &roomsHandlers{deps: d}

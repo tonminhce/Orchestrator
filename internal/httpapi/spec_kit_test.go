@@ -2,11 +2,17 @@ package httpapi
 
 import (
 	"agentflow/internal/domain"
+	"agentflow/internal/repo"
+	"bytes"
+	"context"
 	"encoding/json"
 	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/gin-gonic/gin"
 )
 
 func TestSpecKitConstitutionLifecycleHoldoutDispatchGuardAndReviewToRule(t *testing.T) {
@@ -214,5 +220,148 @@ func TestSpecKitConstitutionLifecycleHoldoutDispatchGuardAndReviewToRule(t *test
 	if !mc.SpecKitSummary.ConstitutionConfigured || mc.SpecKitSummary.ConstitutionVersion != 1 ||
 		!mc.SpecKitSummary.StrictGateEnabled || mc.SpecKitSummary.SignedOff != 1 || mc.SpecKitSummary.LockedHoldouts != 2 {
 		t.Fatalf("unexpected Mission Control specKitSummary: %+v", mc.SpecKitSummary)
+	}
+}
+
+func TestSpecKitAIChatMultiTurnPartialUpdateSSEAndClear(t *testing.T) {
+	s, err := repo.OpenTest()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+	if err := s.PutProject(domain.Project{ID: "proj-ai", Name: "NovaPay AI"}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.SaveProjectConstitution(domain.ProjectConstitution{
+		ProjectID: "proj-ai",
+		Title:     "NovaPay Constitution",
+		Content:   "# Constitution\n- Use integer minor units for VND & JPY; never float64.",
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.PutRule(domain.RuleDefinition{
+		ID:        "rule-decimal",
+		ProjectID: "proj-ai",
+		Name:      "Decimal Math Guard",
+		Content:   "Always enforce exact decimal rounding with zero float64 conversions.",
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.PutIssue(domain.Issue{
+		ID:          "iss-ai-1",
+		ProjectID:   "proj-ai",
+		Title:       "Zero-decimal checkout rounding for JPY & VND",
+		Description: "Round JPY and VND totals to exact integer minor units.",
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	var capturedPrompts []string
+	turn := 0
+	skh := &specKitHandlers{
+		deps: &deps{repo: s},
+		aiRunner: func(_ context.Context, req specKitAIRequest, onProgress func(event, text string)) (string, string, error) {
+			capturedPrompts = append(capturedPrompts, req.Prompt)
+			turn++
+			onProgress("status", "Drafting with Gemini 4 Hydrogen…")
+			if turn == 1 {
+				return "```json\n" + `{
+  "reply": "Đã sinh đầy đủ spec.md, 2 câu hỏi clarify, plan.md và tasks.md bám sát Constitution.",
+  "targetPhase": "all",
+  "specMd": "# Feature Specification: Zero-decimal checkout rounding\n\n## User Scenarios & Testing\n### Story 1 — JPY/VND Integer Rounding (P1)\n- **Given** a checkout cart in VND or JPY **When** totals are calculated **Then** the amount is stored as exact integer minor units with zero float64 drift.\n- **Given** a negative or NaN amount **When** validation runs **Then** HTTP 400 is returned cleanly.\n",
+  "clarifications": [{"id":"clar-1","question":"Should half-up or banker rounding apply to FX conversion?","answer":"Half-up to integer minor unit.","resolved":false}],
+  "planMd": "# Technical Implementation Plan\n## 1. Constitution Compliance Check\n- [x] Integer minor units enforced; zero float64.\n",
+  "tasksMd": "# Execution Tasks\n- [ ] T001 Add integer minor-unit rounding helper\n- [ ] T002 Add unit tests for JPY and VND\n",
+  "autonomyMode": "ship",
+  "diffBudgetFiles": 4,
+  "diffBudgetLoc": 120
+}` + "\n```", "agy:gemini-4-hydrogen-high", nil
+			}
+			onProgress("delta", "Updating plan.md…")
+			return `{
+  "reply": "Đã cập nhật riêng plan.md bổ sung kiểm tra idempotency key mà giữ nguyên spec.md và tasks.md.",
+  "targetPhase": "plan",
+  "planMd": "# Technical Implementation Plan (v2)\n## 1. Constitution Compliance Check\n- [x] Integer minor units enforced.\n- [x] Idempotency key checked before ledger write.\n"
+}`, "agy:gemini-4-hydrogen-high", nil
+		},
+	}
+
+	gin.SetMode(gin.TestMode)
+	r := gin.New()
+	r.POST("/api/issues/:id/spec-kit/chat", skh.chat)
+	r.DELETE("/api/issues/:id/spec-kit/chat", skh.clearChat)
+
+	// Turn 1: JSON full Spec Kit generation.
+	rec1 := doJSONReq(t, r, http.MethodPost, "/api/issues/iss-ai-1/spec-kit/chat", map[string]any{
+		"message": "Sinh trọn bộ Spec Kit cho JPY & VND theo Constitution",
+		"phase":   "all",
+		"model":   "agy:gemini-4-hydrogen-high",
+	}, nil)
+	if rec1.Code != http.StatusOK {
+		t.Fatalf("turn 1 failed: %d %s", rec1.Code, rec1.Body.String())
+	}
+	var resp1 struct {
+		SpecKit       domain.IssueSpecKit           `json:"specKit"`
+		Candidates    []domain.SpecHoldoutCandidate `json:"candidates"`
+		AppliedFields []string                      `json:"appliedFields"`
+		Model         string                        `json:"model"`
+	}
+	if err := json.Unmarshal(rec1.Body.Bytes(), &resp1); err != nil {
+		t.Fatal(err)
+	}
+	if resp1.Model != "agy:gemini-4-hydrogen-high" || len(resp1.AppliedFields) != 4 {
+		t.Fatalf("unexpected turn 1 meta: model=%s applied=%v", resp1.Model, resp1.AppliedFields)
+	}
+	if resp1.SpecKit.AutonomyMode != domain.AutonomyShip || resp1.SpecKit.DiffBudgetFiles != 4 || resp1.SpecKit.DiffBudgetLOC != 120 {
+		t.Fatalf("expected AI contract updates applied: %+v", resp1.SpecKit)
+	}
+	if len(resp1.Candidates) < 2 {
+		t.Fatalf("expected >=2 Spec-to-Holdout candidates extracted from AI spec.md, got %d", len(resp1.Candidates))
+	}
+	if !strings.Contains(capturedPrompts[0], "NovaPay Constitution") || !strings.Contains(capturedPrompts[0], "Decimal Math Guard") {
+		t.Fatalf("AI prompt must inject Project Constitution and Project Rules")
+	}
+
+	// Turn 2: SSE streaming partial update of plan.md only (spec.md & tasks.md must remain intact!).
+	bodyBytes, _ := json.Marshal(map[string]any{
+		"message": "Cập nhật plan.md thêm kiểm tra idempotency key",
+		"phase":   "plan",
+		"stream":  true,
+		"model":   "agy:gemini-4-hydrogen-high",
+	})
+	req2 := httptest.NewRequest(http.MethodPost, "/api/issues/iss-ai-1/spec-kit/chat", bytes.NewReader(bodyBytes))
+	req2.Header.Set("Content-Type", "application/json")
+	req2.Header.Set("Accept", "text/event-stream")
+	rec2 := httptest.NewRecorder()
+	r.ServeHTTP(rec2, req2)
+	if rec2.Code != http.StatusOK {
+		t.Fatalf("turn 2 SSE failed: %d %s", rec2.Code, rec2.Body.String())
+	}
+	sseText := rec2.Body.String()
+	if !strings.Contains(sseText, "event: status") || !strings.Contains(sseText, "event: delta") || !strings.Contains(sseText, "event: result") {
+		t.Fatalf("expected SSE status/delta/result frames, got:\n%s", sseText)
+	}
+	saved, ok := s.IssueSpecKit("iss-ai-1")
+	if !ok {
+		t.Fatal("spec kit not saved")
+	}
+	if !strings.Contains(saved.PlanMD, "Idempotency key checked") {
+		t.Fatalf("plan.md not updated on turn 2: %s", saved.PlanMD)
+	}
+	if !strings.Contains(saved.SpecMD, "Zero-decimal checkout rounding") || !strings.Contains(saved.TasksMD, "T001") {
+		t.Fatalf("partial plan update must preserve existing spec.md and tasks.md")
+	}
+	if len(saved.ChatHistory) != 4 {
+		t.Fatalf("expected 4 persisted chat messages after 2 turns, got %d", len(saved.ChatHistory))
+	}
+
+	// Turn 3: Clear chat preserves Spec Kit artifacts while emptying chatHistory.
+	delRec := doJSONReq(t, r, http.MethodDelete, "/api/issues/iss-ai-1/spec-kit/chat", nil, nil)
+	if delRec.Code != http.StatusOK {
+		t.Fatalf("clear chat failed: %d %s", delRec.Code, delRec.Body.String())
+	}
+	afterClear, _ := s.IssueSpecKit("iss-ai-1")
+	if len(afterClear.ChatHistory) != 0 || !strings.Contains(afterClear.PlanMD, "Idempotency key") {
+		t.Fatalf("clear chat should empty transcript while keeping plan.md intact: history=%d", len(afterClear.ChatHistory))
 	}
 }

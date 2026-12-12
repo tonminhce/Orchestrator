@@ -62,6 +62,18 @@ type SpecClarificationItem struct {
 	Resolved bool   `json:"resolved"`
 }
 
+// SpecKitChatMessage stores one turn in the AI Spec Architect conversation
+// for a Requirement's Spec Kit workspace.
+type SpecKitChatMessage struct {
+	ID            string    `json:"id"`
+	Role          string    `json:"role"` // user | assistant
+	Content       string    `json:"content"`
+	Phase         string    `json:"phase,omitempty"`
+	Model         string    `json:"model,omitempty"`
+	AppliedFields []string  `json:"appliedFields,omitempty"`
+	CreatedAt     time.Time `json:"createdAt"`
+}
+
 // IssueSpecKit captures the full GitHub Spec-Kit lifecycle for one Requirement:
 // spec.md -> clarifications -> plan.md -> tasks.md -> signed_off -> implement.
 type IssueSpecKit struct {
@@ -78,6 +90,7 @@ type IssueSpecKit struct {
 	TasksMD             string                  `json:"tasksMd"`
 	ConstitutionVersion int                     `json:"constitutionVersion"`
 	LockedHoldoutIDs    []string                `json:"lockedHoldoutIds"`
+	ChatHistory         []SpecKitChatMessage    `json:"chatHistory"`
 	SignedOffBy         int64                   `json:"signedOffBy,omitempty"`
 	SignedOffByName     string                  `json:"signedOffByName,omitempty"`
 	SignedOffAt         time.Time               `json:"signedOffAt,omitempty"`

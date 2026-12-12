@@ -62,6 +62,7 @@ type issueSpecKitRow struct {
 	TasksMD              string     `gorm:"column:tasks_md;type:mediumtext"`
 	ConstitutionVersion  int        `gorm:"column:constitution_version;not null;default:0"`
 	LockedHoldoutIDsJSON string     `gorm:"column:locked_holdout_ids_json;type:text"`
+	ChatHistoryJSON      string     `gorm:"column:chat_history_json;type:mediumtext"`
 	SignedOffBy          int64      `gorm:"column:signed_off_by;not null;default:0"`
 	SignedOffByName      string     `gorm:"column:signed_off_by_name;size:128;not null;default:''"`
 	SignedOffAt          *time.Time `gorm:"column:signed_off_at"`
@@ -80,6 +81,10 @@ func (r issueSpecKitRow) toDomain() domain.IssueSpecKit {
 	if strings.TrimSpace(r.LockedHoldoutIDsJSON) != "" {
 		_ = json.Unmarshal([]byte(r.LockedHoldoutIDsJSON), &lockedIDs)
 	}
+	chatHistory := []domain.SpecKitChatMessage{}
+	if strings.TrimSpace(r.ChatHistoryJSON) != "" {
+		_ = json.Unmarshal([]byte(r.ChatHistoryJSON), &chatHistory)
+	}
 	out := domain.IssueSpecKit{
 		IssueID:             r.IssueID,
 		ProjectID:           r.ProjectID,
@@ -94,6 +99,7 @@ func (r issueSpecKitRow) toDomain() domain.IssueSpecKit {
 		TasksMD:             r.TasksMD,
 		ConstitutionVersion: r.ConstitutionVersion,
 		LockedHoldoutIDs:    lockedIDs,
+		ChatHistory:         chatHistory,
 		SignedOffBy:         r.SignedOffBy,
 		SignedOffByName:     r.SignedOffByName,
 		UpdatedBy:           r.UpdatedBy,
@@ -199,6 +205,11 @@ func (r *SpecKitRepo) SaveIssueSpecKit(sk domain.IssueSpecKit) (domain.IssueSpec
 	}
 	clarJSON, _ := json.Marshal(sk.Clarifications)
 	lockJSON, _ := json.Marshal(sk.LockedHoldoutIDs)
+	history := sk.ChatHistory
+	if len(history) > 60 {
+		history = history[len(history)-60:]
+	}
+	chatJSON, _ := json.Marshal(history)
 	files := sk.DiffBudgetFiles
 	if files <= 0 {
 		files = 15
@@ -222,6 +233,7 @@ func (r *SpecKitRepo) SaveIssueSpecKit(sk domain.IssueSpecKit) (domain.IssueSpec
 		TasksMD:              sk.TasksMD,
 		ConstitutionVersion:  sk.ConstitutionVersion,
 		LockedHoldoutIDsJSON: string(lockJSON),
+		ChatHistoryJSON:      string(chatJSON),
 		SignedOffBy:          sk.SignedOffBy,
 		SignedOffByName:      strings.TrimSpace(sk.SignedOffByName),
 		SignedOffAt:          timePtr(sk.SignedOffAt),

@@ -1,7 +1,9 @@
 (() => {
   'use strict';
 
+  const MODEL_STORAGE_KEY = 'agentflow.specKitModel';
   const specKitCache = new Map();
+  const modelCatalogCache = new Map(); // projectId -> { loading, error, engines, models, preferences }
 
   function appState() {
     return typeof state !== 'undefined' ? state : window.state;
@@ -14,6 +16,25 @@
 
   function skIcon(name, size = 14) {
     return `<svg class="agent-icon harness-icon" data-icon="${skEsc(name)}" width="${size}" height="${size}" aria-hidden="true" focusable="false"></svg>`;
+  }
+
+  function readSavedModel() {
+    try {
+      return (
+        localStorage.getItem(MODEL_STORAGE_KEY) ||
+        localStorage.getItem('agentflow.orchestratorModel') ||
+        localStorage.getItem('agentflow.assistantModel') ||
+        ''
+      );
+    } catch {
+      return '';
+    }
+  }
+
+  function saveModelChoice(id) {
+    try {
+      if (id) localStorage.setItem(MODEL_STORAGE_KEY, id);
+    } catch {}
   }
 
   function countTaskCheckboxes(md) {
@@ -58,12 +79,95 @@
     return specKitCache.get(issueId) || null;
   }
 
+  function selectableModelsFromCatalog(cat) {
+    if (!cat) return [];
+    const engines = Array.isArray(cat.engines) ? cat.engines : [];
+    const models = Array.isArray(cat.models) ? cat.models : [];
+    const configuredMap = new Map();
+    for (const eng of engines) {
+      if (eng?.configured && !eng?.serverMissing) {
+        configuredMap.set(eng.id, eng);
+      } else if (eng?.configured && eng?.executionTarget?.pool === 'runner') {
+        configuredMap.set(eng.id, eng);
+      }
+    }
+    const out = [];
+    for (const m of models) {
+      if (!m?.id) continue;
+      const engId = m.engine || (m.id.includes(':') ? m.id.split(':')[0] : 'codebuddy');
+      const eng = configuredMap.get(engId);
+      if (!eng) continue;
+      out.push({
+        id: m.id,
+        name: m.name || m.id,
+        engineId: engId,
+        engineName: eng.name || engId,
+        executionTarget: eng.executionTarget || null,
+        executionMachine: eng.executionMachine || '',
+      });
+    }
+    return out;
+  }
+
+  function resolveSelectedModel(entry, catalog) {
+    const list = selectableModelsFromCatalog(catalog);
+    if (!list.length) return null;
+    if (entry.selectedModel) {
+      const exact = list.find(m => m.id === entry.selectedModel);
+      if (exact) return exact;
+    }
+    const saved = readSavedModel();
+    if (saved) {
+      const hit = list.find(m => m.id === saved);
+      if (hit) {
+        entry.selectedModel = hit.id;
+        return hit;
+      }
+    }
+    const prefEng = catalog?.preferences?.executor;
+    const prefMod = catalog?.preferences?.model;
+    if (prefEng && prefMod) {
+      const hit = list.find(m => m.id === prefMod || m.id === `${prefEng}:${prefMod}`);
+      if (hit) {
+        entry.selectedModel = hit.id;
+        return hit;
+      }
+    }
+    entry.selectedModel = list[0].id;
+    return list[0];
+  }
+
+  async function loadModelCatalog(projectId, issue, host, { force = false } = {}) {
+    if (!projectId) return;
+    const prev = modelCatalogCache.get(projectId);
+    if (prev && !force && !prev.error) return;
+    modelCatalogCache.set(projectId, { loading: true, error: '', engines: [], models: [] });
+    try {
+      const q = new URLSearchParams({ surface: 'sop-designer', projectId });
+      if (force) q.set('refresh', '1');
+      const data = await api(`/api/assistant/models?${q.toString()}`, { silent: true });
+      modelCatalogCache.set(projectId, { loading: false, error: '', ...(data || {}) });
+    } catch (e) {
+      // Fallback to general /api/assistant/models if sop-designer scope check declines
+      try {
+        const data = await api('/api/assistant/models', { silent: true });
+        modelCatalogCache.set(projectId, { loading: false, error: '', ...(data || {}) });
+      } catch (e2) {
+        modelCatalogCache.set(projectId, { loading: false, error: e2.message || e.message || 'Could not load AI models', engines: [], models: [] });
+      }
+    }
+    if (host && appState()?.issueDetailTab === 'speckit' && appState()?.issueDetailData?.issue?.id === issue.id) {
+      paintSpecKit(issue, host);
+    }
+  }
+
   async function fetchSpecKit(issue, host, { silent = false } = {}) {
     if (!issue?.id) return;
     const prev = getEntry(issue.id);
     if (!prev && host) {
       host.innerHTML = '<div class="detail-empty">Loading Spec Kit workspace…</div>';
     }
+    void loadModelCatalog(issue.projectId, issue, host);
     try {
       const res = await api(`/api/issues/${encodeURIComponent(issue.id)}/spec-kit`, { silent: true });
       const sk = res?.specKit || {};
@@ -73,7 +177,14 @@
         draft: cloneDraft(sk),
         activeStep: prev?.activeStep || (sk.status === 'signed_off' ? 'implement' : (sk.phase || 'specify')),
         dirty: false,
-        busy: false,
+        aiOpen: prev?.aiOpen ?? true,
+        aiScope: prev?.aiScope || 'auto', // auto (= current phase or all)
+        aiDraftText: prev?.aiDraftText || '',
+        aiBusy: prev?.aiBusy || false,
+        aiStatus: prev?.aiStatus || '',
+        aiStreamPreview: prev?.aiStreamPreview || '',
+        aiAbort: prev?.aiAbort || null,
+        selectedModel: prev?.selectedModel || readSavedModel(),
       };
       specKitCache.set(issue.id, entry);
       if (host && appState()?.issueDetailTab === 'speckit' && appState()?.issueDetailData?.issue?.id === issue.id) {
@@ -85,9 +196,125 @@
     }
   }
 
+  function phaseForAppliedField(field) {
+    const f = String(field || '').toLowerCase();
+    if (f.includes('spec')) return 'specify';
+    if (f.includes('clar')) return 'clarify';
+    if (f.includes('plan')) return 'plan';
+    if (f.includes('task')) return 'tasks';
+    return 'specify';
+  }
+
+  function renderAIChatPanelHTML(issue, entry, writable) {
+    const sk = entry.data?.specKit || {};
+    const history = Array.isArray(sk.chatHistory) ? sk.chatHistory : [];
+    const catalog = modelCatalogCache.get(issue.projectId);
+    const models = selectableModelsFromCatalog(catalog);
+    const chosen = resolveSelectedModel(entry, catalog);
+
+    const modelOptionsHTML = models.length
+      ? models.map(m => {
+          const suffix = m.executionMachine ? ` · ${m.executionMachine}` : '';
+          return `<option value="${skEsc(m.id)}"${chosen?.id === m.id ? ' selected' : ''}>${skEsc(m.engineName)} · ${skEsc(m.name)}${skEsc(suffix)}</option>`;
+        }).join('')
+      : `<option value="">${catalog?.loading ? 'Loading AI models…' : 'No AI model configured'}</option>`;
+
+    const setupCalloutHTML = !catalog?.loading && !models.length
+      ? `<div class="sk-ai-setup-callout">
+          <strong>Connect an AI model to generate Spec &amp; Plan</strong>
+          <span>Configure an API key (Antigravity <code>agy</code>, Claude Code, Codex, Gemini, custom gateway) in Personal Settings — or connect a runner with CLI login — just like Flow AI Orchestrator.</span>
+          <div class="sk-ai-setup-actions">
+            <button type="button" class="button primary small" data-sk-open-settings>Open Personal Settings</button>
+            ${writable ? '<button type="button" class="button ghost small" data-sk-gen="all">Use starter template</button>' : ''}
+          </div>
+        </div>`
+      : '';
+
+    const disabledAI = !writable || entry.aiBusy || !models.length;
+    const quickChips = [
+      { phase: 'all', cmd: '/speckit.all', tip: 'Generate full Spec Kit (spec, clarify, plan, tasks)' },
+      { phase: 'specify', cmd: '/speckit.specify', tip: 'Draft spec.md & Given/When/Then acceptance criteria' },
+      { phase: 'clarify', cmd: '/speckit.clarify', tip: 'Surface ambiguities & edge cases' },
+      { phase: 'plan', cmd: '/speckit.plan', tip: 'Design plan.md against Project Constitution' },
+      { phase: 'tasks', cmd: '/speckit.tasks', tip: 'Break down atomic tasks.md within Diff Budget' },
+    ];
+
+    const feedItemsHTML = history.length
+      ? history.map(msg => {
+          const isUser = msg.role === 'user';
+          const applied = Array.isArray(msg.appliedFields) && msg.appliedFields.length
+            ? `<div class="sk-ai-applied">${msg.appliedFields.map(f => `<button type="button" class="sk-ai-applied-pill" data-sk-jump="${phaseForAppliedField(f)}">✓ ${skEsc(f)}</button>`).join('')}</div>`
+            : '';
+          const metaParts = [];
+          if (!isUser && msg.model) metaParts.push(msg.model);
+          if (msg.createdAt) {
+            try { metaParts.push(new Date(msg.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })); } catch {}
+          }
+          return `<div class="sk-ai-msg ${isUser ? 'is-user' : 'is-assistant'}">
+            <div class="sk-ai-bubble">${skEsc(msg.content || '')}${applied}</div>
+            ${metaParts.length ? `<div class="sk-ai-meta">${skEsc(metaParts.join(' · '))}</div>` : ''}
+          </div>`;
+        }).join('')
+      : `<div class="sk-ai-welcome">
+          <strong>AI Spec Kit Architect</strong>
+          Chat naturally (Tiếng Việt or English) or click a <code>/speckit.*</code> command above. AI reads your <code>constitution.md</code>, Project Rules, and linked repos to draft &amp; iteratively refine <code>spec.md</code>, <code>clarify</code>, <code>plan.md</code>, and <code>tasks.md</code>.
+        </div>`;
+
+    const liveHTML = entry.aiBusy
+      ? `<div class="sk-ai-live">
+          <div class="sk-ai-live-head">${skIcon('arc-spinner', 14)}<span>${skEsc(entry.aiStatus || 'Generating Spec Kit with AI…')}</span></div>
+          ${entry.aiStreamPreview ? `<pre class="sk-ai-live-stream">${skEsc(entry.aiStreamPreview.slice(-360))}</pre>` : ''}
+        </div>`
+      : '';
+
+    const currentPhaseLabel = entry.activeStep === 'implement' ? 'all' : entry.activeStep;
+    const scopeText = entry.aiScope === 'phase' ? `Scope: ${currentPhaseLabel}` : 'Scope: Auto / All';
+
+    return `<aside class="sk-ai-panel" aria-label="AI Spec Architect">
+      <div class="sk-ai-head">
+        <div class="sk-ai-head-title">
+          ${skIcon('sparkles', 15)}
+          <strong>AI Spec Architect</strong>
+        </div>
+        <div class="sk-ai-head-actions">
+          ${writable && history.length ? `<button type="button" class="hui-icon-btn" data-sk-chat-clear title="New Spec Kit chat" aria-label="New Spec Kit chat">${skIcon('refresh', 14)}</button>` : ''}
+          <button type="button" class="hui-icon-btn" data-sk-ai-toggle title="Collapse AI panel" aria-label="Collapse AI panel">${skIcon('close', 14)}</button>
+        </div>
+      </div>
+      <div class="sk-ai-model-bar">
+        <select class="select" data-sk-ai-model aria-label="AI Model" ${!models.length || entry.aiBusy ? 'disabled' : ''}>${modelOptionsHTML}</select>
+        <button type="button" class="hui-icon-btn" data-sk-models-refresh title="Refresh AI models" aria-label="Refresh AI models">${skIcon('refresh', 13)}</button>
+      </div>
+      ${setupCalloutHTML}
+      <div class="sk-ai-chips">
+        ${quickChips.map(c => `<button type="button" class="sk-ai-chip" data-sk-cmd="${c.phase}" title="${skEsc(c.tip)}" ${disabledAI ? 'disabled' : ''}>${c.cmd}</button>`).join('')}
+      </div>
+      <div class="sk-ai-feed" data-sk-ai-feed>
+        ${feedItemsHTML}
+        ${liveHTML}
+      </div>
+      <div class="sk-ai-composer">
+        <textarea class="sk-ai-input" data-sk-ai-input rows="2" placeholder="Chat with AI to draft or refine spec.md, plan.md, tasks.md… (⌘/Ctrl+Enter)" ${!writable || entry.aiBusy ? 'disabled' : ''}>${skEsc(entry.aiDraftText || '')}</textarea>
+        <div class="sk-ai-composer-foot">
+          <button type="button" class="sk-ai-scope-btn" data-sk-ai-scope title="Toggle whether AI updates only the current phase or any relevant Spec Kit file">${skEsc(scopeText)}</button>
+          <div style="display:flex;gap:6px">
+            ${entry.aiBusy
+              ? `<button type="button" class="button danger-outline small" data-sk-ai-stop>${skIcon('stop', 12)} Stop</button>`
+              : `<button type="button" class="button primary small" data-sk-ai-send ${disabledAI ? 'disabled' : ''}>${skIcon('send', 12)} Send</button>`}
+          </div>
+        </div>
+      </div>
+    </aside>`;
+  }
+
   function paintSpecKit(issue, host) {
     const entry = getEntry(issue.id);
     if (!entry || !host) return;
+    const drawer = document.getElementById('issueDetailDrawer');
+    if (drawer) {
+      drawer.classList.toggle('is-speckit-studio', !!entry.aiOpen);
+    }
+
     const res = entry.data || {};
     const sk = res.specKit || {};
     const constitution = res.constitution || { version: 1, content: '', requireSignedSpecForDispatch: false };
@@ -100,6 +327,7 @@
     const totalClars = (d.clarifications || []).length;
     const tasksStat = countTaskCheckboxes(d.tasksMd);
     const active = entry.activeStep || 'specify';
+    const models = selectableModelsFromCatalog(modelCatalogCache.get(issue.projectId));
 
     const steps = [
       { id: 'specify', num: '1', label: 'Specify', sub: d.specMd.trim() ? 'spec.md ready' : 'spec.md', done: !!d.specMd.trim() },
@@ -137,6 +365,14 @@
       <span class="sk-chip">Constitution v${Number(constitution.version) || 1}</span>
     </div>`;
 
+    const phaseAIAction = (phase, label) => {
+      if (!writable) return '';
+      if (models.length) {
+        return `<button type="button" class="button hui-btn-soft small" data-sk-cmd="${phase}" ${entry.aiBusy ? 'disabled' : ''}>${skIcon('sparkles', 13)} ${label}</button>`;
+      }
+      return `<button type="button" class="button ghost small" data-sk-gen="${phase}">${skIcon('doc', 13)} Insert template</button>`;
+    };
+
     let stageHTML = '';
     if (active === 'specify') {
       const unlockableCount = candidates.filter(c => !c.alreadyLocked).length;
@@ -151,7 +387,7 @@
               <p class="sk-ho-row-desc">${skEsc(c.description || '')}</p>
             </div>
           </label>`).join('')
-        : '<div class="sk-empty">Add <code>**Given** … **When** … **Then** …</code> Acceptance Scenarios in <code>spec.md</code> (or click <b>Auto-scaffold Spec Kit</b>) to extract blind Holdout candidates.</div>';
+        : '<div class="sk-empty">Ask <b>AI Spec Architect</b> (<code>/speckit.specify</code>) to draft <code>spec.md</code> with <code>**Given** … **When** … **Then** …</code> Acceptance Scenarios — Orqestra will extract blind Holdout candidates automatically.</div>';
 
       stageHTML = `<div class="sk-stage">
         <div class="sk-stage-head">
@@ -159,9 +395,9 @@
             <h4>Feature Specification</h4>
             <span class="sk-file-pill">spec.md</span>
           </div>
-          ${writable ? `<button type="button" class="button ghost small" data-sk-gen="specify">${skIcon('sparkles', 13)} Scaffold spec.md</button>` : ''}
+          ${phaseAIAction('specify', 'Draft spec.md with AI')}
         </div>
-        <textarea class="sk-editor" data-sk-editor="specMd" rows="12" placeholder="# Feature Specification&#10;&#10;## User Stories & Acceptance Scenarios&#10;- **Given** … **When** … **Then** …" ${writable ? '' : 'readonly'}>${skEsc(d.specMd)}</textarea>
+        <textarea class="sk-editor" data-sk-editor="specMd" rows="12" placeholder="# Feature Specification&#10;&#10;## User Scenarios & Testing&#10;- **Given** … **When** … **Then** …" ${writable ? '' : 'readonly'}>${skEsc(d.specMd)}</textarea>
         <div class="sk-ho-box">
           <div class="sk-ho-head">
             <div>
@@ -189,7 +425,7 @@
               <span class="mono" style="font-size:11px;color:var(--hui-subtle)">${skEsc(cl.id || `clar-${idx + 1}`)}</span>
             </div>
           </div>`).join('')
-        : '<div class="sk-empty">No open clarifications recorded. Click <b>+ Add question</b> or <b>Auto-generate questions</b> to surface edge cases before planning.</div>';
+        : '<div class="sk-empty">No open clarifications yet. Ask <b>AI Spec Architect</b> (<code>/speckit.clarify</code>) or click <b>+ Add question</b>.</div>';
 
       stageHTML = `<div class="sk-stage">
         <div class="sk-stage-head">
@@ -198,7 +434,8 @@
             <span class="sk-file-pill">${openClars} open / ${totalClars} total</span>
           </div>
           <div style="display:flex;gap:6px">
-            ${writable ? `<button type="button" class="button ghost small" data-sk-gen="clarify">${skIcon('sparkles', 13)} Auto-generate</button><button type="button" class="button small" data-sk-clar-add>+ Add question</button>` : ''}
+            ${phaseAIAction('clarify', 'Find ambiguities with AI')}
+            ${writable ? '<button type="button" class="button small" data-sk-clar-add>+ Add question</button>' : ''}
           </div>
         </div>
         <div class="sk-clar-list">${clarHTML}</div>
@@ -210,7 +447,7 @@
             <h4>Technical Implementation Plan</h4>
             <span class="sk-file-pill">plan.md</span>
           </div>
-          ${writable ? `<button type="button" class="button ghost small" data-sk-gen="plan">${skIcon('sparkles', 13)} Scaffold plan.md</button>` : ''}
+          ${phaseAIAction('plan', 'Design plan.md with AI')}
         </div>
         <details class="sk-const-ref">
           <summary>
@@ -219,7 +456,7 @@
           </summary>
           <pre>${skEsc(constitution.content || 'No constitution configured yet.')}</pre>
         </details>
-        <textarea class="sk-editor" data-sk-editor="planMd" rows="12" placeholder="# Technical Implementation Plan&#10;&#10;## Architecture & Touchpoints&#10;..." ${writable ? '' : 'readonly'}>${skEsc(d.planMd)}</textarea>
+        <textarea class="sk-editor" data-sk-editor="planMd" rows="12" placeholder="# Technical Implementation Plan&#10;&#10;## 1. Constitution Compliance Check&#10;..." ${writable ? '' : 'readonly'}>${skEsc(d.planMd)}</textarea>
       </div>`;
     } else if (active === 'tasks') {
       const pct = tasksStat.total ? Math.round((tasksStat.done / tasksStat.total) * 100) : 0;
@@ -229,7 +466,7 @@
             <h4>Atomic Execution Tasks</h4>
             <span class="sk-file-pill">tasks.md</span>
           </div>
-          ${writable ? `<button type="button" class="button ghost small" data-sk-gen="tasks">${skIcon('sparkles', 13)} Scaffold tasks.md</button>` : ''}
+          ${phaseAIAction('tasks', 'Generate tasks.md with AI')}
         </div>
         <div class="sk-task-meter">
           <span class="mono">${tasksStat.done} / ${tasksStat.total} checked (${pct}%)</span>
@@ -240,7 +477,7 @@
     } else {
       const signedInfo = isSigned
         ? `Signed off by <strong>${skEsc(sk.signedOffByName || 'Team Lead')}</strong>${sk.signedOffAt ? ` · ${skEsc(new Date(sk.signedOffAt).toLocaleString())}` : ''}. Constitution v${Number(sk.constitutionVersion || constitution.version || 1)} and Spec Kit are automatically injected into every LOOP run for this requirement.`
-        : 'Complete <code>spec.md</code>, resolve open clarifications, lock blind Holdouts, and click <strong>Sign off Spec &amp; Unlock Implement</strong> below to authorize autonomous Factory execution.';
+        : 'Co-author <code>spec.md</code>, <code>plan.md</code>, and <code>tasks.md</code> with AI Spec Architect, resolve clarifications, lock blind Holdouts, and click <strong>Sign off Spec &amp; Unlock Implement</strong>.';
       stageHTML = `<div class="sk-stage">
         <div class="sk-impl-card${isSigned ? ' is-signed' : ''}">
           <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
@@ -266,41 +503,47 @@
         ? `Signed off · Constitution v${Number(sk.constitutionVersion || constitution.version || 1)}`
         : sk.updatedAt
           ? `Saved ${new Date(sk.updatedAt).toLocaleTimeString()}`
-          : 'Not saved yet — click Auto-scaffold Spec Kit to start';
+          : 'Chat with AI Spec Architect to generate spec & plan';
 
-    host.innerHTML = `<div class="sk-room">
-      <section class="sk-card">
-        <div class="sk-head">
-          <div class="sk-head-left">
-            <div class="sk-title-row">
-              <h3>Spec Kit Room</h3>
-              ${statusBadgeHTML(sk.status)}
-              ${constitution.requireSignedSpecForDispatch ? '<span class="hui-badge" data-size="sm" data-tone="info"><span class="hui-badge-label">Strict Spec Gate</span></span>' : ''}
+    host.innerHTML = `<div class="sk-studio${entry.aiOpen ? '' : ' is-ai-collapsed'}">
+      <div class="sk-room">
+        <section class="sk-card">
+          <div class="sk-head">
+            <div class="sk-head-left">
+              <div class="sk-title-row">
+                <h3>Spec Kit Room</h3>
+                ${statusBadgeHTML(sk.status)}
+                ${constitution.requireSignedSpecForDispatch ? '<span class="hui-badge" data-size="sm" data-tone="info"><span class="hui-badge-label">Strict Spec Gate</span></span>' : ''}
+              </div>
+              <p class="sk-sub">GitHub Spec-Kit workflow: Constitution → Specify → Clarify → Plan → Tasks → Sign off &amp; Lock blind Holdouts.</p>
             </div>
-            <p class="sk-sub">GitHub Spec-Kit flow: align with Project Constitution → Specify → Clarify → Plan → Tasks → Sign off &amp; Lock blind Holdouts before autonomous coding.</p>
+            <div class="sk-head-actions">
+              ${writable ? `<button type="button" class="button ghost small" data-sk-gen="all" title="Insert offline GitHub Spec Kit starter skeleton without calling AI">${skIcon('doc', 13)} Starter template</button>` : ''}
+              <button type="button" class="button ${entry.aiOpen ? 'hui-btn-soft' : 'primary'} small" data-sk-ai-toggle>${skIcon('sparkles', 13)} ${entry.aiOpen ? 'Hide AI chat' : 'AI Spec Architect'}</button>
+            </div>
           </div>
-          <div class="sk-head-actions">
-            ${writable ? `<button type="button" class="button hui-btn-soft small" data-sk-gen="all">${skIcon('sparkles', 13)} Auto-scaffold Spec Kit</button>` : ''}
-          </div>
-        </div>
-        ${stepperHTML}
-        ${contractHTML}
-        ${stageHTML}
-        <footer class="sk-footer">
-          <span class="sk-footer-status">${skEsc(footerStatus)}</span>
-          <div class="sk-footer-actions">
-            ${writable ? `
-              <button type="button" class="button small" data-sk-save="draft">Save draft</button>
-              ${!isSigned && d.status !== 'in_review' ? '<button type="button" class="button ghost small" data-sk-save="in_review">Mark in review</button>' : ''}
-              ${isSigned ? '<button type="button" class="button ghost small" data-sk-reopen>Re-open edits</button>' : '<button type="button" class="button primary small" data-sk-signoff>Sign off Spec &amp; Unlock Implement</button>'}
-            ` : ''}
-          </div>
-        </footer>
-      </section>
+          ${stepperHTML}
+          ${contractHTML}
+          ${stageHTML}
+          <footer class="sk-footer">
+            <span class="sk-footer-status">${skEsc(footerStatus)}</span>
+            <div class="sk-footer-actions">
+              ${writable ? `
+                <button type="button" class="button small" data-sk-save="draft">Save draft</button>
+                ${!isSigned && d.status !== 'in_review' ? '<button type="button" class="button ghost small" data-sk-save="in_review">Mark in review</button>' : ''}
+                ${isSigned ? '<button type="button" class="button ghost small" data-sk-reopen>Re-open edits</button>' : '<button type="button" class="button primary small" data-sk-signoff>Sign off Spec &amp; Unlock Implement</button>'}
+              ` : ''}
+            </div>
+          </footer>
+        </section>
+      </div>
+      ${entry.aiOpen ? renderAIChatPanelHTML(issue, entry, writable) : ''}
     </div>`;
 
     window.AgentFlowHarnessIcons?.hydrate?.(host);
     host.querySelectorAll('select.select').forEach(sel => window.enhanceSelect?.(sel));
+    const feed = host.querySelector('[data-sk-ai-feed]');
+    if (feed) feed.scrollTop = feed.scrollHeight;
     bindSpecKitEvents(issue, host);
   }
 
@@ -316,6 +559,8 @@
     if (maxL) d.diffBudgetLoc = Math.max(20, Number(maxL.value) || 500);
     const ed = host.querySelector('[data-sk-editor]');
     if (ed) d[ed.dataset.skEditor] = ed.value;
+    const aiInput = host.querySelector('[data-sk-ai-input]');
+    if (aiInput) entry.aiDraftText = aiInput.value;
     host.querySelectorAll('[data-sk-clar-idx]').forEach(row => {
       const idx = Number(row.dataset.skClarIdx);
       if (!Number.isInteger(idx) || !d.clarifications[idx]) return;
@@ -355,6 +600,138 @@
     return true;
   }
 
+  async function sendAIChatTurn(issue, host, { message = '', phaseOverride = '' } = {}) {
+    const entry = getEntry(issue.id);
+    if (!entry || entry.aiBusy) return;
+    syncDraftFromDOM(issue.id, host);
+    const catalog = modelCatalogCache.get(issue.projectId);
+    const chosen = resolveSelectedModel(entry, catalog);
+    if (!chosen) {
+      toast('Configure an AI CLI/model in Settings → Personal Settings first', 'warn');
+      return;
+    }
+
+    const msg = String(message || entry.aiDraftText || '').trim();
+    const phase = phaseOverride || (entry.aiScope === 'phase' && entry.activeStep !== 'implement' ? entry.activeStep : 'all');
+    if (!msg && !phaseOverride) {
+      toast('Enter a prompt or click a /speckit.* command chip', 'warn');
+      return;
+    }
+
+    if (entry.dirty) {
+      try { await persistSpecKit(issue, host); } catch {}
+    }
+
+    entry.aiOpen = true;
+    entry.aiBusy = true;
+    entry.aiStatus = `Connecting to ${chosen.engineName} (${chosen.name})…`;
+    entry.aiStreamPreview = '';
+    if (!phaseOverride) entry.aiDraftText = '';
+    const ctrl = new AbortController();
+    entry.aiAbort = ctrl;
+    paintSpecKit(issue, host);
+
+    const payload = {
+      message: msg,
+      phase,
+      model: chosen.id,
+      stream: true,
+    };
+    if (chosen.executionTarget) payload.executionTarget = chosen.executionTarget;
+
+    try {
+      const response = await fetch(`/api/issues/${encodeURIComponent(issue.id)}/spec-kit/chat`, {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'text/event-stream',
+        },
+        body: JSON.stringify(payload),
+        signal: ctrl.signal,
+      });
+
+      const contentType = (response.headers.get('content-type') || '').toLowerCase();
+      if (!response.ok) {
+        let errText = `HTTP ${response.status}`;
+        try {
+          const j = await response.json();
+          if (j?.error) errText = j.error;
+        } catch {}
+        throw new Error(errText);
+      }
+
+      let finalResult = null;
+      if (contentType.includes('text/event-stream') && response.body) {
+        const reader = response.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = '';
+        let currentEvent = 'message';
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+          const frames = buffer.split('\n\n');
+          buffer = frames.pop() || '';
+          for (const frame of frames) {
+            currentEvent = 'message';
+            const dataLines = [];
+            for (const line of frame.split('\n')) {
+              if (line.startsWith('event:')) currentEvent = line.slice(6).trim();
+              else if (line.startsWith('data:')) dataLines.push(line.slice(5).trim());
+            }
+            if (!dataLines.length) continue;
+            let parsed = null;
+            try { parsed = JSON.parse(dataLines.join('\n')); } catch {}
+            if (currentEvent === 'status' && parsed?.text) {
+              entry.aiStatus = parsed.text;
+              const statusEl = host.querySelector('.sk-ai-live-head span');
+              if (statusEl) statusEl.textContent = entry.aiStatus;
+            } else if (currentEvent === 'delta' && parsed?.text) {
+              entry.aiStreamPreview += parsed.text;
+              const pre = host.querySelector('.sk-ai-live-stream');
+              if (pre) pre.textContent = entry.aiStreamPreview.slice(-360);
+              else paintSpecKit(issue, host);
+            } else if (currentEvent === 'error') {
+              throw new Error(parsed?.error || 'AI generation failed');
+            } else if (currentEvent === 'result' && parsed) {
+              finalResult = parsed;
+            }
+          }
+        }
+      } else {
+        finalResult = await response.json();
+      }
+
+      if (finalResult?.specKit) {
+        entry.data = finalResult;
+        entry.draft = cloneDraft(finalResult.specKit);
+        entry.dirty = false;
+        const applied = Array.isArray(finalResult.appliedFields) ? finalResult.appliedFields : [];
+        if (applied.length === 1) {
+          entry.activeStep = phaseForAppliedField(applied[0]);
+        } else if (phaseOverride && phaseOverride !== 'all') {
+          entry.activeStep = phaseOverride;
+        }
+        toast(applied.length ? `AI updated ${applied.join(', ')}` : 'AI Spec Architect replied', 'ok');
+      }
+    } catch (e) {
+      if (e?.name === 'AbortError') {
+        toast('AI generation stopped', 'warn');
+      } else {
+        toast(e?.message || 'AI Spec Architect failed', 'err');
+      }
+    } finally {
+      entry.aiBusy = false;
+      entry.aiStatus = '';
+      entry.aiStreamPreview = '';
+      entry.aiAbort = null;
+      if (host && appState()?.issueDetailTab === 'speckit' && appState()?.issueDetailData?.issue?.id === issue.id) {
+        paintSpecKit(issue, host);
+      }
+    }
+  }
+
   function bindSpecKitEvents(issue, host) {
     const entry = getEntry(issue.id);
     if (!entry) return;
@@ -370,6 +747,99 @@
         syncDraftFromDOM(issue.id, host);
         entry.activeStep = btn.dataset.skStep;
         paintSpecKit(issue, host);
+      };
+    });
+
+    host.querySelectorAll('[data-sk-jump]').forEach(btn => {
+      btn.onclick = () => {
+        syncDraftFromDOM(issue.id, host);
+        entry.activeStep = btn.dataset.skJump;
+        paintSpecKit(issue, host);
+      };
+    });
+
+    host.querySelectorAll('[data-sk-ai-toggle]').forEach(btn => {
+      btn.onclick = () => {
+        syncDraftFromDOM(issue.id, host);
+        entry.aiOpen = !entry.aiOpen;
+        paintSpecKit(issue, host);
+      };
+    });
+
+    const modelSel = host.querySelector('[data-sk-ai-model]');
+    if (modelSel) {
+      modelSel.onchange = () => {
+        entry.selectedModel = modelSel.value;
+        saveModelChoice(entry.selectedModel);
+      };
+    }
+
+    const refreshModelsBtn = host.querySelector('[data-sk-models-refresh]');
+    if (refreshModelsBtn) {
+      refreshModelsBtn.onclick = () => {
+        void loadModelCatalog(issue.projectId, issue, host, { force: true });
+      };
+    }
+
+    const openSettingsBtn = host.querySelector('[data-sk-open-settings]');
+    if (openSettingsBtn) {
+      openSettingsBtn.onclick = () => {
+        if (typeof closeIssueDrawer === 'function') closeIssueDrawer();
+        if (typeof switchView === 'function') switchView('settings');
+      };
+    }
+
+    const clearChatBtn = host.querySelector('[data-sk-chat-clear]');
+    if (clearChatBtn) {
+      clearChatBtn.onclick = async () => {
+        clearChatBtn.disabled = true;
+        try {
+          const res = await api(`/api/issues/${encodeURIComponent(issue.id)}/spec-kit/chat`, { method: 'DELETE' });
+          entry.data = res;
+          entry.draft = cloneDraft(res?.specKit || {});
+          toast('Started a fresh Spec Kit AI chat', 'ok');
+          paintSpecKit(issue, host);
+        } catch (e) {
+          toast(e.message || 'Could not clear chat', 'err');
+          clearChatBtn.disabled = false;
+        }
+      };
+    }
+
+    const scopeBtn = host.querySelector('[data-sk-ai-scope]');
+    if (scopeBtn) {
+      scopeBtn.onclick = () => {
+        syncDraftFromDOM(issue.id, host);
+        entry.aiScope = entry.aiScope === 'phase' ? 'auto' : 'phase';
+        paintSpecKit(issue, host);
+      };
+    }
+
+    const aiInput = host.querySelector('[data-sk-ai-input]');
+    if (aiInput) {
+      aiInput.oninput = () => { entry.aiDraftText = aiInput.value; };
+      aiInput.onkeydown = e => {
+        if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
+          e.preventDefault();
+          void sendAIChatTurn(issue, host);
+        }
+      };
+    }
+
+    const sendBtn = host.querySelector('[data-sk-ai-send]');
+    if (sendBtn) {
+      sendBtn.onclick = () => void sendAIChatTurn(issue, host);
+    }
+
+    const stopBtn = host.querySelector('[data-sk-ai-stop]');
+    if (stopBtn) {
+      stopBtn.onclick = () => entry.aiAbort?.abort?.();
+    }
+
+    host.querySelectorAll('[data-sk-cmd]').forEach(btn => {
+      btn.onclick = () => {
+        const phase = btn.dataset.skCmd || 'all';
+        void sendAIChatTurn(issue, host, { phaseOverride: phase });
       };
     });
 
@@ -443,10 +913,10 @@
           entry.draft = cloneDraft(res?.specKit || {});
           entry.dirty = false;
           if (phase !== 'all') entry.activeStep = phase;
-          toast(phase === 'all' ? 'Spec Kit scaffolded (spec.md, clarify, plan.md, tasks.md)' : `Scaffolded ${phase}`, 'ok');
+          toast(phase === 'all' ? 'Inserted GitHub Spec Kit starter template' : `Inserted ${phase} starter template`, 'ok');
           paintSpecKit(issue, host);
         } catch (e) {
-          toast(e.message || 'Scaffold failed', 'err');
+          toast(e.message || 'Template scaffold failed', 'err');
           btn.disabled = false;
         }
       };
@@ -519,7 +989,7 @@
         try {
           await persistSpecKit(issue, host);
           if (!entry.draft.specMd.trim()) {
-            toast('Write or scaffold spec.md before signing off', 'err');
+            toast('Draft or scaffold spec.md before signing off', 'err');
             signBtn.disabled = false;
             return;
           }
@@ -566,8 +1036,9 @@
     if (!issue?.id || !host) return;
     const cached = getEntry(issue.id);
     if (cached) {
+      void loadModelCatalog(issue.projectId, issue, host);
       paintSpecKit(issue, host);
-      if (!cached.dirty) void fetchSpecKit(issue, host, { silent: true });
+      if (!cached.dirty && !cached.aiBusy) void fetchSpecKit(issue, host, { silent: true });
     } else {
       void fetchSpecKit(issue, host);
     }

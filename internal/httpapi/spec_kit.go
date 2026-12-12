@@ -20,6 +20,8 @@ import (
 type specKitHandlers struct {
 	*deps
 	notifications *notificationHandlers
+	assistant     *assistantHandlers
+	aiRunner      func(ctx context.Context, req specKitAIRequest, onProgress func(event, text string)) (string, string, error)
 }
 
 func (h *specKitHandlers) canManageConstitution(c *gin.Context, projectID string) bool {
@@ -133,6 +135,7 @@ func (h *specKitHandlers) defaultIssueSpecKit(issue domain.Issue, constitution d
 		Clarifications:      []domain.SpecClarificationItem{},
 		ConstitutionVersion: constitution.Version,
 		LockedHoldoutIDs:    []string{},
+		ChatHistory:         []domain.SpecKitChatMessage{},
 	}
 }
 

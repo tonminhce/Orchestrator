@@ -19,7 +19,7 @@ function closeIssueDrawer(){
     history.replaceState(history.state,'',url);
   }
   state.drawerOpen=false;
-  const d=$('#issueDetailDrawer');if(d){d.classList.remove('open');d.setAttribute('aria-hidden','true')}
+  const d=$('#issueDetailDrawer');if(d){d.classList.remove('open','is-speckit-studio');d.setAttribute('aria-hidden','true')}
   if(running)toast("Clarification continues in the background");
 }
 async function openIssueDetail(id,tab,{scrollTop=0,saved=false}={}){
@@ -195,6 +195,7 @@ function renderIssueDetailTab(){
   const expandedOperations=new Set(Array.from(host.querySelectorAll('details[data-issue-operation][open]'),el=>el.dataset.issueOperation));
   const operations=state.issueDetailTab==='operations'?operationsPane(issue):'';
   const panes={conversations:'<div class="detail-empty">Loading linked sessions…</div>',overview:overviewPane(issue,data),speckit:'<div class="detail-empty">Loading Spec Kit…</div>',operations,clarify:clarifyPane(issue,project),sop:sopPane(issue,data),artifacts:artifactsPane(data),delivery:deliveryPane(issue,data),acceptance:acceptancePane(issue,data),activity:activityPane(issue,data)};
+  $('#issueDetailDrawer')?.classList.toggle('is-speckit-studio',state.issueDetailTab==='speckit');
   host.innerHTML=panes[state.issueDetailTab]||'<div class="detail-empty">No content</div>';
   window.AgentFlowHarnessIcons?.hydrate?.(host);
   if(!issueProjectWritable(issue.projectId)){
