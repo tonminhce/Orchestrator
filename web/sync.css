@@ -239,17 +239,17 @@
 #aiSchedulesView .sched-exec-reset:disabled { color:var(--hui-muted); }
 /* Table */
 #aiSchedulesView .sched-exec-list { overflow-x:auto; }
-#aiSchedulesView .sched-exec-table { width:100%;border-collapse:collapse;table-layout:fixed;font-size:13px; }
+#aiSchedulesView .sched-exec-table { width:100%;min-width:980px;border-collapse:collapse;table-layout:fixed;font-size:13px; }
 #aiSchedulesView .sched-exec-table th { height:36px;padding:0 10px;background:var(--hui-canvas);color:var(--hui-secondary);font-weight:500;font-size:12.5px;text-align:left;white-space:nowrap; }
 #aiSchedulesView .sched-exec-table th:first-child { width:36px;padding-left:16px; }
-#aiSchedulesView .sched-exec-table th:nth-child(2) { width:104px; }
+#aiSchedulesView .sched-exec-table th:nth-child(2) { width:144px; }
 #aiSchedulesView .sched-exec-table th:nth-child(4) { width:156px; }
-#aiSchedulesView .sched-exec-table th:nth-child(5) { width:92px; }
-#aiSchedulesView .sched-exec-table th:nth-child(6) { width:104px; }
-#aiSchedulesView .sched-exec-table th:nth-child(7) { width:116px; }
+#aiSchedulesView .sched-exec-table th:nth-child(5) { width:88px; }
+#aiSchedulesView .sched-exec-table th:nth-child(6) { width:98px; }
+#aiSchedulesView .sched-exec-table th:nth-child(7) { width:112px; }
 #aiSchedulesView .sched-exec-tokens { color:var(--hui-text);font-variant-numeric:tabular-nums;white-space:nowrap; }
 #aiSchedulesView .sched-exec-tokens .muted { color:var(--hui-muted); }
-#aiSchedulesView .sched-exec-table th:last-child { width:150px;padding-right:16px; }
+#aiSchedulesView .sched-exec-table th:last-child { width:196px;padding-right:16px; }
 #aiSchedulesView .sched-exec-table td { padding:12px 10px;vertical-align:middle;border-top:1px solid var(--hui-border-soft); }
 #aiSchedulesView .sched-exec-row { cursor:pointer;transition:background .15s var(--hui-ease-flow); }
 #aiSchedulesView .sched-exec-row:hover, #aiSchedulesView .sched-exec-row.is-open { background:color-mix(in srgb,var(--hui-text) 2.5%,transparent); }

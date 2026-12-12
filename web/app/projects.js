@@ -479,6 +479,7 @@ function renderProjectDetail(opt={}){
 }
 function renderProjectAdmin(opt={}){
   const listView=$('#projectListView'),detailView=$('#projectDetailView');if(!listView||!detailView||!state.data)return;
+  if(!state.issueSnapshotReady&&typeof refreshIssues==='function')void refreshIssues();
   const detail=!!state.projectAdminDetailId;
   listView.hidden=detail;detailView.hidden=!detail;
   if(detail)renderProjectDetail(opt);else renderProjectList();

@@ -140,7 +140,7 @@
 .home-welcome-title-ink {
   display: block;
   clip-path: inset(0 -1px);
-  animation: home-welcome-title-reveal calc(1120ms * var(--home-intro-tempo, .45)) calc(1480ms * var(--home-intro-tempo, .45)) linear both;
+  animation: home-welcome-title-reveal 360ms 80ms cubic-bezier(.16, 1, .3, 1) both;
 }
 
 .home-welcome-title-light {
@@ -154,7 +154,7 @@
   -webkit-mask: linear-gradient(90deg, transparent, #000 38%, #000 62%, transparent) -33.333% 0 / 40% 100% no-repeat;
   mask: linear-gradient(90deg, transparent, #000 38%, #000 62%, transparent) -33.333% 0 / 40% 100% no-repeat;
   pointer-events: none;
-  animation: home-welcome-title-light calc(1200ms * var(--home-intro-tempo, .45)) calc(1480ms * var(--home-intro-tempo, .45)) linear both;
+  animation: home-welcome-title-light 480ms 80ms linear both;
 }
 
 .home-welcome-sweep {
@@ -230,7 +230,7 @@
   mask-repeat: no-repeat;
   -webkit-mask-position: 0% 0;
   mask-position: 0% 0;
-  animation: home-welcome-type calc(760ms * var(--home-intro-tempo, .45)) calc(2750ms * var(--home-intro-tempo, .45)) cubic-bezier(.22, .61, .36, 1) both;
+  animation: home-welcome-type 340ms 360ms cubic-bezier(.22, .61, .36, 1) both;
 }
 
 .home-welcome-caret {
@@ -245,8 +245,8 @@
   opacity: 0;
   pointer-events: none;
   animation:
-    home-welcome-caret-travel calc(760ms * var(--home-intro-tempo, .45)) calc(2750ms * var(--home-intro-tempo, .45)) cubic-bezier(.22, .61, .36, 1) both,
-    home-welcome-caret-fade calc(1200ms * var(--home-intro-tempo, .45)) calc(2750ms * var(--home-intro-tempo, .45)) linear both;
+    home-welcome-caret-travel 340ms 360ms cubic-bezier(.22, .61, .36, 1) both,
+    home-welcome-caret-fade 540ms 360ms linear both;
 }
 
 @keyframes home-welcome-title-reveal {

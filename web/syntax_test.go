@@ -340,7 +340,7 @@ func TestAccessGuideIsTheSingleOnboardingEntry(t *testing.T) {
 	if strings.Contains(page, `id="accessView"`) || strings.Contains(page, `data-view="access"`) {
 		t.Fatal("legacy access page or navigation entry is still present")
 	}
-	for _, want := range []string{`id="guideView"`, `<h1>Access tokens</h1>`, `id="accessBody"`} {
+	for _, want := range []string{`id="guideView"`, `<h1>API &amp; MCP Tokens</h1>`, `id="accessBody"`} {
 		if !strings.Contains(page, want) {
 			t.Fatalf("token management page is missing %q", want)
 		}
@@ -1644,7 +1644,7 @@ func TestIssueFilterAndManualCloseUI(t *testing.T) {
 		`id="issueAssigneeFilter"`,
 		`<option value="backlog">Backlog</option>`,
 		`<option value="todo">Todo / Pending</option>`,
-		`<option value="done">done</option>`,
+		`<option value="done">Done</option>`,
 		`<option value="closed">Closed</option>`,
 		`data-dtab="operations"`,
 		`Unassigned`,
@@ -2137,7 +2137,7 @@ func TestPlatformAdminLivesOnItsOwnView(t *testing.T) {
 		t.Fatal("platform admin panel is still embedded in the LOOP catalog page")
 	}
 	for _, want := range []string{
-		"platform:\"Platform admin\"",
+		"platform:\"Cluster Admin\"",
 		"if(name==='platform')renderPlatformAdminPanel()",
 		"renderPlatformNav",
 	} {

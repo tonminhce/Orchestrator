@@ -196,6 +196,7 @@ function renderIssueDetailTab(){
   const operations=state.issueDetailTab==='operations'?operationsPane(issue):'';
   const panes={conversations:'<div class="detail-empty">Loading linked sessions…</div>',overview:overviewPane(issue,data),operations,clarify:clarifyPane(issue,project),sop:sopPane(issue,data),artifacts:artifactsPane(data),delivery:deliveryPane(issue,data),acceptance:acceptancePane(issue,data),activity:activityPane(issue,data)};
   host.innerHTML=panes[state.issueDetailTab]||'<div class="detail-empty">No content</div>';
+  window.AgentFlowHarnessIcons?.hydrate?.(host);
   if(!issueProjectWritable(issue.projectId)){
     const writes=['edit-issue','delete-issue','close-issue','reopen-issue','pause-run','resume-run',
       'dispatch-issue','retrigger-issue','rerun-from-here','pass-node','no-sop-bind','no-sop-run',

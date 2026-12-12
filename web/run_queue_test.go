@@ -19,7 +19,7 @@ func TestRunQueueInteraction(t *testing.T) {
 
 func TestRunQueueAssets(t *testing.T) {
 	for name, want := range map[string]string{
-		"index.html":     `data-run-filter="queued">Pending`,
+		"index.html":     `data-run-filter="queued">Queued`,
 		"product-v4.css": ".info-tip:hover .info-tip-panel",
 		"styles.css":     ".status.queued",
 		"app.js":         "if(name!=='runs')stopQueuedRunRefresh()",

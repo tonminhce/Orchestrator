@@ -360,7 +360,7 @@ function evoSOPRowHTML(s) {
       <span class="evo-sop-row-title">
         <b data-i18n-data>${escapeHTML(s.workflowName || s.workflowId)}</b>
         <span class="evo-sop-ver mono">${escapeHTML(s.currentVersion || 'v1')}</span>
-        ${!s.enabled ? '<span class="evo-sop-paused-tag">Paused</span>' : ''}
+        ${!s.enabled ? `<span class="evo-sop-paused-tag">${s.stage === 'gray' || s.stage === 'optimize' ? 'Auto-evolve off' : 'Paused'}</span>` : ''}
       </span>
       <span class="evo-sop-row-note">${escapeHTML(s.lastRunNote || "No runs yet")}</span>
     </button>

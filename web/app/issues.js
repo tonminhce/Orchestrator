@@ -199,6 +199,8 @@ function renderIssues(){
     ?(state.data.issues||[]).filter(i=>i.projectId===state.projectFilter)
     :(state.data.issues||[]).filter(i=>!i.projectId||accessibleProjectIds.has(i.projectId));
   renderProjectContext(projectIssues, state.issueSnapshotReady);
+  const firstDelivery=document.querySelector('#issuesView .issue-first-delivery');
+  if(firstDelivery)firstDelivery.hidden=state.issueSnapshotReady&&(projectIssues.length>=3||projectIssues.some(i=>i.status==='done'||issueRunHealth(i)==='closed'));
   renderIssueAssigneeFilter(projectIssues);
   const loadStatus=$('#issueLoadStatus');
   const board=$('#issueBoard');
@@ -328,7 +330,7 @@ function bindIssueKanban(){
     };
   });
 }
-function issueStatusLabel(value){return ({backlog:"Backlog",todo:"Todo",in_progress:"In progress",in_review:"In review",done:"done",blocked:"Blocked",cancelled:"Cancelled",closed:"Closed"}[value]||value||'—')}
+function issueStatusLabel(value){return ({backlog:"Backlog",todo:"Todo",in_progress:"In progress",in_review:"In review",done:"Done",blocked:"Blocked",cancelled:"Cancelled",closed:"Closed"}[value]||value||'—')}
 function issueStatusIcon(value){return ({backlog:'circle',todo:'clock',in_progress:'user-hold',in_review:'pending-review',done:'check',closed:'close',blocked:'alert',cancelled:'close'}[value]||'circle')}
 function huiIcon(name,cls=''){return `<svg class="agent-icon harness-icon${cls?` ${cls}`:''}" data-icon="${escapeHTML(name)}" width="14" height="14" aria-hidden="true" focusable="false"></svg>`}
 // stage.key alone is not enough: "Closed" shares the closed key with merged deliveries.
@@ -339,7 +341,7 @@ function issueStageTone(stage){
   if(key==='confirm')return {tone:'warn',icon:'pending-review'};
   if(key==='clarifying')return {tone:'warn',icon:'user-hold'};
   if(key==='attention')return {tone:'error',icon:'alert'};
-  if(key==='closed')return ["done","Delivered","MR merged","Merged into base"].includes(label)?{tone:'success',icon:'check'}:{tone:'neutral',icon:'close'};
+  if(key==='closed')return ["Done","done","Delivered","MR merged","Merged into base"].includes(label)?{tone:'success',icon:'check'}:{tone:'neutral',icon:'close'};
   return {tone:'neutral',icon:'circle'};
 }
 function issueStageBadge(stage){
@@ -406,7 +408,7 @@ function issueStatusBucket(issue){
   if(stage.key==='closed'){
     const label=stage.label||'';
     if(label==="Closed"||label==="Close"||label==="MR closed"||label==="Gongfeng is closed")return 'closed';
-    if(label==="done"||label==="Delivered"||label==="MR merged"||label==="Merged into base")return 'done';
+    if(label==="Done"||label==="done"||label==="Delivered"||label==="MR merged"||label==="Merged into base")return 'done';
   }
   return issue.status||'backlog';
 }
@@ -414,7 +416,7 @@ function issueMatchesStatusFilter(issue,filter){
   return !filter||issueStatusBucket(issue)===filter;
 }
 function issuePriorityLabel(value){return ({urgent:"Urgent",high:'High',medium:'Medium',low:'Low'}[value]||value||'—')}
-function taskStatusLabel(value){return ({queued:"Pending",dispatched:"Scheduled",running:"Running",completed:"done",failed:"Failed",cancelled:"Cancelled"}[value]||value||'—')}
+function taskStatusLabel(value){return ({queued:"Pending",dispatched:"Scheduled",running:"Running",completed:"Done",failed:"Failed",cancelled:"Cancelled"}[value]||value||'—')}
 function issueKeyLabel(i){
   return issueKeyFor(i,(state.data.projects||[]).find(x=>x.id===i?.projectId));
 }
@@ -514,7 +516,7 @@ function refreshIssues(){
       state.issueSnapshotError=error.message||'Could not load requirements';
       if(activeViewName()!=='issues')toast(state.issueSnapshotError,'err');
     })
-    .finally(()=>{refreshIssuesPending=null;renderIssues()});
+    .finally(()=>{refreshIssuesPending=null;renderIssues();if(activeViewName()==='projects'&&typeof renderProjectAdmin==='function')renderProjectAdmin()});
   if(activeViewName()==='issues')renderIssues();
   return refreshIssuesPending;
 }

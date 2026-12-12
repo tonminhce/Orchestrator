@@ -2,7 +2,9 @@
 .evo-sop-home,
 .evo-sop-detail {
   min-width: 0;
+  max-width: 100%;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 14px;
 }
 
@@ -22,6 +24,8 @@
 }
 
 .evo-sop-panel {
+  min-width: 0;
+  max-width: 100%;
   border: 1px solid var(--hui-border);
   border-radius: 12px;
   background: var(--hui-surface);
@@ -556,6 +560,8 @@
 }
 
 .evo-sop-table-wrap {
+  min-width: 0;
+  max-width: 100%;
   overflow-x: auto;
   border: 1px solid var(--hui-border);
   border-radius: 12px;

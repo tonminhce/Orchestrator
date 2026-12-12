@@ -112,15 +112,21 @@ html[data-theme="dark"] .hui-select-option-brand.is-monochrome { filter: invert(
  * width/height rules keep applying); hui-select.js swaps the native popup for
  * the Harness panel. */
 select:not([multiple], [size]:not([size="1"]), [data-native], [data-native] *, .hui-select-native) {
-  -webkit-appearance: none;
-  appearance: none;
+  -webkit-appearance: none !important;
+  -moz-appearance: none !important;
+  appearance: none !important;
   padding-right: 30px !important;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238b8b95' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") !important;
   background-repeat: no-repeat !important;
   background-position: right 10px center !important;
   background-size: 14px 14px !important;
+  white-space: nowrap;
+  overflow: hidden;
   text-overflow: ellipsis;
   cursor: pointer;
+}
+select:not([multiple], [size]:not([size="1"]), [data-native], [data-native] *, .hui-select-native)::picker-icon {
+  display: none !important;
 }
 :where(select:not([multiple], [size]:not([size="1"]), [data-native], [data-native] *, .hui-select-native)) {
   padding: 6px 10px;

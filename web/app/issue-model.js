@@ -100,7 +100,7 @@ function inferSOPLane(wf){
   return 'other';
 }
 function sopLaneLabel(lane){return ({product:"Product",frontend:"Frontend",backend:"Backend",design:"Designer",repair:"Fix",other:"Other"})[lane]||"Other"}
-function laneStatusLabel(status){return ({not_started:"Not started",active:"In progress",waiting:"Needs review",attention:"Needs attention",succeeded:"done",closed:"Completed"})[status]||status||"Not started"}
+function laneStatusLabel(status){return ({not_started:"Not started",active:"In progress",waiting:"Needs review",attention:"Needs attention",succeeded:"Done",closed:"Completed"})[status]||status||"Not started"}
 function isRequirementWorkItem(issue){
   const kind=String(issue?.kind||'').toLowerCase();
   const source=String(issue?.source||'').toLowerCase();
@@ -344,7 +344,7 @@ function issueOutcome(i){
   if(issueManuallyClosed(i))return{key:'closed',short:"Closed",title:"Requirement closed",body:"This requirement was closed manually in Orqestra. Reopen it to continue editing or running."};
   if(issueTrackerClosed(i)&&!issueMergedDelivery(i))return{key:'closed',short:"Closed",title:gongfengIssueClosed(i)?"Gongfeng is closed":"External work item closed",body:"Reopen the work item in the external system and wait for status sync before running."};
   if(deliveryLocked(i)){const label=deliveryLockedLabel(i);const short=label==="MR merged"?"Merged":label==="Merged into base"?"Merged into base":label==="Close"?"Close":"delivered";return{key:'closed',short,title:label,body:label==="MR merged"?"Linked MR merged into the default branch. To keep changing it, retrigger to start a new LOOP run.":label==="Merged into base"?"Linked MR merged into the integration branch, not yet the default branch. To keep changing it, retrigger to start a new LOOP run.":label==="Close"?"Requirement closed. To keep changing or running it, retrigger to start a new LOOP run.":"All LOOP steps passed. To make further changes, use Retrigger to start a new LOOP."};}
-  if((i.status||'')==='done')return{key:'closed',short:stage.label==="Delivered"?"delivered":"done",title:stage.label==="Delivered"?"Delivered":"Requirement complete",body:stage.label==="Delivered"?"All LOOP steps passed. To make further changes, reopen first and then trigger a new LOOP.":"Requirement complete."};
+  if((i.status||'')==='done')return{key:'closed',short:stage.label==="Delivered"?"Delivered":"Done",title:stage.label==="Delivered"?"Delivered":"Requirement complete",body:stage.label==="Delivered"?"All LOOP steps passed. To make further changes, reopen first and then trigger a new LOOP.":"Requirement complete."};
   if(clarificationNeedsConfirm(i)){
     return{key:'confirm',short:"Needs review",title:"Confirm the clarification summary and write it back to the original issue",body:"Summary added to platform notes. After confirming write-back to the original issue (as a comment), you can trigger the requirement LOOP."};
   }
@@ -353,7 +353,7 @@ function issueOutcome(i){
   if(health==='attention')return{key:'attention',short:"Failed",title:"Run failed",body:`Stopped at “${stage.label}”. Retry from the failed step or retrigger the whole LOOP.`};
   if(stage.key==='waiting')return{key:'waiting',short:"Needs review",title:"Awaiting approval",body:`“${stage.label}” needs approval before continuing.`};
   if(health==='active')return{key:'active',short:"In progress",title:"In progress",body:`Currently at “${stage.label}”.`};
-  if(health==='closed')return{key:'closed',short:"done",title:"done",body:"All steps passed. If the result is wrong, retrigger the whole LOOP or rerun from a specific step."};
+  if(health==='closed')return{key:'closed',short:"Done",title:"Done",body:"All steps passed. If the result is wrong, retrigger the whole LOOP or rerun from a specific step."};
   if(issueWithoutSOP(i))return{key:'idle',short:"Not started",title:"Not started",body:"This requirement uses no LOOP: clarify and change code in chat; scheduled jobs won't pick it up."};
   return{key:'idle',short:"Not started",title:"Not started",body:"Runs per the LOOP after triggering. If no repository is bound, you'll confirm binding first."};
 }
@@ -438,7 +438,7 @@ function conversationIssueStage(i){
     return{key:'active',label:"MR pending merge",short:"Pending merge",width:60,hint:"The chat submitted an MR; the requirement completes once it's merged into the default branch"};
   }
   const status=String(i?.status||'').toLowerCase();
-  if(status==='done')return{key:'closed',label:"done",short:"done",width:100,hint:"Requirement complete"};
+  if(status==='done')return{key:'closed',label:"Done",short:"Done",width:100,hint:"Requirement complete"};
   if(status==='in_review')return{key:'active',label:"Pushed directly · Awaiting acceptance",short:"Awaiting acceptance",width:60,hint:"Changes were pushed directly to the shared branch with no MR; close the requirement after acceptance"};
   return{key:'active',label:"In development in chat",short:"In development",width:15,hint:"Change code directly in the chat workspace; submit an MR to move to pending merge"};
 }
@@ -698,7 +698,7 @@ function issueCurrentStage(i){
     if(task&&['queued','dispatched','running'].includes(task.status)){
       return{key:'active',label:task.status==='queued'?"Pending":"Running",hint:'Task scheduled; preparing workspace and Agent environment'};
     }
-    if((i.status||'')==='done')return{key:'closed',label:"done",hint:"Requirement complete"};
+    if((i.status||'')==='done')return{key:'closed',label:"Done",hint:"Requirement complete"};
     // Questions are waiting for answers. Informational only: it neither
     // counts as "Needs attention" nor blocks triggering the LOOP.
     if(i.clarification?.status==='in_progress'&&(i.clarification.questions||[]).length){

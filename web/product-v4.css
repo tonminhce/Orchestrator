@@ -1971,11 +1971,12 @@ html[data-theme="dark"] .agent-studio-v2{box-shadow:0 18px 56px rgba(0,0,0,.42),
 .run-eval-section p { margin: 0; }
 
 .run-eval-toolbar h3 { font-size: 16px; font-weight: 650; }
-.run-eval-controls { min-width: 0; max-width: 100%; flex-wrap: nowrap; }
-.run-eval-picker { width: 310px; }
+.run-eval-controls { min-width: 0; max-width: 100%; flex-wrap: wrap; gap: 8px; }
+.run-eval-picker { width: auto; min-width: min(360px, 100%); max-width: 100%; flex: 1 1 320px; }
 .run-eval-picker .select {
   height: 34px;
   min-height: 34px;
+  min-width: 160px;
   border-color: var(--hui-border-strong);
   border-radius: 7px;
   color: var(--hui-text);
@@ -2288,8 +2289,8 @@ html[data-theme="dark"] #runnersView{--rv-term:#0a0a0b;--rv-codex:#3f3f46}
 #runnersView .runner-steps b{display:block;color:var(--rv-text);font-size:13px;font-weight:500}
 #runnersView .runner-steps small{display:block;margin-top:2px;color:var(--rv-muted);font-size:12px;line-height:1.45}
 #runnersView .runner-workspace-config{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 18px;margin:0;padding:12px 14px;border:1px solid var(--rv-line-soft);border-radius:6px;background:var(--rv-fill)}
-@media(min-width:1020px){
-  #runnersView .runner-onboarding{grid-template-columns:minmax(300px,1.05fr) minmax(340px,1fr)}
+@media(min-width:1360px){
+  #runnersView .runner-onboarding{grid-template-columns:minmax(300px,.95fr) minmax(420px,1.25fr)}
   #runnersView .runner-onboarding>.panel-heading,
   #runnersView .runner-steps,
   #runnersView .runner-workspace-config{grid-column:1}
@@ -2553,6 +2554,7 @@ html[data-theme="dark"] #runnersView .runner-runtime-icon:is(.codex,.claude-code
 
 /* Header */
 .flow-settings-head {
+  flex: 0 0 auto;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -2632,6 +2634,9 @@ html[data-theme="dark"] #runnersView .runner-runtime-icon:is(.codex,.claude-code
 
 /* Body */
 .flow-settings-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
   display: grid;
   border: 0;
   margin: 0;
@@ -2756,17 +2761,20 @@ html[data-theme="dark"] #runnersView .runner-runtime-icon:is(.codex,.claude-code
   padding: 0 12px !important;
   border: 1px solid var(--v3-line-2) !important;
   border-radius: 9px !important;
-  background: var(--v3-soft) !important;
+  background-color: var(--v3-soft) !important;
   color: var(--v3-ink) !important;
   font-size: 12.5px !important;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
   box-sizing: border-box;
+}
+.flow-settings-panel .flow-select {
+  padding-right: 30px !important;
 }
 .flow-settings-panel .flow-input:focus,
 .flow-settings-panel .flow-select:focus {
   outline: none;
   border-color: var(--v3-accent) !important;
-  background: var(--v3-surface) !important;
+  background-color: var(--v3-surface) !important;
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--v3-accent) 18%, transparent) !important;
 }
 .flow-settings-panel .flow-textarea {
@@ -2821,6 +2829,7 @@ html[data-theme="dark"] #runnersView .runner-runtime-icon:is(.codex,.claude-code
 
 /* Footer actions */
 .flow-settings-footer {
+  flex: 0 0 auto;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -3022,7 +3031,7 @@ html[data-theme="dark"] #runnersView .runner-runtime-icon:is(.codex,.claude-code
 /* --- Roles page: single-line list --- */
 #agentsView .agent-list-table{display:block;width:100%;margin:4px 0 0}
 #agentsView .agent-row{
-  display:grid;grid-template-columns:minmax(0,1fr) 180px 180px 200px 32px;align-items:center;gap:16px;
+  display:grid;grid-template-columns:minmax(180px,1.4fr) minmax(110px,160px) minmax(110px,160px) minmax(120px,170px) 32px;align-items:center;gap:12px;
   height:72px;padding:0 14px;border-radius:var(--hu-r);color:var(--hu-text);font-size:14px;cursor:pointer;outline:0;
   transition:background-color var(--hu-dur);
 }
@@ -3070,7 +3079,7 @@ html[data-theme="dark"] #runnersView .runner-runtime-icon:is(.codex,.claude-code
 #agentsView .agent-row-menu button[disabled]{color:var(--hu-faint);background:none;cursor:not-allowed}
 #agentsView .agent-row-menu hr{margin:4px 0;border:0;border-top:1px solid var(--hu-border)}
 #agentsView .agent-row-menu small{display:block;padding:2px 10px 6px;color:var(--hu-faint);font-size:12px;line-height:1.45;white-space:normal}
-@media (max-width:960px){
+@media (max-width:1160px){
   #agentsView .agent-row{grid-template-columns:minmax(0,1fr) 150px 32px}
   #agentsView .agent-row>.agent-col-config,#agentsView .agent-row>.agent-col-uses{display:none}
   #agentsView .agent-search{width:180px}
@@ -3176,6 +3185,7 @@ html[data-theme="dark"] #runnersView .runner-runtime-icon:is(.codex,.claude-code
 #agentModal .as-count{position:absolute;right:10px;top:50%;transform:translateY(-50%);color:var(--hu-faint);font-size:11px;font-variant-numeric:tabular-nums;pointer-events:none}
 #agentModal .as-section-label{padding-top:14px;border-top:1px solid var(--hu-border);color:var(--hu-muted);font-size:12px;font-weight:500}
 #agentModal .agent-runtime-grid .ai-model-toggle{width:100%;height:36px;gap:8px;padding:0 10px!important;font-weight:400!important}
+#agentModal .agent-runtime-grid select{width:100%;height:36px;padding:0 30px 0 10px;line-height:1.2;box-sizing:border-box}
 #agentModal .as-stack .as-field input:not([type=checkbox]){height:36px;box-sizing:border-box}
 #agentModal .agent-runtime-grid .ai-model-icon[hidden]{display:none}
 #agentModal .agent-runtime-grid .ai-model-caret{

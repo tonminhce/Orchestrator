@@ -1190,7 +1190,7 @@ function bind(){
       setSettingsSidebarExpanded(!settingsSidebarExpanded());
     }
   },true);
-  matchMedia('(max-width:1000px)').addEventListener('change',()=>setSettingsSidebarExpanded(settingsSidebarExpanded()));
+  matchMedia('(max-width:1000px)').addEventListener('change',e=>setSettingsSidebarExpanded(!e.matches&&document.body.classList.contains('management-mode')));
   bindFlowDesigner();
   $('#workflowSelect').onchange=e=>switchFlowWorkflow(e.target.value);
   $('#workflowName').oninput=e=>{if(!state.workflow)return;state.workflow.name=e.target.value;dirty()};
@@ -2417,11 +2417,10 @@ function switchView(name){
   document.body.classList.toggle('view-has-heading',!!$(`#${target}View`).querySelector('.page-heading,.page-header,.kb-head,.pa-ph'));
   const isPureManagement = isSettingsManagementView(name);
   document.body.classList.toggle('management-mode', isPureManagement);
-  // At ≤1000px the settings navigation is an overlay drawer: it opens when the
-  // user comes into settings from another page, and closes once a settings
-  // page is picked (or deep-linked) so the page itself is visible.
+  // At ≤1000px the settings navigation is an overlay drawer: keep it closed when
+  // navigating to a settings page so the destination view is never occluded.
   const narrowSettings=isPureManagement&&matchMedia('(max-width:1000px)').matches;
-  setSettingsSidebarExpanded(!narrowSettings?isPureManagement:staying?settingsSidebarExpanded():!!prevView&&!isSettingsManagementView(previous));
+  setSettingsSidebarExpanded(!narrowSettings?isPureManagement:false);
   $('#managementEntry')?.classList.toggle('active', isPureManagement);
   $('#railSettingsEntry')?.classList.toggle('active', isPureManagement);
   const noSidebarViews = ['issues', 'approvals', 'observability'];

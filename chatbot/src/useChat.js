@@ -657,8 +657,12 @@ export function useChat() {
       } catch (e) {
         if (!isCurrent(revision)) return schedulePoll(200);
         // No reply was ever started here: nothing can be running.
-        if (e.status === 404 && !generationFound) setGenerationKnown(activeId);
-        else {
+        // Shared sessions continue polling so a teammate's new generation appears live;
+        // private idle sessions stop polling until the next send or session switch to avoid 404 loops.
+        if (e.status === 404 && !generationFound) {
+          setGenerationKnown(activeId);
+          if (!sessionRef.current?.shared) return;
+        } else {
           connectionError = e.status ? e.message : "The connection dropped. Reconnecting…";
           setError(connectionError);
         }
