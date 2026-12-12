@@ -55,7 +55,7 @@ function renderSharedScheduleMarket(){
   const project=currentProject();
   // The project name is user data: keep it out of the translator's fragment rules.
   const target=`<span data-i18n-skip>${escapeHTML(project?.name||projectId)}</span>`;
-  $('#sharedScheduleMarketHint').innerHTML=projectId?`Subscriptions are added to “${target}”; its parameters, schedule and notifications are configured in this project. Upgrade by hand when a new version is published.`:'Shared tasks can be browsed across projects; select a project before subscribing.';
+  $('#sharedScheduleMarketHint').innerHTML=projectId?`<span>Subscriptions are added to “${target}”; its parameters, schedule and notifications are configured in this project. Upgrade by hand when a new version is published.</span>`:'<span>Shared tasks can be browsed across projects; select a project before subscribing.</span>';
   const status=$('#sharedScheduleMarketStatus');
   status.innerHTML=sharedScheduleCatalogError?`<div class="shared-schedule-market-error">${'Failed to load shared tasks: '}<span data-i18n-data>${escapeHTML(sharedScheduleCatalogError)}</span> <button type="button" class="button ghost small" data-retry-shared>${'Retry'}</button></div>`:'';
   status.querySelector('[data-retry-shared]')?.addEventListener('click',()=>refreshSharedScheduleCatalog().catch(()=>{}));

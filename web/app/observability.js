@@ -496,10 +496,10 @@ function obsFilterBar(){
   // Project names and owner names are user-supplied and kept verbatim.
   const pName=obsUserText(projectName),pLabel=obsUserText(label);
   const chips=[];
-  if(scope==='project')chips.push(`<span class="obs-chip">${`All members in "${pName}"`}</span>`);
-  else if(selected&&me&&selected===me)chips.push(`<span class="obs-chip">${`Personal · ${pLabel} (all projects & personal chats)`}</span>`);
-  else if(selected)chips.push(`<span class="obs-chip">${`Personal · ${pLabel} (visible projects, excluding private chats)`}${clear('user',me?'Back to my stats':'Switch to project view')}</span>`);
-  else chips.push(`<span class="obs-chip">${`All members in "${pName}"`}</span>`);
+  if(scope==='project')chips.push(`<span class="obs-chip"><span>${`All members in "${pName}"`}</span></span>`);
+  else if(selected&&me&&selected===me)chips.push(`<span class="obs-chip"><span>${`Personal · ${pLabel} (all projects & personal chats)`}</span></span>`);
+  else if(selected)chips.push(`<span class="obs-chip"><span>${`Personal · ${pLabel} (visible projects, excluding private chats)`}</span>${clear('user',me?'Back to my stats':'Switch to project view')}</span>`);
+  else chips.push(`<span class="obs-chip"><span>${`All members in "${pName}"`}</span></span>`);
   if(state.obsOriginFilter)chips.push(`<span class="obs-chip">${escapeHTML((originChoices.find(([v])=>v===state.obsOriginFilter)||[,state.obsOriginFilter])[1])}${clear('origin','Clear run origin')}</span>`);
   if(state.obsSourceFilter)chips.push(`<span class="obs-chip">${escapeHTML(`${obsSourceLabel(state.obsSourceFilter)} requirements`)}${clear('source','Clear requirement source')}</span>`);
   const cumulative=state.obsTab==='delivery';

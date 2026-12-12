@@ -250,7 +250,7 @@ function renderScheduleExecutions(){
   if(search&&search.value!==scheduleExecQuery)search.value=scheduleExecQuery;
   const reset=$('#scheduleExecReset');if(reset)reset.disabled=!scheduleExecFiltersActive();
   // The overview follows the job filter only: it always covers the last 7 days.
-  const jobName=scheduleExecJobFilter?options.find(([id])=>id===scheduleExecJobFilter)?.[1]:'';
+  const jobName=scheduleExecJobFilter?String(options.find(([id])=>id===scheduleExecJobFilter)?.[1]||'').trim():'';
   const scope=$('#scheduleExecOverviewScope');if(scope)scope.innerHTML=jobName?`${'(Last 7 days · '}<span data-i18n-skip>${escapeHTML(jobName)}</span>${')'}`:'(Last 7 days)';
   $('#scheduleExecMetrics').innerHTML=scheduleExecMetricsHTML(scheduleExecOverview);
   const list=$('#scheduleExecList');
@@ -391,9 +391,9 @@ function openScheduleExecutions(jobId=''){
 function bindScheduleExecutionUI(){
   const status=$('#scheduleExecStatus'),job=$('#scheduleExecJob'),range=$('#scheduleExecRange'),search=$('#scheduleExecSearch'),reset=$('#scheduleExecReset');
   const refilter=()=>reloadScheduleExecutions();
-  if(status)status.onchange=()=>{scheduleExecStatusFilter=status.value;refilter()};
-  if(job)job.onchange=()=>{scheduleExecJobFilter=job.value;refilter()};
-  if(range)range.onchange=()=>{scheduleExecRangeFilter=range.value;refilter()};
+  if(status){status.onchange=()=>{scheduleExecStatusFilter=status.value;refilter()};window.enhanceSelect?.(status)}
+  if(job){job.onchange=()=>{scheduleExecJobFilter=job.value;refilter()};window.enhanceSelect?.(job)}
+  if(range){range.onchange=()=>{scheduleExecRangeFilter=range.value;refilter()};window.enhanceSelect?.(range)}
   // Typing waits for a pause before asking the server.
   if(search)search.oninput=()=>{
     scheduleExecQuery=search.value;

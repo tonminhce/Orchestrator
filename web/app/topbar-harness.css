@@ -78,7 +78,7 @@ html[data-theme] .topbar {
   align-items: center;
   gap: 8px;
   min-width: 160px;
-  max-width: 220px;
+  max-width: 260px;
   height: 34px;
   padding: 0 10px 0 12px;
   border: 1px solid var(--line);

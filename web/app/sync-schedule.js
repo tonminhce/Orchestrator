@@ -146,8 +146,8 @@ function renderScheduleLatestExecBar(job){
 }
 function scheduleJobStatusText(job){
   if(scheduleJobRunning(job))return "Running… closing the page won't stop it";
-  if(job?.lastStatus==='waiting')return `Waiting for baseline alignment: ${job.lastError||''}`;
-  if(job?.lastStatus==='failed')return `Failed: ${job.lastError||''}`;
+  if(job?.lastStatus==='waiting'){const msg=String(job.lastError||'').trim();return msg?`Waiting for baseline alignment: ${msg}`:'Waiting for baseline alignment'}
+  if(job?.lastStatus==='failed'){const msg=String(job.lastError||'').trim();return msg?`Failed: ${msg}`:'Failed'}
   return '';
 }
 // A task name is pure user data: data-i18n-skip never translates it, so a name
@@ -158,8 +158,8 @@ function scheduleUserTextHTML(text){return `<span data-i18n-skip>${escapeHTML(te
 function scheduleErrorTextHTML(text){return `<span data-i18n-data>${escapeHTML(text)}</span>`}
 function scheduleJobStatusHTML(job){
   if(scheduleJobRunning(job))return escapeHTML(scheduleJobStatusText(job));
-  if(job?.lastStatus==='waiting')return `${'Waiting for baseline alignment: '}${scheduleErrorTextHTML(job.lastError||'')}`;
-  if(job?.lastStatus==='failed')return `${'Failed: '}${scheduleErrorTextHTML(job.lastError||'')}`;
+  if(job?.lastStatus==='waiting'){const msg=String(job.lastError||'').trim();return msg?`${'Waiting for baseline alignment: '}${scheduleErrorTextHTML(msg)}`:'Waiting for baseline alignment'}
+  if(job?.lastStatus==='failed'){const msg=String(job.lastError||'').trim();return msg?`${'Failed: '}${scheduleErrorTextHTML(msg)}`:'Failed'}
   return '';
 }
 function scheduleJobsInView(jobs, projectId){
