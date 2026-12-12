@@ -181,8 +181,9 @@ type NodeRun struct {
 	UsageSessionID  string          `json:"usageSessionId,omitempty"`
 	UsageCursor     TokenUsage      `json:"usageCursor,omitempty"`
 	ToolCalls       int             `json:"toolCalls"`
-	GateResult      *GateResult     `json:"gateResult,omitempty"`
-	RouteDecision   *RouteDecision  `json:"routeDecision,omitempty"`
+	GateResult      *GateResult          `json:"gateResult,omitempty"`
+	GateDecision    *FactoryGateDecision `json:"gateDecision,omitempty"`
+	RouteDecision   *RouteDecision       `json:"routeDecision,omitempty"`
 	SkipReason      string          `json:"skipReason,omitempty"`
 	ChildRunID      string          `json:"childRunId,omitempty"`
 	StartedAt       time.Time       `json:"startedAt,omitzero"`

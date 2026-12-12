@@ -1,6 +1,8 @@
 package tracker
 
 import (
+	"context"
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -79,5 +81,51 @@ func TestSyncRefreshesExternalDeliveriesWithRegisteringUserCredential(t *testing
 	}
 	if orphan := states[domain.MRDeliveryKey{Project: rows[2].project, IID: 1}]; !orphan.CheckedAt.IsZero() {
 		t.Fatalf("row without a registering user was checked: %+v", orphan)
+	}
+}
+
+func TestScheduleGitLabAutoMerge(t *testing.T) {
+	host, proj, iid, ok := ParseGitLabMRURL("https://gitlab.corp.local/novapay/checkout/-/merge_requests/55")
+	if !ok || host != "gitlab.corp.local" || proj != "novapay/checkout" || iid != 55 {
+		t.Fatalf("ParseGitLabMRURL = %q %q %d %v", host, proj, iid, ok)
+	}
+	st, err := repo.OpenTest()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer st.Close()
+	if err := st.PutUser(domain.User{LoginName: "bot-merger"}); err != nil {
+		t.Fatal(err)
+	}
+	user, _ := st.UserByLoginName("bot-merger")
+	if err := st.SaveGitHTTPCredential(user.ID, "", domain.GitHTTPCredentialSecret{
+		GitHTTPCredential: domain.GitHTTPCredential{Name: "gitlab.corp.local", Platform: domain.GitPlatformGitLab, Host: "gitlab.corp.local"},
+		Token:             "glpat-auto-merge",
+	}); err != nil {
+		t.Fatal(err)
+	}
+	var gotMWPS bool
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodPut && r.Header.Get("PRIVATE-TOKEN") == "glpat-auto-merge" && r.URL.EscapedPath() == "/projects/novapay%2Fcheckout/merge_requests/55/merge" {
+			var body map[string]any
+			_ = json.NewDecoder(r.Body).Decode(&body)
+			gotMWPS, _ = body["merge_when_pipeline_succeeds"].(bool)
+			w.Header().Set("Content-Type", "application/json")
+			_, _ = w.Write([]byte(`{"iid":55,"state":"opened","merge_when_pipeline_succeeds":true}`))
+			return
+		}
+		w.WriteHeader(http.StatusMethodNotAllowed)
+	}))
+	defer srv.Close()
+	s := NewService()
+	s.ConfigureWithStore(domain.SyncConfig{}, st)
+	s.gitHostAPIBase = srv.URL
+
+	status, detail, err := s.ScheduleGitLabAutoMerge(context.Background(), st.PlatformGitHTTPSAddresses, user.ID, "https://gitlab.corp.local/novapay/checkout/-/merge_requests/55")
+	if err != nil {
+		t.Fatalf("ScheduleGitLabAutoMerge: %v", err)
+	}
+	if !gotMWPS || status != "mwps_set" || detail == "" {
+		t.Fatalf("unexpected MWPS outcome: mwps=%v status=%q detail=%q", gotMWPS, status, detail)
 	}
 }

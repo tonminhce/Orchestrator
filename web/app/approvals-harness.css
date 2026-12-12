@@ -109,6 +109,70 @@
   background: var(--hui-accent-soft);
   color: var(--hui-accent);
 }
+#approvalsView .ap-evidence {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--hui-border-soft);
+  border-radius: 8px;
+  background: var(--hui-canvas);
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+#approvalsView .ap-ev-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+#approvalsView .ap-ev-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border: 1px solid var(--hui-border);
+  border-radius: 999px;
+  background: var(--hui-surface);
+  color: var(--hui-secondary);
+  font: 500 11.5px/1.35 var(--hui-mono);
+}
+#approvalsView .ap-ev-chip.muted { color: var(--hui-muted); }
+#approvalsView .ap-ev-chip.is-ok { border-color: color-mix(in srgb, var(--hui-success) 35%, var(--hui-border)); color: var(--hui-success); }
+#approvalsView .ap-ev-chip.is-warn { border-color: color-mix(in srgb, var(--hui-warn) 40%, var(--hui-border)); color: var(--hui-warn); }
+#approvalsView .ap-ev-chip.is-err { border-color: color-mix(in srgb, var(--hui-error) 40%, var(--hui-border)); color: var(--hui-error); }
+#approvalsView .ap-ev-inspect {
+  border: 0;
+  background: transparent;
+  padding: 2px 6px;
+  color: var(--hui-accent);
+  font: 500 12px/1.3 var(--hui-sans);
+  cursor: pointer;
+}
+#approvalsView .ap-ev-inspect:hover { text-decoration: underline; }
+#approvalsView .ap-ev-reasons {
+  margin: 0;
+  padding-left: 16px;
+  color: var(--hui-muted);
+  font-size: 12px;
+  line-height: 1.45;
+}
+#approvalsView .ap-ev-holdout-detail {
+  padding-top: 6px;
+  border-top: 1px solid var(--hui-border-soft);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+}
+#approvalsView .ap-ev-ho-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: baseline;
+}
+#approvalsView .ap-ev-ho-row.is-ok b { color: var(--hui-success); }
+#approvalsView .ap-ev-ho-row.is-err b { color: var(--hui-error); }
+#approvalsView .ap-ev-ho-row span { color: var(--hui-secondary); overflow-wrap: anywhere; }
+#approvalsView .ap-ev-ho-row small { color: var(--hui-tertiary); font-family: var(--hui-mono); }
 #approvalsView .approval-stats { display: flex; gap: 12px; flex-wrap: wrap; margin: 0 0 14px; }
 #approvalsView .approval-stats .issue-stat { padding: 0; border: 0; border-radius: 0; background: transparent; color: var(--hui-muted); font: 400 13px/1.4 var(--hui-sans); }
 #approvalsView .approval-stats .issue-stat b { color: var(--hui-text); font-size: 13px; font-weight: 500; font-variant-numeric: tabular-nums; }

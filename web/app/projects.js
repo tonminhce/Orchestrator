@@ -393,7 +393,7 @@ function projectAdminFail(form,name,message){
 }
 function onProjectAdminInput(e){
   const t=e.target,form=$('#projectAdminForm');if(!form||!t?.name&&!t?.dataset)return;
-  if(t.dataset?.gl!==undefined||t.dataset?.ho!==undefined)return;
+  if(t.dataset?.gl!==undefined||t.dataset?.ho!==undefined||t.dataset?.fp!==undefined)return;
   if(t.matches?.('[data-join-role]')){
     const id=t.closest('[data-join-row]')?.dataset.joinRow;
     if(id)(state.projectJoinRoles||(state.projectJoinRoles={}))[id]=projectMemberRole(t.value);
@@ -773,7 +773,20 @@ function projectFactoryPanelHTML(projectId){
   const deliveries=data.deliveries||[];
   const scenarios=data.holdouts||[];
   const evals=data.evaluations||[];
+  const pol=data.policy||{projectId,enabled:true,maxAutonomyMode:'ship',shipMaxFiles:5,shipMaxLoc:150,showMaxFiles:20,showMaxLoc:600,askPathPatterns:['migrations/**','**/*.sql','**/auth/**','**/ledger/**','**/billing/**','**/security/**','.gitlab-ci.yml','Dockerfile*','docker-compose*.yml','go.mod','package.json'],requireHoldoutForShip:true,requireZeroDeletedTestsForShip:true,maxHoldoutReworks:2,autoMergeOnShip:false};
   const fullURL=`${location.origin}${cfg.webhookPath||`/api/webhooks/gitlab/${projectId}`}`;
+  const policySection=paSection("Ship / Show / Ask Guardrails & Delivery Gate","Controls deterministic risk routing and automatic Holdout Verification on terminal Delivery Approval Gates (mid-flow plan/spec gates are never auto-approved).",`<div class="pa-rows pa-factory-form" data-fp-form>
+    ${paRow("Enable Factory Delivery Gate","Run Holdout Verification and Ship/Show/Ask classification before human review.",`<label class="pa-switch-wrap"><input type="checkbox" data-fp="enabled" role="switch" ${pol.enabled!==false?'checked':''}><span class="pa-switch"></span></label>`,{attrs:' data-pa-row-inline'})}
+    ${paRow("Maximum Autonomy Ceiling","Upper bound allowed for this project (e.g. pin sensitive repos to Ask).",`<select class="select" data-fp="maxAutonomyMode"><option value="ship"${pol.maxAutonomyMode==='ship'?' selected':''}>Ship · Allow auto-approve on small verified diffs</option><option value="show"${pol.maxAutonomyMode==='show'?' selected':''}>Show · Always require 1 reviewer + Evidence Bundle</option><option value="ask"${pol.maxAutonomyMode==='ask'?' selected':''}>Ask · Always require strict CODEOWNERS sign-off</option></select>`)}
+    ${paRow("Ship budget (max files / LOC)","Changes exceeding either threshold automatically escalate to Show.",`<div class="pa-factory-inline"><input type="number" class="pa-input mono pa-num-sm" data-fp="shipMaxFiles" min="1" max="100" value="${Number(pol.shipMaxFiles)||5}" aria-label="Ship max files"><span class="muted">files</span><input type="number" class="pa-input mono pa-num-sm" data-fp="shipMaxLoc" min="10" max="5000" value="${Number(pol.shipMaxLoc)||150}" aria-label="Ship max LOC"><span class="muted">LOC</span></div>`)}
+    ${paRow("Show budget (max files / LOC)","Changes exceeding either threshold automatically escalate to Ask.",`<div class="pa-factory-inline"><input type="number" class="pa-input mono pa-num-sm" data-fp="showMaxFiles" min="1" max="500" value="${Number(pol.showMaxFiles)||20}" aria-label="Show max files"><span class="muted">files</span><input type="number" class="pa-input mono pa-num-sm" data-fp="showMaxLoc" min="50" max="20000" value="${Number(pol.showMaxLoc)||600}" aria-label="Show max LOC"><span class="muted">LOC</span></div>`)}
+    ${paRow("Sensitive Ask path globs","Touching any matching path escalates directly to Ask and checks .gitlab/CODEOWNERS (one glob per line).",`<textarea class="pa-input mono" data-fp="askPathPatterns" rows="4">${escapeHTML((pol.askPathPatterns||[]).join('\n'))}</textarea>`,{stack:true})}
+    ${paRow("Require Holdout for Ship","Projects with 0 enabled holdouts stay in Show until holdouts are added.",`<label class="pa-switch-wrap"><input type="checkbox" data-fp="requireHoldoutForShip" role="switch" ${pol.requireHoldoutForShip!==false?'checked':''}><span class="pa-switch"></span></label>`,{attrs:' data-pa-row-inline'})}
+    ${paRow("Block Ship on deleted tests","Escalate to Ask if a diff deletes more test lines than it adds.",`<label class="pa-switch-wrap"><input type="checkbox" data-fp="requireZeroDeletedTestsForShip" role="switch" ${pol.requireZeroDeletedTestsForShip!==false?'checked':''}><span class="pa-switch"></span></label>`,{attrs:' data-pa-row-inline'})}
+    ${paRow("Max Holdout auto-reworks","Blind diagnostic rework cap before escalating to Ask (stops early on repeated identical failures).",`<div class="pa-factory-inline"><input type="number" class="pa-input mono pa-num-sm" data-fp="maxHoldoutReworks" min="0" max="10" value="${Number(pol.maxHoldoutReworks??2)}" aria-label="Max holdout auto-reworks"><span class="muted">reworks</span></div>`)}
+    ${paRow("Opt-in GitLab Auto-Merge (MWPS)","When a run auto-approves under Ship, schedule GitLab Merge When Pipeline Succeeds on the linked MR (fails safe to Show on error).",`<label class="pa-switch-wrap"><input type="checkbox" data-fp="autoMergeOnShip" role="switch" ${pol.autoMergeOnShip?'checked':''}><span class="pa-switch"></span></label>`,{attrs:' data-pa-row-inline'})}
+    <div class="pa-factory-actions"><button type="button" class="button primary small" data-fp-save>Save factory policy</button></div>
+  </div>`);
   const webhookSection=paSection("Self-Hosted GitLab Webhooks & Ship / Show / Ask","Receive real-time MR @orqestra commands, CI failure auto-repair triggers, and labeled issue intake from your self-hosted GitLab instance.",`<div class="pa-rows pa-factory-form" data-gl-form>
     ${paRow("Webhook receiver URL","Configure this URL in GitLab Project Settings → Webhooks with X-Gitlab-Token.",`<div class="pa-factory-url"><code data-gl-url>${escapeHTML(fullURL)}</code><button type="button" class="button ghost small" data-gl-copy>Copy URL</button></div>`)}
     ${paRow("Enable GitLab Webhooks","Verify incoming X-Gitlab-Token headers and process subscribed events.",`<label class="pa-switch-wrap"><input type="checkbox" data-gl="enabled" role="switch" ${cfg.enabled?'checked':''}><span class="pa-switch"></span></label>`,{attrs:' data-pa-row-inline'})}
@@ -807,7 +820,7 @@ function projectFactoryPanelHTML(projectId){
       </div>
     </div>
   </div>`,`<button type="button" class="button ghost small" data-ho-run ${scenarios.length?'':'disabled'}>Run holdout check</button>`);
-  return webhookSection+holdoutSection;
+  return policySection+holdoutSection+webhookSection;
 }
 async function loadProjectFactoryData(projectId){
   if(!projectId)return;
@@ -822,6 +835,7 @@ async function loadProjectFactoryData(projectId){
       deliveries:wh?.deliveries||[],
       holdouts:ho?.scenarios||[],
       evaluations:ho?.evaluations||[],
+      policy:ho?.policy||null,
     };
     const box=$(`#projectAdminForm [data-pa-factory-box][data-project-id="${CSS.escape(projectId)}"]`);
     if(box){
@@ -833,6 +847,29 @@ async function loadProjectFactoryData(projectId){
 }
 function bindProjectFactoryPanel(root,projectId){
   if(!root)return;
+  const saveFpBtn=root.querySelector('[data-fp-save]');
+  if(saveFpBtn)saveFpBtn.onclick=async()=>{
+    const val=k=>root.querySelector(`[data-fp="${k}"]`);
+    const patterns=String(val('askPathPatterns')?.value||'').split('\n').map(s=>s.trim()).filter(Boolean);
+    const body={
+      enabled:!!val('enabled')?.checked,
+      maxAutonomyMode:String(val('maxAutonomyMode')?.value||'ship'),
+      shipMaxFiles:Number(val('shipMaxFiles')?.value)||5,
+      shipMaxLoc:Number(val('shipMaxLoc')?.value)||150,
+      showMaxFiles:Number(val('showMaxFiles')?.value)||20,
+      showMaxLoc:Number(val('showMaxLoc')?.value)||600,
+      askPathPatterns:patterns,
+      requireHoldoutForShip:!!val('requireHoldoutForShip')?.checked,
+      requireZeroDeletedTestsForShip:!!val('requireZeroDeletedTestsForShip')?.checked,
+      maxHoldoutReworks:Number(val('maxHoldoutReworks')?.value??2),
+      autoMergeOnShip:!!val('autoMergeOnShip')?.checked,
+    };
+    try{
+      await api(`/api/projects/${encodeURIComponent(projectId)}/factory-policy`,{method:'PUT',body:JSON.stringify(body)});
+      toast('Factory Ship / Show / Ask policy saved','ok');
+      await loadProjectFactoryData(projectId);
+    }catch(e){toast(e.message,'err')}
+  };
   const copyBtn=root.querySelector('[data-gl-copy]');
   if(copyBtn)copyBtn.onclick=async()=>{
     const text=root.querySelector('[data-gl-url]')?.textContent||'';

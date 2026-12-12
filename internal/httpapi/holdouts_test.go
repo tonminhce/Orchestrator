@@ -110,4 +110,41 @@ func TestHoldoutSuiteCRUDPromoteAndBlindEvaluation(t *testing.T) {
 	if len(listResp.Scenarios) != 2 || len(listResp.Evaluations) != 2 {
 		t.Fatalf("expected 2 scenarios and 2 evaluations, got %d / %d", len(listResp.Scenarios), len(listResp.Evaluations))
 	}
+
+	// 6. Verify Factory Policy GET/PUT round-trip and run evaluations API.
+	polSave := doJSONReq(t, h, http.MethodPut, "/api/projects/proj-gl/factory-policy", map[string]any{
+		"enabled":                        true,
+		"maxAutonomyMode":                "ship",
+		"shipMaxFiles":                   4,
+		"shipMaxLoc":                     120,
+		"showMaxFiles":                   15,
+		"showMaxLoc":                     500,
+		"askPathPatterns":                []string{"migrations/**", "**/ledger/**"},
+		"requireHoldoutForShip":          true,
+		"requireZeroDeletedTestsForShip": true,
+		"maxHoldoutReworks":              2,
+		"autoMergeOnShip":                true,
+	}, nil)
+	if polSave.Code != http.StatusOK {
+		t.Fatalf("save factory policy failed: %d %s", polSave.Code, polSave.Body.String())
+	}
+	polGet := doJSONReq(t, h, http.MethodGet, "/api/projects/proj-gl/factory-policy", nil, nil)
+	var polResp struct {
+		Policy domain.FactoryPolicy `json:"policy"`
+	}
+	_ = json.Unmarshal(polGet.Body.Bytes(), &polResp)
+	if polResp.Policy.ShipMaxLOC != 120 || !polResp.Policy.AutoMergeOnShip || len(polResp.Policy.AskPathPatterns) != 2 {
+		t.Fatalf("unexpected factory policy: %+v", polResp.Policy)
+	}
+	runEvalRec := doJSONReq(t, h, http.MethodGet, "/api/runs/run-ho-1/holdout-evaluations", nil, nil)
+	if runEvalRec.Code != http.StatusOK {
+		t.Fatalf("run holdout evaluations failed: %d %s", runEvalRec.Code, runEvalRec.Body.String())
+	}
+	var runEvalResp struct {
+		Evaluations []domain.HoldoutEvaluation `json:"evaluations"`
+	}
+	_ = json.Unmarshal(runEvalRec.Body.Bytes(), &runEvalResp)
+	if len(runEvalResp.Evaluations) != 2 {
+		t.Fatalf("expected 2 run evaluations, got %d", len(runEvalResp.Evaluations))
+	}
 }

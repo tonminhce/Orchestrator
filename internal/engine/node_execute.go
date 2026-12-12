@@ -607,6 +607,9 @@ func (e *Engine) executeNode(ctx context.Context, runID string, wf domain.Workfl
 		if auto {
 			return
 		}
+		if e.evaluateApprovalFactoryGate(ctx, runID, wf, node) {
+			return
+		}
 		reason := "Waiting for approval"
 		if r, ok := e.repo.RunProgress(runID); ok {
 			if why := domain.ApprovalWaitReason(r, node.ID); why != "" {

@@ -916,6 +916,6 @@ func allModels() []any {
 		platformSettingsRow{},
 		PlatformGitSSHHost{}, PlatformGitHTTPSHost{}, PlatformGitHTTPHost{},
 		gitlabWebhookConfigRow{}, gitlabWebhookDeliveryRow{},
-		holdoutScenarioRow{}, holdoutEvaluationRow{},
+		holdoutScenarioRow{}, holdoutEvaluationRow{}, factoryPolicyRow{},
 	}
 }

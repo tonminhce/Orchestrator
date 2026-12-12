@@ -54,6 +54,24 @@ type holdoutEvaluationRow struct {
 
 func (holdoutEvaluationRow) TableName() string { return "holdout_evaluations" }
 
+type factoryPolicyRow struct {
+	ProjectID                      string     `gorm:"column:project_id;primaryKey;size:64"`
+	Enabled                        bool       `gorm:"column:enabled;not null;default:true"`
+	MaxAutonomyMode                string     `gorm:"column:max_autonomy_mode;size:16;not null;default:'ship'"`
+	ShipMaxFiles                   int        `gorm:"column:ship_max_files;not null;default:5"`
+	ShipMaxLOC                     int        `gorm:"column:ship_max_loc;not null;default:150"`
+	ShowMaxFiles                   int        `gorm:"column:show_max_files;not null;default:20"`
+	ShowMaxLOC                     int        `gorm:"column:show_max_loc;not null;default:600"`
+	AskPathPatternsJSON            string     `gorm:"column:ask_path_patterns_json;type:text"`
+	RequireHoldoutForShip          bool       `gorm:"column:require_holdout_for_ship;not null;default:true"`
+	RequireZeroDeletedTestsForShip bool       `gorm:"column:require_zero_deleted_tests_for_ship;not null;default:true"`
+	MaxHoldoutReworks              int        `gorm:"column:max_holdout_reworks;not null;default:2"`
+	AutoMergeOnShip                bool       `gorm:"column:auto_merge_on_ship;not null;default:false"`
+	UpdatedAt                      *time.Time `gorm:"column:updated_at"`
+}
+
+func (factoryPolicyRow) TableName() string { return "project_factory_policies" }
+
 func holdoutScenarioFromRow(row holdoutScenarioRow) domain.HoldoutScenario {
 	return domain.HoldoutScenario{
 		ID:               row.ID,
@@ -226,4 +244,155 @@ func (r *HoldoutsRepo) HoldoutEvaluations(projectID string, limit int) []domain.
 		})
 	}
 	return out
+}
+
+// HoldoutEvaluationsByRun lists recent holdout evaluations recorded for one run.
+func (r *HoldoutsRepo) HoldoutEvaluationsByRun(runID string, limit int) []domain.HoldoutEvaluation {
+	runID = strings.TrimSpace(runID)
+	if runID == "" {
+		return nil
+	}
+	if limit <= 0 || limit > 50 {
+		limit = 20
+	}
+	var rows []holdoutEvaluationRow
+	if err := r.DB.Where("run_id = ?", runID).
+		Order("created_at DESC").
+		Limit(limit).
+		Find(&rows).Error; err != nil {
+		return nil
+	}
+	out := make([]domain.HoldoutEvaluation, 0, len(rows))
+	for _, row := range rows {
+		var results []domain.HoldoutCaseResult
+		_ = json.Unmarshal([]byte(row.ResultsJSON), &results)
+		out = append(out, domain.HoldoutEvaluation{
+			ID:          row.ID,
+			ProjectID:   row.ProjectID,
+			RunID:       row.RunID,
+			Status:      row.Status,
+			Total:       row.Total,
+			Passed:      row.Passed,
+			Failed:      row.Failed,
+			Results:     results,
+			TriggeredBy: row.TriggeredBy,
+			CreatedAt:   webhookTimeVal(row.CreatedAt),
+		})
+	}
+	return out
+}
+
+func factoryPolicyFromRow(row factoryPolicyRow) domain.FactoryPolicy {
+	def := domain.DefaultFactoryPolicy(row.ProjectID)
+	var patterns []string
+	if strings.TrimSpace(row.AskPathPatternsJSON) != "" {
+		_ = json.Unmarshal([]byte(row.AskPathPatternsJSON), &patterns)
+	}
+	if len(patterns) == 0 && strings.TrimSpace(row.AskPathPatternsJSON) == "" {
+		patterns = def.AskPathPatterns
+	}
+	p := domain.FactoryPolicy{
+		ProjectID:                      row.ProjectID,
+		Enabled:                        row.Enabled,
+		MaxAutonomyMode:                domain.NormalizeAutonomyMode(row.MaxAutonomyMode),
+		ShipMaxFiles:                   row.ShipMaxFiles,
+		ShipMaxLOC:                     row.ShipMaxLOC,
+		ShowMaxFiles:                   row.ShowMaxFiles,
+		ShowMaxLOC:                     row.ShowMaxLOC,
+		AskPathPatterns:                patterns,
+		RequireHoldoutForShip:          row.RequireHoldoutForShip,
+		RequireZeroDeletedTestsForShip: row.RequireZeroDeletedTestsForShip,
+		MaxHoldoutReworks:              row.MaxHoldoutReworks,
+		AutoMergeOnShip:                row.AutoMergeOnShip,
+		UpdatedAt:                      webhookTimeVal(row.UpdatedAt),
+	}
+	if p.ShipMaxFiles <= 0 {
+		p.ShipMaxFiles = def.ShipMaxFiles
+	}
+	if p.ShipMaxLOC <= 0 {
+		p.ShipMaxLOC = def.ShipMaxLOC
+	}
+	if p.ShowMaxFiles <= 0 {
+		p.ShowMaxFiles = def.ShowMaxFiles
+	}
+	if p.ShowMaxLOC <= 0 {
+		p.ShowMaxLOC = def.ShowMaxLOC
+	}
+	if p.MaxHoldoutReworks < 0 {
+		p.MaxHoldoutReworks = def.MaxHoldoutReworks
+	}
+	return p
+}
+
+// FactoryPolicy returns the project's Ship/Show/Ask and Holdout Gate policy,
+// falling back to safe defaults when none has been customized yet.
+func (r *HoldoutsRepo) FactoryPolicy(projectID string) domain.FactoryPolicy {
+	projectID = strings.TrimSpace(projectID)
+	if projectID == "" {
+		return domain.DefaultFactoryPolicy("")
+	}
+	var row factoryPolicyRow
+	if err := r.DB.Where("project_id = ?", projectID).Take(&row).Error; err != nil {
+		return domain.DefaultFactoryPolicy(projectID)
+	}
+	return factoryPolicyFromRow(row)
+}
+
+// SaveFactoryPolicy persists per-project Ship/Show/Ask and Holdout Gate rules.
+func (r *HoldoutsRepo) SaveFactoryPolicy(p domain.FactoryPolicy) (domain.FactoryPolicy, error) {
+	projectID := strings.TrimSpace(p.ProjectID)
+	if projectID == "" {
+		return domain.FactoryPolicy{}, fmt.Errorf("projectId is required")
+	}
+	def := domain.DefaultFactoryPolicy(projectID)
+	shipFiles := p.ShipMaxFiles
+	if shipFiles <= 0 {
+		shipFiles = def.ShipMaxFiles
+	}
+	shipLOC := p.ShipMaxLOC
+	if shipLOC <= 0 {
+		shipLOC = def.ShipMaxLOC
+	}
+	showFiles := p.ShowMaxFiles
+	if showFiles < shipFiles {
+		showFiles = max(def.ShowMaxFiles, shipFiles)
+	}
+	showLOC := p.ShowMaxLOC
+	if showLOC < shipLOC {
+		showLOC = max(def.ShowMaxLOC, shipLOC)
+	}
+	maxReworks := p.MaxHoldoutReworks
+	if maxReworks < 0 {
+		maxReworks = 0
+	}
+	if maxReworks > 10 {
+		maxReworks = 10
+	}
+	cleaned := make([]string, 0, len(p.AskPathPatterns))
+	for _, pat := range p.AskPathPatterns {
+		if trimmed := strings.TrimSpace(pat); trimmed != "" {
+			cleaned = append(cleaned, trimmed)
+		}
+	}
+	rawPatterns, _ := json.Marshal(cleaned)
+	now := time.Now().UTC()
+	row := factoryPolicyRow{
+		ProjectID:                      projectID,
+		Enabled:                        p.Enabled,
+		MaxAutonomyMode:                domain.NormalizeAutonomyMode(p.MaxAutonomyMode),
+		ShipMaxFiles:                   shipFiles,
+		ShipMaxLOC:                     shipLOC,
+		ShowMaxFiles:                   showFiles,
+		ShowMaxLOC:                     showLOC,
+		AskPathPatternsJSON:            string(rawPatterns),
+		RequireHoldoutForShip:          p.RequireHoldoutForShip,
+		RequireZeroDeletedTestsForShip: p.RequireZeroDeletedTestsForShip,
+		MaxHoldoutReworks:              maxReworks,
+		AutoMergeOnShip:                p.AutoMergeOnShip,
+		UpdatedAt:                      &now,
+	}
+	if err := r.DB.Clauses(clause.OnConflict{UpdateAll: true}).Create(&row).Error; err != nil {
+		return domain.FactoryPolicy{}, err
+	}
+	return factoryPolicyFromRow(row), nil
 }

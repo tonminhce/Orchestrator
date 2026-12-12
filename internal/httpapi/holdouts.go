@@ -1,15 +1,13 @@
 package httpapi
 
 import (
+	"agentflow/internal/botinteraction"
 	"agentflow/internal/domain"
+	"agentflow/internal/holdout"
 	"context"
 	"fmt"
 	"io"
 	"net/http"
-	"net/url"
-	"os"
-	"os/exec"
-	"path/filepath"
 	"strings"
 	"time"
 
@@ -18,6 +16,7 @@ import (
 
 type holdoutsHandlers struct {
 	*deps
+	notifications *notificationHandlers
 }
 
 func (h *holdoutsHandlers) canManageHoldouts(c *gin.Context, projectID string) bool {
@@ -39,7 +38,7 @@ func (h *holdoutsHandlers) canManageHoldouts(c *gin.Context, projectID string) b
 	}
 	_, manage := domain.ProjectCredentialAccess(project, user.ID, false)
 	if !manage {
-		c.JSON(http.StatusForbidden, gin.H{"error": "only project maintainers, owners, or platform admins can manage holdout scenarios"})
+		c.JSON(http.StatusForbidden, gin.H{"error": "only project maintainers, owners, or platform admins can manage holdout scenarios and factory policies"})
 		return false
 	}
 	return true
@@ -56,10 +55,66 @@ func (h *holdoutsHandlers) list(c *gin.Context) {
 	}
 	scenarios := h.repo.HoldoutScenarios(projectID, false)
 	evals := h.repo.HoldoutEvaluations(projectID, 15)
+	policy := h.repo.FactoryPolicy(projectID)
 	c.JSON(http.StatusOK, gin.H{
 		"scenarios":   scenarios,
 		"evaluations": evals,
+		"policy":      policy,
 	})
+}
+
+func (h *holdoutsHandlers) getFactoryPolicy(c *gin.Context) {
+	projectID := strings.TrimSpace(c.Param("id"))
+	if !h.requireProjectReader(c, projectID) {
+		return
+	}
+	if _, ok := h.repo.Project(projectID); !ok {
+		c.JSON(http.StatusNotFound, gin.H{"error": "project not found"})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"policy": h.repo.FactoryPolicy(projectID)})
+}
+
+func (h *holdoutsHandlers) saveFactoryPolicy(c *gin.Context) {
+	projectID := strings.TrimSpace(c.Param("id"))
+	if !h.canManageHoldouts(c, projectID) {
+		return
+	}
+	if _, ok := h.repo.Project(projectID); !ok {
+		c.JSON(http.StatusNotFound, gin.H{"error": "project not found"})
+		return
+	}
+	var req domain.FactoryPolicy
+	if !decode(c, &req) {
+		return
+	}
+	req.ProjectID = projectID
+	saved, err := h.repo.SaveFactoryPolicy(req)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"policy": saved})
+}
+
+// listRunEvaluations returns full holdout evaluations recorded for one run so
+// human reviewers in Team Review / Run Detail can inspect exact diagnostics.
+func (h *holdoutsHandlers) listRunEvaluations(c *gin.Context) {
+	runID := strings.TrimSpace(c.Param("id"))
+	run, ok := h.repo.RunState(runID)
+	if !ok {
+		c.JSON(http.StatusNotFound, gin.H{"error": "run not found"})
+		return
+	}
+	issueProject := ""
+	if iss, found := h.repo.Issue(run.ExecutionContext.IssueID); found {
+		issueProject = iss.ProjectID
+	}
+	projectID := domain.RunProjectID(run, issueProject)
+	if projectID != "" && !h.requireProjectReader(c, projectID) {
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"evaluations": h.repo.HoldoutEvaluationsByRun(runID, 10)})
 }
 
 func (h *holdoutsHandlers) create(c *gin.Context) {
@@ -83,7 +138,6 @@ func (h *holdoutsHandlers) create(c *gin.Context) {
 	if !req.Enabled && req.Title != "" {
 		req.Enabled = true
 	}
-	// Blind defaults to true unless explicitly toggled on update.
 	if req.Source == "" {
 		req.Source = domain.HoldoutSourceManual
 	}
@@ -248,35 +302,48 @@ func (h *holdoutsHandlers) evaluate(c *gin.Context) {
 		}
 		scenarios = filtered
 	}
-	corpus := req.TargetText
+	var sb strings.Builder
+	if req.TargetText != "" {
+		sb.WriteString(req.TargetText)
+		sb.WriteString("\n")
+	}
+	var wsDir, previewURL string
 	if req.RunID != "" {
 		if run, ok := h.repo.RunView(req.RunID); ok {
-			var sb strings.Builder
-			if corpus != "" {
-				sb.WriteString(corpus)
-				sb.WriteString("\n")
+			if h.engine != nil {
+				wsDir = h.engine.RunWorkspace(req.RunID)
+			}
+			if prev, hasPrev := h.repo.PreviewByRun(req.RunID); hasPrev {
+				previewURL = strings.TrimSpace(prev.BackendURL)
+			}
+			for _, nr := range run.Nodes {
+				if nr != nil && nr.Output != "" {
+					sb.WriteString(nr.Output)
+					sb.WriteString("\n")
+				}
 			}
 			for _, art := range run.Artifacts {
 				if art.Content != "" {
 					sb.WriteString(art.Content)
 					sb.WriteString("\n")
+					continue
+				}
+				if art.ID != "" {
+					if _, body, err := h.repo.OpenArtifactContent(c.Request.Context(), req.RunID, art.ID); err == nil && body != nil {
+						data, _ := io.ReadAll(io.LimitReader(body, 512<<10))
+						body.Close()
+						sb.Write(data)
+						sb.WriteString("\n")
+					}
 				}
 			}
-			corpus = sb.String()
 		}
 	}
-
-	results := make([]domain.HoldoutCaseResult, 0, len(scenarios))
-	passed, failed := 0, 0
-	for _, sc := range scenarios {
-		res := executeHoldoutScenario(c.Request.Context(), sc, corpus)
-		if res.Passed {
-			passed++
-		} else {
-			failed++
-		}
-		results = append(results, res)
-	}
+	results, passed, failed := holdout.Evaluate(c.Request.Context(), scenarios, holdout.Options{
+		Corpus:       sb.String(),
+		WorkspaceDir: wsDir,
+		PreviewURL:   previewURL,
+	})
 	status := "passed"
 	if failed > 0 {
 		status = "failed"
@@ -314,123 +381,68 @@ func (h *holdoutsHandlers) evaluate(c *gin.Context) {
 	c.JSON(http.StatusOK, ev)
 }
 
-func executeHoldoutScenario(ctx context.Context, sc domain.HoldoutScenario, corpus string) domain.HoldoutCaseResult {
-	start := time.Now()
-	res := domain.HoldoutCaseResult{
-		ScenarioID: sc.ID,
-		Title:      sc.Title,
-		CheckType:  sc.CheckType,
-		Blind:      sc.Blind,
+// autoMergeShipMR schedules GitLab Merge When Pipeline Succeeds for any linked
+// self-hosted GitLab MR on a Ship-tier auto-approved run.
+func (h *holdoutsHandlers) autoMergeShipMR(ctx context.Context, run domain.Run) (string, string, error) {
+	if h.sync == nil {
+		return "skipped", "Git tracker service not enabled", nil
 	}
-	switch sc.CheckType {
-	case domain.HoldoutCheckHTTP:
-		ok, diag := runHoldoutHTTPCheck(ctx, sc)
-		res.Passed, res.Diagnostic = ok, diag
-	case domain.HoldoutCheckCommand:
-		ok, diag := runHoldoutCommandCheck(ctx, sc)
-		res.Passed, res.Diagnostic = ok, diag
-	default:
-		ok, diag := runHoldoutAssertionCheck(sc, corpus)
-		res.Passed, res.Diagnostic = ok, diag
-	}
-	res.DurationMS = time.Since(start).Milliseconds()
-	if res.Passed {
-		res.BlindDiagnostic = fmt.Sprintf("Holdout %q passed", sc.Title)
-	} else {
-		res.BlindDiagnostic = fmt.Sprintf("Holdout %q failed behavioral verification (details masked from Coder agent; review edge cases against spec)", sc.Title)
-	}
-	return res
-}
-
-func runHoldoutAssertionCheck(sc domain.HoldoutScenario, corpus string) (bool, string) {
-	lines := strings.Split(sc.ExpectedContains, "\n")
-	checked := 0
-	for _, raw := range lines {
-		rule := strings.TrimSpace(raw)
-		if rule == "" {
-			continue
-		}
-		checked++
-		if forbidden, neg := strings.CutPrefix(rule, "!"); neg {
-			forbidden = strings.TrimSpace(forbidden)
-			if forbidden != "" && strings.Contains(corpus, forbidden) {
-				return false, fmt.Sprintf("forbidden pattern %q appeared in output", forbidden)
+	mrURL := ""
+	if run.ExecutionContext.IssueID != "" {
+		if iss, ok := h.repo.Issue(run.ExecutionContext.IssueID); ok {
+			mrURL = strings.TrimSpace(iss.DeliveryMRURL)
+			if mrURL == "" && len(iss.DeliveryMRs) > 0 {
+				mrURL = strings.TrimSpace(iss.DeliveryMRs[0].URL)
 			}
+		}
+	}
+	if mrURL == "" {
+		return "skipped", "No linked GitLab MR URL found on requirement", nil
+	}
+	return h.sync.ScheduleGitLabAutoMerge(ctx, h.repo.PlatformGitHTTPSAddresses, run.ExecutionContext.ResponsibleUserID, mrURL)
+}
+
+// notifyShipAutoApproved sends a concise digest to enabled project chat bots
+// (e.g. Telegram Forum Topic) whenever a Delivery Gate auto-approves under Ship.
+func (h *holdoutsHandlers) notifyShipAutoApproved(run domain.Run, node domain.WorkflowNode, decision domain.FactoryGateDecision) {
+	if h.notifications == nil || h.notifications.service == nil || h.notifications.service.Interactions == nil {
+		return
+	}
+	projectID := strings.TrimSpace(run.ExecutionContext.ProjectID)
+	if projectID == "" {
+		return
+	}
+	bots, err := h.repo.NotificationBots(projectID)
+	if err != nil || len(bots) == 0 {
+		return
+	}
+	title := run.WorkflowSnapshot.Name
+	if run.ExecutionContext.IssueID != "" {
+		if iss, ok := h.repo.Issue(run.ExecutionContext.IssueID); ok && iss.Title != "" {
+			title = iss.Title
+		}
+	}
+	var sb strings.Builder
+	fmt.Fprintf(&sb, "[SHIP · Auto-approved] %s\n", title)
+	fmt.Fprintf(&sb, "• Gate: %s\n", node.Name)
+	fmt.Fprintf(&sb, "• Holdouts: %d/%d passed\n", decision.HoldoutPassed, decision.HoldoutTotal)
+	if decision.Diff != nil && decision.Diff.Available {
+		fmt.Fprintf(&sb, "• Diff: %d files (+%d/-%d LOC)\n", decision.Diff.FilesChanged, decision.Diff.LinesAdded, decision.Diff.LinesDeleted)
+	}
+	if decision.AutoMergeDetail != "" {
+		fmt.Fprintf(&sb, "• GitLab Auto-Merge: %s\n", decision.AutoMergeDetail)
+	}
+	text := strings.TrimSpace(sb.String())
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	for _, bot := range bots {
+		if !bot.Enabled || bot.Target == nil || strings.TrimSpace(bot.Target.ID) == "" {
 			continue
 		}
-		if !strings.Contains(corpus, rule) {
-			return false, fmt.Sprintf("expected behavioral marker %q not found", rule)
-		}
+		_ = h.notifications.service.Interactions.Push(ctx, bot, botinteraction.OutboundMessage{
+			ChatID:   bot.Target.ID,
+			ChatType: bot.Target.Type,
+			Text:     text,
+		})
 	}
-	if checked == 0 {
-		return true, "no assertion clauses configured"
-	}
-	return true, fmt.Sprintf("all %d behavioral assertion(s) satisfied", checked)
-}
-
-func runHoldoutHTTPCheck(ctx context.Context, sc domain.HoldoutScenario) (bool, string) {
-	parsed, err := url.Parse(strings.TrimSpace(sc.TargetURL))
-	if err != nil || (parsed.Scheme != "http" && parsed.Scheme != "https") || parsed.Host == "" {
-		return false, "invalid holdout HTTP target URL"
-	}
-	method := strings.ToUpper(strings.TrimSpace(sc.HTTPMethod))
-	if method == "" {
-		method = http.MethodGet
-	}
-	callCtx, cancel := context.WithTimeout(ctx, 10*time.Second)
-	defer cancel()
-	req, err := http.NewRequestWithContext(callCtx, method, parsed.String(), nil)
-	if err != nil {
-		return false, err.Error()
-	}
-	resp, err := (&http.Client{Timeout: 10 * time.Second}).Do(req)
-	if err != nil {
-		return false, fmt.Sprintf("HTTP request failed: %v", err)
-	}
-	defer resp.Body.Close()
-	bodyBytes, _ := io.ReadAll(io.LimitReader(resp.Body, 512<<10))
-	wantStatus := sc.ExpectedStatus
-	if wantStatus <= 0 {
-		wantStatus = http.StatusOK
-	}
-	if resp.StatusCode != wantStatus {
-		return false, fmt.Sprintf("HTTP %s %s returned %d, expected %d", method, parsed.Path, resp.StatusCode, wantStatus)
-	}
-	if strings.TrimSpace(sc.ExpectedContains) != "" {
-		return runHoldoutAssertionCheck(sc, string(bodyBytes))
-	}
-	return true, fmt.Sprintf("HTTP %d matched expected status", resp.StatusCode)
-}
-
-func runHoldoutCommandCheck(ctx context.Context, sc domain.HoldoutScenario) (bool, string) {
-	script := strings.TrimSpace(sc.Script)
-	if script == "" {
-		return false, "empty holdout script"
-	}
-	dir, err := os.MkdirTemp("", "orqestra-holdout-*")
-	if err != nil {
-		return false, err.Error()
-	}
-	defer os.RemoveAll(dir)
-	scriptPath := filepath.Join(dir, "check.sh")
-	if err := os.WriteFile(scriptPath, []byte("#!/bin/sh\nset -e\n"+script+"\n"), 0o500); err != nil {
-		return false, err.Error()
-	}
-	callCtx, cancel := context.WithTimeout(ctx, 15*time.Second)
-	defer cancel()
-	cmd := exec.CommandContext(callCtx, "/bin/sh", scriptPath)
-	cmd.Dir = dir
-	cmd.Env = []string{"PATH=/usr/local/bin:/usr/bin:/bin", "HOLDOUT_READONLY=1"}
-	out, err := cmd.CombinedOutput()
-	outText := strings.TrimSpace(string(out))
-	if err != nil {
-		if len(outText) > 400 {
-			outText = outText[:400] + "…"
-		}
-		return false, fmt.Sprintf("command exited with error (%v): %s", err, outText)
-	}
-	if strings.TrimSpace(sc.ExpectedContains) != "" {
-		return runHoldoutAssertionCheck(sc, outText)
-	}
-	return true, "holdout command exited 0"
 }

@@ -198,6 +198,9 @@ func newWithNotifications(s *repo.Store, e *engine.Engine, syncSvc *tracker.Serv
 		webhooks:        &webhooksHandlers{deps: d},
 		holdouts:        &holdoutsHandlers{deps: d},
 	}
+	api.holdouts.notifications = api.notifications
+	e.AutoMergeShipMR = api.holdouts.autoMergeShipMR
+	e.OnShipAutoApproved = api.holdouts.notifyShipAutoApproved
 	e.WorkspaceActive = func(run domain.Run) bool { return api.runs.terminals.HasRunScope(run.ID) }
 	e.ResolveGitCommitIdentity = func(ctx context.Context, _ int64, cred domain.GitHTTPCredentialSecret) (string, string) {
 		return resolveGitCommitIdentity(ctx, s, cred)
@@ -452,6 +455,9 @@ func newWithNotifications(s *repo.Store, e *engine.Engine, syncSvc *tracker.Serv
 	g.PUT("/api/projects/:id/holdouts/:scenarioId", api.holdouts.update)
 	g.DELETE("/api/projects/:id/holdouts/:scenarioId", api.holdouts.remove)
 	g.POST("/api/projects/:id/holdouts/evaluate", api.holdouts.evaluate)
+	g.GET("/api/projects/:id/factory-policy", api.holdouts.getFactoryPolicy)
+	g.PUT("/api/projects/:id/factory-policy", api.holdouts.saveFactoryPolicy)
+	g.GET("/api/runs/:id/holdout-evaluations", api.holdouts.listRunEvaluations)
 	g.POST("/api/runs/:id/promote-holdout", api.holdouts.promoteFromRun)
 	g.POST("/api/project-join-requests/:id/withdraw", api.projects.withdrawJoinRequest)
 	g.GET("/api/repositories", api.catalog.repositories)

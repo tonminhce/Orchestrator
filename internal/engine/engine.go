@@ -68,6 +68,15 @@ type Engine struct {
 	// branch with their head commits, for mode=mr gates. Nil cannot verify.
 	FindBranchMRsInto func(domain.BranchMRQuery) ([]domain.DeliveryMR, error)
 
+	// AutoMergeShipMR optionally schedules GitLab Merge When Pipeline Succeeds
+	// (or equivalent host auto-merge) when a Delivery Gate auto-approves under
+	// the Ship tier and the project explicitly opted into AutoMergeOnShip.
+	AutoMergeShipMR func(ctx context.Context, run domain.Run) (status, detail string, err error)
+
+	// OnShipAutoApproved fires asynchronously after a Delivery Gate auto-approves
+	// under the Ship tier so chat channels (e.g. Telegram) can emit a concise digest.
+	OnShipAutoApproved func(run domain.Run, node domain.WorkflowNode, decision domain.FactoryGateDecision)
+
 	// knowledgeExecutor resolves user-owned Connectors and builds L0 catalogs.
 	knowledge *knowledge.Executor
 

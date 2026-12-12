@@ -722,6 +722,19 @@ async function promoteRunHoldout(runId){
     toast('Saved to project Holdout Suite (blind to Coder agents)','ok');
   }catch(e){toast(e.message,'err')}
 }
+async function toggleRunHoldoutDetails(runId,btn){
+  const box=document.querySelector(`[data-holdout-detail="${CSS.escape(runId)}"]`);
+  if(!box)return;
+  if(!box.hidden){box.hidden=true;if(btn)btn.textContent='Inspect holdouts';return}
+  box.hidden=false;box.innerHTML='<span class="muted">Loading full maintainer diagnostics…</span>';
+  if(btn)btn.textContent='Hide holdouts';
+  try{
+    const res=await api(`/api/runs/${encodeURIComponent(runId)}/holdout-evaluations`,{silent:true});
+    const ev=(res?.evaluations||[])[0];
+    if(!ev){box.innerHTML='<span class="muted">No holdout evaluation recorded for this run yet.</span>';return}
+    box.innerHTML=(ev.results||[]).map(r=>`<div class="ap-ev-ho-row ${r.passed?'is-ok':'is-err'}"><b>${r.passed?'✓':'✗'} ${escapeHTML(r.title)}</b><span>${escapeHTML(r.diagnostic||'')}</span><small>${r.durationMs||0}ms</small></div>`).join('');
+  }catch(e){box.innerHTML=`<span class="muted">${escapeHTML(e.message||'Failed to load holdout details')}</span>`}
+}
 async function approveRun(runId,nodeId,fromEl){if(queuedRunActionBlocked(runId))return;const run=cachedRun(runId),node=run?.nodes?.[nodeId];if(!runAcceptsApproval(run)||(node&&(node.status!=='waiting_approval'||runRecoveryKind(node)||turnsExhausted(node))))return toast('This step needs recovery or has already been handled. Refresh the run.','err');try{await api(`/api/runs/${encodeURIComponent(runId)}/approve`,{method:'POST',body:JSON.stringify(withHumanContext({nodeId,context:readHumanContext(fromEl)}))});toast("Approved. LOOP continues",'ok');await renderApprovals();if(state.drawerOpen&&state.issueDetailData?.issue)openIssueDetail(state.issueDetailData.issue.id,'sop')}catch(e){toast(e.message,'err')}}
 async function rejectRun(runId,nodeId,fromEl){if(queuedRunActionBlocked(runId))return;const target=String(fromEl?.dataset?.target||'').trim(),targetName=String(fromEl?.dataset?.targetName||target).trim();if(!target)return toast('This step has no upstream step to send work back to','err');const reason=await afPrompt({title:`Send work back to “${targetName}”`,titleData:true,message:`This resets “${targetName}” and everything after it. Enter the reason:`,messageData:true,defaultValue:'Verification failed — fix it upstream and resubmit'});if(reason===null||reason===undefined)return;try{await api(`/api/runs/${runId}/reject`,{method:'POST',body:JSON.stringify(withHumanContext({nodeId,targetId:target,reason,context:readHumanContext(fromEl)}))});toast(`Sent back to “${targetName}”. Rerunning downstream`,'ok',undefined,{data:true});await renderApprovals();if(state.drawerOpen&&state.issueDetailData?.issue)openIssueDetail(state.issueDetailData.issue.id,'sop')}catch(e){toast(e.message,'err')}}
 function approvalStatusBadgeHTML(paused){
@@ -846,6 +859,24 @@ function approvalReviewerLabel(r){
   const display=u?(typeof userDisplay==='function'?userDisplay(u):(u.chineseName||u.loginName||u.displayName||u.username||`User #${rid}`)):(rid===uid?(state.currentUser.chineseName||state.currentUser.loginName||state.currentUser.displayName||'You'):`User #${rid}`);
   return {label:display,isMe:uid>0&&rid===uid,id:rid};
 }
+function approvalEvidenceBundleHTML(r,nodeId){
+  const dec=r?.nodes?.[nodeId]?.gateDecision;
+  if(!dec||!dec.effectiveTier)return '';
+  const tier=String(dec.effectiveTier||'show').toLowerCase();
+  const tierTone=tier==='ship'?'success':tier==='ask'?'warn':'info';
+  const tierLabel=tier==='ship'?'SHIP':tier==='ask'?'ASK':'SHOW';
+  const diff=dec.diff;
+  const diffChip=diff?.available
+    ?`<span class="ap-ev-chip">${diff.filesChanged} ${diff.filesChanged===1?'file':'files'} · +${diff.linesAdded||0}/-${diff.linesDeleted||0} LOC</span>`
+    :'<span class="ap-ev-chip muted">Diff unavailable</span>';
+  const sensChip=diff?.sensitivePaths?.length?`<span class="ap-ev-chip is-warn" data-i18n-data>Sensitive: ${escapeHTML(diff.sensitivePaths.slice(0,2).join(', '))}${diff.sensitivePaths.length>2?'…':''}</span>`:'';
+  const hoChip=dec.holdoutTotal>0
+    ?`<span class="ap-ev-chip ${dec.holdoutFailed>0?'is-err':'is-ok'}">Holdouts ${dec.holdoutPassed}/${dec.holdoutTotal}</span><button type="button" class="ap-ev-inspect" data-inspect-holdouts="${escapeHTML(r.id)}">Inspect holdouts</button>`
+    :'<span class="ap-ev-chip muted">0 holdouts</span>';
+  const coChip=dec.codeOwners?.length?`<span class="ap-ev-chip" data-i18n-data>CODEOWNERS: ${escapeHTML(dec.codeOwners.join(', '))}</span>`:'';
+  const reasons=(dec.reasons||[]).length?`<ul class="ap-ev-reasons">${dec.reasons.slice(0,4).map(x=>`<li data-i18n-data>${escapeHTML(x)}</li>`).join('')}</ul>`:'';
+  return `<div class="ap-evidence" data-ap-evidence="${escapeHTML(r.id)}"><div class="ap-ev-bar"><span class="hui-badge" data-size="sm" data-tone="${tierTone}"><span class="hui-badge-label">${tierLabel}</span></span>${diffChip}${hoChip}${sensChip}${coChip}</div>${reasons}<div class="ap-ev-holdout-detail" data-holdout-detail="${escapeHTML(r.id)}" hidden></div></div>`;
+}
 // The decision / paused panels are shared with the issue drawer and run detail, so
 // only the card shell changes here; #approvalsView CSS reorders their buttons.
 function approvalCardHTML(r){
@@ -873,7 +904,8 @@ function approvalCardHTML(r){
   const overdue=approvalOverdue(r,nodeId);
   const noteKey=`${approvalKey(r.id,nodeId)}:${r.nodes?.[nodeId]?.attempt??0}:${r.pauseRequested?'paused':'waiting'}`;
   const stepName=workflowStepDisplayName(r.workflowSnapshot,node);
-  return `<div class="ap-card${approvalSelectable(r)&&approvalSelection().has(approvalKey(r.id,waitingNodeId(r)))?' is-selected':''}" data-ap-note-key="${escapeHTML(noteKey)}"><div class="ap-card-head">${approvalSelectBoxHTML(r)}<div class="ap-main"><div class="ap-head"><b ${titleAttribute}>${escapeHTML(title)}</b>${approvalStatusBadgeHTML(r.pauseRequested)}${parkedBadge}</div><div class="ap-meta">${keyHTML}${sep}${approvalStepMetaHTML(r.pauseRequested,stepName)}${sep}${reviewerPill}${sep}<span${overdue?' class="approval-overdue"':''} data-i18n-data>${waitingForText(r,nodeId)}</span></div></div><div class="ap-side">${claimButton}${sideButton}${!r.pauseRequested?refreshRunSOPButtonHTML(r):''}${more}</div></div>${decision?`<div class="ap-body">${decision}</div>`:''}</div>`;
+  const evidence=approvalEvidenceBundleHTML(r,nodeId);
+  return `<div class="ap-card${approvalSelectable(r)&&approvalSelection().has(approvalKey(r.id,waitingNodeId(r)))?' is-selected':''}" data-ap-note-key="${escapeHTML(noteKey)}"><div class="ap-card-head">${approvalSelectBoxHTML(r)}<div class="ap-main"><div class="ap-head"><b ${titleAttribute}>${escapeHTML(title)}</b>${approvalStatusBadgeHTML(r.pauseRequested)}${parkedBadge}</div><div class="ap-meta">${keyHTML}${sep}${approvalStepMetaHTML(r.pauseRequested,stepName)}${sep}${reviewerPill}${sep}<span${overdue?' class="approval-overdue"':''} data-i18n-data>${waitingForText(r,nodeId)}</span></div></div><div class="ap-side">${claimButton}${sideButton}${!r.pauseRequested?refreshRunSOPButtonHTML(r):''}${more}</div></div>${evidence}${decision?`<div class="ap-body">${decision}</div>`:''}</div>`;
 }
 function closeApprovalMoreMenus(except){
   document.querySelectorAll('#approvalsView .ap-more.is-open').forEach(more=>{
@@ -923,7 +955,7 @@ async function renderApprovals(background=false){
   const items=(await Promise.all(filteredApprovalItems().map(async summary=>{
     const cached=cachedRun(summary.id);
     if(cached?.workflowSnapshot?.id && (cached.artifacts?.length||0)===(summary.artifactCount||0) &&
-      (!summary.artifactCount || cached.updatedAt===summary.updatedAt)){
+      cached.updatedAt===summary.updatedAt && cached.revision===summary.revision){
       return {...cached,...summary,workflowSnapshot:cached.workflowSnapshot,artifacts:cached.artifacts};
     }
     try{
@@ -970,6 +1002,7 @@ async function renderApprovals(background=false){
   host.querySelectorAll('[data-claim-run]').forEach(b=>b.onclick=()=>claimApprovalReview(b.dataset.claimRun));
   host.querySelectorAll('[data-park-run]').forEach(b=>b.onclick=()=>{closeApprovalMoreMenus();parkApprovalSlot(b.dataset.parkRun)});
   host.querySelectorAll('[data-promote-holdout]').forEach(b=>b.onclick=()=>{closeApprovalMoreMenus();promoteRunHoldout(b.dataset.promoteHoldout)});
+  host.querySelectorAll('[data-inspect-holdouts]').forEach(b=>b.onclick=()=>toggleRunHoldoutDetails(b.dataset.inspectHoldouts,b));
   host.querySelectorAll('[data-cancel-run]').forEach(b=>b.onclick=()=>{closeApprovalMoreMenus();cancelRunFlow(b.dataset.cancelRun)});
   bindApprovalMoreMenus(host);
   host.querySelectorAll('[data-ap-select]').forEach(box=>{box.onchange=()=>{const key=approvalKey(box.dataset.apSelect,box.dataset.apNode);if(box.checked)approvalSelection().add(key);else approvalSelection().delete(key);refreshApprovalBatchUI()}});

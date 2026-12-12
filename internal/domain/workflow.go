@@ -77,6 +77,8 @@ type WorkflowNode struct {
 	CarryOver       []string           `json:"carryOver,omitempty"`
 	MaxAttempts     int                `json:"maxAttempts"`
 	MaxReworks      int                `json:"maxReworks"`
+	GateRole        string             `json:"gateRole,omitempty"`    // "", "delivery", "manual"
+	SkipHoldout     bool               `json:"skipHoldout,omitempty"` // opt-out Holdout Gate on this approval node
 	Notifications   []NodeNotification `json:"notifications,omitempty"`
 	Position        Position           `json:"position"`
 }

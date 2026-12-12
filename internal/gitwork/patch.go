@@ -119,6 +119,41 @@ func resolveCommitSHA(ctx context.Context, workspace, ref string, gitArgs ...str
 	return sha, nil
 }
 
+// PatchFiles returns the structured file-level diff summary against the
+// recorded workspace baseline. Returns (nil, false, nil) when no baseline is
+// recorded for workspace.
+func PatchFiles(workspace string) ([]PatchFileSummary, bool, error) {
+	unlock := lockPatchWorkspace(workspace)
+	defer unlock()
+	baseline, err := os.ReadFile(BaselinePath(workspace))
+	if err != nil {
+		if os.IsNotExist(err) {
+			return nil, false, nil
+		}
+		return nil, false, err
+	}
+	sha := strings.TrimSpace(string(baseline))
+	if sha == "" {
+		return nil, false, nil
+	}
+	sha = nearestPatchBaseline(workspace, sha)
+	if err := StageUntracked(workspace); err != nil {
+		return nil, false, err
+	}
+	nameStatus, err := diffAgainstBaseline(workspace, sha, "--name-status")
+	if err != nil {
+		return nil, false, err
+	}
+	numstat, err := diffAgainstBaseline(workspace, sha, "--numstat")
+	if err != nil {
+		return nil, false, err
+	}
+	if len(bytes.TrimSpace(nameStatus)) == 0 && len(bytes.TrimSpace(numstat)) == 0 {
+		return nil, true, nil
+	}
+	return ParseNameStatusNumstat(nameStatus, numstat), true, nil
+}
+
 // PatchInventory lists workspace changes against the nearest current
 // baseline (usually origin/integrate or origin/<base>). A run shares one git
 // workspace across nodes, so the next node reads the files there; the
