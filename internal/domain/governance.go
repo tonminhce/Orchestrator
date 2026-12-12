@@ -101,4 +101,6 @@ type MissionControlSnapshot struct {
 	RecentDeliveries     []GitLabWebhookDelivery      `json:"recentDeliveries"`
 	Governance           ProjectGovernance            `json:"governance"`
 	Budget               ProjectBudgetStatus          `json:"budget"`
+	MergeQueueSummary    MergeQueueSummary            `json:"mergeQueueSummary"`
+	MergeQueueItems      []MergeQueueItem             `json:"mergeQueueItems"`
 }

@@ -2,6 +2,7 @@ package httpapi
 
 import (
 	"agentflow/internal/domain"
+	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -20,6 +21,7 @@ const gitlabWebhookPrefix = "/api/webhooks/gitlab/"
 
 type webhooksHandlers struct {
 	*deps
+	mergeQueue *mergeQueueHandlers
 }
 
 func isGitLabWebhookIngestPath(path string) bool {
@@ -352,13 +354,24 @@ func (h *webhooksHandlers) handleGitLabNote(cfg domain.GitLabWebhookConfig, payl
 
 func (h *webhooksHandlers) handleGitLabPipeline(cfg domain.GitLabWebhookConfig, payload gitlabWebhookPayload) (status, action, summary, issueID, runID, mrURL string) {
 	pipeStatus := strings.ToLower(strings.TrimSpace(payload.ObjectAttributes.Status))
-	if pipeStatus != "failed" {
-		return "ignored", "pipeline_" + pipeStatus, fmt.Sprintf("Ignored pipeline status %q", pipeStatus), "", "", ""
-	}
-	branch := strings.TrimSpace(payload.ObjectAttributes.Ref)
 	if payload.MergeRequest != nil {
 		mrURL = strings.TrimSpace(payload.MergeRequest.URL)
 	}
+	if pipeStatus == "success" {
+		if h.mergeQueue != nil && payload.MergeRequest != nil {
+			if handled, msg := h.mergeQueue.onGitLabPipelineStatus(context.Background(), cfg.ProjectID, mrURL, payload.MergeRequest.IID, pipeStatus); handled {
+				return "processed", "refinery_pipeline_passed", msg, "", "", mrURL
+			}
+		}
+		return "ignored", "pipeline_success", "Ignored pipeline status \"success\"", "", "", mrURL
+	}
+	if pipeStatus != "failed" {
+		return "ignored", "pipeline_" + pipeStatus, fmt.Sprintf("Ignored pipeline status %q", pipeStatus), "", "", mrURL
+	}
+	if h.mergeQueue != nil && payload.MergeRequest != nil {
+		_, _ = h.mergeQueue.onGitLabPipelineStatus(context.Background(), cfg.ProjectID, mrURL, payload.MergeRequest.IID, pipeStatus)
+	}
+	branch := strings.TrimSpace(payload.ObjectAttributes.Ref)
 	issue, run := h.findLinkedProjectIssueAndRun(cfg.ProjectID, mrURL, branch)
 	if issue.ID != "" {
 		issueID = issue.ID

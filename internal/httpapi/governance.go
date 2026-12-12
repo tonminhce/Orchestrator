@@ -370,6 +370,24 @@ func (h *governanceHandlers) missionControl(c *gin.Context) {
 		recentDeliveries = []domain.GitLabWebhookDelivery{}
 	}
 
+	mqSummary := h.repo.MergeQueueSummary(projectIDs, now)
+	var mqItems []domain.MergeQueueItem
+	if projectID != "" {
+		mqItems = h.repo.MergeQueueItems(projectID, false, 12)
+	} else {
+		for _, item := range h.repo.MergeQueueItems("", false, 20) {
+			if len(allowedSet) == 0 || allowedSet[item.ProjectID] {
+				mqItems = append(mqItems, item)
+				if len(mqItems) >= 12 {
+					break
+				}
+			}
+		}
+	}
+	if mqItems == nil {
+		mqItems = []domain.MergeQueueItem{}
+	}
+
 	c.JSON(http.StatusOK, domain.MissionControlSnapshot{
 		ProjectID:            projectID,
 		GeneratedAt:          now,
@@ -393,6 +411,8 @@ func (h *governanceHandlers) missionControl(c *gin.Context) {
 		RecentDeliveries:     recentDeliveries,
 		Governance:           gov,
 		Budget:               budget,
+		MergeQueueSummary:    mqSummary,
+		MergeQueueItems:      mqItems,
 	})
 }
 

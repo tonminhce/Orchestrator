@@ -920,5 +920,6 @@ func allModels() []any {
 		gitlabWebhookConfigRow{}, gitlabWebhookDeliveryRow{},
 		holdoutScenarioRow{}, holdoutEvaluationRow{}, factoryPolicyRow{},
 		projectGovernanceRow{},
+		mergeQueueConfigRow{}, mergeQueueItemRow{},
 	}
 }

@@ -175,6 +175,8 @@
     const totalDecisions = Number(autonomy.ship || 0) + Number(autonomy.show || 0) + Number(autonomy.ask || 0);
     const gov = snap.governance || {};
     const budget = snap.budget || {};
+    const mqSummary = snap.mergeQueueSummary || { enabled: false, mode: 'orqestra', queued: 0, verifying: 0, conflict: 0, resolving: 0, merged24h: 0, failed24h: 0, activeTotal: 0 };
+    const mqItems = Array.isArray(snap.mergeQueueItems) ? snap.mergeQueueItems : [];
     const deliveries = Array.isArray(snap.recentDeliveries) ? snap.recentDeliveries : [];
     const projId = snap.projectId || mcAppState()?.projectFilter || '';
 
@@ -315,7 +317,97 @@
           <p>No runs are stalled waiting for human review. Low-risk verified changes flow cleanly through Ship / Show / Ask.</p>
         </div>`;
 
-    // Left Column — Panel 2: Active Running & Queued Fleet
+    // Left Column — Panel 2: Refinery Merge Queue
+    const mqTone = status => ({
+      queued: 'neutral',
+      rebasing: 'info',
+      verifying: 'info',
+      merging: 'info',
+      conflict: 'error',
+      resolving: 'warn',
+      merged: 'success',
+      failed: 'error',
+      cancelled: 'neutral',
+    }[String(status || '').toLowerCase()] || 'neutral');
+    const mqRail = status => ({
+      conflict: 'error',
+      failed: 'error',
+      resolving: 'warn',
+      rebasing: 'info',
+      verifying: 'info',
+      merging: 'info',
+      merged: 'success',
+    }[String(status || '').toLowerCase()] || 'neutral');
+    const mqModeLabel = mqSummary.mode === 'gitlab_train' ? 'GitLab Merge Train' : 'Orqestra Queue';
+    const refineryBodyHTML = mqItems.length
+      ? mqItems.slice(0, 8).map(it => {
+          const st = String(it.status || 'queued').toLowerCase();
+          const active = ['queued', 'rebasing', 'verifying', 'merging', 'conflict', 'resolving'].includes(st);
+          const ciTone = it.ciStatus === 'passed' ? 'success' : it.ciStatus === 'failed' ? 'error' : it.ciStatus === 'running' ? 'info' : 'neutral';
+          const hoTone = it.holdoutStatus === 'passed' ? 'success' : it.holdoutStatus === 'failed' ? 'error' : 'neutral';
+          const filesHTML = Array.isArray(it.conflictFiles) && it.conflictFiles.length
+            ? `<div class="mc-mq-files">${it.conflictFiles.map(f => `<span class="mc-mq-file">${mcEsc(f)}</span>`).join('')}</div>`
+            : '';
+          const specHTML = it.specContext
+            ? `<details class="mc-spec-brief"><summary>Spec-Aware Conflict Resolution Brief${it.conflictAttempts ? ` · attempt ${it.conflictAttempts}` : ''}</summary><pre>${mcEsc(it.specContext)}</pre></details>`
+            : '';
+          const tier = String(it.autonomyTier || 'show').toLowerCase();
+          const tierTone = tier === 'ship' ? 'success' : tier === 'ask' ? 'warn' : 'accent';
+          return `<div class="mc-run-row" data-rail="${mqRail(st)}">
+            <div class="mc-run-main">
+              <div class="mc-run-top">
+                ${active ? `<span class="mc-mq-pos">#${Number(it.position || 1)}</span>` : ''}
+                <strong class="mc-run-title" title="${mcEsc(it.title)}">${mcEsc(it.title)}</strong>
+                <span class="hui-badge" data-size="sm" data-tone="${mqTone(st)}"><span class="hui-badge-label">${mcEsc(st)}</span></span>
+                <span class="hui-badge" data-size="sm" data-tone="${tierTone}"><span class="hui-badge-label">${tier.toUpperCase()}</span></span>
+                <span class="hui-badge" data-size="sm" data-tone="${ciTone}"><span class="hui-badge-label">CI: ${mcEsc(it.ciStatus || 'unknown')}</span></span>
+                <span class="hui-badge" data-size="sm" data-tone="${hoTone}"><span class="hui-badge-label">Holdout: ${mcEsc(it.holdoutStatus || 'pending')}</span></span>
+              </div>
+              <div class="mc-run-meta">
+                ${it.mrIid ? `<span class="mc-mono">!${it.mrIid}</span>` : ''}
+                ${it.sourceBranch ? `<span class="mc-mono">${mcEsc(it.sourceBranch)} → ${mcEsc(it.targetBranch || 'main')}</span>` : `<span class="mc-mono">→ ${mcEsc(it.targetBranch || 'main')}</span>`}
+                ${it.lastError ? `<span style="color:var(--hui-error)">${mcEsc(it.lastError)}</span>` : ''}
+              </div>
+              ${filesHTML}
+              ${specHTML}
+            </div>
+            <div class="mc-run-actions">
+              ${st === 'conflict' ? `<button type="button" class="button small hui-btn-soft" data-mc-mq-resolve="${mcEsc(it.id)}" data-mc-mq-proj="${mcEsc(it.projectId)}">${mcIcon('sparkles', 13)} Resolve with Spec</button>` : ''}
+              ${st === 'queued' && Number(it.position) > 1 ? `<button type="button" class="button small" data-mc-mq-promote="${mcEsc(it.id)}" data-mc-mq-proj="${mcEsc(it.projectId)}">Promote</button>` : ''}
+              ${(st === 'conflict' || st === 'failed' || st === 'resolving') ? `<button type="button" class="button small" data-mc-mq-retry="${mcEsc(it.id)}" data-mc-mq-proj="${mcEsc(it.projectId)}">Retry</button>` : ''}
+              ${active ? `<button type="button" class="button small" data-mc-mq-cancel="${mcEsc(it.id)}" data-mc-mq-proj="${mcEsc(it.projectId)}">Dequeue</button>` : ''}
+            </div>
+          </div>`;
+        }).join('')
+      : `<div class="mc-empty">
+          <div class="mc-empty-icon">${mcIcon('branch', 18)}</div>
+          <strong>Merge queue is clear</strong>
+          <p>${mqSummary.enabled ? 'Approved and Ship-tier GitLab MRs will serialize here for speculative rebase, Holdout re-check, and conflict-safe merge.' : 'Enable Refinery Merge Queue in Project Factory settings to sequence concurrent MRs and auto-resolve conflicts using Requirement Specs.'}</p>
+        </div>`;
+
+    const refineryPanelHTML = `<section class="mc-panel">
+      <div class="mc-panel-head">
+        <div class="mc-panel-title-wrap">
+          <h2>Refinery Merge Queue</h2>
+          <span class="mc-count-pill ${mqSummary.conflict > 0 ? 'is-error' : mqSummary.activeTotal > 0 ? 'is-warn' : ''}">${mqSummary.activeTotal}</span>
+          <span class="hui-badge" data-size="sm" data-tone="${mqSummary.enabled ? 'accent' : 'neutral'}"><span class="hui-badge-label">${mcEsc(mqSummary.enabled ? mqModeLabel : 'Off')}</span></span>
+        </div>
+        <div class="mc-panel-actions">
+          ${projId && mqSummary.activeTotal > 0 ? `<button type="button" class="button small hui-btn-soft" data-mc-mq-process="${mcEsc(projId)}">${mcIcon('play', 12)} Process queue</button>` : ''}
+          <button type="button" class="mc-link-btn" data-mc-open-factory="${mcEsc(projId)}">Configure ${mcIcon('arrow-right', 12)}</button>
+        </div>
+      </div>
+      <div class="mc-mq-strip">
+        <span><strong>${mqSummary.queued}</strong> queued</span>
+        <span><strong>${mqSummary.verifying}</strong> verifying</span>
+        <span><strong${mqSummary.conflict > 0 ? ' style="color:var(--hui-error)"' : ''}>${mqSummary.conflict}</strong> conflict</span>
+        <span><strong>${mqSummary.resolving}</strong> resolving</span>
+        <span><strong>${mqSummary.merged24h}</strong> merged (24h)</span>
+      </div>
+      <div class="mc-panel-body">${refineryBodyHTML}</div>
+    </section>`;
+
+    // Left Column — Panel 3: Active Running & Queued Fleet
     const fleetBodyHTML = activeRuns.length
       ? activeRuns.slice(0, 8).map(item => {
           const running = item.status === 'running';
@@ -431,6 +523,15 @@
         </div>
         <div class="mc-readiness-row">
           <div class="mc-readiness-left">
+            <strong>Refinery Merge Queue</strong>
+            <span>${mqSummary.enabled ? `${mcEsc(mqModeLabel)} · ${mqSummary.activeTotal} active · ${mqSummary.merged24h} merged (24h)` : 'Disabled — MRs merge manually or via direct MWPS'}</span>
+          </div>
+          <div class="mc-readiness-right">
+            <span class="hui-badge" data-size="sm" data-tone="${mqSummary.conflict > 0 ? 'error' : mqSummary.enabled ? 'success' : 'neutral'}"><span class="hui-badge-label">${mqSummary.conflict > 0 ? `${mqSummary.conflict} conflict` : mqSummary.enabled ? 'Active' : 'Off'}</span></span>
+          </div>
+        </div>
+        <div class="mc-readiness-row">
+          <div class="mc-readiness-left">
             <strong>GitLab Webhooks</strong>
             <span>Real-time MR @orqestra commands, CI auto-repair, and label intake</span>
           </div>
@@ -465,6 +566,7 @@
             </div>
             <div class="mc-panel-body">${waitingBodyHTML}</div>
           </section>
+          ${refineryPanelHTML}
           <section class="mc-panel">
             <div class="mc-panel-head">
               <div class="mc-panel-title-wrap">
@@ -512,6 +614,77 @@
           await refreshMissionControl(true);
         } catch (err) {
           toast(err.message || 'Failed to park run slot', 'err');
+          btn.disabled = false;
+        }
+      };
+    });
+    body.querySelectorAll('[data-mc-mq-process]').forEach(btn => {
+      btn.onclick = async () => {
+        const pid = btn.dataset.mcMqProcess;
+        btn.disabled = true;
+        try {
+          const res = await api(`/api/projects/${encodeURIComponent(pid)}/merge-queue/process`, { method: 'POST' });
+          toast(res?.detail || `Refinery step: ${res?.action || 'done'}`, res?.action?.includes('fail') || res?.action?.includes('conflict') ? 'warn' : 'ok');
+          await refreshMissionControl(true);
+        } catch (err) {
+          toast(err.message || 'Failed to process merge queue', 'err');
+          btn.disabled = false;
+        }
+      };
+    });
+    body.querySelectorAll('[data-mc-mq-resolve]').forEach(btn => {
+      btn.onclick = async () => {
+        const id = btn.dataset.mcMqResolve, pid = btn.dataset.mcMqProj;
+        btn.disabled = true;
+        try {
+          const res = await api(`/api/projects/${encodeURIComponent(pid)}/merge-queue/items/${encodeURIComponent(id)}/resolve-conflict`, { method: 'POST' });
+          toast(res?.reworkDispatched ? 'Spec-Aware Conflict Resolution dispatched to coding LOOP' : 'Dual-spec conflict resolution brief prepared', 'ok');
+          await refreshMissionControl(true);
+        } catch (err) {
+          toast(err.message || 'Failed to launch conflict resolution', 'err');
+          btn.disabled = false;
+        }
+      };
+    });
+    body.querySelectorAll('[data-mc-mq-promote]').forEach(btn => {
+      btn.onclick = async () => {
+        const id = btn.dataset.mcMqPromote, pid = btn.dataset.mcMqProj;
+        btn.disabled = true;
+        try {
+          await api(`/api/projects/${encodeURIComponent(pid)}/merge-queue/items/${encodeURIComponent(id)}/promote`, { method: 'POST' });
+          toast('Promoted MR to front of merge queue', 'ok');
+          await refreshMissionControl(true);
+        } catch (err) {
+          toast(err.message || 'Failed to promote item', 'err');
+          btn.disabled = false;
+        }
+      };
+    });
+    body.querySelectorAll('[data-mc-mq-retry]').forEach(btn => {
+      btn.onclick = async () => {
+        const id = btn.dataset.mcMqRetry, pid = btn.dataset.mcMqProj;
+        btn.disabled = true;
+        try {
+          await api(`/api/projects/${encodeURIComponent(pid)}/merge-queue/items/${encodeURIComponent(id)}/retry`, { method: 'POST' });
+          toast('Re-queued MR for Refinery verification', 'ok');
+          await refreshMissionControl(true);
+        } catch (err) {
+          toast(err.message || 'Failed to retry item', 'err');
+          btn.disabled = false;
+        }
+      };
+    });
+    body.querySelectorAll('[data-mc-mq-cancel]').forEach(btn => {
+      btn.onclick = async () => {
+        const id = btn.dataset.mcMqCancel, pid = btn.dataset.mcMqProj;
+        if (!await afConfirm({ title: 'Dequeue Merge Request', message: 'Remove this Merge Request from the Refinery Merge Queue?', danger: true, confirmText: 'Dequeue' })) return;
+        btn.disabled = true;
+        try {
+          await api(`/api/projects/${encodeURIComponent(pid)}/merge-queue/items/${encodeURIComponent(id)}`, { method: 'DELETE' });
+          toast('Removed MR from merge queue', 'ok');
+          await refreshMissionControl(true);
+        } catch (err) {
+          toast(err.message || 'Failed to dequeue item', 'err');
           btn.disabled = false;
         }
       };

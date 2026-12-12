@@ -17,6 +17,7 @@ import (
 type holdoutsHandlers struct {
 	*deps
 	notifications *notificationHandlers
+	mergeQueue    *mergeQueueHandlers
 }
 
 func (h *holdoutsHandlers) canManageHoldouts(c *gin.Context, projectID string) bool {
@@ -400,6 +401,23 @@ func (h *holdoutsHandlers) autoMergeShipMR(ctx context.Context, run domain.Run) 
 		return "skipped", "No linked GitLab MR URL found on requirement", nil
 	}
 	if projectID := strings.TrimSpace(run.ExecutionContext.ProjectID); projectID != "" {
+		if h.mergeQueue != nil {
+			mqCfg := h.repo.MergeQueueConfig(projectID)
+			if mqCfg.Enabled && mqCfg.AutoEnqueueOnShip {
+				if item, _, err := h.mergeQueue.enqueueMR(projectID, domain.MergeQueueItem{
+					ProjectID:     projectID,
+					IssueID:       run.ExecutionContext.IssueID,
+					RunID:         run.ID,
+					MRURL:         mrURL,
+					AutonomyTier:  domain.AutonomyShip,
+					Priority:      1,
+					HoldoutStatus: domain.MergeQueueHoldoutPassed,
+					EnqueuedBy:    run.ExecutionContext.ResponsibleUserID,
+				}); err == nil {
+					return "scheduled", fmt.Sprintf("Enqueued in Refinery Merge Queue (#%d · %s)", item.Position, item.ID), nil
+				}
+			}
+		}
 		if svcHost, svcToken, hasSvc := h.repo.ProjectServiceGitLabToken(projectID); hasSvc {
 			status, detail, err := h.sync.ScheduleGitLabAutoMergeWithToken(ctx, h.repo.PlatformGitHTTPSAddresses, svcHost, svcToken, mrURL)
 			if err != nil || status != "skipped" {

@@ -393,7 +393,7 @@ function projectAdminFail(form,name,message){
 }
 function onProjectAdminInput(e){
   const t=e.target,form=$('#projectAdminForm');if(!form||!t?.name&&!t?.dataset)return;
-  if(t.dataset?.gl!==undefined||t.dataset?.ho!==undefined||t.dataset?.fp!==undefined||t.dataset?.gov!==undefined||t.dataset?.pk!==undefined)return;
+  if(t.dataset?.gl!==undefined||t.dataset?.ho!==undefined||t.dataset?.fp!==undefined||t.dataset?.gov!==undefined||t.dataset?.pk!==undefined||t.dataset?.mq!==undefined||t.dataset?.mqNew!==undefined)return;
   if(t.matches?.('[data-join-role]')){
     const id=t.closest('[data-join-row]')?.dataset.joinRow;
     if(id)(state.projectJoinRoles||(state.projectJoinRoles={}))[id]=projectMemberRole(t.value);
@@ -777,6 +777,9 @@ function projectFactoryPanelHTML(projectId){
   const gov=data.governance||{projectId,serviceIdentityEnabled:false,serviceAccountName:'',gitlabHost:'',gitlabTokenConfigured:false,allowedScopes:'write_repository,api',dailyTokenBudget:0,monthlyTokenBudget:0,budgetAction:'block'};
   const budget=data.budget||{projectId,dailyTokensUsed:0,monthlyTokensUsed:0,dailyTokenBudget:0,monthlyTokenBudget:0,dailyPercent:0,monthlyPercent:0,exceeded:false,exceedReason:'',budgetAction:'block'};
   const sharedKB=data.sharedKnowledge||[];
+  const mqCfg=data.mergeQueueConfig||{projectId,enabled:false,mode:'orqestra',targetBranch:'main',autoEnqueueOnShip:true,autoEnqueueOnApprove:false,requireHoldoutGreen:true,requireCIGreen:true,specAwareConflictResolve:true,maxConflictRetries:2,speculativeBatchSize:2,notifyTelegram:true};
+  const mqItems=data.mergeQueueItems||[];
+  const mqSum=data.mergeQueueSummary||{enabled:false,mode:'orqestra',queued:0,verifying:0,conflict:0,resolving:0,merged24h:0,failed24h:0,activeTotal:0};
   const fmtTok=n=>{const v=Number(n)||0;return v>=1e6?`${(v/1e6).toFixed(1)}M`:v>=1e3?`${(v/1e3).toFixed(1)}k`:String(v)};
   const dailyPct=budget.dailyTokenBudget>0?Math.min(100,Math.round((budget.dailyTokensUsed/budget.dailyTokenBudget)*100)):0;
   const monthlyPct=budget.monthlyTokenBudget>0?Math.min(100,Math.round((budget.monthlyTokensUsed/budget.monthlyTokenBudget)*100)):0;
@@ -866,16 +869,53 @@ function projectFactoryPanelHTML(projectId){
       </div>
     </div>
   </div>`);
-  return policySection+governanceSection+holdoutSection+sharedKBSection+webhookSection;
+  const mqTone=st=>({queued:'neutral',rebasing:'info',verifying:'info',merging:'info',conflict:'error',resolving:'warn',merged:'success',failed:'error',cancelled:'neutral'}[String(st||'').toLowerCase()]||'neutral');
+  const mqRows=mqItems.length?mqItems.slice(0,12).map(it=>{
+    const st=String(it.status||'queued').toLowerCase();
+    const active=['queued','rebasing','verifying','merging','conflict','resolving'].includes(st);
+    const ciTone=it.ciStatus==='passed'?'success':it.ciStatus==='failed'?'error':it.ciStatus==='running'?'info':'neutral';
+    const hoTone=it.holdoutStatus==='passed'?'success':it.holdoutStatus==='failed'?'error':'neutral';
+    const conflicts=Array.isArray(it.conflictFiles)&&it.conflictFiles.length?`<div class="pa-mq-files">${it.conflictFiles.map(f=>`<span class="pa-mq-file">${escapeHTML(f)}</span>`).join('')}</div>`:'';
+    const specBox=it.specContext?`<details class="pa-mq-spec"><summary>Spec-Aware Conflict Brief${it.conflictAttempts?` · attempt ${it.conflictAttempts}`:''}</summary><pre>${escapeHTML(it.specContext)}</pre></details>`:'';
+    return `<div class="pa-ho-item" data-mq-id="${escapeHTML(it.id)}"><div class="pa-ho-main"><div class="pa-ho-top">${active?`<span class="pa-chip mono">#${Number(it.position||1)}</span>`:''}<b>${escapeHTML(it.title)}</b><span class="hui-badge" data-size="sm" data-tone="${mqTone(st)}"><span class="hui-badge-label">${escapeHTML(st)}</span></span><span class="pa-chip">${escapeHTML((it.autonomyTier||'show').toUpperCase())}</span><span class="hui-badge" data-size="sm" data-tone="${ciTone}"><span class="hui-badge-label">CI: ${escapeHTML(it.ciStatus||'unknown')}</span></span><span class="hui-badge" data-size="sm" data-tone="${hoTone}"><span class="hui-badge-label">Holdout: ${escapeHTML(it.holdoutStatus||'pending')}</span></span></div><code class="mono">${escapeHTML(it.mrUrl||(it.mrIid?`!${it.mrIid}`:'—'))}${it.sourceBranch?` · ${escapeHTML(it.sourceBranch)} → ${escapeHTML(it.targetBranch||'main')}`:''}</code>${it.lastError?`<p class="pa-mq-err">${escapeHTML(it.lastError)}</p>`:''}${conflicts}${specBox}</div><div class="pa-mq-actions">${st==='conflict'?`<button type="button" class="button hui-btn-soft small" data-mq-resolve="${escapeHTML(it.id)}">Resolve with Spec</button>`:''}${st==='queued'&&Number(it.position)>1?`<button type="button" class="button ghost small" data-mq-promote="${escapeHTML(it.id)}">Promote</button>`:''}${(st==='conflict'||st==='failed'||st==='resolving')?`<button type="button" class="button ghost small" data-mq-retry="${escapeHTML(it.id)}">Retry</button>`:''}${active?`<button type="button" class="button ghost small" data-mq-cancel="${escapeHTML(it.id)}">Dequeue</button>`:''}</div></div>`;
+  }).join(''):'<div class="pa-rows-empty">Merge queue is clear. Approved or Ship-tier GitLab MRs appear here for speculative rebase, blind Holdout verification, and conflict-safe merge.</div>';
+  const refinerySection=paSection("GitLab Speculative Merge Queue (Refinery)","Keep main green when parallel agents and engineers open MRs concurrently. Supports Orqestra's built-in queue (GitLab CE/Free) or GitLab Merge Trains, plus Spec-Aware Semantic Conflict Resolution.",`<div class="pa-rows pa-factory-form" data-mq-form>
+    <div class="pa-mq-strip"><span><b>${mqSum.queued||0}</b> queued</span><span><b>${mqSum.verifying||0}</b> verifying</span><span><b${mqSum.conflict?' class="is-err"':''}>${mqSum.conflict||0}</b> conflict</span><span><b>${mqSum.resolving||0}</b> resolving</span><span><b>${mqSum.merged24h||0}</b> merged (24h)</span></div>
+    ${paRow("Enable Refinery Merge Queue","Sequence eligible MRs through rebase, blind Holdout verification, CI gating, and serialized merges.",`<label class="pa-switch-wrap"><input type="checkbox" data-mq="enabled" role="switch" ${mqCfg.enabled?'checked':''}><span class="pa-switch"></span></label>`,{attrs:' data-pa-row-inline'})}
+    ${paRow("Merge Queue engine","Use Orqestra Built-in Queue on GitLab CE/Free, or delegate to GitLab Merge Trains on Premium/Ultimate.",`<select class="select" data-mq="mode"><option value="orqestra"${mqCfg.mode!=='gitlab_train'?' selected':''}>Orqestra Queue (GitLab CE / EE)</option><option value="gitlab_train"${mqCfg.mode==='gitlab_train'?' selected':''}>GitLab Merge Train (Premium+)</option></select>`)}
+    ${paRow("Target integration branch","Default protected branch guarded by Refinery (e.g. main or develop).",`<input type="text" class="pa-input mono" data-mq="targetBranch" value="${escapeHTML(mqCfg.targetBranch||'main')}" placeholder="main">`)}
+    ${paRow("Auto-enqueue triggers","Automatically push Ship auto-approved or human-approved MRs into Refinery.",`<div class="pa-factory-inline"><label class="pa-gov-clear"><input type="checkbox" data-mq="autoEnqueueOnShip" ${mqCfg.autoEnqueueOnShip!==false?'checked':''}> On Ship auto-approve</label><label class="pa-gov-clear"><input type="checkbox" data-mq="autoEnqueueOnApprove" ${mqCfg.autoEnqueueOnApprove?'checked':''}> On human approve</label></div>`)}
+    ${paRow("Merge verification gates","Require blind Holdout Scenarios and GitLab CI pipelines to pass before landing.",`<div class="pa-factory-inline"><label class="pa-gov-clear"><input type="checkbox" data-mq="requireHoldoutGreen" ${mqCfg.requireHoldoutGreen!==false?'checked':''}> Require Holdouts green</label><label class="pa-gov-clear"><input type="checkbox" data-mq="requireCIGreen" ${mqCfg.requireCIGreen!==false?'checked':''}> Require GitLab CI green</label></div>`)}
+    ${paRow("Spec-Aware Conflict Resolver","Feed BOTH the incoming MR spec and recently landed baseline MR specs into conflict rework.",`<div class="pa-factory-inline"><label class="pa-switch-wrap"><input type="checkbox" data-mq="specAwareConflictResolve" role="switch" ${mqCfg.specAwareConflictResolve!==false?'checked':''}><span class="pa-switch"></span></label><input type="number" class="pa-input mono pa-num-sm" data-mq="maxConflictRetries" min="0" max="10" value="${Number(mqCfg.maxConflictRetries??2)}" aria-label="Max conflict retries"><span class="muted">retries</span><input type="number" class="pa-input mono pa-num-sm" data-mq="speculativeBatchSize" min="1" max="10" value="${Number(mqCfg.speculativeBatchSize)||2}" aria-label="Speculative batch size"><span class="muted">batch</span></div>`)}
+    ${paRow("Telegram conflict & merge alerts","Send Refinery conflict escalations and merged digests to enabled project bots.",`<label class="pa-switch-wrap"><input type="checkbox" data-mq="notifyTelegram" role="switch" ${mqCfg.notifyTelegram!==false?'checked':''}><span class="pa-switch"></span></label>`,{attrs:' data-pa-row-inline'})}
+    <div class="pa-factory-actions"><button type="button" class="button primary small" data-mq-save>Save Refinery settings</button></div>
+    <div class="pa-ho-list">${mqRows}</div>
+    <div class="pa-ho-creator" data-mq-creator>
+      <div class="pa-ho-creator-head">Enqueue GitLab Merge Request</div>
+      <div class="pa-pk-grid">
+        <input type="text" class="pa-input mono" data-mq-new="mrUrl" placeholder="https://gitlab.corp.local/group/repo/-/merge_requests/42">
+        <input type="text" class="pa-input" data-mq-new="title" placeholder="MR title (e.g. Fix JPY rounding guard)">
+      </div>
+      <div class="pa-ho-grid">
+        <input type="text" class="pa-input mono" data-mq-new="sourceBranch" placeholder="Source branch (feat/...)">
+        <select class="select" data-mq-new="autonomyTier"><option value="ship">Ship tier</option><option value="show" selected>Show tier</option><option value="ask">Ask tier</option></select>
+        <select class="select" data-mq-new="ciStatus"><option value="passed">CI: Passed</option><option value="running">CI: Running</option><option value="unknown">CI: Unknown</option></select>
+        <input type="text" class="pa-input mono" data-mq-new="conflictFiles" placeholder="Conflict files (CSV)">
+      </div>
+      <div class="pa-factory-actions"><button type="button" class="button primary small" data-mq-enqueue>+ Enqueue MR</button></div>
+    </div>
+  </div>`,`<button type="button" class="button ghost small" data-mq-process ${mqSum.activeTotal?'':'disabled'}>Process queue</button>`);
+  return policySection+refinerySection+governanceSection+holdoutSection+sharedKBSection+webhookSection;
 }
 async function loadProjectFactoryData(projectId){
   if(!projectId)return;
   try{
-    const [wh,ho,gov,pk]=await Promise.all([
+    const [wh,ho,gov,pk,mq]=await Promise.all([
       api(`/api/projects/${encodeURIComponent(projectId)}/webhooks/gitlab`,{silent:true}).catch(()=>null),
       api(`/api/projects/${encodeURIComponent(projectId)}/holdouts`,{silent:true}).catch(()=>null),
       api(`/api/projects/${encodeURIComponent(projectId)}/governance`,{silent:true}).catch(()=>null),
       api(`/api/projects/${encodeURIComponent(projectId)}/knowledge/connectors`,{silent:true}).catch(()=>[]),
+      api(`/api/projects/${encodeURIComponent(projectId)}/merge-queue`,{silent:true}).catch(()=>null),
     ]);
     if(!state.projectFactoryCache)state.projectFactoryCache={};
     state.projectFactoryCache[projectId]={
@@ -887,6 +927,9 @@ async function loadProjectFactoryData(projectId){
       governance:gov?.governance||null,
       budget:gov?.budget||null,
       sharedKnowledge:Array.isArray(pk?.connectors)?pk.connectors:(Array.isArray(pk)?pk:[]),
+      mergeQueueConfig:mq?.config||null,
+      mergeQueueItems:Array.isArray(mq?.items)?mq.items:[],
+      mergeQueueSummary:mq?.summary||null,
     };
     const box=$(`#projectAdminForm [data-pa-factory-box][data-project-id="${CSS.escape(projectId)}"]`);
     if(box){
@@ -1024,6 +1067,88 @@ function bindProjectFactoryPanel(root,projectId){
     try{
       await api(`/api/projects/${encodeURIComponent(projectId)}/knowledge/connectors/${encodeURIComponent(cid)}`,{method:'DELETE'});
       toast('Project-shared knowledge connector removed','ok');
+      await loadProjectFactoryData(projectId);
+    }catch(e){toast(e.message,'err')}
+  });
+  const saveMqBtn=root.querySelector('[data-mq-save]');
+  if(saveMqBtn)saveMqBtn.onclick=async()=>{
+    const val=k=>root.querySelector(`[data-mq="${k}"]`);
+    const body={
+      enabled:!!val('enabled')?.checked,
+      mode:String(val('mode')?.value||'orqestra'),
+      targetBranch:String(val('targetBranch')?.value||'main').trim()||'main',
+      autoEnqueueOnShip:!!val('autoEnqueueOnShip')?.checked,
+      autoEnqueueOnApprove:!!val('autoEnqueueOnApprove')?.checked,
+      requireHoldoutGreen:!!val('requireHoldoutGreen')?.checked,
+      requireCIGreen:!!val('requireCIGreen')?.checked,
+      specAwareConflictResolve:!!val('specAwareConflictResolve')?.checked,
+      maxConflictRetries:Math.max(0,Number(val('maxConflictRetries')?.value??2)),
+      speculativeBatchSize:Math.max(1,Number(val('speculativeBatchSize')?.value)||2),
+      notifyTelegram:!!val('notifyTelegram')?.checked,
+    };
+    try{
+      await api(`/api/projects/${encodeURIComponent(projectId)}/merge-queue/config`,{method:'PUT',body:JSON.stringify(body)});
+      toast('Refinery Merge Queue settings saved','ok');
+      await loadProjectFactoryData(projectId);
+    }catch(e){toast(e.message,'err')}
+  };
+  const procMqBtn=root.querySelector('[data-mq-process]');
+  if(procMqBtn)procMqBtn.onclick=async()=>{
+    procMqBtn.disabled=true;
+    try{
+      const res=await api(`/api/projects/${encodeURIComponent(projectId)}/merge-queue/process`,{method:'POST'});
+      toast(res?.detail||`Refinery: ${res?.action||'done'}`,res?.action?.includes('fail')||res?.action?.includes('conflict')?'warn':'ok');
+      await loadProjectFactoryData(projectId);
+    }catch(e){toast(e.message,'err');procMqBtn.disabled=false}
+  };
+  const enqMqBtn=root.querySelector('[data-mq-enqueue]');
+  if(enqMqBtn)enqMqBtn.onclick=async()=>{
+    const val=k=>root.querySelector(`[data-mq-new="${k}"]`);
+    const mrUrl=String(val('mrUrl')?.value||'').trim();
+    const title=String(val('title')?.value||'').trim();
+    if(!mrUrl)return toast('Enter a GitLab Merge Request URL first','err');
+    const conflictFiles=String(val('conflictFiles')?.value||'').split(',').map(s=>s.trim()).filter(Boolean);
+    try{
+      await api(`/api/projects/${encodeURIComponent(projectId)}/merge-queue/items`,{method:'POST',body:JSON.stringify({
+        mrUrl,
+        title,
+        sourceBranch:String(val('sourceBranch')?.value||'').trim(),
+        autonomyTier:String(val('autonomyTier')?.value||'show'),
+        ciStatus:String(val('ciStatus')?.value||'passed'),
+        conflictFiles,
+      })});
+      toast('Merge Request added to Refinery queue','ok');
+      await loadProjectFactoryData(projectId);
+    }catch(e){toast(e.message,'err')}
+  };
+  root.querySelectorAll('[data-mq-resolve]').forEach(btn=>btn.onclick=async()=>{
+    const id=btn.dataset.mqResolve;
+    btn.disabled=true;
+    try{
+      const res=await api(`/api/projects/${encodeURIComponent(projectId)}/merge-queue/items/${encodeURIComponent(id)}/resolve-conflict`,{method:'POST'});
+      toast(res?.reworkDispatched?'Spec-Aware Conflict Resolution dispatched to coding LOOP':'Dual-spec conflict resolution brief generated','ok');
+      await loadProjectFactoryData(projectId);
+    }catch(e){toast(e.message,'err');btn.disabled=false}
+  });
+  root.querySelectorAll('[data-mq-promote]').forEach(btn=>btn.onclick=async()=>{
+    try{
+      await api(`/api/projects/${encodeURIComponent(projectId)}/merge-queue/items/${encodeURIComponent(btn.dataset.mqPromote)}/promote`,{method:'POST'});
+      toast('Promoted MR to front of queue','ok');
+      await loadProjectFactoryData(projectId);
+    }catch(e){toast(e.message,'err')}
+  });
+  root.querySelectorAll('[data-mq-retry]').forEach(btn=>btn.onclick=async()=>{
+    try{
+      await api(`/api/projects/${encodeURIComponent(projectId)}/merge-queue/items/${encodeURIComponent(btn.dataset.mqRetry)}/retry`,{method:'POST'});
+      toast('Re-queued MR for Refinery verification','ok');
+      await loadProjectFactoryData(projectId);
+    }catch(e){toast(e.message,'err')}
+  });
+  root.querySelectorAll('[data-mq-cancel]').forEach(btn=>btn.onclick=async()=>{
+    if(!await afConfirm({title:'Dequeue Merge Request',message:'Remove this MR from the Refinery Merge Queue?',danger:true,confirmText:'Dequeue'}))return;
+    try{
+      await api(`/api/projects/${encodeURIComponent(projectId)}/merge-queue/items/${encodeURIComponent(btn.dataset.mqCancel)}`,{method:'DELETE'});
+      toast('Removed MR from merge queue','ok');
       await loadProjectFactoryData(projectId);
     }catch(e){toast(e.message,'err')}
   });

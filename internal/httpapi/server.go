@@ -105,6 +105,7 @@ type Server struct {
 	webhooks        *webhooksHandlers   // webhooks.go
 	holdouts        *holdoutsHandlers   // holdouts.go
 	governance      *governanceHandlers // governance.go
+	mergeQueue      *mergeQueueHandlers // merge_queue.go
 }
 
 func New(s *repo.Store, e *engine.Engine, syncSvc *tracker.Service, basicUser, basicPass string) *gin.Engine {
@@ -199,8 +200,12 @@ func newWithNotifications(s *repo.Store, e *engine.Engine, syncSvc *tracker.Serv
 		webhooks:        &webhooksHandlers{deps: d},
 		holdouts:        &holdoutsHandlers{deps: d},
 		governance:      &governanceHandlers{deps: d},
+		mergeQueue:      &mergeQueueHandlers{deps: d},
 	}
 	api.holdouts.notifications = api.notifications
+	api.holdouts.mergeQueue = api.mergeQueue
+	api.webhooks.mergeQueue = api.mergeQueue
+	api.mergeQueue.notifications = api.notifications
 	e.AutoMergeShipMR = api.holdouts.autoMergeShipMR
 	e.OnShipAutoApproved = api.holdouts.notifyShipAutoApproved
 	e.WorkspaceActive = func(run domain.Run) bool { return api.runs.terminals.HasRunScope(run.ID) }
@@ -467,6 +472,14 @@ func newWithNotifications(s *repo.Store, e *engine.Engine, syncSvc *tracker.Serv
 	g.POST("/api/projects/:id/knowledge/connectors", api.know.createProjectConnector)
 	g.DELETE("/api/projects/:id/knowledge/connectors/:connectorId", api.know.deleteProjectConnector)
 	g.GET("/api/mission-control", api.governance.missionControl)
+	g.GET("/api/projects/:id/merge-queue", api.mergeQueue.getQueue)
+	g.PUT("/api/projects/:id/merge-queue/config", api.mergeQueue.saveConfig)
+	g.POST("/api/projects/:id/merge-queue/items", api.mergeQueue.enqueue)
+	g.POST("/api/projects/:id/merge-queue/process", api.mergeQueue.processQueue)
+	g.POST("/api/projects/:id/merge-queue/items/:itemId/resolve-conflict", api.mergeQueue.resolveConflict)
+	g.POST("/api/projects/:id/merge-queue/items/:itemId/promote", api.mergeQueue.promote)
+	g.POST("/api/projects/:id/merge-queue/items/:itemId/retry", api.mergeQueue.retry)
+	g.DELETE("/api/projects/:id/merge-queue/items/:itemId", api.mergeQueue.cancel)
 	g.POST("/api/project-join-requests/:id/withdraw", api.projects.withdrawJoinRequest)
 	g.GET("/api/repositories", api.catalog.repositories)
 	g.POST("/api/repositories", api.catalog.repositories)
