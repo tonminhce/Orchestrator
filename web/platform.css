@@ -3013,4 +3013,16 @@ textarea.pw-input{height:auto;min-height:64px;padding:9px 12px;line-height:1.55;
 #projectsView .pa-ho-eval.is-pass{border-color:color-mix(in srgb, var(--hui-success) 35%, var(--hui-border))}
 #projectsView .pa-ho-eval.is-fail{border-color:color-mix(in srgb, var(--hui-error) 35%, var(--hui-border))}
 #projectsView .pa-ho-eval-row{display:flex;justify-content:space-between;gap:10px;color:var(--hui-secondary)}
-@media (max-width: 860px){#projectsView .pa-ho-grid{grid-template-columns:1fr}#projectsView .pa-wh-row{grid-template-columns:auto minmax(0,1fr)}}
+#projectsView .pa-num-md{width:128px;max-width:100%}
+#projectsView .pa-gov-meter{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:12px 14px;border-bottom:1px solid var(--hui-border-soft);background:var(--hui-canvas)}
+#projectsView .pa-gov-meter.is-exceeded{background:color-mix(in srgb,var(--hui-error) 5%,var(--hui-surface))}
+#projectsView .pa-gov-meter-col{display:flex;flex-direction:column;gap:6px;min-width:0}
+#projectsView .pa-gov-meter-head{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;color:var(--hui-secondary)}
+#projectsView .pa-gov-meter-head code{color:var(--hui-text);font-variant-numeric:tabular-nums}
+#projectsView .pa-gov-bar{height:5px;width:100%;border-radius:999px;background:var(--hui-soft);overflow:hidden}
+#projectsView .pa-gov-fill{height:100%;border-radius:999px;background:var(--hui-accent);transition:width .24s var(--hui-ease-flow)}
+#projectsView .pa-gov-meter.is-exceeded .pa-gov-fill{background:var(--hui-error)}
+#projectsView .pa-gov-alert{grid-column:1/-1;color:var(--hui-error);font:500 12px/1.4 var(--hui-sans)}
+#projectsView .pa-gov-clear{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--hui-muted);white-space:nowrap;cursor:pointer}
+#projectsView .pa-pk-grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:8px}
+@media (max-width: 860px){#projectsView .pa-ho-grid,#projectsView .pa-pk-grid,#projectsView .pa-gov-meter{grid-template-columns:1fr}#projectsView .pa-wh-row{grid-template-columns:auto minmax(0,1fr)}}

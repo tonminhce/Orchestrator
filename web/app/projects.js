@@ -393,7 +393,7 @@ function projectAdminFail(form,name,message){
 }
 function onProjectAdminInput(e){
   const t=e.target,form=$('#projectAdminForm');if(!form||!t?.name&&!t?.dataset)return;
-  if(t.dataset?.gl!==undefined||t.dataset?.ho!==undefined||t.dataset?.fp!==undefined)return;
+  if(t.dataset?.gl!==undefined||t.dataset?.ho!==undefined||t.dataset?.fp!==undefined||t.dataset?.gov!==undefined||t.dataset?.pk!==undefined)return;
   if(t.matches?.('[data-join-role]')){
     const id=t.closest('[data-join-row]')?.dataset.joinRow;
     if(id)(state.projectJoinRoles||(state.projectJoinRoles={}))[id]=projectMemberRole(t.value);
@@ -774,6 +774,12 @@ function projectFactoryPanelHTML(projectId){
   const scenarios=data.holdouts||[];
   const evals=data.evaluations||[];
   const pol=data.policy||{projectId,enabled:true,maxAutonomyMode:'ship',shipMaxFiles:5,shipMaxLoc:150,showMaxFiles:20,showMaxLoc:600,askPathPatterns:['migrations/**','**/*.sql','**/auth/**','**/ledger/**','**/billing/**','**/security/**','.gitlab-ci.yml','Dockerfile*','docker-compose*.yml','go.mod','package.json'],requireHoldoutForShip:true,requireZeroDeletedTestsForShip:true,maxHoldoutReworks:2,autoMergeOnShip:false};
+  const gov=data.governance||{projectId,serviceIdentityEnabled:false,serviceAccountName:'',gitlabHost:'',gitlabTokenConfigured:false,allowedScopes:'write_repository,api',dailyTokenBudget:0,monthlyTokenBudget:0,budgetAction:'block'};
+  const budget=data.budget||{projectId,dailyTokensUsed:0,monthlyTokensUsed:0,dailyTokenBudget:0,monthlyTokenBudget:0,dailyPercent:0,monthlyPercent:0,exceeded:false,exceedReason:'',budgetAction:'block'};
+  const sharedKB=data.sharedKnowledge||[];
+  const fmtTok=n=>{const v=Number(n)||0;return v>=1e6?`${(v/1e6).toFixed(1)}M`:v>=1e3?`${(v/1e3).toFixed(1)}k`:String(v)};
+  const dailyPct=budget.dailyTokenBudget>0?Math.min(100,Math.round((budget.dailyTokensUsed/budget.dailyTokenBudget)*100)):0;
+  const monthlyPct=budget.monthlyTokenBudget>0?Math.min(100,Math.round((budget.monthlyTokensUsed/budget.monthlyTokenBudget)*100)):0;
   const fullURL=`${location.origin}${cfg.webhookPath||`/api/webhooks/gitlab/${projectId}`}`;
   const policySection=paSection("Ship / Show / Ask Guardrails & Delivery Gate","Controls deterministic risk routing and automatic Holdout Verification on terminal Delivery Approval Gates (mid-flow plan/spec gates are never auto-approved).",`<div class="pa-rows pa-factory-form" data-fp-form>
     ${paRow("Enable Factory Delivery Gate","Run Holdout Verification and Ship/Show/Ask classification before human review.",`<label class="pa-switch-wrap"><input type="checkbox" data-fp="enabled" role="switch" ${pol.enabled!==false?'checked':''}><span class="pa-switch"></span></label>`,{attrs:' data-pa-row-inline'})}
@@ -786,6 +792,28 @@ function projectFactoryPanelHTML(projectId){
     ${paRow("Max Holdout auto-reworks","Blind diagnostic rework cap before escalating to Ask (stops early on repeated identical failures).",`<div class="pa-factory-inline"><input type="number" class="pa-input mono pa-num-sm" data-fp="maxHoldoutReworks" min="0" max="10" value="${Number(pol.maxHoldoutReworks??2)}" aria-label="Max holdout auto-reworks"><span class="muted">reworks</span></div>`)}
     ${paRow("Opt-in GitLab Auto-Merge (MWPS)","When a run auto-approves under Ship, schedule GitLab Merge When Pipeline Succeeds on the linked MR (fails safe to Show on error).",`<label class="pa-switch-wrap"><input type="checkbox" data-fp="autoMergeOnShip" role="switch" ${pol.autoMergeOnShip?'checked':''}><span class="pa-switch"></span></label>`,{attrs:' data-pa-row-inline'})}
     <div class="pa-factory-actions"><button type="button" class="button primary small" data-fp-save>Save factory policy</button></div>
+  </div>`);
+  const govMeter=`<div class="pa-gov-meter${budget.exceeded?' is-exceeded':''}">
+    <div class="pa-gov-meter-col">
+      <div class="pa-gov-meter-head"><span>Daily token spend</span><code class="mono">${fmtTok(budget.dailyTokensUsed)} / ${budget.dailyTokenBudget>0?fmtTok(budget.dailyTokenBudget):'∞'}</code></div>
+      <div class="pa-gov-bar"><div class="pa-gov-fill" style="width:${dailyPct}%"></div></div>
+    </div>
+    <div class="pa-gov-meter-col">
+      <div class="pa-gov-meter-head"><span>Monthly token spend</span><code class="mono">${fmtTok(budget.monthlyTokensUsed)} / ${budget.monthlyTokenBudget>0?fmtTok(budget.monthlyTokenBudget):'∞'}</code></div>
+      <div class="pa-gov-bar"><div class="pa-gov-fill" style="width:${monthlyPct}%"></div></div>
+    </div>
+    ${budget.exceeded?`<div class="pa-gov-alert">${escapeHTML(budget.exceedReason||'Token budget cap reached')}</div>`:''}
+  </div>`;
+  const governanceSection=paSection("GitLab Service Identity & Token Budget Caps","Use a project-scoped GitLab Project Access Token instead of departing personal tokens for Ship auto-merge and automations, and enforce daily/monthly token spend guardrails.",`<div class="pa-rows pa-factory-form" data-gov-form>
+    ${govMeter}
+    ${paRow("Enable GitLab Service Identity","Prefer this project bot token for GitLab Ship MWPS auto-merge and scheduled automation runs.",`<label class="pa-switch-wrap"><input type="checkbox" data-gov="serviceIdentityEnabled" role="switch" ${gov.serviceIdentityEnabled?'checked':''}><span class="pa-switch"></span></label>`,{attrs:' data-pa-row-inline'})}
+    ${paRow("Service account label","Display label recorded in Mission Control and audit logs (e.g. orqestra-factory-bot).",`<input type="text" class="pa-input mono" data-gov="serviceAccountName" value="${escapeHTML(gov.serviceAccountName||'')}" placeholder="orqestra-factory-bot">`)}
+    ${paRow("Self-hosted GitLab host","Optional hostname or base URL (defaults to linked repository host when blank).",`<input type="text" class="pa-input mono" data-gov="gitlabHost" value="${escapeHTML(gov.gitlabHost||'')}" placeholder="https://gitlab.corp.local">`)}
+    ${paRow("GitLab Project Access Token",gov.gitlabTokenConfigured?'Sealed at rest (AES-GCM). Enter a new token to rotate, or check Clear below to remove.':'Least-privilege GitLab Project Access Token (recommended scopes: write_repository, api).',`<div class="pa-factory-inline"><input type="password" class="pa-input mono" style="flex:1 1 220px" data-gov="gitlabToken" autocomplete="new-password" placeholder="${gov.gitlabTokenConfigured?'Configured — enter to rotate':'glpat-xxxxxxxxxxxx'}">${gov.gitlabTokenConfigured?'<label class="pa-gov-clear"><input type="checkbox" data-gov="clearToken"> Clear</label>':''}</div>`)}
+    ${paRow("Allowed token scopes","Documented scopes expected on this project token.",`<input type="text" class="pa-input mono" data-gov="allowedScopes" value="${escapeHTML(gov.allowedScopes||'write_repository,api')}" placeholder="write_repository,api">`)}
+    ${paRow("Daily / Monthly token caps","Set to 0 for uncapped. Enforced before scheduled AI prompts and LOOP dispatches.",`<div class="pa-factory-inline"><input type="number" class="pa-input mono pa-num-md" data-gov="dailyTokenBudget" min="0" step="1000" value="${Number(gov.dailyTokenBudget)||0}" aria-label="Daily token budget"><span class="muted">daily</span><input type="number" class="pa-input mono pa-num-md" data-gov="monthlyTokenBudget" min="0" step="10000" value="${Number(gov.monthlyTokenBudget)||0}" aria-label="Monthly token budget"><span class="muted">monthly</span></div>`)}
+    ${paRow("Cap enforcement policy","Choose whether exceeding the token cap pauses scheduled jobs or only alerts in Mission Control.",`<select class="select" data-gov="budgetAction"><option value="block"${(gov.budgetAction||'block')==='block'?' selected':''}>Block · Pause scheduled automations when cap exceeded</option><option value="warn"${gov.budgetAction==='warn'?' selected':''}>Warn · Alert in Mission Control without blocking</option></select>`)}
+    <div class="pa-factory-actions"><button type="button" class="button primary small" data-gov-save>Save governance</button></div>
   </div>`);
   const webhookSection=paSection("Self-Hosted GitLab Webhooks & Ship / Show / Ask","Receive real-time MR @orqestra commands, CI failure auto-repair triggers, and labeled issue intake from your self-hosted GitLab instance.",`<div class="pa-rows pa-factory-form" data-gl-form>
     ${paRow("Webhook receiver URL","Configure this URL in GitLab Project Settings → Webhooks with X-Gitlab-Token.",`<div class="pa-factory-url"><code data-gl-url>${escapeHTML(fullURL)}</code><button type="button" class="button ghost small" data-gl-copy>Copy URL</button></div>`)}
@@ -820,14 +848,34 @@ function projectFactoryPanelHTML(projectId){
       </div>
     </div>
   </div>`,`<button type="button" class="button ghost small" data-ho-run ${scenarios.length?'':'disabled'}>Run holdout check</button>`);
-  return policySection+holdoutSection+webhookSection;
+  const pkRows=sharedKB.length?sharedKB.map(c=>`<div class="pa-ho-item" data-pk-id="${escapeHTML(c.id)}"><div class="pa-ho-main"><div class="pa-ho-top"><b>${escapeHTML(c.name)}</b><span class="hui-badge" data-size="sm" data-tone="accent"><span class="hui-badge-label">Project-shared</span></span><span class="pa-chip">${escapeHTML(c.type||'mcp')}</span>${c.secretConfigured?'<span class="pa-chip cur">Credential sealed</span>':''}</div><code class="mono">${escapeHTML(c.endpoint||'—')}</code></div><button type="button" class="button ghost small" data-pk-delete="${escapeHTML(c.id)}">Delete</button></div>`).join(''):'<div class="pa-rows-empty">No project-shared knowledge connectors yet. Add architecture docs, ADRs, or runbooks so every squad member and LOOP agent searches the same source of truth.</div>';
+  const sharedKBSection=paSection("Project-Shared Knowledge Base","Read-only knowledge connectors shared across every member and LOOP agent in this project (sealed credentials remain isolated from personal connectors).",`<div class="pa-rows pa-ho-wrap">
+    <div class="pa-ho-list">${pkRows}</div>
+    <div class="pa-ho-creator" data-pk-creator>
+      <div class="pa-ho-creator-head">Add project-shared connector</div>
+      <div class="pa-pk-grid">
+        <input type="text" class="pa-input" data-pk="name" placeholder="Name (e.g. Architecture Wiki)">
+        <select class="select" data-pk="type"><option value="notion">Notion</option><option value="mcp">MCP Knowledge Server</option><option value="weknora">WeKnora</option><option value="feishu">Feishu / Lark Wiki</option><option value="obsidian">Obsidian REST API</option><option value="siyuan">SiYuan Notes</option></select>
+      </div>
+      <div class="pa-pk-grid">
+        <input type="text" class="pa-input mono" data-pk="endpoint" placeholder="https://api.notion.com">
+        <input type="password" class="pa-input mono" data-pk="token" autocomplete="new-password" placeholder="Read-only API token">
+      </div>
+      <div class="pa-factory-actions">
+        <button type="button" class="button primary small" data-pk-add>+ Add shared connector</button>
+      </div>
+    </div>
+  </div>`);
+  return policySection+governanceSection+holdoutSection+sharedKBSection+webhookSection;
 }
 async function loadProjectFactoryData(projectId){
   if(!projectId)return;
   try{
-    const [wh,ho]=await Promise.all([
+    const [wh,ho,gov,pk]=await Promise.all([
       api(`/api/projects/${encodeURIComponent(projectId)}/webhooks/gitlab`,{silent:true}).catch(()=>null),
       api(`/api/projects/${encodeURIComponent(projectId)}/holdouts`,{silent:true}).catch(()=>null),
+      api(`/api/projects/${encodeURIComponent(projectId)}/governance`,{silent:true}).catch(()=>null),
+      api(`/api/projects/${encodeURIComponent(projectId)}/knowledge/connectors`,{silent:true}).catch(()=>[]),
     ]);
     if(!state.projectFactoryCache)state.projectFactoryCache={};
     state.projectFactoryCache[projectId]={
@@ -836,6 +884,9 @@ async function loadProjectFactoryData(projectId){
       holdouts:ho?.scenarios||[],
       evaluations:ho?.evaluations||[],
       policy:ho?.policy||null,
+      governance:gov?.governance||null,
+      budget:gov?.budget||null,
+      sharedKnowledge:Array.isArray(pk?.connectors)?pk.connectors:(Array.isArray(pk)?pk:[]),
     };
     const box=$(`#projectAdminForm [data-pa-factory-box][data-project-id="${CSS.escape(projectId)}"]`);
     if(box){
@@ -929,6 +980,50 @@ function bindProjectFactoryPanel(root,projectId){
     try{
       await api(`/api/projects/${encodeURIComponent(projectId)}/holdouts/${encodeURIComponent(sid)}`,{method:'DELETE'});
       toast('Holdout scenario deleted','ok');
+      await loadProjectFactoryData(projectId);
+    }catch(e){toast(e.message,'err')}
+  });
+  const saveGovBtn=root.querySelector('[data-gov-save]');
+  if(saveGovBtn)saveGovBtn.onclick=async()=>{
+    const val=k=>root.querySelector(`[data-gov="${k}"]`);
+    const body={
+      serviceIdentityEnabled:!!val('serviceIdentityEnabled')?.checked,
+      serviceAccountName:String(val('serviceAccountName')?.value||'').trim(),
+      gitlabHost:String(val('gitlabHost')?.value||'').trim(),
+      gitlabToken:String(val('gitlabToken')?.value||'').trim(),
+      clearToken:!!val('clearToken')?.checked,
+      allowedScopes:String(val('allowedScopes')?.value||'write_repository,api').trim(),
+      dailyTokenBudget:Math.max(0,Number(val('dailyTokenBudget')?.value)||0),
+      monthlyTokenBudget:Math.max(0,Number(val('monthlyTokenBudget')?.value)||0),
+      budgetAction:String(val('budgetAction')?.value||'block'),
+    };
+    try{
+      await api(`/api/projects/${encodeURIComponent(projectId)}/governance`,{method:'PUT',body:JSON.stringify(body)});
+      toast('Project governance & token budgets saved','ok');
+      await loadProjectFactoryData(projectId);
+    }catch(e){toast(e.message,'err')}
+  };
+  const addPkBtn=root.querySelector('[data-pk-add]');
+  if(addPkBtn)addPkBtn.onclick=async()=>{
+    const val=k=>root.querySelector(`[data-pk="${k}"]`);
+    const name=String(val('name')?.value||'').trim();
+    const type=String(val('type')?.value||'notion');
+    const endpoint=String(val('endpoint')?.value||'').trim();
+    const token=String(val('token')?.value||'').trim();
+    if(!name)return toast('Enter a display name for the shared connector','err');
+    if(!endpoint)return toast('Enter the connector endpoint URL','err');
+    try{
+      await api(`/api/projects/${encodeURIComponent(projectId)}/knowledge/connectors`,{method:'POST',body:JSON.stringify({name,type,endpoint,token,enabled:true})});
+      toast('Project-shared knowledge connector added','ok');
+      await loadProjectFactoryData(projectId);
+    }catch(e){toast(e.message,'err')}
+  };
+  root.querySelectorAll('[data-pk-delete]').forEach(btn=>btn.onclick=async()=>{
+    const cid=btn.dataset.pkDelete;
+    if(!await afConfirm({title:'Delete shared knowledge connector',message:'Remove this project-shared knowledge connector for all squad members?',danger:true,confirmText:'Delete'}))return;
+    try{
+      await api(`/api/projects/${encodeURIComponent(projectId)}/knowledge/connectors/${encodeURIComponent(cid)}`,{method:'DELETE'});
+      toast('Project-shared knowledge connector removed','ok');
       await loadProjectFactoryData(projectId);
     }catch(e){toast(e.message,'err')}
   });

@@ -399,6 +399,17 @@ func (h *holdoutsHandlers) autoMergeShipMR(ctx context.Context, run domain.Run) 
 	if mrURL == "" {
 		return "skipped", "No linked GitLab MR URL found on requirement", nil
 	}
+	if projectID := strings.TrimSpace(run.ExecutionContext.ProjectID); projectID != "" {
+		if svcHost, svcToken, hasSvc := h.repo.ProjectServiceGitLabToken(projectID); hasSvc {
+			status, detail, err := h.sync.ScheduleGitLabAutoMergeWithToken(ctx, h.repo.PlatformGitHTTPSAddresses, svcHost, svcToken, mrURL)
+			if err != nil || status != "skipped" {
+				if detail != "" {
+					detail += " (via Project Service Identity)"
+				}
+				return status, detail, err
+			}
+		}
+	}
 	return h.sync.ScheduleGitLabAutoMerge(ctx, h.repo.PlatformGitHTTPSAddresses, run.ExecutionContext.ResponsibleUserID, mrURL)
 }
 

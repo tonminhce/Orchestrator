@@ -102,8 +102,9 @@ type Server struct {
 	botIdentities   *botIdentityHandlers
 	know            *knowledgeHandlers // knowledge.go / knowledge_proxy.go
 	evolution       *evolutionHandlers // evolution.go / evolution_jobs.go
-	webhooks        *webhooksHandlers  // webhooks.go
-	holdouts        *holdoutsHandlers  // holdouts.go
+	webhooks        *webhooksHandlers   // webhooks.go
+	holdouts        *holdoutsHandlers   // holdouts.go
+	governance      *governanceHandlers // governance.go
 }
 
 func New(s *repo.Store, e *engine.Engine, syncSvc *tracker.Service, basicUser, basicPass string) *gin.Engine {
@@ -197,6 +198,7 @@ func newWithNotifications(s *repo.Store, e *engine.Engine, syncSvc *tracker.Serv
 		evolution:       newEvolutionHandlers(d),
 		webhooks:        &webhooksHandlers{deps: d},
 		holdouts:        &holdoutsHandlers{deps: d},
+		governance:      &governanceHandlers{deps: d},
 	}
 	api.holdouts.notifications = api.notifications
 	e.AutoMergeShipMR = api.holdouts.autoMergeShipMR
@@ -459,6 +461,12 @@ func newWithNotifications(s *repo.Store, e *engine.Engine, syncSvc *tracker.Serv
 	g.PUT("/api/projects/:id/factory-policy", api.holdouts.saveFactoryPolicy)
 	g.GET("/api/runs/:id/holdout-evaluations", api.holdouts.listRunEvaluations)
 	g.POST("/api/runs/:id/promote-holdout", api.holdouts.promoteFromRun)
+	g.GET("/api/projects/:id/governance", api.governance.getProjectGovernance)
+	g.PUT("/api/projects/:id/governance", api.governance.saveProjectGovernance)
+	g.GET("/api/projects/:id/knowledge/connectors", api.know.listProjectConnectors)
+	g.POST("/api/projects/:id/knowledge/connectors", api.know.createProjectConnector)
+	g.DELETE("/api/projects/:id/knowledge/connectors/:connectorId", api.know.deleteProjectConnector)
+	g.GET("/api/mission-control", api.governance.missionControl)
 	g.POST("/api/project-join-requests/:id/withdraw", api.projects.withdrawJoinRequest)
 	g.GET("/api/repositories", api.catalog.repositories)
 	g.POST("/api/repositories", api.catalog.repositories)

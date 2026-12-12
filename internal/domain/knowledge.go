@@ -86,10 +86,17 @@ func (s KnowledgeConnectorSecret) HasCredential() bool {
 	return false
 }
 
-// KnowledgeConnector is one user-owned read-only knowledge source integration.
+const (
+	KnowledgeScopePersonal = "personal"
+	KnowledgeScopeProject  = "project"
+)
+
+// KnowledgeConnector is one personal or project-shared read-only knowledge source integration.
 type KnowledgeConnector struct {
 	ID               string                   `json:"id"`
 	OwnerUserID      int64                    `json:"ownerUserId"`
+	Scope            string                   `json:"scope,omitempty"`     // personal | project
+	ProjectID        string                   `json:"projectId,omitempty"` // non-empty when scope == "project"
 	Name             string                   `json:"name"`
 	Type             string                   `json:"type"`
 	Endpoint         string                   `json:"endpoint"`

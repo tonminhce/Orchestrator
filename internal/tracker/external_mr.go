@@ -139,7 +139,7 @@ func ParseGitLabMRURL(raw string) (host, projectPath string, iid int, ok bool) {
 // merge_when_pipeline_succeeds=true so GitLab CI still enforces the final lock
 // before merging a Ship-tier auto-approved MR.
 func (s *Service) ScheduleGitLabAutoMerge(ctx context.Context, lookup gitegress.HTTPSHostLookup, userID int64, mrURL string) (status, detail string, err error) {
-	host, projectPath, iid, ok := ParseGitLabMRURL(mrURL)
+	host, _, _, ok := ParseGitLabMRURL(mrURL)
 	if !ok {
 		return "skipped", "No self-hosted GitLab MR URL linked to this run", nil
 	}
@@ -150,6 +150,35 @@ func (s *Service) ScheduleGitLabAutoMerge(ctx context.Context, lookup gitegress.
 	cred, found := creds.GitHTTPCredentialForHost(ctx, userID, host)
 	if !found || cred.Token == "" || cred.Platform != domain.GitPlatformGitLab {
 		return "skipped", fmt.Sprintf("No GitLab access token configured for %s", host), nil
+	}
+	return s.ScheduleGitLabAutoMergeWithCred(ctx, lookup, cred, mrURL)
+}
+
+// ScheduleGitLabAutoMergeWithToken schedules MWPS using an explicit Project
+// Service Identity GitLab token (independent of individual user accounts).
+func (s *Service) ScheduleGitLabAutoMergeWithToken(ctx context.Context, lookup gitegress.HTTPSHostLookup, host, token, mrURL string) (status, detail string, err error) {
+	mrHost, _, _, ok := ParseGitLabMRURL(mrURL)
+	if !ok {
+		return "skipped", "No self-hosted GitLab MR URL linked to this run", nil
+	}
+	if h := strings.ToLower(strings.TrimSpace(host)); h != "" && h != mrHost {
+		return "skipped", fmt.Sprintf("Project service identity host %s does not match MR host %s", h, mrHost), nil
+	}
+	if strings.TrimSpace(token) == "" {
+		return "skipped", "Project service identity GitLab token is empty", nil
+	}
+	cred := domain.GitHTTPCredentialSecret{
+		GitHTTPCredential: domain.GitHTTPCredential{Platform: domain.GitPlatformGitLab, Host: mrHost},
+		Token:             strings.TrimSpace(token),
+	}
+	return s.ScheduleGitLabAutoMergeWithCred(ctx, lookup, cred, mrURL)
+}
+
+// ScheduleGitLabAutoMergeWithCred performs the GitLab v4 MWPS merge API call.
+func (s *Service) ScheduleGitLabAutoMergeWithCred(ctx context.Context, lookup gitegress.HTTPSHostLookup, cred domain.GitHTTPCredentialSecret, mrURL string) (status, detail string, err error) {
+	host, projectPath, iid, ok := ParseGitLabMRURL(mrURL)
+	if !ok {
+		return "skipped", "No self-hosted GitLab MR URL linked to this run", nil
 	}
 	base, client := cred.APIBase(), gitegress.Client(lookup)
 	if s.gitHostAPIBase != "" {

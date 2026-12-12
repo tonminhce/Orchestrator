@@ -363,6 +363,20 @@ func (s *Service) executeJob(job domain.ScheduleJob, triggerOrigin string, exec 
 		s.finishExecution(exec, result)
 		return s.saveResult(result), err
 	}
+	if pid := strings.TrimSpace(job.ProjectID); pid != "" && s.repo != nil {
+		budgetStatus, budgetErr := s.repo.CheckProjectAutomationBudget(pid)
+		if budgetErr != nil {
+			job.LastStatus = "failed"
+			job.LastError = budgetErr.Error()
+			job.LastPulled = 0
+			job.LastDispatched = 0
+			job.Blockers = nil
+			return finish(job, budgetErr)
+		}
+		if budgetStatus.Exceeded {
+			log.Printf("schedule job %s project=%s budget warning: %s", job.ID, pid, budgetStatus.ExceedReason)
+		}
+	}
 	if (s.assistant != nil || s.assistantRun != nil) && (strings.TrimSpace(job.AssistantPrompt) != "" || job.SharedTaskID != "") {
 		run, prepErr := s.runAssistant(job, exec, opened)
 		msg, sessionID := run.Message, run.SessionID

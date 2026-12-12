@@ -19,11 +19,11 @@ type KnowledgeRepo struct {
 	*deps
 }
 
-// ListKnowledgeConnectors returns all connectors owned by ownerUserID,
+// ListKnowledgeConnectors returns all personal connectors owned by ownerUserID,
 // ordered from oldest to newest.
 func (r *KnowledgeRepo) ListKnowledgeConnectors(ownerUserID int64) []domain.KnowledgeConnector {
 	var rows []knowledgeConnectorRow
-	if err := r.DB.Where("owner_user_id = ?", ownerUserID).Order("created_at ASC, id ASC").Find(&rows).Error; err != nil {
+	if err := r.DB.Where("owner_user_id = ? AND (scope = '' OR scope = ?)", ownerUserID, domain.KnowledgeScopePersonal).Order("created_at ASC, id ASC").Find(&rows).Error; err != nil {
 		return nil
 	}
 	out := make([]domain.KnowledgeConnector, 0, len(rows))
@@ -31,6 +31,128 @@ func (r *KnowledgeRepo) ListKnowledgeConnectors(ownerUserID int64) []domain.Know
 		out = append(out, knowledgeConnectorFromRow(row))
 	}
 	return out
+}
+
+// ListProjectKnowledgeConnectors returns all project-shared knowledge connectors
+// attached to projectID.
+func (r *KnowledgeRepo) ListProjectKnowledgeConnectors(projectID string) []domain.KnowledgeConnector {
+	projectID = strings.TrimSpace(projectID)
+	if projectID == "" {
+		return nil
+	}
+	var rows []knowledgeConnectorRow
+	if err := r.DB.Where("project_id = ? AND scope = ?", projectID, domain.KnowledgeScopeProject).Order("created_at ASC, id ASC").Find(&rows).Error; err != nil {
+		return nil
+	}
+	out := make([]domain.KnowledgeConnector, 0, len(rows))
+	for _, row := range rows {
+		out = append(out, knowledgeConnectorFromRow(row))
+	}
+	return out
+}
+
+// GetProjectKnowledgeConnector returns one project-shared connector for projectID.
+func (r *KnowledgeRepo) GetProjectKnowledgeConnector(projectID, id string) (domain.KnowledgeConnector, bool) {
+	projectID = strings.TrimSpace(projectID)
+	id = strings.TrimSpace(id)
+	if projectID == "" || id == "" {
+		return domain.KnowledgeConnector{}, false
+	}
+	var row knowledgeConnectorRow
+	if err := r.DB.Where("id = ? AND project_id = ? AND scope = ?", id, projectID, domain.KnowledgeScopeProject).Take(&row).Error; err != nil {
+		return domain.KnowledgeConnector{}, false
+	}
+	return knowledgeConnectorFromRow(row), true
+}
+
+// GetAccessibleKnowledgeConnector looks up a personal connector owned by
+// ownerUserID first, then falls back to a project-shared connector in projectID.
+func (r *KnowledgeRepo) GetAccessibleKnowledgeConnector(ownerUserID int64, projectID, id string) (domain.KnowledgeConnector, bool) {
+	if conn, ok := r.GetKnowledgeConnector(ownerUserID, id); ok {
+		return conn, true
+	}
+	if strings.TrimSpace(projectID) != "" {
+		return r.GetProjectKnowledgeConnector(projectID, id)
+	}
+	return domain.KnowledgeConnector{}, false
+}
+
+// PutProjectKnowledgeConnector creates or updates a project-shared connector
+// scoped to conn.ProjectID, refusing cross-project or personal hijacking.
+func (r *KnowledgeRepo) PutProjectKnowledgeConnector(conn domain.KnowledgeConnector) error {
+	conn.ID = strings.TrimSpace(conn.ID)
+	conn.ProjectID = strings.TrimSpace(conn.ProjectID)
+	if conn.ID == "" || conn.ProjectID == "" {
+		return errors.New("knowledge connector id and projectId are required")
+	}
+	conn.Scope = domain.KnowledgeScopeProject
+	return r.DB.Transaction(func(tx *gorm.DB) error {
+		query := tx
+		if query.Dialector.Name() != "sqlite" {
+			query = query.Clauses(clause.Locking{Strength: "UPDATE"})
+		}
+		var existing knowledgeConnectorRow
+		err := query.Where("id = ?", conn.ID).Take(&existing).Error
+		now := time.Now().UTC()
+		cfgBytes, cfgErr := marshalConnectorConfig(conn.Config)
+		if cfgErr != nil {
+			return cfgErr
+		}
+		secret := strings.TrimSpace(conn.SecretEnc)
+		var secretPtr *string
+		if secret != "" {
+			secretPtr = &secret
+		}
+		switch {
+		case err == nil:
+			if existing.Scope != domain.KnowledgeScopeProject || existing.ProjectID != conn.ProjectID {
+				return errors.New("knowledge connector id belongs to another scope or project")
+			}
+			updates := map[string]any{
+				"name":        strings.TrimSpace(conn.Name),
+				"type":        strings.TrimSpace(conn.Type),
+				"endpoint":    strings.TrimSpace(conn.Endpoint),
+				"config_json": cfgBytes,
+				"secret_enc":  secretPtr,
+				"enabled":     conn.Enabled,
+				"updated_at":  &now,
+			}
+			return tx.Model(&knowledgeConnectorRow{}).Where("id = ? AND project_id = ? AND scope = ?", conn.ID, conn.ProjectID, domain.KnowledgeScopeProject).Updates(updates).Error
+		case errors.Is(err, gorm.ErrRecordNotFound):
+			createdAt := now
+			if !conn.CreatedAt.IsZero() {
+				createdAt = conn.CreatedAt.UTC()
+			}
+			row := knowledgeConnectorRow{
+				ID:          conn.ID,
+				OwnerUserID: conn.OwnerUserID,
+				Scope:       domain.KnowledgeScopeProject,
+				ProjectID:   conn.ProjectID,
+				Name:        strings.TrimSpace(conn.Name),
+				Type:        strings.TrimSpace(conn.Type),
+				Endpoint:    strings.TrimSpace(conn.Endpoint),
+				ConfigJSON:  cfgBytes,
+				SecretEnc:   secretPtr,
+				Enabled:     conn.Enabled,
+				CreatedAt:   &createdAt,
+				UpdatedAt:   &now,
+			}
+			return tx.Create(&row).Error
+		default:
+			return err
+		}
+	})
+}
+
+// DeleteProjectKnowledgeConnector removes one project-shared connector.
+func (r *KnowledgeRepo) DeleteProjectKnowledgeConnector(projectID, id string) (bool, error) {
+	projectID = strings.TrimSpace(projectID)
+	id = strings.TrimSpace(id)
+	if projectID == "" || id == "" {
+		return false, nil
+	}
+	res := r.DB.Where("id = ? AND project_id = ? AND scope = ?", id, projectID, domain.KnowledgeScopeProject).Delete(&knowledgeConnectorRow{})
+	return res.RowsAffected > 0, res.Error
 }
 
 // GetKnowledgeConnector returns the connector identified by id only if it belongs
@@ -111,6 +233,8 @@ func (r *KnowledgeRepo) PutKnowledgeConnector(conn domain.KnowledgeConnector) er
 			row := knowledgeConnectorRow{
 				ID:          conn.ID,
 				OwnerUserID: conn.OwnerUserID,
+				Scope:       domain.KnowledgeScopePersonal,
+				ProjectID:   "",
 				Name:        strings.TrimSpace(conn.Name),
 				Type:        strings.TrimSpace(conn.Type),
 				Endpoint:    strings.TrimSpace(conn.Endpoint),
@@ -255,9 +379,15 @@ func knowledgeConnectorFromRow(row knowledgeConnectorRow) domain.KnowledgeConnec
 	if row.SecretEnc != nil {
 		secretEnc = strings.TrimSpace(*row.SecretEnc)
 	}
+	scope := strings.TrimSpace(row.Scope)
+	if scope == "" {
+		scope = domain.KnowledgeScopePersonal
+	}
 	out := domain.KnowledgeConnector{
 		ID:               row.ID,
 		OwnerUserID:      row.OwnerUserID,
+		Scope:            scope,
+		ProjectID:        strings.TrimSpace(row.ProjectID),
 		Name:             row.Name,
 		Type:             row.Type,
 		Endpoint:         row.Endpoint,

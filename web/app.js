@@ -2105,7 +2105,7 @@ function setSettingsSidebarExpanded(expanded,focusToggle=false){
     });
   }
 }
-function viewTitles(){return {management:"Settings",collaboration:"AI workspace",issues:"Requirements",aiSchedules:"Automations",bots:"Channels",assistant:"AI assistant",runs:"Pipeline Runs",approvals:"Needs review",sops:"Flow Blueprints",flow:"Blueprint Studio",agents:"Agent Personas",mcp:"Tools & Skills",rules:"Tools & Skills",skills:"Tools & Skills",knowledge:"My knowledge",sandboxes:"Runtime Envs",observability:"Usage",projects:"Project configuration",projectCredentials:"Project Secrets",platform:"Cluster Admin",runners:"Worker Nodes",settings:"Personal settings",access:"API & MCP Tokens",guide:"API & MCP Tokens",evolution:"Evolution Lab"}}
+function viewTitles(){return {management:"Settings",collaboration:"AI workspace",issues:"Requirements",aiSchedules:"Automations",bots:"Channels",assistant:"AI assistant",runs:"Pipeline Runs",approvals:"Needs review",mission:"Mission Control",sops:"Flow Blueprints",flow:"Blueprint Studio",agents:"Agent Personas",mcp:"Tools & Skills",rules:"Tools & Skills",skills:"Tools & Skills",knowledge:"My knowledge",sandboxes:"Runtime Envs",observability:"Usage",projects:"Project configuration",projectCredentials:"Project Secrets",platform:"Cluster Admin",runners:"Worker Nodes",settings:"Personal settings",access:"API & MCP Tokens",guide:"API & MCP Tokens",evolution:"Evolution Lab"}}
 // Flow Designer opened from a template highlights its parent entry via data-nav-match.
 function settingsNavMatches(btn,name){return btn.dataset.view===name||String(btn.dataset.navMatch||'').split(/\s+/).includes(name)}
 const assetTypeGroups={capability:['mcp','rules','skills']};
@@ -2283,6 +2283,7 @@ async function selectProject(projectId){
   renderProjectSwitcher();renderIssues();renderSync();renderProjectAdmin();
   renderSOPCatalog();renderAgents();renderAssets();renderMCPManagement();renderRuns();renderWorkflowMeta();
   renderApprovals(true);
+  if($('#missionView')?.classList.contains('active')&&typeof renderMissionControl==='function')renderMissionControl();
   renderObsTabs();
   if($('#dashboardView').classList.contains('active'))renderDashboard();
   if($('#observabilityView').classList.contains('active'))refreshObs();
@@ -2424,7 +2425,7 @@ function switchView(name){
   $('#managementEntry')?.classList.toggle('active', isPureManagement);
   $('#railSettingsEntry')?.classList.toggle('active', isPureManagement);
   const noSidebarViews = ['issues', 'approvals', 'observability'];
-  document.body.classList.toggle('no-sidebar', noSidebarViews.includes(name));
+  document.body.classList.toggle('no-sidebar', noSidebarViews.includes(name) || name === 'mission');
   document.body.classList.toggle('chat-next-active', name==='collaboration');
   if(name==='collaboration'||isPureManagement)mountNativeChat();
   if(name==='collaboration')postNativeChatSearch($('#chatNextFrame'));
@@ -2477,6 +2478,7 @@ function switchView(name){
   if(name==='sops'){if(!staying&&state.data){sopCatalogMotion.reset();renderSOPCatalog()}refreshWorkflowMetrics()}
   if(name==='dashboard')refreshDashboard()
   if(name==='approvals')renderApprovals(false)
+  if(name==='mission'&&typeof renderMissionControl==='function')renderMissionControl()
   if(name==='observability')refreshObs()
   if(name==='agents'){api('/api/agents',{silent:true}).then(agents=>{state.data.agents=agents;renderAgents()}).catch(e=>toast(e.message));renderAgents();applyAgentRoute()}
   if(name==='settings')renderPersonalSettings();

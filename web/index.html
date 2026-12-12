@@ -40,6 +40,7 @@
   <link rel="stylesheet" href="/app/mcp.css">
   <link rel="stylesheet" href="/app/knowledge-refs.css">
   <link rel="stylesheet" href="/app/knowledge.css">
+  <link rel="stylesheet" href="/app/mission.css">
   <link rel="stylesheet" href="/app/flow-canvas.css?v=20261126arrange">
   <link rel="stylesheet" href="/app/assistant-settings.css">
   <link rel="stylesheet" href="/preferences.css">
@@ -106,6 +107,12 @@
         <svg class="agent-icon harness-icon" data-icon="review" data-icon-motion="idle" width="18" height="18" aria-hidden="true" focusable="false"></svg>
         <span class="rail-label">Needs review</span>
         <span id="approvalNavBadge" class="nav-badge" hidden></span>
+      </button>
+
+      <!-- 5. Mission Control -->
+      <button class="rail-btn nav" data-view="mission" data-tooltip="Mission Control" aria-label="Mission Control">
+        <svg class="agent-icon harness-icon" data-icon="dashboard" data-icon-motion="idle" width="18" height="18" aria-hidden="true" focusable="false"></svg>
+        <span class="rail-label">Mission Control</span>
       </button>
     </nav>
 
@@ -407,6 +414,25 @@
       <div id="approvalStats" class="approval-stats"></div>
       <div id="approvalBatch" class="approval-batch" hidden></div>
       <div id="approvalList" class="approval-list"></div>
+    </section>
+
+    <!-- Mission Control (Software Factory Operations) -->
+    <section id="missionView" class="view page-view">
+      <div class="page-heading mc-heading">
+        <div>
+          <h1>Mission Control</h1>
+          <p>Live factory fleet, team review bottlenecks, blind holdout verification, and token governance.</p>
+        </div>
+        <div class="mc-heading-actions">
+          <span class="live-state" id="mcLiveState"><i></i> <span data-updated>Not loaded</span></span>
+          <div id="mcScopeBar" class="mc-scope-seg" role="tablist" aria-label="Mission Control scope">
+            <button type="button" class="mc-scope-btn active" role="tab" aria-selected="true" data-mc-scope="project"><span class="mc-scope-dot"></span><span data-mc-project-label>Current project</span></button>
+            <button type="button" class="mc-scope-btn" role="tab" aria-selected="false" data-mc-scope="all">All projects</button>
+          </div>
+          <button id="refreshMission" class="button ghost" type="button"><svg class="agent-icon harness-icon" data-icon="refresh" width="14" height="14" aria-hidden="true" focusable="false"></svg>Refresh</button>
+        </div>
+      </div>
+      <div id="missionBody" class="mc-body"></div>
     </section>
 
     <!-- LOOP catalog -->
@@ -1528,6 +1554,7 @@
   <script src="/app/git-ssh-keys.js?v=20261121settings"></script>
   <script src="/app/git-http-credentials.js?v=20261121settings"></script>
   <script src="/app/approvals.js"></script>
+  <script src="/app/mission.js"></script>
   <script src="/app/obs-charts.js"></script>
   <script src="/app/observability.js"></script>
   <script src="/app/observability-dashboard.js"></script>

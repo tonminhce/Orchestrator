@@ -771,6 +771,8 @@ func (spaceThreadRow) TableName() string { return "space_threads" }
 type knowledgeConnectorRow struct {
 	ID          string     `gorm:"column:id;primaryKey;size:64"`
 	OwnerUserID int64      `gorm:"column:owner_user_id;index:idx_knowledge_connectors_owner;not null;default:0"`
+	Scope       string     `gorm:"column:scope;index:idx_knowledge_connectors_project,priority:2;size:16;not null;default:'personal'"`
+	ProjectID   string     `gorm:"column:project_id;index:idx_knowledge_connectors_project,priority:1;size:64;not null;default:''"`
 	Name        string     `gorm:"column:name;size:128;not null"`
 	Type        string     `gorm:"column:type;size:32;not null"`
 	Endpoint    string     `gorm:"column:endpoint;type:text;not null"`
@@ -917,5 +919,6 @@ func allModels() []any {
 		PlatformGitSSHHost{}, PlatformGitHTTPSHost{}, PlatformGitHTTPHost{},
 		gitlabWebhookConfigRow{}, gitlabWebhookDeliveryRow{},
 		holdoutScenarioRow{}, holdoutEvaluationRow{}, factoryPolicyRow{},
+		projectGovernanceRow{},
 	}
 }

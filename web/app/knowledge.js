@@ -751,6 +751,7 @@
     const confirmingDelete = kbState.confirmDeleteId === conn.id;
     const callCount = Number(usage?.callCount || 0);
 
+    const isProjectShared = String(conn.scope || '').toLowerCase() === 'project';
     const iconHTML = connectorBrandIconHTML(conn.type, conn.config?.extra?.vendorKey);
 
     return `
@@ -761,6 +762,7 @@
             <div class="kb-card-title-group">
               <h3 data-i18n-data>${kbEsc(conn.name)}</h3>
               <div class="kb-card-badges">
+                ${isProjectShared ? '<span class="hui-badge" data-size="sm" data-tone="accent">Project-shared</span>' : ''}
                 <span class="hui-badge" data-size="sm" data-tone="neutral">${kbEsc(meta?.name || conn.type)}</span>
                 <span class="hui-badge" data-size="sm" data-tone="${conn.enabled ? 'success' : 'neutral'}">${conn.enabled ? "Enabled" : "Disabled"}</span>
                 ${renderConnectorAuthBadgeHTML(conn)}
@@ -769,13 +771,15 @@
             </div>
           </div>
           <div class="kb-row-actions">
-            <button type="button" class="kb-btn xs" data-kb-check="${kbEsc(conn.id)}">Test connection</button>
-            ${supportsSources ? `<button type="button" class="kb-btn xs" data-kb-sources="${kbEsc(conn.id)}">Sub-sources</button>` : ''}
-            <button type="button" class="kb-btn xs" data-kb-toggle="${kbEsc(conn.id)}">${conn.enabled ? "Disable" : "Enabled"}</button>
-            <button type="button" class="kb-btn xs" data-kb-edit="${kbEsc(conn.id)}">Edit</button>
-            ${confirmingDelete
-              ? `<button type="button" class="kb-btn xs danger-outline" data-kb-confirm-delete="${kbEsc(conn.id)}">Confirm delete</button><button type="button" class="kb-btn xs" data-kb-cancel-delete>Cancel</button>`
-              : `<button type="button" class="kb-btn xs danger-outline" data-kb-delete="${kbEsc(conn.id)}">Delete</button>`}
+            ${isProjectShared
+              ? `<button type="button" class="kb-btn xs" data-kb-open-project-factory="${kbEsc(conn.projectId || '')}">Manage in project</button>`
+              : `<button type="button" class="kb-btn xs" data-kb-check="${kbEsc(conn.id)}">Test connection</button>
+                 ${supportsSources ? `<button type="button" class="kb-btn xs" data-kb-sources="${kbEsc(conn.id)}">Sub-sources</button>` : ''}
+                 <button type="button" class="kb-btn xs" data-kb-toggle="${kbEsc(conn.id)}">${conn.enabled ? "Disable" : "Enabled"}</button>
+                 <button type="button" class="kb-btn xs" data-kb-edit="${kbEsc(conn.id)}">Edit</button>
+                 ${confirmingDelete
+                   ? `<button type="button" class="kb-btn xs danger-outline" data-kb-confirm-delete="${kbEsc(conn.id)}">Confirm delete</button><button type="button" class="kb-btn xs" data-kb-cancel-delete>Cancel</button>`
+                   : `<button type="button" class="kb-btn xs danger-outline" data-kb-delete="${kbEsc(conn.id)}">Delete</button>`}`}
           </div>
         </div>
         <div class="kb-card-meta">
@@ -1322,6 +1326,21 @@
         openConnectorDrawer(existing, v?.type || 'mcp', vendorKey);
       });
     });
+    root.querySelectorAll('[data-kb-open-project-factory]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const appState = typeof state !== 'undefined' ? state : (window.state || null);
+        const pid = btn.dataset.kbOpenProjectFactory || appState?.projectFilter || '';
+        if (pid && appState) {
+          appState.projectAdminDetailId = pid;
+          appState.projectAdminTab = 'factory';
+        }
+        if (pid && typeof projectAdminHash === 'function') {
+          location.hash = projectAdminHash(pid, 'factory');
+        } else if (typeof switchView === 'function') {
+          switchView('projects');
+        }
+      });
+    });
     root.querySelectorAll('[data-kb-edit]').forEach(btn => {
       btn.addEventListener('click', () => {
         const conn = kbState.connectors.find(c => c.id === btn.dataset.kbEdit);
@@ -1532,9 +1551,12 @@
     kbState.error = '';
     renderKnowledgeView();
     try {
+      const appState = typeof state !== 'undefined' ? state : (window.state || null);
+      const pid = String(appState?.projectFilter || '').trim();
+      const connURL = pid ? `/api/knowledge/connectors?projectId=${encodeURIComponent(pid)}&includeShared=true` : '/api/knowledge/connectors';
       const [types, connectors, usage] = await Promise.all([
         kbAPI('/api/knowledge/connector-types').catch(() => defaultConnectorTypes()),
-        kbAPI('/api/knowledge/connectors'),
+        kbAPI(connURL),
         kbAPI('/api/knowledge/usage').catch(() => null),
       ]);
       kbState.connectorTypes = visibleConnectorTypes(types);

@@ -117,7 +117,90 @@ func (h *knowledgeHandlers) listConnectors(c *gin.Context) {
 	if items == nil {
 		items = []domain.KnowledgeConnector{}
 	}
+	if pid := strings.TrimSpace(c.Query("projectId")); pid != "" && c.Query("includeShared") == "true" {
+		if h.requireProjectReader(c, pid) {
+			items = append(items, h.service().ListProjectConnectors(pid)...)
+		} else {
+			return
+		}
+	}
 	c.JSON(http.StatusOK, items)
+}
+
+func (h *knowledgeHandlers) canManageProjectKnowledge(c *gin.Context, projectID string) bool {
+	if !authRequired() {
+		return true
+	}
+	user, ok := h.requestUser(c.Request, true)
+	if !ok || user.ID <= 0 {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "authentication required"})
+		return false
+	}
+	if h.isPlatformAdmin(c.Request) {
+		return true
+	}
+	project, found := h.repo.Project(projectID)
+	if !found {
+		c.JSON(http.StatusNotFound, gin.H{"error": "project not found"})
+		return false
+	}
+	_, manage := domain.ProjectCredentialAccess(project, user.ID, false)
+	if !manage {
+		c.JSON(http.StatusForbidden, gin.H{"error": "only project maintainers, owners, or platform admins can manage project-shared knowledge connectors"})
+		return false
+	}
+	return true
+}
+
+// Route: GET /api/projects/:id/knowledge/connectors
+func (h *knowledgeHandlers) listProjectConnectors(c *gin.Context) {
+	projectID := strings.TrimSpace(c.Param("id"))
+	if !h.requireProjectReader(c, projectID) {
+		return
+	}
+	items := h.service().ListProjectConnectors(projectID)
+	if items == nil {
+		items = []domain.KnowledgeConnector{}
+	}
+	c.JSON(http.StatusOK, gin.H{"connectors": items})
+}
+
+// Route: POST /api/projects/:id/knowledge/connectors
+func (h *knowledgeHandlers) createProjectConnector(c *gin.Context) {
+	projectID := strings.TrimSpace(c.Param("id"))
+	if !h.canManageProjectKnowledge(c, projectID) {
+		return
+	}
+	uid, _ := h.ownerUserID(c)
+	var payload connectorRequestPayload
+	if !decode(c, &payload) {
+		return
+	}
+	created, err := h.service().CreateProjectConnector(c.Request.Context(), uid, projectID, payload.toInput())
+	if err != nil {
+		respond(c, err)
+		return
+	}
+	c.JSON(http.StatusCreated, created)
+}
+
+// Route: DELETE /api/projects/:id/knowledge/connectors/:connectorId
+func (h *knowledgeHandlers) deleteProjectConnector(c *gin.Context) {
+	projectID := strings.TrimSpace(c.Param("id"))
+	connectorID := strings.TrimSpace(c.Param("connectorId"))
+	if !h.canManageProjectKnowledge(c, projectID) {
+		return
+	}
+	deleted, err := h.service().DeleteProjectConnector(projectID, connectorID)
+	if err != nil {
+		respond(c, err)
+		return
+	}
+	if !deleted {
+		c.JSON(http.StatusNotFound, gin.H{"error": "project knowledge connector not found"})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"deleted": true})
 }
 
 // Route: POST /api/knowledge/connectors
