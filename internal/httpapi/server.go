@@ -208,6 +208,7 @@ func newWithNotifications(s *repo.Store, e *engine.Engine, syncSvc *tracker.Serv
 	api.mergeQueue.notifications = api.notifications
 	e.AutoMergeShipMR = api.holdouts.autoMergeShipMR
 	e.OnShipAutoApproved = api.holdouts.notifyShipAutoApproved
+	e.OnGateWaitingHuman = api.holdouts.notifyGateWaitingHuman
 	e.WorkspaceActive = func(run domain.Run) bool { return api.runs.terminals.HasRunScope(run.ID) }
 	e.ResolveGitCommitIdentity = func(ctx context.Context, _ int64, cred domain.GitHTTPCredentialSecret) (string, string) {
 		return resolveGitCommitIdentity(ctx, s, cred)

@@ -77,6 +77,11 @@ type Engine struct {
 	// under the Ship tier so chat channels (e.g. Telegram) can emit a concise digest.
 	OnShipAutoApproved func(run domain.Run, node domain.WorkflowNode, decision domain.FactoryGateDecision)
 
+	// OnGateWaitingHuman fires asynchronously when a Delivery Gate parks at
+	// Show or Ask waiting for human approval so team channels (e.g. Telegram)
+	// receive an immediate review card with Holdout & Evidence Bundle summary.
+	OnGateWaitingHuman func(run domain.Run, node domain.WorkflowNode, decision domain.FactoryGateDecision)
+
 	// knowledgeExecutor resolves user-owned Connectors and builds L0 catalogs.
 	knowledge *knowledge.Executor
 

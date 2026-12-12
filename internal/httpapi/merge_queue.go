@@ -766,10 +766,28 @@ func (h *mergeQueueHandlers) notifyMergeQueueEvent(projectID, tag string, item d
 		if !bot.Enabled || bot.Target == nil || strings.TrimSpace(bot.Target.ID) == "" {
 			continue
 		}
+		rows := [][2]string{
+			{"Target Branch", cmp.Or(item.TargetBranch, "main")},
+			{"Autonomy Tier", strings.ToUpper(cmp.Or(item.AutonomyTier, domain.AutonomyShow))},
+			{"Holdouts / CI", fmt.Sprintf("%s / %s", cmp.Or(item.HoldoutStatus, domain.MergeQueueHoldoutPending), cmp.Or(item.CIStatus, domain.MergeQueueCIUnknown))},
+		}
+		if item.MRURL != "" {
+			rows = append(rows, [2]string{"Merge Request", item.MRURL})
+		}
+		if len(item.ConflictFiles) > 0 {
+			rows = append(rows, [2]string{"Conflict Files", strings.Join(item.ConflictFiles, ", ")})
+		}
 		_ = h.notifications.service.Interactions.Push(ctx, bot, botinteraction.OutboundMessage{
 			ChatID:   bot.Target.ID,
 			ChatType: bot.Target.Type,
 			Text:     text,
+			Card: &botinteraction.PushCard{
+				Tag:   "REFINERY · " + tag,
+				Title: item.Title,
+				Body:  strings.TrimSpace(detail),
+				Rows:  rows,
+				Hint:  fmt.Sprintf("Queue ID: %s · Open #/mission", item.ID),
+			},
 		})
 	}
 }

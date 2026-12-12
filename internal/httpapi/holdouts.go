@@ -468,10 +468,97 @@ func (h *holdoutsHandlers) notifyShipAutoApproved(run domain.Run, node domain.Wo
 		if !bot.Enabled || bot.Target == nil || strings.TrimSpace(bot.Target.ID) == "" {
 			continue
 		}
+		rows := [][2]string{
+			{"Gate", node.Name},
+			{"Holdouts", fmt.Sprintf("%d/%d passed", decision.HoldoutPassed, decision.HoldoutTotal)},
+		}
+		if decision.Diff != nil && decision.Diff.Available {
+			rows = append(rows, [2]string{"Diff", fmt.Sprintf("%d files (+%d/-%d LOC)", decision.Diff.FilesChanged, decision.Diff.LinesAdded, decision.Diff.LinesDeleted)})
+		}
+		if decision.AutoMergeDetail != "" {
+			rows = append(rows, [2]string{"Refinery / Auto-Merge", decision.AutoMergeDetail})
+		}
 		_ = h.notifications.service.Interactions.Push(ctx, bot, botinteraction.OutboundMessage{
 			ChatID:   bot.Target.ID,
 			ChatType: bot.Target.Type,
 			Text:     text,
+			Card: &botinteraction.PushCard{
+				Tag:   "SHIP · AUTO-APPROVED",
+				Title: title,
+				Body:  "All blind Holdout Scenarios passed and diff stayed within Ship guardrails.",
+				Rows:  rows,
+				Hint:  fmt.Sprintf("Run ID: %s", run.ID),
+			},
+		})
+	}
+}
+
+// notifyGateWaitingHuman pushes an immediate Review Card to enabled project
+// chat channels (e.g. Telegram) whenever a Delivery Gate pauses for Show or Ask.
+func (h *holdoutsHandlers) notifyGateWaitingHuman(run domain.Run, node domain.WorkflowNode, decision domain.FactoryGateDecision) {
+	if h.notifications == nil || h.notifications.service == nil || h.notifications.service.Interactions == nil {
+		return
+	}
+	projectID := strings.TrimSpace(run.ExecutionContext.ProjectID)
+	if projectID == "" {
+		return
+	}
+	bots, err := h.repo.NotificationBots(projectID)
+	if err != nil || len(bots) == 0 {
+		return
+	}
+	title := run.WorkflowSnapshot.Name
+	if run.ExecutionContext.IssueID != "" {
+		if iss, ok := h.repo.Issue(run.ExecutionContext.IssueID); ok && iss.Title != "" {
+			title = iss.Title
+		}
+	}
+	tierTag := strings.ToUpper(strings.TrimSpace(decision.EffectiveTier))
+	if tierTag == "" {
+		tierTag = "SHOW"
+	}
+	tag := tierTag + " · REVIEW NEEDED"
+	if tierTag == "ASK" {
+		tag = "ASK · CODEOWNERS REVIEW"
+	}
+	holdoutSummary := fmt.Sprintf("%d/%d passed", decision.HoldoutPassed, decision.HoldoutTotal)
+	if decision.HoldoutFailed > 0 {
+		holdoutSummary = fmt.Sprintf("%d/%d passed (%d caught)", decision.HoldoutPassed, decision.HoldoutTotal, decision.HoldoutFailed)
+	} else if decision.HoldoutTotal == 0 {
+		holdoutSummary = "No blind holdouts configured"
+	}
+	rows := [][2]string{
+		{"Gate", node.Name},
+		{"Autonomy Tier", tierTag},
+		{"Holdouts", holdoutSummary},
+	}
+	if decision.Diff != nil && decision.Diff.Available {
+		rows = append(rows, [2]string{"Diff", fmt.Sprintf("%d files (+%d/-%d LOC)", decision.Diff.FilesChanged, decision.Diff.LinesAdded, decision.Diff.LinesDeleted)})
+	}
+	reason := ""
+	if len(decision.Reasons) > 0 {
+		reason = strings.Join(decision.Reasons, "; ")
+	}
+	text := fmt.Sprintf("[%s] %s · Gate: %s · Holdouts: %s", tag, title, node.Name, holdoutSummary)
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	for _, bot := range bots {
+		if !bot.Enabled || bot.Target == nil || strings.TrimSpace(bot.Target.ID) == "" {
+			continue
+		}
+		_ = h.notifications.service.Interactions.Push(ctx, bot, botinteraction.OutboundMessage{
+			ChatID:   bot.Target.ID,
+			ChatType: bot.Target.Type,
+			Text:     text,
+			Card: &botinteraction.PushCard{
+				Tag:      tag,
+				Title:    title,
+				Body:     "Delivery Gate paused for human review. Open Team Review in Orqestra to inspect the Evidence Bundle and approve or rework.",
+				Rows:     rows,
+				Reason:   reason,
+				Required: "Approve to finish delivery & enter Refinery Merge Queue, or Reject to rework.",
+				Hint:     fmt.Sprintf("Run ID: %s · Open #/approvals", run.ID),
+			},
 		})
 	}
 }

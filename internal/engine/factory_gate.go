@@ -294,6 +294,9 @@ func (e *Engine) evaluateApprovalFactoryGate(ctx context.Context, runID string, 
 		}
 		e.event(r, node.ID, "gate.waiting", reason)
 	})
+	if e.OnGateWaitingHuman != nil {
+		go e.OnGateWaitingHuman(run, node, decision)
+	}
 	return true
 }
 
