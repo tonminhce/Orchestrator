@@ -388,31 +388,68 @@ func (h *governanceHandlers) missionControl(c *gin.Context) {
 		mqItems = []domain.MergeQueueItem{}
 	}
 
+	platformOnline := true
+	if h.engine != nil {
+		platformOnline = h.engine.PlatformRunnerOnline(projectID)
+	}
+
+	var tgConfigured bool
+	var tgBotID, tgBotName, tgBotHandle, tgTargetID, tgTargetName string
+	for _, pid := range projectIDs {
+		bots, err := h.repo.NotificationBots(pid)
+		if err != nil {
+			continue
+		}
+		for _, b := range bots {
+			if b.ChannelKind() == domain.BotChannelTelegram && b.Enabled {
+				tgConfigured = true
+				tgBotID = b.ID
+				tgBotName = b.Name
+				tgBotHandle = b.TenantName
+				if b.Target != nil {
+					tgTargetID = b.Target.ID
+					tgTargetName = b.Target.Name
+				}
+				break
+			}
+		}
+		if tgConfigured {
+			break
+		}
+	}
+
 	c.JSON(http.StatusOK, domain.MissionControlSnapshot{
-		ProjectID:            projectID,
-		GeneratedAt:          now,
-		PlatformLoad:         platformLoad,
-		PlatformRunLimit:     h.repo.PlatformRunnerRunLimit(),
-		RunnersOnline:        runnersOnline,
-		RunnersTotal:         len(runners),
-		ActiveRuns:           activeRuns,
-		WaitingApprovals:     waitingApprovals,
-		OverdueApprovals:     overdueApprovals,
-		FailedRuns24h:        failed24h,
-		BaselineBlockers:     blockers,
-		HoldoutScenarios:     holdoutScenarios,
-		HoldoutEvaluations:   holdoutEvaluations,
-		HoldoutPassed:        holdoutPassed,
-		HoldoutCaught:        holdoutCaught,
-		HoldoutCatchRate:     catchRate,
-		AutonomyBreakdown:    autonomy,
-		SharedKnowledgeCount: sharedKnowledgeCount,
-		WebhooksEnabled:      webhooksEnabled,
-		RecentDeliveries:     recentDeliveries,
-		Governance:           gov,
-		Budget:               budget,
-		MergeQueueSummary:    mqSummary,
-		MergeQueueItems:      mqItems,
+		ProjectID:             projectID,
+		GeneratedAt:           now,
+		PlatformLoad:          platformLoad,
+		PlatformRunLimit:      h.repo.PlatformRunnerRunLimit(),
+		PlatformServerOnline:  platformOnline,
+		RunnersOnline:         runnersOnline,
+		RunnersTotal:          len(runners),
+		ActiveRuns:            activeRuns,
+		WaitingApprovals:      waitingApprovals,
+		OverdueApprovals:      overdueApprovals,
+		FailedRuns24h:         failed24h,
+		BaselineBlockers:      blockers,
+		HoldoutScenarios:      holdoutScenarios,
+		HoldoutEvaluations:    holdoutEvaluations,
+		HoldoutPassed:         holdoutPassed,
+		HoldoutCaught:         holdoutCaught,
+		HoldoutCatchRate:      catchRate,
+		AutonomyBreakdown:     autonomy,
+		SharedKnowledgeCount:  sharedKnowledgeCount,
+		WebhooksEnabled:       webhooksEnabled,
+		RecentDeliveries:      recentDeliveries,
+		Governance:            gov,
+		Budget:                budget,
+		MergeQueueSummary:     mqSummary,
+		MergeQueueItems:       mqItems,
+		TelegramBotConfigured: tgConfigured,
+		TelegramBotID:         tgBotID,
+		TelegramBotName:       tgBotName,
+		TelegramBotHandle:     tgBotHandle,
+		TelegramTargetID:      tgTargetID,
+		TelegramTargetName:    tgTargetName,
 	})
 }
 

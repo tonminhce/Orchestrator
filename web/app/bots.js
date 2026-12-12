@@ -11,7 +11,8 @@ const BOT_TENANT={awaiting_confirmation:["Organization not confirmed",'warn'],lo
 function botChannel(bot){return BOT_CHANNELS[bot?.channel]?bot.channel:'wecom'}
 function botChannelLabel(id){return (BOT_CHANNELS[id]||BOT_CHANNELS.wecom).name}
 function botChannelInfo(bot){return BOT_CHANNELS[botChannel(bot)]}
-function botSteps(bot){return botChannel(bot)==='wecom'?BOT_STEPS:BOT_TENANT_STEPS}
+function botUsesChatTargetFlow(bot){const ch=botChannel(bot);return ch==='wecom'||ch==='telegram'}
+function botSteps(bot){return botUsesChatTargetFlow(bot)?BOT_STEPS:BOT_TENANT_STEPS}
 function botNewKey(){return (crypto.randomUUID?.()||String(Date.now())+Math.random().toString(16).slice(2)).replace(/-/g,'').slice(0,32)}
 // In-progress states breathe; terminal states stay still.
 const BOT_LIVE_STATES=['pending','sending','connecting','reconnecting','queued','running','ready'];
@@ -29,8 +30,8 @@ function canManageBot(bot){
  const user=Number(state.currentUser.id),project=currentProject();
  return Number(bot?.ownerId)===user||Number(project?.ownerId)===user||(project?.members||[]).some(m=>Number(m.userId)===user&&m.role==='maintainer');
 }
-function botStepAllowed(bot,step){if(botChannel(bot)!=='wecom')return step===1||(step===2&&!!bot?.id)||(step===3&&!!bot?.id&&bot?.tenantState==='locked');return step===1||(step===2&&!!bot?.id)||(step===3&&!!bot?.id&&!!bot?.target&&!bot._targetChanged)}
-function botStepDone(bot,step){if(botChannel(bot)!=='wecom')return step===1?!!bot?.id:step===2?bot?.tenantState==='locked':step===3&&!!bot?.target?.verifiedAt&&!bot._targetChanged;return step===1?!!bot?.id:step===2?botStepAllowed(bot,3):false}
+function botStepAllowed(bot,step){if(!botUsesChatTargetFlow(bot))return step===1||(step===2&&!!bot?.id)||(step===3&&!!bot?.id&&bot?.tenantState==='locked');return step===1||(step===2&&!!bot?.id)||(step===3&&!!bot?.id&&!!bot?.target&&!bot._targetChanged)}
+function botStepDone(bot,step){if(!botUsesChatTargetFlow(bot))return step===1?!!bot?.id:step===2?bot?.tenantState==='locked':step===3&&!!bot?.target?.verifiedAt&&!bot._targetChanged;return step===1?!!bot?.id:step===2?botStepAllowed(bot,3):false}
 function botStoredBot(bot){return bot?.id?botUI.items.find(b=>b.id===bot.id):null}
 function botCredentialsDirty(bot){const stored=botStoredBot(bot);if(!stored)return !!bot;const modelID=value=>(value||'').replace(/^codebuddy:/,'');return !!bot._secret||(bot.name||'')!==(stored.name||'')||(bot.botId||'')!==(stored.botId||'')||modelID(bot.model)!==modelID(stored.model)||!!bot.enabled!==!!stored.enabled||!!bot.interactionEnabled!==!!stored.interactionEnabled||botWriteApproval(bot)!==botWriteApproval(stored)||(bot._tenantKey!==undefined&&bot._tenantKey.trim()!==(stored.tenantExpected||''))||(bot._cardTemplateId!==undefined&&bot._cardTemplateId.trim()!==(stored.cardTemplateId||''))}
 // Legacy WeCom records without the field keep automatic execution.
@@ -70,10 +71,10 @@ function botPanelHeadHTML(){
 }
 function botTargetHTML(target){return target?`<span class="bot-target"><span class="bot-chip">${botTypeLabel(target.type)}</span><span class="bot-target-name">${escapeHTML(target.name)}</span></span>`:'<span class="bot-target is-empty">No target chat selected yet</span>'}
 function botRowHTML(bot){
- const id=escapeHTML(bot.id),name=escapeHTML(bot.name),manage=canManageBot(bot),wecom=botChannel(bot)==='wecom';
- const target=wecom||bot.target?botTargetHTML(bot.target):`<span class="bot-target">${botTenantBadge(bot.tenantState)}</span>`;
+ const id=escapeHTML(bot.id),name=escapeHTML(bot.name),manage=canManageBot(bot),chatFlow=botUsesChatTargetFlow(bot);
+ const target=chatFlow||bot.target?botTargetHTML(bot.target):`<span class="bot-target">${botTenantBadge(bot.tenantState)}</span>`;
  const model=globalThis.AgentFlowAssistantModels?.concreteModelId(bot.model)??bot.model;
- const sub=[wecom?'':escapeHTML(botChannelLabel(bot.channel)),escapeHTML(model||''),bot.interactionEnabled?({readonly:"Chat enabled (read-only)",confirm:"Chat enabled (confirm on the web)"}[botWriteApproval(bot)]||"Chat enabled"):''].filter(Boolean).join(' · ');
+ const sub=[botChannel(bot)==='wecom'?'':escapeHTML(botChannelLabel(bot.channel)),escapeHTML(bot.tenantName||''),escapeHTML(model||''),bot.interactionEnabled?({readonly:"Chat enabled (read-only)",confirm:"Chat enabled (confirm on the web)"}[botWriteApproval(bot)]||"Chat enabled"):''].filter(Boolean).join(' · ');
  return `<tr data-bot-row="${id}"><td><div class="bot-row-main"><span class="bot-glyph">${botIcon('robot')}</span><span class="bot-row-text"><b class="bot-row-name">${name}</b><small class="bot-row-sub">${sub}</small><small class="bot-row-target">${target}</small></span></div></td><td class="bot-col-target">${target}</td><td>${botEnabledBadge(bot.enabled)}</td><td class="bot-col-sub">${botHealthBadge(bot.health)}</td><td class="bot-col-actions"><div class="bot-row-actions"><button type="button" class="hui-icon-btn" data-bot-edit="${id}" aria-label="Edit ${name}" title="Edit">${botIcon('edit')}</button>${manage?`<button type="button" class="hui-icon-btn is-danger" data-bot-delete="${id}" aria-label="Delete ${name}" title="Delete">${botIcon('trash')}</button>`:''}</div></td></tr>`;
 }
 function botListHTML(items){
@@ -92,8 +93,8 @@ function botStepsHTML(bot,step){
 function botEditTabHTML(bot){
  if(!bot)return botListHTML(botUI.items);
  const manage=!bot.id||canManageBot(bot),step=botUI.step;
- const wecom=botChannel(bot)==='wecom';
- const pane=step===2?(wecom?botTargetPaneHTML(bot,manage):botTenantPaneHTML(bot,manage)):step===3?(wecom?botTestPaneHTML(bot,manage):botPushTargetPaneHTML(bot,manage)):botCredentialPaneHTML(bot,manage);
+ const chatFlow=botUsesChatTargetFlow(bot);
+ const pane=step===2?(chatFlow?botTargetPaneHTML(bot,manage):botTenantPaneHTML(bot,manage)):step===3?(chatFlow?botTestPaneHTML(bot,manage):botPushTargetPaneHTML(bot,manage)):botCredentialPaneHTML(bot,manage);
  return `<div class="bot-editor">${botStepsHTML(bot,step)}<div class="bot-step-fold"><div class="bot-step-pane" data-bot-pane="${step}">${pane}</div></div>${!manage?'<p class="muted bot-hint">Only the creator or a project admin can edit credentials and target chats.</p>':''}</div>`;
 }
 function botChannelFieldHTML(bot){
@@ -149,8 +150,12 @@ function botDingTalkTenantPaneHTML(bot,manage){
  return `<div class="bot-summary"><span class="muted">Status</span><span>${botTenantBadge(state)}</span><span class="muted">${'Entered CorpId'}</span><span><code>${escapeHTML(bot.tenantExpected||'')}</code></span></div>${body}<div class="bot-save-row"><button type="button" class="hui-icon-btn" id="botTenantRefresh" title="Refresh" aria-label="${'Refresh organization info'}">${botIcon('refresh')}</button><button type="button" class="button ghost" data-bot-back ${botUI.busy?'disabled':''}>${'Back to list'}</button></div>`;
 }
 function botTargetPaneHTML(bot,manage){
- const changed=!!bot._targetChanged;
- return `<fieldset ${!manage||botUI.busy?'disabled':''}><div class="bot-bar"><b>Target chat</b><button type="button" class="button ghost small" id="botRefreshSessions" ${bot.id?'':'disabled'}>${botBusyLabel('sessions','refresh',"Refresh chats","Refreshing…")}</button></div><p class="muted bot-hint">Shows only recent chats the bot can currently notify. If a target is missing, interact with the Bot in WeCom first and then refresh.</p><div class="bot-current">${bot.target?`Current target: <span class="bot-chip">${botTypeLabel(bot.target.type)}</span> ${escapeHTML(bot.target.name)}<button type="button" class="button ghost small" id="botClearTarget">Clear target</button>`:"No target conversation bound"}</div><input class="input" id="botSessionSearch" type="search" placeholder="Search fetched contacts or group names" value="${escapeHTML(botUI.query)}"><div id="botSessionList" class="bot-sessions">${botSessionHTML()}</div><div class="bot-save-row"><button type="button" class="button primary" id="botSaveTarget" ${changed||bot.target?'':'disabled'}>${changed?botBusyLabel('target','',"Save target conversation","Saving…"):"Next"}</button></div></fieldset>`;
+ const changed=!!bot._targetChanged,isTelegram=botChannel(bot)==='telegram';
+ const hint=isTelegram
+  ? `Send <code>/start</code> to <b>${escapeHTML(bot.tenantName||bot.botId||'your Telegram bot')}</b> (or add it to your team group and send any message), then click <b>Refresh chats</b> — or paste a Chat ID / Topic ID (<code>-100123456:42</code>) directly below.`
+  : 'Shows only recent chats the bot can currently notify. If a target is missing, interact with the Bot in WeCom first and then refresh.';
+ const directInput=isTelegram?`<div class="bot-telegram-direct" style="display:flex;gap:8px;align-items:center;margin:8px 0"><input class="input mono" id="botTelegramDirectId" type="text" placeholder="Direct Chat ID or Topic ID (e.g. -1001234567890 or -1001234567890:42)" value="${escapeHTML(bot.target?.id||'')}"><button type="button" class="button ghost small" id="botTelegramApplyId">Use ID</button></div>`:'';
+ return `<fieldset ${!manage||botUI.busy?'disabled':''}><div class="bot-bar"><b>Target chat</b><button type="button" class="button ghost small" id="botRefreshSessions" ${bot.id?'':'disabled'}>${botBusyLabel('sessions','refresh',"Refresh chats","Refreshing…")}</button></div><p class="muted bot-hint">${hint}</p><div class="bot-current">${bot.target?`Current target: <span class="bot-chip">${botTypeLabel(bot.target.type)}</span> ${escapeHTML(bot.target.name)}<button type="button" class="button ghost small" id="botClearTarget">Clear target</button>`:"No target conversation bound"}</div>${directInput}<input class="input" id="botSessionSearch" type="search" placeholder="Search fetched contacts or group names" value="${escapeHTML(botUI.query)}"><div id="botSessionList" class="bot-sessions">${botSessionHTML()}</div><div class="bot-save-row"><button type="button" class="button primary" id="botSaveTarget" ${changed||bot.target?'':'disabled'}>${changed?botBusyLabel('target','',"Save target conversation","Saving…"):"Next"}</button></div></fieldset>`;
 }
 // Feishu/DingTalk notifications go to a member who bound a platform account
 // in a private chat with this Bot; saving sends a trial message first.
@@ -167,7 +172,7 @@ function botTestPaneHTML(bot,manage){
 }
 function botSessionHTML(){
  const chats=filteredBotSessions(botUI.sessions,botUI.query);
- if(!botUI.sessions.length)return botChannel(botUI.selected)==='wecom'?'<p class="muted bot-empty">Click Refresh to fetch available chats; if the list is empty, interact with the Bot first.</p>':'<p class="muted bot-empty">Click Refresh to fetch members; if the list is empty, ask members to send "link account" to the Bot in a direct chat first.</p>';
+ if(!botUI.sessions.length){const ch=botChannel(botUI.selected);return ch==='telegram'?'<p class="muted bot-empty">No chats discovered yet. Send <code>/start</code> to your bot in Telegram (or add it to a group and send any message), then click Refresh chats — or enter a Chat ID above.</p>':ch==='wecom'?'<p class="muted bot-empty">Click Refresh to fetch available chats; if the list is empty, interact with the Bot first.</p>':'<p class="muted bot-empty">Click Refresh to fetch members; if the list is empty, ask members to send "link account" to the Bot in a direct chat first.</p>'}
  if(!chats.length)return '<p class="muted bot-empty">No matching chats. Try another name.</p>';
  return '<span class="bot-session-hl" aria-hidden="true"></span>'+chats.map(chat=>`<label class="bot-session"><input type="radio" name="targetId" value="${escapeHTML(chat.id)}" ${botUI.selected?.target?.id===chat.id?'checked':''}><span><b>${escapeHTML(chat.name||"Unnamed chat")}</b><small>${escapeHTML(chat.lastMessageTime||'')}</small></span><span class="bot-chip">${chat.verifiedAt?'Trial sent · ':''}${botTypeLabel(chat.type)}</span></label>`).join('');
 }
@@ -382,7 +387,7 @@ function botOpenEditor(bot){
 }
 function botGoStep(step,options={}){
  const bot=botUI.selected;if(!bot||botUI.busy||step===botUI.step)return false;
- if(step===2&&botChannel(bot)!=='wecom'&&bot.id)loadBotTenant(bot.id);
+ if(step===2&&!botUsesChatTargetFlow(bot)&&bot.id)loadBotTenant(bot.id);
  if(!botStepAllowed(bot,step)){toast(bot.id?"Choose and save a target chat first":"Save the credentials first",'warn');return false}
  if(botUI.step===1&&bot.id&&botCredentialsDirty(bot)){toast("The credentials have unsaved changes. Save them first.",'warn');return false}
  botMotion('step',{dir:step>botUI.step?1:-1,from:botUI.step});botUI.step=step;botUI.testResult='';
@@ -474,6 +479,13 @@ function bindBotEditor(host){
   catch(e){if(revision===botUI.revision)botUI.error=e.message}
   finally{botUI.busy=false;botUI.busyAction='';renderBots()}
  });
+ host.querySelector('#botTelegramApplyId')?.addEventListener('click',()=>{
+  const raw=(host.querySelector('#botTelegramDirectId')?.value||'').trim();
+  if(!raw){toast('Enter a Telegram Chat ID or Topic ID first','warn');return}
+  botUI.selected.target={id:raw,type:raw.startsWith('-')?'group':'single',name:'Telegram '+raw};
+  botUI.selected._targetChanged=true;
+  renderBots();
+ });
  host.querySelector('#botClearTarget')?.addEventListener('click',()=>{botUI.selected.target=null;botUI.selected._targetChanged=!!botStoredBot(botUI.selected)?.target;renderBots()});
  host.querySelector('#botSaveTarget')?.addEventListener('click',async()=>{
   const bot=botUI.selected;if(botUI.busy||!bot?.id)return;
@@ -481,7 +493,7 @@ function bindBotEditor(host){
   const stored=botStoredBot(bot),projectId=botUI.projectId,revision=botUI.revision;if(!stored)return;
   if(botCredentialsDirty(bot)){toast("Save the credentials first, then refresh and choose a target",'warn');return}
   botUI.busy=true;botUI.busyAction='target';renderBots();
-  let saved=null;const wecom=botChannel(stored)==='wecom';
+  let saved=null;const wecom=botUsesChatTargetFlow(stored);
   const put=pendingTargetAction=>api(`/api/notification-bots/${encodeURIComponent(bot.id)}`,{method:'PUT',body:JSON.stringify({projectId,name:stored.name,channel:botChannel(stored),botId:stored.botId,enabled:stored.enabled,model:stored.model,interactionEnabled:stored.interactionEnabled,writeApproval:botWriteApproval(stored),secret:'',targetId:bot.target?.id||'',configVersion:stored.configVersion,pendingTargetAction})});
   try{
    try{saved=await put('')}

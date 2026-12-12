@@ -191,6 +191,79 @@ func (t *telegramChannel) getMe(ctx context.Context, token string) (telegramUser
 	return me, nil
 }
 
+// DiscoverTelegramChats inspects recent Telegram getUpdates payloads without
+// advancing any offset, returning unique chats (DMs, groups, and Forum Topics)
+// that have interacted with this bot so admins can bind a target chat in 1 click.
+func DiscoverTelegramChats(ctx context.Context, token string) ([]domain.BotChat, error) {
+	ch := newTelegramChannel()
+	resp, status, err := ch.call(ctx, ch.http, token, "getUpdates", map[string]any{
+		"limit":           50,
+		"timeout":         0,
+		"allowed_updates": []string{"message", "my_chat_member"},
+	})
+	if err != nil {
+		return nil, err
+	}
+	if !resp.OK {
+		return nil, fmt.Errorf("Telegram getUpdates failed (HTTP %d: %s)", status, strings.TrimSpace(resp.Description))
+	}
+	var updates []struct {
+		Message      *telegramMessage `json:"message"`
+		MyChatMember *struct {
+			Chat telegramChat `json:"chat"`
+		} `json:"my_chat_member"`
+	}
+	if err := json.Unmarshal(resp.Result, &updates); err != nil {
+		return nil, err
+	}
+	seen := map[string]bool{}
+	var out []domain.BotChat
+	addChat := func(chat telegramChat, threadID int64, from *telegramUser) {
+		if chat.ID == 0 {
+			return
+		}
+		id := strconv.FormatInt(chat.ID, 10)
+		if threadID > 0 {
+			id = fmt.Sprintf("%d:%d", chat.ID, threadID)
+		}
+		if seen[id] {
+			return
+		}
+		seen[id] = true
+		kind := "group"
+		if chat.Type == "private" {
+			kind = "single"
+		}
+		name := strings.TrimSpace(chat.Title)
+		if name == "" && from != nil {
+			name = from.displayName()
+			if from.Username != "" {
+				name += " (@" + from.Username + ")"
+			}
+		}
+		if name == "" {
+			name = "Telegram chat " + id
+		}
+		if threadID > 0 {
+			name = fmt.Sprintf("%s · Topic #%d", name, threadID)
+		}
+		out = append(out, domain.BotChat{
+			ID:   id,
+			Type: kind,
+			Name: name,
+		})
+	}
+	for i := len(updates) - 1; i >= 0; i-- {
+		u := updates[i]
+		if u.Message != nil {
+			addChat(u.Message.Chat, u.Message.MessageThreadID, u.Message.From)
+		} else if u.MyChatMember != nil {
+			addChat(u.MyChatMember.Chat, 0, nil)
+		}
+	}
+	return out, nil
+}
+
 // Verify checks the Telegram Bot Token via getMe without claiming getUpdates.
 func (t *telegramChannel) Verify(ctx context.Context, bot domain.NotificationBot, cred Credential) (Verification, error) {
 	me, err := t.getMe(ctx, cred.Secret)

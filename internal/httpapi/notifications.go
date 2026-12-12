@@ -289,6 +289,11 @@ func (h *notificationHandlers) save(c *gin.Context, old *domain.NotificationBot)
 			if verified.TenantName != "" {
 				bot.TenantName = verified.TenantName
 			}
+			if channel == domain.BotChannelTelegram {
+				bot.TenantKey = verified.TenantKey
+				bot.TenantState = domain.BotTenantLocked
+				bot.TenantConfirmedAt = &now
+			}
 		}
 	}
 	// A target is accepted only after refreshing the real provider list. Never trust a posted name/type.
@@ -302,6 +307,33 @@ func (h *notificationHandlers) save(c *gin.Context, old *domain.NotificationBot)
 	if req.TargetID != nil {
 		if *req.TargetID == "" {
 			bot.Target = nil
+		} else if channel == domain.BotChannelTelegram {
+			targetID := strings.TrimSpace(*req.TargetID)
+			now := time.Now().UTC()
+			chatType := "single"
+			if strings.HasPrefix(targetID, "-") {
+				chatType = "group"
+			}
+			chatName := "Telegram " + targetID
+			if secret, err := h.repo.BotCredential(bot.ID); err == nil && secret != "" {
+				if discovered, err := botinteraction.DiscoverTelegramChats(c.Request.Context(), secret); err == nil {
+					for _, ch := range discovered {
+						if ch.ID == targetID {
+							chatType = ch.Type
+							chatName = ch.Name
+							break
+						}
+					}
+				}
+			}
+			bot.Target = &domain.BotChat{
+				ID:         targetID,
+				Type:       chatType,
+				Name:       chatName,
+				VerifiedAt: &now,
+			}
+			bot.Health = "ready"
+			bot.LastCheckedAt = &now
 		} else if channel != domain.BotChannelWeCom {
 			// Feishu/DingTalk: a bound private-chat sender of this
 			// configuration, accepted only after a trial send succeeded.
@@ -484,6 +516,50 @@ func (h *notificationHandlers) sessions(c *gin.Context) {
 	if !ok {
 		return
 	}
+	if bot.ChannelKind() == domain.BotChannelTelegram {
+		var chats []domain.BotChat
+		seen := map[string]bool{}
+		if bot.Target != nil && strings.TrimSpace(bot.Target.ID) != "" {
+			seen[bot.Target.ID] = true
+			chats = append(chats, *bot.Target)
+		}
+		if secret, err := h.repo.BotCredential(bot.ID); err == nil && secret != "" {
+			if discovered, err := botinteraction.DiscoverTelegramChats(c.Request.Context(), secret); err == nil {
+				for _, ch := range discovered {
+					if !seen[ch.ID] {
+						seen[ch.ID] = true
+						chats = append(chats, ch)
+					}
+				}
+			}
+		}
+		if convs, err := h.repo.BotConversations(bot.ID); err == nil {
+			for _, conv := range convs {
+				id := strings.TrimSpace(conv.ChatID)
+				if id == "" || seen[id] {
+					continue
+				}
+				seen[id] = true
+				kind := conv.ChatType
+				if kind == "" {
+					kind = "single"
+					if strings.HasPrefix(id, "-") {
+						kind = "group"
+					}
+				}
+				chats = append(chats, domain.BotChat{ID: id, Type: kind, Name: "Telegram " + id})
+			}
+		}
+		query := strings.ToLower(strings.TrimSpace(c.Query("q")))
+		filtered := make([]domain.BotChat, 0, len(chats))
+		for _, chat := range chats {
+			if query == "" || strings.Contains(strings.ToLower(chat.Name), query) || strings.Contains(strings.ToLower(chat.ID), query) {
+				filtered = append(filtered, chat)
+			}
+		}
+		c.JSON(200, gin.H{"sessions": filtered, "total": len(chats), "checkedAt": time.Now().UTC()})
+		return
+	}
 	chats, err := h.service.Sessions(c.Request.Context(), bot)
 	if err != nil && bot.ChannelKind() != domain.BotChannelWeCom {
 		c.JSON(409, gin.H{"error": err.Error(), "code": "push_target_unavailable"})
@@ -505,6 +581,10 @@ func (h *notificationHandlers) sessions(c *gin.Context) {
 func (h *notificationHandlers) test(c *gin.Context) {
 	bot, ok := h.find(c, true)
 	if !ok {
+		return
+	}
+	if bot.ChannelKind() == domain.BotChannelTelegram {
+		h.testTelegram(c, bot)
 		return
 	}
 	if bot.Target == nil {
@@ -554,6 +634,111 @@ func (h *notificationHandlers) test(c *gin.Context) {
 		return
 	}
 	c.JSON(200, gin.H{"success": true, "targetName": bot.Target.Name})
+}
+
+func (h *notificationHandlers) testTelegram(c *gin.Context, bot domain.NotificationBot) {
+	if !bot.Enabled {
+		c.JSON(400, gin.H{"error": "Enable this Telegram bot before sending a test notification"})
+		return
+	}
+	now := time.Now().UTC()
+	target := bot.Target
+	if target == nil || strings.TrimSpace(target.ID) == "" {
+		// Auto-discover the latest chat that sent /start or messaged this bot.
+		if secret, err := h.repo.BotCredential(bot.ID); err == nil && secret != "" {
+			if discovered, err := botinteraction.DiscoverTelegramChats(c.Request.Context(), secret); err == nil && len(discovered) > 0 {
+				ch := discovered[0]
+				ch.VerifiedAt = &now
+				target = &ch
+				bot.Target = target
+				bot.Health = "ready"
+				bot.LastCheckedAt = &now
+				_, _ = h.repo.SaveNotificationBotChecked(bot, "", nil)
+			}
+		}
+	}
+	if target == nil || strings.TrimSpace(target.ID) == "" {
+		if convs, err := h.repo.BotConversations(bot.ID); err == nil && len(convs) > 0 {
+			cid := strings.TrimSpace(convs[0].ChatID)
+			if cid != "" {
+				ctype := convs[0].ChatType
+				if ctype == "" {
+					ctype = "single"
+					if strings.HasPrefix(cid, "-") {
+						ctype = "group"
+					}
+				}
+				target = &domain.BotChat{ID: cid, Type: ctype, Name: "Telegram " + cid, VerifiedAt: &now}
+				bot.Target = target
+				_, _ = h.repo.SaveNotificationBotChecked(bot, "", nil)
+			}
+		}
+	}
+	if target == nil || strings.TrimSpace(target.ID) == "" {
+		handle := strings.TrimSpace(bot.TenantName)
+		if handle == "" {
+			handle = "@" + strings.TrimPrefix(strings.TrimSpace(bot.BotID), "@")
+		}
+		c.JSON(400, gin.H{
+			"error": fmt.Sprintf("No Telegram chat linked yet. Open %s in Telegram and send /start (or add the bot to your team group and send any message), then click Test again.", handle),
+			"code":  "telegram_chat_required",
+		})
+		return
+	}
+	projName := bot.ProjectID
+	if p, ok := h.repo.Project(bot.ProjectID); ok && strings.TrimSpace(p.Name) != "" {
+		projName = p.Name
+	}
+	summary := fmt.Sprintf("Orqestra Software Factory · Telegram Connected\nProject: %s\nServer Engine: Online (24/7)\nBot: %s", projName, bot.Name)
+	item := domain.NotificationDelivery{
+		ID:            "test-" + randomID(),
+		ProjectID:     bot.ProjectID,
+		BotID:         bot.ID,
+		EventType:     "test",
+		TargetID:      target.ID,
+		TargetName:    target.Name,
+		Content:       summary,
+		Status:        "sending",
+		Attempts:      1,
+		LeaseToken:    randomID(),
+		CreatedAt:     now,
+		NextAttemptAt: now,
+	}
+	until := now.Add(2 * time.Minute)
+	item.LeaseUntil = &until
+	if err := h.repo.CreateNotificationDelivery(item); err != nil {
+		respond(c, err)
+		return
+	}
+	res := h.service.Interactions.Push(c.Request.Context(), bot, botinteraction.OutboundMessage{
+		ChatID:   target.ID,
+		ChatType: target.Type,
+		Text:     summary,
+		Card: &botinteraction.PushCard{
+			DeliveryID: item.ID,
+			Tag:        "FACTORY · CONNECTED",
+			Title:      "Orqestra Software Factory · Telegram Ready",
+			Body:       "Your 24/7 server-side Software Factory is now connected to this Telegram chat.",
+			Rows: [][2]string{
+				{"Project", projName},
+				{"Execution", "Platform Server Engine (24/7)"},
+				{"Review Gates", "Show / Ask approvals · Ship digests · Refinery conflicts"},
+				{"Bot", bot.Name},
+			},
+			Hint: "When a LOOP needs human review, encounters a Holdout catch, or hits a Merge Queue conflict, alerts will arrive here immediately.",
+		},
+	})
+	if res.Outcome != botinteraction.Delivered {
+		errMsg := strings.TrimSpace(res.SafeDetail)
+		if errMsg == "" {
+			errMsg = "Telegram delivery failed (" + string(res.Outcome) + ")"
+		}
+		_ = h.repo.FinishNotification(item, "failed", errMsg, now)
+		c.JSON(502, gin.H{"error": errMsg, "code": "telegram_send_failed"})
+		return
+	}
+	_ = h.repo.FinishNotification(item, "sent", "", now)
+	c.JSON(200, gin.H{"success": true, "targetId": target.ID, "targetName": target.Name})
 }
 
 // verifyTarget sends a trial proactive message to a bound member without

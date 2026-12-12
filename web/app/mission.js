@@ -230,8 +230,8 @@
         </div>
         <div class="mc-meter" aria-hidden="true"><div class="mc-meter-fill" data-tone="${slotTone}" style="width:${slotPct}%"></div></div>
         <div class="mc-kpi-foot">
-          <span class="mc-kpi-sub">${Number(snap.runnersOnline || 0)} / ${Number(snap.runnersTotal || 0)} workers online</span>
-          <button type="button" class="mc-link-btn" data-mc-nav="runners">Workers ${mcIcon('arrow-right', 12)}</button>
+          <span class="mc-kpi-sub">${snap.platformServerOnline !== false ? '<strong style="color:var(--hui-success)">Server Engine Online</strong>' : '<strong style="color:var(--hui-error)">Server Engine Offline</strong>'}${Number(snap.runnersTotal || 0) > 0 ? ` · +${Number(snap.runnersOnline || 0)}/${Number(snap.runnersTotal || 0)} VMs` : ''}</span>
+          <button type="button" class="mc-link-btn" data-mc-nav="runners">Server Engine ${mcIcon('arrow-right', 12)}</button>
         </div>
       </article>
 
@@ -523,6 +523,16 @@
         </div>
         <div class="mc-readiness-row">
           <div class="mc-readiness-left">
+            <strong>Telegram Review Bot</strong>
+            <span>${snap.telegramBotConfigured ? `${mcEsc(snap.telegramBotHandle || snap.telegramBotName || 'Telegram Bot')}${snap.telegramTargetName ? ` · ${mcEsc(snap.telegramTargetName)}` : ' · Send /start to link chat'}` : 'Connect a Telegram bot for 24/7 review & conflict alerts'}</span>
+          </div>
+          <div class="mc-readiness-right">
+            ${snap.telegramBotConfigured && snap.telegramBotId ? `<button type="button" class="button small hui-btn-soft" data-mc-test-telegram="${mcEsc(snap.telegramBotId)}">Test alert</button>` : ''}
+            <button type="button" class="mc-link-btn" data-mc-nav="bots">${snap.telegramBotConfigured ? 'Manage' : 'Connect'}</button>
+          </div>
+        </div>
+        <div class="mc-readiness-row">
+          <div class="mc-readiness-left">
             <strong>Refinery Merge Queue</strong>
             <span>${mqSummary.enabled ? `${mcEsc(mqModeLabel)} · ${mqSummary.activeTotal} active · ${mqSummary.merged24h} merged (24h)` : 'Disabled — MRs merge manually or via direct MWPS'}</span>
           </div>
@@ -614,6 +624,21 @@
           await refreshMissionControl(true);
         } catch (err) {
           toast(err.message || 'Failed to park run slot', 'err');
+          btn.disabled = false;
+        }
+      };
+    });
+    body.querySelectorAll('[data-mc-test-telegram]').forEach(btn => {
+      btn.onclick = async () => {
+        const botId = btn.dataset.mcTestTelegram;
+        btn.disabled = true;
+        try {
+          const res = await api(`/api/notification-bots/${encodeURIComponent(botId)}/test`, { method: 'POST', body: '{}' });
+          toast(`Telegram alert sent to ${res?.targetName || 'chat'}`, 'ok');
+          await refreshMissionControl(true);
+        } catch (err) {
+          toast(err.message || 'Telegram test failed', 'err');
+        } finally {
           btn.disabled = false;
         }
       };

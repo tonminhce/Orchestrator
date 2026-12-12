@@ -846,44 +846,16 @@
     <div id="kbConnDrawerScrim" class="kb-conn-drawer-scrim" hidden aria-hidden="true"></div>
     <aside id="kbConnDrawer" class="kb-conn-drawer" role="dialog" aria-modal="true" aria-hidden="true" inert hidden></aside>
 
-    <!-- Runners: local / CVM execution environments -->
+    <!-- Runners: server-first execution engine + optional external VMs -->
     <section id="runnersView" class="view page-view">
       <div class="page-heading">
-        <div><h1>Worker Nodes</h1><p>Link local machines or cloud VMs to execute agent tasks across projects.</p></div>
+        <div><h1>Worker Nodes</h1><p>Run 24/7 directly on the built-in Platform Server Engine, or attach optional dedicated Linux/macOS VMs to scale horizontally.</p></div>
         <div class="heading-actions"><button id="refreshRunners" class="button ghost" type="button"><svg class="agent-icon harness-icon" data-icon="refresh" width="14" height="14" aria-hidden="true" focusable="false"></svg><span>Refresh</span></button></div>
       </div>
 
-      <div class="runner-onboarding panel">
-        <div class="panel-heading"><h2>Register worker node</h2><span class="runner-platforms">macOS / Linux</span></div>
-        <ol class="runner-steps">
-          <li><span class="runner-step-no">1</span><div><b>Install a CLI</b><small>claude, codex, etc.</small></div></li>
-          <li><span class="runner-step-no">2</span><div><b>Run the connect command</b><small>The bind code is valid for 10 minutes</small></div></li>
-          <li><span class="runner-step-no">3</span><div><b>Choose auth source</b><small>Account login for Claude Code, Codex and Antigravity</small></div></li>
-        </ol>
-        <div class="runner-workspace-config">
-          <div class="runner-workspace-copy">
-            <label class="runner-workspace-label" for="bindWorkspaceRoot">Workspace root (optional)</label>
-            <p class="runner-workspace-hint" id="bindWorkspaceHint">Sets the initial directory at installation. Open the connected machine’s card to change the default for new workspaces.</p>
-          </div>
-          <div class="runner-workspace-control">
-            <input id="bindWorkspaceRoot" class="input" type="text" placeholder="/mnt/orqestra-workspaces" autocomplete="off" spellcheck="false" aria-describedby="bindWorkspaceHint" aria-errormessage="bindWorkspaceError">
-            <p class="runner-workspace-error" id="bindWorkspaceError" role="status" hidden>Enter an absolute path on the execution machine.</p>
-          </div>
-        </div>
-        <div class="runner-command-box">
-          <pre id="bindCliCommand" class="mono">curl -fsSL '<span id="bindInstallURL"></span>' | bash -s -- --server '<span id="bindServerURL"></span>' --token <span id="bindToken">Generating…</span> --service<span id="bindWorkspaceArg" data-i18n-data></span></pre>
-          <button id="copyBindCommand" class="button dark small" type="button">Copy command</button>
-        </div>
-        <div class="runner-command-foot">
-          <p class="runner-command-note"><span aria-hidden="true">✓</span>Connects out to the platform only; opens no local ports</p>
-          <details class="runner-uninstall">
-            <summary>Uninstall runner</summary>
-            <div class="runner-command-box compact">
-              <pre id="uninstallCliCommand" class="mono">curl -fsSL '<span id="uninstallInstallURL"></span>' | bash -s -- --uninstall</pre>
-              <button id="copyUninstallCommand" class="button ghost small" type="button">Copy</button>
-            </div>
-          </details>
-        </div>
+      <div id="platformRunnerSection" class="runner-platform-section" hidden>
+        <div class="runner-section-heading"><h2>Platform Server Engine</h2><span class="runner-section-meta">Built-in 24/7 server execution · Shared across all projects</span></div>
+        <div id="platformRunnerHost"></div>
       </div>
 
       <div id="runnerDispatchBar" class="runner-dispatch-bar panel">
@@ -897,13 +869,44 @@
         <button type="button" class="button ghost small" id="runnerAutoAssign" aria-pressed="false" hidden>Auto-assign</button>
       </div>
 
-      <div id="platformRunnerSection" class="runner-platform-section" hidden>
-        <div class="runner-section-heading"><h2>Platform machine</h2><span class="runner-section-meta">Shared across all projects</span></div>
-        <div id="platformRunnerHost"></div>
-      </div>
-
-      <div class="runner-list-heading"><h2>Connected nodes</h2><span class="runner-count" id="runnerCount">0</span></div>
+      <div class="runner-list-heading"><h2>Connected external nodes</h2><span class="runner-count" id="runnerCount">0</span></div>
       <div id="runnersList" class="runner-grid"></div>
+
+      <details class="runner-onboarding-fold">
+        <summary class="runner-onboarding-summary"><span>+ Connect additional Linux / macOS worker VM (optional)</span><span class="runner-platforms">macOS / Linux</span></summary>
+        <div class="runner-onboarding panel">
+          <div class="panel-heading"><h2>Register worker node</h2><span class="runner-platforms">macOS / Linux</span></div>
+          <ol class="runner-steps">
+            <li><span class="runner-step-no">1</span><div><b>Install a CLI</b><small>claude, codex, etc.</small></div></li>
+            <li><span class="runner-step-no">2</span><div><b>Run the connect command</b><small>The bind code is valid for 10 minutes</small></div></li>
+            <li><span class="runner-step-no">3</span><div><b>Choose auth source</b><small>Account login for Claude Code, Codex and Antigravity</small></div></li>
+          </ol>
+          <div class="runner-workspace-config">
+            <div class="runner-workspace-copy">
+              <label class="runner-workspace-label" for="bindWorkspaceRoot">Workspace root (optional)</label>
+              <p class="runner-workspace-hint" id="bindWorkspaceHint">Sets the initial directory at installation. Open the connected machine’s card to change the default for new workspaces.</p>
+            </div>
+            <div class="runner-workspace-control">
+              <input id="bindWorkspaceRoot" class="input" type="text" placeholder="/mnt/orqestra-workspaces" autocomplete="off" spellcheck="false" aria-describedby="bindWorkspaceHint" aria-errormessage="bindWorkspaceError">
+              <p class="runner-workspace-error" id="bindWorkspaceError" role="status" hidden>Enter an absolute path on the execution machine.</p>
+            </div>
+          </div>
+          <div class="runner-command-box">
+            <pre id="bindCliCommand" class="mono">curl -fsSL '<span id="bindInstallURL"></span>' | bash -s -- --server '<span id="bindServerURL"></span>' --token <span id="bindToken">Generating…</span> --service<span id="bindWorkspaceArg" data-i18n-data></span></pre>
+            <button id="copyBindCommand" class="button dark small" type="button">Copy command</button>
+          </div>
+          <div class="runner-command-foot">
+            <p class="runner-command-note"><span aria-hidden="true">✓</span>Connects out to the platform only; opens no local ports</p>
+            <details class="runner-uninstall">
+              <summary>Uninstall runner</summary>
+              <div class="runner-command-box compact">
+                <pre id="uninstallCliCommand" class="mono">curl -fsSL '<span id="uninstallInstallURL"></span>' | bash -s -- --uninstall</pre>
+                <button id="copyUninstallCommand" class="button ghost small" type="button">Copy</button>
+              </div>
+            </details>
+          </div>
+        </div>
+      </details>
     </section>
 
     <!-- Open platform: access keys -->
