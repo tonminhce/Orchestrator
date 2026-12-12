@@ -722,6 +722,16 @@ async function promoteRunHoldout(runId){
     toast('Saved to project Holdout Suite (blind to Coder agents)','ok');
   }catch(e){toast(e.message,'err')}
 }
+async function promoteRunRule(runId){
+  const name=await afPrompt({title:'Save as Rule (Review-to-Rule)',message:'Name the permanent Project Rule to enforce across future runs of this LOOP:',defaultValue:'Enforce pattern caught during human review'});
+  if(name===null||name===undefined||!String(name).trim())return;
+  const content=await afPrompt({title:'Rule instruction for autonomous agents',message:'Describe the exact constraint or coding standard future LOOP runs must follow:',defaultValue:String(name).trim()});
+  if(content===null||content===undefined||!String(content).trim())return;
+  try{
+    const res=await api(`/api/runs/${encodeURIComponent(runId)}/promote-rule`,{method:'POST',body:JSON.stringify({name:String(name).trim(),content:String(content).trim()})});
+    toast(`Promoted Rule “${res?.rule?.name||name}” + Evolution Lab signal`,'ok',undefined,{data:true});
+  }catch(e){toast(e.message,'err')}
+}
 async function toggleRunHoldoutDetails(runId,btn){
   const box=document.querySelector(`[data-holdout-detail="${CSS.escape(runId)}"]`);
   if(!box)return;
@@ -899,7 +909,7 @@ function approvalCardHTML(r){
   const parkItem=canPark?`<button type="button" class="ap-menu-item" role="menuitem" data-park-run="${escapeHTML(r.id)}">${huiIcon('pause')}<span>Park slot</span></button>`:'';
   const parkedBadge=r.admissionState==='parked'?`<span class="hui-badge" data-tone="neutral">${huiIcon('pause')}<span class="hui-badge-label">Slot parked</span></span>`:'';
   const reviewerPill=`<span class="ap-reviewer-pill${reviewer.isMe?' is-me':''}" data-i18n-data>Reviewer: ${escapeHTML(reviewer.label)}</span>`;
-  const more=canDecideRun(r)?`<div class="ap-more"><button type="button" class="ap-more-toggle" data-ap-more title="More actions" aria-label="More actions" aria-haspopup="menu" aria-expanded="false">${huiIcon('more-horizontal')}</button><div class="ap-more-menu" role="menu" hidden>${parkItem}<button type="button" class="ap-menu-item" role="menuitem" data-promote-holdout="${escapeHTML(r.id)}">${huiIcon('lock')}<span>Save as Holdout</span></button><button type="button" class="ap-menu-item danger" role="menuitem" data-cancel-run="${escapeHTML(r.id)}">${huiIcon('close')}<span>Cancel run</span></button></div></div>`:'';
+  const more=canDecideRun(r)?`<div class="ap-more"><button type="button" class="ap-more-toggle" data-ap-more title="More actions" aria-label="More actions" aria-haspopup="menu" aria-expanded="false">${huiIcon('more-horizontal')}</button><div class="ap-more-menu" role="menu" hidden>${parkItem}<button type="button" class="ap-menu-item" role="menuitem" data-promote-holdout="${escapeHTML(r.id)}">${huiIcon('lock')}<span>Save as Holdout</span></button><button type="button" class="ap-menu-item" role="menuitem" data-promote-rule="${escapeHTML(r.id)}">${huiIcon('sandbox-shield')}<span>Save as Rule (Review-to-Rule)</span></button><button type="button" class="ap-menu-item danger" role="menuitem" data-cancel-run="${escapeHTML(r.id)}">${huiIcon('close')}<span>Cancel run</span></button></div></div>`:'';
   const decision=r.pauseRequested?(canDecideRun(r)?pausedRunPanelHTML(r):humanDecisionPanelHTML(r.id,nodeId,r.nodes?.[nodeId],node,r.workflowSnapshot?.nodes||[],r)):humanDecisionPanelHTML(r.id,nodeId,r.nodes?.[nodeId],node,r.workflowSnapshot?.nodes||[],r);
   const overdue=approvalOverdue(r,nodeId);
   const noteKey=`${approvalKey(r.id,nodeId)}:${r.nodes?.[nodeId]?.attempt??0}:${r.pauseRequested?'paused':'waiting'}`;
@@ -1002,6 +1012,7 @@ async function renderApprovals(background=false){
   host.querySelectorAll('[data-claim-run]').forEach(b=>b.onclick=()=>claimApprovalReview(b.dataset.claimRun));
   host.querySelectorAll('[data-park-run]').forEach(b=>b.onclick=()=>{closeApprovalMoreMenus();parkApprovalSlot(b.dataset.parkRun)});
   host.querySelectorAll('[data-promote-holdout]').forEach(b=>b.onclick=()=>{closeApprovalMoreMenus();promoteRunHoldout(b.dataset.promoteHoldout)});
+  host.querySelectorAll('[data-promote-rule]').forEach(b=>b.onclick=()=>{closeApprovalMoreMenus();promoteRunRule(b.dataset.promoteRule)});
   host.querySelectorAll('[data-inspect-holdouts]').forEach(b=>b.onclick=()=>toggleRunHoldoutDetails(b.dataset.inspectHoldouts,b));
   host.querySelectorAll('[data-cancel-run]').forEach(b=>b.onclick=()=>{closeApprovalMoreMenus();cancelRunFlow(b.dataset.cancelRun)});
   bindApprovalMoreMenus(host);

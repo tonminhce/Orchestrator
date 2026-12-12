@@ -106,6 +106,7 @@ type Server struct {
 	holdouts        *holdoutsHandlers   // holdouts.go
 	governance      *governanceHandlers // governance.go
 	mergeQueue      *mergeQueueHandlers // merge_queue.go
+	specKit         *specKitHandlers    // spec_kit.go
 }
 
 func New(s *repo.Store, e *engine.Engine, syncSvc *tracker.Service, basicUser, basicPass string) *gin.Engine {
@@ -201,11 +202,13 @@ func newWithNotifications(s *repo.Store, e *engine.Engine, syncSvc *tracker.Serv
 		holdouts:        &holdoutsHandlers{deps: d},
 		governance:      &governanceHandlers{deps: d},
 		mergeQueue:      &mergeQueueHandlers{deps: d},
+		specKit:         &specKitHandlers{deps: d},
 	}
 	api.holdouts.notifications = api.notifications
 	api.holdouts.mergeQueue = api.mergeQueue
 	api.webhooks.mergeQueue = api.mergeQueue
 	api.mergeQueue.notifications = api.notifications
+	api.specKit.notifications = api.notifications
 	e.AutoMergeShipMR = api.holdouts.autoMergeShipMR
 	e.OnShipAutoApproved = api.holdouts.notifyShipAutoApproved
 	e.OnGateWaitingHuman = api.holdouts.notifyGateWaitingHuman
@@ -467,6 +470,9 @@ func newWithNotifications(s *repo.Store, e *engine.Engine, syncSvc *tracker.Serv
 	g.PUT("/api/projects/:id/factory-policy", api.holdouts.saveFactoryPolicy)
 	g.GET("/api/runs/:id/holdout-evaluations", api.holdouts.listRunEvaluations)
 	g.POST("/api/runs/:id/promote-holdout", api.holdouts.promoteFromRun)
+	g.POST("/api/runs/:id/promote-rule", api.specKit.promoteRuleFromRun)
+	g.GET("/api/projects/:id/constitution", api.specKit.getConstitution)
+	g.PUT("/api/projects/:id/constitution", api.specKit.saveConstitution)
 	g.GET("/api/projects/:id/governance", api.governance.getProjectGovernance)
 	g.PUT("/api/projects/:id/governance", api.governance.saveProjectGovernance)
 	g.GET("/api/projects/:id/knowledge/connectors", api.know.listProjectConnectors)
@@ -509,6 +515,11 @@ func newWithNotifications(s *repo.Store, e *engine.Engine, syncSvc *tracker.Serv
 	g.Any("/api/issues/:id/sops", api.issues.issue)
 	g.Any("/api/issues/:id/dispatch", api.issues.issue)
 	g.POST("/api/issues/:id/dispatch-preflight", api.issues.issue)
+	g.GET("/api/issues/:id/spec-kit", api.specKit.getIssueSpecKit)
+	g.PUT("/api/issues/:id/spec-kit", api.specKit.saveIssueSpecKit)
+	g.POST("/api/issues/:id/spec-kit/generate", api.specKit.generatePhase)
+	g.POST("/api/issues/:id/spec-kit/sign-off", api.specKit.signOff)
+	g.POST("/api/issues/:id/spec-kit/spec-to-holdout", api.specKit.lockHoldouts)
 	rooms := &roomsHandlers{deps: d}
 	g.GET("/api/rooms", rooms.rooms)
 	g.POST("/api/rooms", rooms.rooms)

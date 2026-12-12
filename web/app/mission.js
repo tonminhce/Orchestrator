@@ -177,6 +177,7 @@
     const budget = snap.budget || {};
     const mqSummary = snap.mergeQueueSummary || { enabled: false, mode: 'orqestra', queued: 0, verifying: 0, conflict: 0, resolving: 0, merged24h: 0, failed24h: 0, activeTotal: 0 };
     const mqItems = Array.isArray(snap.mergeQueueItems) ? snap.mergeQueueItems : [];
+    const specSummary = snap.specKitSummary || { constitutionConfigured: false, constitutionVersion: 1, strictGateEnabled: false, totalSpecs: 0, signedOff: 0, inReview: 0, draft: 0, lockedHoldouts: 0 };
     const deliveries = Array.isArray(snap.recentDeliveries) ? snap.recentDeliveries : [];
     const projId = snap.projectId || mcAppState()?.projectFilter || '';
 
@@ -503,6 +504,16 @@
         </div>
       </div>
       <div class="mc-readiness-list">
+        <div class="mc-readiness-row">
+          <div class="mc-readiness-left">
+            <strong>Spec Kit &amp; Constitution</strong>
+            <span>${specSummary.constitutionConfigured ? `Constitution v${Number(specSummary.constitutionVersion) || 1}${specSummary.strictGateEnabled ? ' · Strict Sign-off Gate' : ''}` : 'Starter Constitution v1'} · ${Number(specSummary.signedOff || 0)} signed off · ${Number(specSummary.inReview || 0) + Number(specSummary.draft || 0)} draft · ${Number(specSummary.lockedHoldouts || 0)} spec holdouts</span>
+          </div>
+          <div class="mc-readiness-right">
+            <span class="hui-badge" data-size="sm" data-tone="${specSummary.strictGateEnabled ? 'info' : specSummary.signedOff > 0 ? 'success' : 'neutral'}"><span class="hui-badge-label">${specSummary.strictGateEnabled ? 'Strict Gate' : specSummary.signedOff > 0 ? `${specSummary.signedOff} signed` : 'Ready'}</span></span>
+            <button type="button" class="mc-link-btn" data-mc-nav="issues">Specs</button>
+          </div>
+        </div>
         <div class="mc-readiness-row">
           <div class="mc-readiness-left">
             <strong>GitLab Service Identity</strong>

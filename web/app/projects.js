@@ -393,7 +393,7 @@ function projectAdminFail(form,name,message){
 }
 function onProjectAdminInput(e){
   const t=e.target,form=$('#projectAdminForm');if(!form||!t?.name&&!t?.dataset)return;
-  if(t.dataset?.gl!==undefined||t.dataset?.ho!==undefined||t.dataset?.fp!==undefined||t.dataset?.gov!==undefined||t.dataset?.pk!==undefined||t.dataset?.mq!==undefined||t.dataset?.mqNew!==undefined)return;
+  if(t.dataset?.gl!==undefined||t.dataset?.ho!==undefined||t.dataset?.fp!==undefined||t.dataset?.gov!==undefined||t.dataset?.pk!==undefined||t.dataset?.mq!==undefined||t.dataset?.mqNew!==undefined||t.dataset?.const!==undefined)return;
   if(t.matches?.('[data-join-role]')){
     const id=t.closest('[data-join-row]')?.dataset.joinRow;
     if(id)(state.projectJoinRoles||(state.projectJoinRoles={}))[id]=projectMemberRole(t.value);
@@ -780,6 +780,15 @@ function projectFactoryPanelHTML(projectId){
   const mqCfg=data.mergeQueueConfig||{projectId,enabled:false,mode:'orqestra',targetBranch:'main',autoEnqueueOnShip:true,autoEnqueueOnApprove:false,requireHoldoutGreen:true,requireCIGreen:true,specAwareConflictResolve:true,maxConflictRetries:2,speculativeBatchSize:2,notifyTelegram:true};
   const mqItems=data.mergeQueueItems||[];
   const mqSum=data.mergeQueueSummary||{enabled:false,mode:'orqestra',queued:0,verifying:0,conflict:0,resolving:0,merged24h:0,failed24h:0,activeTotal:0};
+  const constDoc=data.constitution||{projectId,title:'Project Constitution',content:'',requireSignedSpecForDispatch:false,version:1};
+  const constConfigured=!!data.constitutionConfigured;
+  const constitutionSection=paSection("Project Constitution (constitution.md)","Immutable architectural & verification principles inherited by every Spec Kit room (Specify → Clarify → Plan → Tasks) and injected automatically into autonomous LOOP runs.",`<div class="pa-rows pa-factory-form" data-const-form>
+    ${paRow("Constitution status","Version increments automatically whenever constitution.md content is updated.",`<div class="pa-factory-inline"><span class="hui-badge" data-size="sm" data-tone="${constConfigured?'success':'neutral'}"><span class="hui-badge-label">${constConfigured?`Configured · v${Number(constDoc.version)||1}`:'Starter template · v1'}</span></span>${constDoc.updatedAt?`<small class="muted">Updated ${escapeHTML(relativeTime(constDoc.updatedAt))}</small>`:''}</div>`,{attrs:' data-pa-row-inline'})}
+    ${paRow("Constitution title","Display label shown inside each Requirement’s Spec Kit workspace.",`<input type="text" class="pa-input" data-const="title" value="${escapeHTML(constDoc.title||'Project Constitution')}" placeholder="Project Constitution">`)}
+    ${paRow("Strict Spec-First dispatch gate","Require a signed-off Spec Kit before manual LOOP runs can be dispatched on requirements in this project.",`<label class="pa-switch-wrap"><input type="checkbox" data-const="requireSignedSpecForDispatch" role="switch" ${constDoc.requireSignedSpecForDispatch?'checked':''}><span class="pa-switch"></span></label>`,{attrs:' data-pa-row-inline'})}
+    ${paRow("Principles & Invariants (constitution.md)","Markdown rules governing architecture, testing, safety, and delivery budgets across all agents.",`<textarea class="pa-input mono" data-const="content" rows="9">${escapeHTML(constDoc.content||'')}</textarea>`,{stack:true})}
+    <div class="pa-factory-actions"><button type="button" class="button primary small" data-const-save>Save Constitution</button></div>
+  </div>`);
   const fmtTok=n=>{const v=Number(n)||0;return v>=1e6?`${(v/1e6).toFixed(1)}M`:v>=1e3?`${(v/1e3).toFixed(1)}k`:String(v)};
   const dailyPct=budget.dailyTokenBudget>0?Math.min(100,Math.round((budget.dailyTokensUsed/budget.dailyTokenBudget)*100)):0;
   const monthlyPct=budget.monthlyTokenBudget>0?Math.min(100,Math.round((budget.monthlyTokensUsed/budget.monthlyTokenBudget)*100)):0;
@@ -905,17 +914,18 @@ function projectFactoryPanelHTML(projectId){
       <div class="pa-factory-actions"><button type="button" class="button primary small" data-mq-enqueue>+ Enqueue MR</button></div>
     </div>
   </div>`,`<button type="button" class="button ghost small" data-mq-process ${mqSum.activeTotal?'':'disabled'}>Process queue</button>`);
-  return policySection+refinerySection+governanceSection+holdoutSection+sharedKBSection+webhookSection;
+  return constitutionSection+policySection+refinerySection+governanceSection+holdoutSection+sharedKBSection+webhookSection;
 }
 async function loadProjectFactoryData(projectId){
   if(!projectId)return;
   try{
-    const [wh,ho,gov,pk,mq]=await Promise.all([
+    const [wh,ho,gov,pk,mq,cn]=await Promise.all([
       api(`/api/projects/${encodeURIComponent(projectId)}/webhooks/gitlab`,{silent:true}).catch(()=>null),
       api(`/api/projects/${encodeURIComponent(projectId)}/holdouts`,{silent:true}).catch(()=>null),
       api(`/api/projects/${encodeURIComponent(projectId)}/governance`,{silent:true}).catch(()=>null),
       api(`/api/projects/${encodeURIComponent(projectId)}/knowledge/connectors`,{silent:true}).catch(()=>[]),
       api(`/api/projects/${encodeURIComponent(projectId)}/merge-queue`,{silent:true}).catch(()=>null),
+      api(`/api/projects/${encodeURIComponent(projectId)}/constitution`,{silent:true}).catch(()=>null),
     ]);
     if(!state.projectFactoryCache)state.projectFactoryCache={};
     state.projectFactoryCache[projectId]={
@@ -930,6 +940,8 @@ async function loadProjectFactoryData(projectId){
       mergeQueueConfig:mq?.config||null,
       mergeQueueItems:Array.isArray(mq?.items)?mq.items:[],
       mergeQueueSummary:mq?.summary||null,
+      constitution:cn?.constitution||null,
+      constitutionConfigured:!!cn?.configured,
     };
     const box=$(`#projectAdminForm [data-pa-factory-box][data-project-id="${CSS.escape(projectId)}"]`);
     if(box){
@@ -941,6 +953,21 @@ async function loadProjectFactoryData(projectId){
 }
 function bindProjectFactoryPanel(root,projectId){
   if(!root)return;
+  const saveConstBtn=root.querySelector('[data-const-save]');
+  if(saveConstBtn)saveConstBtn.onclick=async()=>{
+    const val=k=>root.querySelector(`[data-const="${k}"]`);
+    const content=String(val('content')?.value||'').trim();
+    if(!content)return toast('Constitution content cannot be empty','err');
+    try{
+      const res=await api(`/api/projects/${encodeURIComponent(projectId)}/constitution`,{method:'PUT',body:JSON.stringify({
+        title:String(val('title')?.value||'Project Constitution').trim()||'Project Constitution',
+        content,
+        requireSignedSpecForDispatch:!!val('requireSignedSpecForDispatch')?.checked,
+      })});
+      toast(`Project Constitution saved (v${res?.constitution?.version||1})`,'ok');
+      await loadProjectFactoryData(projectId);
+    }catch(e){toast(e.message,'err')}
+  };
   const saveFpBtn=root.querySelector('[data-fp-save]');
   if(saveFpBtn)saveFpBtn.onclick=async()=>{
     const val=k=>root.querySelector(`[data-fp="${k}"]`);

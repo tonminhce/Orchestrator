@@ -82,6 +82,17 @@ func planIssueDispatch(d *deps, req dispatchRequest, issue domain.Issue, respons
 		}
 	}
 	project, _ := d.repo.Project(issue.ProjectID)
+	if !scheduled {
+		if constitution, hasConst := d.repo.ProjectConstitution(issue.ProjectID); hasConst && constitution.RequireSignedSpecForDispatch {
+			sk, hasSK := d.repo.IssueSpecKit(issue.ID)
+			if !hasSK || sk.Status != domain.SpecKitStatusSignedOff {
+				return issueDispatchPlan{}, HTTPError{
+					http.StatusConflict,
+					"Project Constitution requires a signed-off Spec Kit before dispatching a LOOP run. Open the Spec Kit tab on this requirement to review and sign off.",
+				}
+			}
+		}
+	}
 	workflowID := strings.TrimSpace(req.WorkflowID)
 	if workflowID == "" {
 		workflowID = issue.WorkflowID
@@ -249,6 +260,7 @@ func dispatchIssue(d *deps, req dispatchRequest) (domain.Task, error) {
 	project, workflowID, repositories := plan.project, plan.workflowID, plan.repositories
 	scheduled := plan.execution.ScheduleJobID != ""
 	input, clarification := issueRunInput(issue, req.Clarification, locale.Language(req.Language))
+	input = appendSpecKitContext(d.repo, project.ID, issue.ID, input)
 	// Assign workspace directories before building the prompt so the Agent
 	// sees the real per-repository directories. The engine re-assigns the
 	// same values.

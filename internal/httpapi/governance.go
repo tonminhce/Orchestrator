@@ -371,6 +371,7 @@ func (h *governanceHandlers) missionControl(c *gin.Context) {
 	}
 
 	mqSummary := h.repo.MergeQueueSummary(projectIDs, now)
+	specKitSummary := h.repo.SpecKitSummary(projectIDs)
 	var mqItems []domain.MergeQueueItem
 	if projectID != "" {
 		mqItems = h.repo.MergeQueueItems(projectID, false, 12)
@@ -444,6 +445,7 @@ func (h *governanceHandlers) missionControl(c *gin.Context) {
 		Budget:                budget,
 		MergeQueueSummary:     mqSummary,
 		MergeQueueItems:       mqItems,
+		SpecKitSummary:        specKitSummary,
 		TelegramBotConfigured: tgConfigured,
 		TelegramBotID:         tgBotID,
 		TelegramBotName:       tgBotName,

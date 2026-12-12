@@ -921,5 +921,6 @@ func allModels() []any {
 		holdoutScenarioRow{}, holdoutEvaluationRow{}, factoryPolicyRow{},
 		projectGovernanceRow{},
 		mergeQueueConfigRow{}, mergeQueueItemRow{},
+		projectConstitutionRow{}, issueSpecKitRow{},
 	}
 }

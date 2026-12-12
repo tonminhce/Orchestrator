@@ -194,7 +194,7 @@ function renderIssueDetailTab(){
   const clarifyDraft=clarifyKey?captureIssueClarifyDraft(host):null;
   const expandedOperations=new Set(Array.from(host.querySelectorAll('details[data-issue-operation][open]'),el=>el.dataset.issueOperation));
   const operations=state.issueDetailTab==='operations'?operationsPane(issue):'';
-  const panes={conversations:'<div class="detail-empty">Loading linked sessions…</div>',overview:overviewPane(issue,data),operations,clarify:clarifyPane(issue,project),sop:sopPane(issue,data),artifacts:artifactsPane(data),delivery:deliveryPane(issue,data),acceptance:acceptancePane(issue,data),activity:activityPane(issue,data)};
+  const panes={conversations:'<div class="detail-empty">Loading linked sessions…</div>',overview:overviewPane(issue,data),speckit:'<div class="detail-empty">Loading Spec Kit…</div>',operations,clarify:clarifyPane(issue,project),sop:sopPane(issue,data),artifacts:artifactsPane(data),delivery:deliveryPane(issue,data),acceptance:acceptancePane(issue,data),activity:activityPane(issue,data)};
   host.innerHTML=panes[state.issueDetailTab]||'<div class="detail-empty">No content</div>';
   window.AgentFlowHarnessIcons?.hydrate?.(host);
   if(!issueProjectWritable(issue.projectId)){
@@ -214,6 +214,7 @@ function renderIssueDetailTab(){
     commentForm.onsubmit=event=>{event.preventDefault();void submitIssueComment(issue.id,commentForm)};
   }
   if(state.issueDetailTab==='conversations')void renderIssueConversations(issue,host);
+  if(state.issueDetailTab==='speckit')window.renderIssueSpecKitTab?.(issue,host);
   renderedIssueClarifyKey=clarifyKey;
   host.querySelectorAll('[data-edit-issue]').forEach(b=>b.onclick=()=>{
     const scrollTop=host.scrollTop;

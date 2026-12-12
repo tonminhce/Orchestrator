@@ -104,6 +104,7 @@ type MissionControlSnapshot struct {
 	Budget                ProjectBudgetStatus          `json:"budget"`
 	MergeQueueSummary     MergeQueueSummary            `json:"mergeQueueSummary"`
 	MergeQueueItems       []MergeQueueItem             `json:"mergeQueueItems"`
+	SpecKitSummary        SpecKitSummary               `json:"specKitSummary"`
 	TelegramBotConfigured bool                         `json:"telegramBotConfigured"`
 	TelegramBotID         string                       `json:"telegramBotId,omitempty"`
 	TelegramBotName       string                       `json:"telegramBotName,omitempty"`
